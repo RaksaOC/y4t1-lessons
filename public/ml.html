@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- seo -->
-<meta name="description" content="Machine Learning from rules to recall: kinds of learning, NumPy and pandas, linear and logistic regression, preprocessing, evaluation, SVMs and neural networks, with quizzes and an exam.">
+<meta name="description" content="Machine Learning from rules to recall: kinds of learning, NumPy and pandas, linear and logistic regression, preprocessing, evaluation, SVMs, neural networks and K-Means clustering, with quizzes and an exam.">
 <link rel="canonical" href="http://y4t1.chanraksa.com/ml.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -11,7 +11,7 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Year 4 Study Hub">
 <meta property="og:title" content="Machine Learning: From Rules to Recall · Year 4 Study Hub">
-<meta property="og:description" content="Machine Learning from rules to recall: kinds of learning, NumPy and pandas, linear and logistic regression, preprocessing, evaluation, SVMs and neural networks, with quizzes and an exam.">
+<meta property="og:description" content="Machine Learning from rules to recall: kinds of learning, NumPy and pandas, linear and logistic regression, preprocessing, evaluation, SVMs, neural networks and K-Means clustering, with quizzes and an exam.">
 <meta property="og:url" content="http://y4t1.chanraksa.com/ml.html">
 <meta property="og:image" content="http://y4t1.chanraksa.com/assets/og/ml.png">
 <meta property="og:image:width" content="1200">
@@ -19,9 +19,9 @@
 <meta property="og:image:alt" content="Machine Learning: From Rules to Recall">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Machine Learning: From Rules to Recall · Year 4 Study Hub">
-<meta name="twitter:description" content="Machine Learning from rules to recall: kinds of learning, NumPy and pandas, linear and logistic regression, preprocessing, evaluation, SVMs and neural networks, with quizzes and an exam.">
+<meta name="twitter:description" content="Machine Learning from rules to recall: kinds of learning, NumPy and pandas, linear and logistic regression, preprocessing, evaluation, SVMs, neural networks and K-Means clustering, with quizzes and an exam.">
 <meta name="twitter:image" content="http://y4t1.chanraksa.com/assets/og/ml.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Machine Learning: From Rules to Recall", "url": "http://y4t1.chanraksa.com/ml.html", "description": "Machine Learning from rules to recall: kinds of learning, NumPy and pandas, linear and logistic regression, preprocessing, evaluation, SVMs and neural networks, with quizzes and an exam.", "inLanguage": "en", "educationalLevel": "Undergraduate, year 4", "learningResourceType": "Lesson notes", "about": "Machine Learning", "isAccessibleForFree": true, "isPartOf": {"@type": "WebSite", "name": "Year 4 Study Hub", "url": "http://y4t1.chanraksa.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Machine Learning: From Rules to Recall", "url": "http://y4t1.chanraksa.com/ml.html", "description": "Machine Learning from rules to recall: kinds of learning, NumPy and pandas, linear and logistic regression, preprocessing, evaluation, SVMs, neural networks and K-Means clustering, with quizzes and an exam.", "inLanguage": "en", "educationalLevel": "Undergraduate, year 4", "learningResourceType": "Lesson notes", "about": "Machine Learning", "isAccessibleForFree": true, "isPartOf": {"@type": "WebSite", "name": "Year 4 Study Hub", "url": "http://y4t1.chanraksa.com/"}}</script>
 <!-- /seo -->
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 
@@ -397,6 +397,18 @@ dialog.zoom button{margin-top:10px;background:#fff;color:#000;border-color:#000}
 .c-ring.bad{fill:var(--ink)}
 .c-tri{fill:var(--bg);stroke:var(--ink);stroke-width:1.8}
 .c-tri.bad{fill:var(--ink)}
+.c-k{fill:var(--bg);stroke:var(--ink);stroke-width:1.4}
+.c-k.f{fill:var(--ink)}
+.c-u{fill:var(--neg)}
+.c-cen{stroke:var(--ink);stroke-width:3.5;fill:none;stroke-linecap:round}
+.c-cenh{stroke:var(--bg);stroke-width:8;fill:none;stroke-linecap:round}
+.c-move{stroke:var(--ink);stroke-width:1.6}
+.c-arrow{fill:var(--ink)}
+.c-ghost{fill:none;stroke:var(--neg);stroke-width:1.5;stroke-dasharray:2 2}
+.cq{max-width:640px}
+.cq canvas{display:block;width:100%;height:auto;border:var(--bw15,1.5px) solid var(--box,var(--ink))}
+.cq-pal{display:flex;height:18px;margin-top:6px;border:var(--bw15,1.5px) solid var(--box,var(--ink))}
+.cq-pal span{flex:1}
 td.hit{background:var(--fill,var(--ink));color:var(--on-fill,var(--bg));font-weight:700}
 tr.rowcur td{background:var(--surface-2);font-weight:700}
 .pipe span.cur{background:var(--fill,var(--ink));color:var(--on-fill,var(--bg))}
@@ -567,6 +579,19 @@ tr.rowcur td{background:var(--surface-2);font-weight:700}
           <li><a href="#c9-use">Uses and costs</a></li>
           <li><a href="#quiz9">Check yourself</a></li>
         </ol></li>
+      <li class="chap"><a href="#ch10">10 · K-Means clustering</a>
+        <ol>
+          <li><a href="#c10-what">Groups with no labels</a></li>
+          <li><a href="#c10-types">Four kinds of clustering</a></li>
+          <li><a href="#c10-dist">Distance</a></li>
+          <li><a href="#c10-km">K, centroids and WCSS</a></li>
+          <li><a href="#c10-algo">Assign, update, repeat</a></li>
+          <li><a href="#c10-worked">Worked example</a></li>
+          <li><a href="#c10-k">Choosing K: the elbow</a></li>
+          <li><a href="#c10-use">Shrinking a photo</a></li>
+          <li><a href="#c10-pros">Strengths and limits</a></li>
+          <li><a href="#quiz10">Check yourself</a></li>
+        </ol></li>
       <li class="chap"><a href="#exam">Final exam</a></li>
       <li class="chap"><a href="#sheet">Formula sheet and glossary</a></li>
       <li class="chap"><a href="#materials">Course materials</a></li>
@@ -577,7 +602,7 @@ tr.rowcur td{background:var(--surface-2);font-weight:700}
 <main>
 <!-- ======================================================= HERO -->
 <header class="hero" id="start">
-  <div class="slidebar"><span>Fundamentals of Machine Learning</span><span>Decks ML 01–08 · Labs · SVM and ANN team decks</span></div>
+  <div class="slidebar"><span>Fundamentals of Machine Learning</span><span>Decks ML 01–08 · Labs · SVM, ANN and K-Means team decks</span></div>
   <h1>From Rules to Recall</h1>
   <p class="lede">Hi. Some problems you can solve by writing the rule yourself: area is width times height, done. Others you can't, because nobody can write down the rule for "will it rain tomorrow?" or "is this email spam?". This page starts at that exact wall and climbs: we let the computer learn the rule from data, clean the data it learns from, and finish by proving, with numbers, whether what it learned is any good.</p>
   <div class="legend" aria-label="How to read the boxes">
@@ -587,7 +612,7 @@ tr.rowcur td{background:var(--surface-2);font-weight:700}
     <span class="chip inv">Careful</span>
     <span class="chip lab">In the lab</span>
   </div>
-  <p class="small muted"><b>Pictures come from your slides and notebooks,</b> and each caption says which deck and slide, so you can flip back to it. Tap any picture to see it larger. Numbers quoted from the labs are the ones the notebooks print. Chapters 8 and 9 come from our team presentations on SVMs and neural networks. The syllabus also lists clustering and PCA, but those decks aren't in the folder yet, so they aren't here yet.</p>
+  <p class="small muted"><b>Pictures come from your slides and notebooks,</b> and each caption says which deck and slide, so you can flip back to it. Tap any picture to see it larger. Numbers quoted from the labs are the ones the notebooks print. Chapters 8 to 10 come from our team presentations on SVMs, neural networks and K-Means. The syllabus also lists PCA, but that deck isn't in the folder yet, so it isn't here yet.</p>
   <div class="call key"><span class="tag">The plan</span>
     <ul>
       <li><b>Chapter 1</b> asks what AI actually is. (Deck 02)</li>
@@ -599,6 +624,7 @@ tr.rowcur td{background:var(--surface-2);font-weight:700}
       <li><b>Chapter 7</b> measures whether any of it works. (Deck 08)</li>
       <li><b>Chapter 8</b> asks which line is best, and finds the widest street. (SVM deck)</li>
       <li><b>Chapter 9</b> joins neurons into networks that learn their own features. (ANN deck)</li>
+      <li><b>Chapter 10</b> drops the labels and lets K-Means find the groups itself. (K-Means deck)</li>
     </ul>
   </div>
 </header>
@@ -2219,6 +2245,294 @@ print(model.score(X_test, y_test))</pre>
   <div data-xq="9"></div>
 </section>
 
+<!-- ======================================================= CHAPTER 10 -->
+<section class="chapter" id="ch10">
+  <div class="chapter-head">
+    <span class="num">Chapter 10</span>
+    <h2>K-Means Clustering</h2>
+  </div>
+  <div class="refs"><span class="ref">K-Means deck · s.1–20</span><span class="ref g">Team presentation</span></div>
+
+  <section class="sub" id="c10-what">
+  <h3>10.1 Finding groups nobody labelled</h3>
+  <p>Every model since Chapter 4 learned from answers. Each house came with its price, and each email was marked spam or not. Chapter 2 also named a second kind of learning, where there are <b>no answers at all</b> (2.4). This chapter is about the most common task of that kind.</p>
+  <p><b>Clustering</b> means grouping similar data points together. Points in the same cluster should be alike, and points in different clusters should be different. Nobody tells the algorithm what the groups are, or even what they mean. It only sees the features.</p>
+  <div class="grid2">
+    <div style="min-width:0">
+<figure class="fig "><span class="frame"><img src="assets/ml/km-raw.webp" width="865" height="707" loading="lazy" alt="About 150 grey points in three loose clumps, with no colours or labels"></span><figcaption><span class="ref">K-Means deck · s.4</span>Before: just points, no labels.</figcaption></figure>
+    </div>
+    <div style="min-width:0">
+<figure class="fig "><span class="frame"><img src="assets/ml/km-clustered.webp" width="865" height="707" loading="lazy" alt="The same points coloured teal, yellow and purple, one colour per clump"></span><figcaption><span class="ref">K-Means deck · s.4</span>After: the algorithm found three clusters by itself.</figcaption></figure>
+    </div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Supervised</th><th>Unsupervised</th></tr></thead>
+    <tbody>
+      <tr><td><b>The data</b></td><td>Has labels</td><td>Has no labels</td></tr>
+      <tr><td><b>The job</b></td><td>Learn to predict the label</td><td>Find the groups itself</td></tr>
+      <tr><td><b>Example</b></td><td>SVM (Chapter 8)</td><td>K-Means (this chapter)</td></tr>
+    </tbody></table></div>
+<figure class="fig sm"><span class="frame"><img src="assets/ml/km-supervised.webp" width="865" height="707" loading="lazy" alt="Purple points labelled cat and yellow points labelled dog, split by one straight line"></span><figcaption><span class="ref">K-Means deck · s.5</span>Supervised: the labels cat and dog come with the data, so a line can be learned between them.</figcaption></figure>
+  <div class="call key"><span class="tag">Key idea</span>
+    <p>Supervised learning knows the answers. Unsupervised learning has to discover them. That also means there is no accuracy score to check at the end: no label says which group a point "really" belongs to.</p>
+  </div>
+  <div class="refs"><span class="ref">K-Means deck · s.4–5</span></div>
+  </section>
+
+  <section class="sub" id="c10-types">
+  <h3>10.2 Four ways to define a group</h3>
+  <p>"A group" can mean different things, and each family of clustering methods picks one meaning.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Type</th><th>A group is…</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><b>Partitioning</b></td><td>Everything closest to one of K centres</td><td>K-Means</td></tr>
+      <tr><td><b>Hierarchical</b></td><td>A branch of a tree built by merging the closest groups, step by step</td><td>Agglomerative</td></tr>
+      <tr><td><b>Density-based</b></td><td>A crowded area. Points in empty space are noise.</td><td>DBSCAN</td></tr>
+      <tr><td><b>Distribution-based</b></td><td>A probability bell, so each point gets a probability for every group</td><td>Gaussian mixture</td></tr>
+    </tbody></table></div>
+<figure class="fig md" data-flip data-caps="Partitioning: three centres (✕), and every point joins the nearest one. This is K-Means.||Hierarchical: a tree. Cut it at any height to get that many groups.||Density-based: DBSCAN follows the two curved moons. The white points sit in empty space, so it calls them noise.||Distribution-based: a Gaussian mixture fits a tilted oval to each group, and each point gets a probability for both."><span class="frame"><img src="assets/ml/km-type-part.webp" width="695" height="623" alt="Four clustering types on example data: K-Means centres, a tree diagram, DBSCAN on two moons, and Gaussian ovals"><img src="assets/ml/km-type-hier.webp" width="695" height="623" alt="Four clustering types on example data: K-Means centres, a tree diagram, DBSCAN on two moons, and Gaussian ovals" hidden><img src="assets/ml/km-type-dens.webp" width="695" height="623" alt="Four clustering types on example data: K-Means centres, a tree diagram, DBSCAN on two moons, and Gaussian ovals" hidden><img src="assets/ml/km-type-dist.webp" width="695" height="623" alt="Four clustering types on example data: K-Means centres, a tree diagram, DBSCAN on two moons, and Gaussian ovals" hidden></span><div class="flipnav"><button class="btn" type="button" data-d="-1" aria-label="Previous slide">←</button><span></span><button class="btn" type="button" data-d="1" aria-label="Next slide">→</button></div><figcaption><span class="ref">K-Means deck · s.6</span><span data-cap></span></figcaption></figure>
+  <p>The rest of this chapter is about the first family, and its best-known member.</p>
+  <div class="refs"><span class="ref">K-Means deck · s.6</span><span class="ref g">scikit-learn User Guide, "Clustering"</span></div>
+  </section>
+
+  <section class="sub" id="c10-dist">
+  <h3>10.3 Distance: what "similar" means</h3>
+  <p>A computer has no idea what "similar" means. A <b>distance</b> turns it into a number: a small distance means similar points that belong in the same cluster, and a large distance means different points in different clusters.</p>
+<figure class="fig md"><span class="frame"><img src="assets/ml/km-why.webp" width="1411" height="961" loading="lazy" alt="Three faded clusters with their centres. A new orange point has dashed lines to each centre, labelled 2.9 to yellow, 4.5 to purple and 4.8 to teal"></span><figcaption><span class="ref">K-Means deck · s.7</span>The new point is 2.9 from the yellow centre but 4.5 and 4.8 from the others, so it joins yellow.</figcaption></figure>
+  <p>Three ways to measure the distance between points \(p\) and \(q\), where \(i\) counts the features and \(n\) is how many there are:</p>
+  <div class="math">\[ \text{Euclidean: } \sqrt{\sum_{i=1}^{n}(p_i-q_i)^2} \qquad \text{Squared Euclidean: } \sum_{i=1}^{n}(p_i-q_i)^2 \qquad \text{Manhattan: } \sum_{i=1}^{n}\lvert p_i-q_i\rvert \]</div>
+  <div class="grid2">
+    <div style="min-width:0">
+<figure class="fig "><span class="frame"><img src="assets/ml/km-dist.webp" width="1120" height="1155" loading="lazy" alt="P at (1, 1) and Q at (4, 5) on a grid, joined by a straight line marked Euclidean = 5, and by a dashed path 3 across and 4 up marked Manhattan = 3 + 4 = 7"></span><figcaption><span class="ref">K-Means deck · s.8</span>From P (1, 1) to Q (4, 5): 3 across and 4 up.</figcaption></figure>
+    </div>
+    <div style="min-width:0">
+      <div class="tbl"><table>
+        <thead><tr><th>Measure</th><th>P to Q</th></tr></thead>
+        <tbody>
+          <tr><td><b>Euclidean</b>: the straight line</td><td class="mono">√(3² + 4²) = 5</td></tr>
+          <tr><td><b>Squared Euclidean</b>: no square root</td><td class="mono">3² + 4² = 25</td></tr>
+          <tr><td><b>Manhattan</b>: along the grid, like city blocks</td><td class="mono">|3| + |4| = 7</td></tr>
+        </tbody></table></div>
+      <p class="say">Squaring keeps the order of near and far the same, but far points count much more. K-Means uses squared Euclidean. Manhattan is less affected by outliers.</p>
+    </div>
+  </div>
+  <div class="lab" id="lab-dist">
+    <div class="lab-head"><span class="tag">Try it</span><h4>Three distances</h4></div>
+    <div class="lab-body">
+      <p class="small muted" style="margin:0">P stays at (1, 1). Move Q and compare the three measures. Try Q = (4, 5) from the slide, then a point far away.</p>
+      <div class="row"><label class="ctl" for="kd-x">Q x</label><input type="range" id="kd-x" min="0" max="8" step="1" value="4"><b class="mono" id="kd-xv"></b>
+      <label class="ctl" for="kd-y">Q y</label><input type="range" id="kd-y" min="0" max="8" step="1" value="5"><b class="mono" id="kd-yv"></b></div>
+      <div class="svgwrap" id="kd-svg"></div>
+      <div class="kpis" id="kd-kpis"></div>
+      <div class="msg" id="kd-msg"></div>
+    </div>
+  </div>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p><b>Scale first.</b> If income is in thousands and age is in tens, a gap of 1,000 in income swamps a gap of 40 years in age, and the clusters end up being about income alone. Standardize the features (5.5) before clustering. It's the same warning as for SVMs in 8.7, for the same reason: both are built on distance.</p>
+  </div>
+  <div class="refs"><span class="ref">K-Means deck · s.7–8</span></div>
+  </section>
+
+  <section class="sub" id="c10-km">
+  <h3>10.4 K, centroids and WCSS</h3>
+  <p><b>K-Means</b> splits the data into K clusters, each described by its centre.</p>
+  <ol class="boxes">
+    <li><b>K.</b> The number of clusters. You choose it, so it's a hyperparameter (7.2).</li>
+    <li><b>Centroid (✕).</b> The mean of all the points in a cluster. That's where the name comes from: K means.</li>
+    <li><b>Goal.</b> Make every cluster as tight as possible.</li>
+  </ol>
+  <p>"Tight" is measured by the <b>within-cluster sum of squares</b>, or WCSS. For every point, take the squared distance to its own centroid, then add them all up:</p>
+  <div class="math">\[ \text{WCSS}=\sum_{k=1}^{K}\ \sum_{\mathbf x\in C_k}\lVert\mathbf x-\boldsymbol\mu_k\rVert^2 \qquad \boldsymbol\mu_k=\frac{1}{\lvert C_k\rvert}\sum_{\mathbf x\in C_k}\mathbf x \]</div>
+  <p class="say">\(\mathbf x\) is a point, \(C_k\) is cluster \(k\), and \(\boldsymbol\mu_k\) is its centroid, the average of its points. Smaller WCSS means tighter clusters. scikit-learn calls this number <code>inertia_</code>.</p>
+<figure class="fig sm"><span class="frame"><img src="assets/ml/km-k3.webp" width="797" height="656" loading="lazy" alt="Three coloured clusters, each with a large cross at its centre"></span><figcaption><span class="ref">K-Means deck · s.9</span>K = 3. Each ✕ is a centroid, the mean of its cluster's points.</figcaption></figure>
+  <div class="call real"><span class="tag">Real world</span>
+    <p>The assign-and-update loop is often called <b>Lloyd's algorithm</b>. Stuart Lloyd worked it out at Bell Labs in 1957 to choose the levels for turning sound into digital codes (pulse-code modulation), but his note was only published in 1982. James MacQueen gave the method the name "k-means" in 1967. That's why the slides cite both.</p>
+  </div>
+  <div class="refs"><span class="ref">K-Means deck · s.9</span><span class="ref g">MacQueen (1967), Lloyd (1982)</span></div>
+  </section>
+
+  <section class="sub" id="c10-algo">
+  <h3>10.5 Assign, update, repeat</h3>
+  <p>The algorithm is a short loop:</p>
+  <ol>
+    <li><b>Choose K.</b></li>
+    <li><b>Place K centroids</b>, usually at random points from the data.</li>
+    <li><b>Assign</b> every point to its nearest centroid.</li>
+    <li><b>Update:</b> move each centroid to the mean of its points.</li>
+    <li><b>Did any centroid move?</b> If yes, repeat steps 3 and 4. If no, you're done.</li>
+  </ol>
+  <div class="pipe" aria-label="The K-Means loop"><span>Choose K</span><i>→</i><span>Place centroids</span><i>→</i><span>Assign</span><i>⇄</i><span>Update</span><i>→</i><span>Nothing moved: done</span></div>
+  <div class="call key"><span class="tag">Why it always stops</span>
+    <p>Assigning a point to a nearer centroid can only lower its squared distance. Moving a centroid to the mean of its points is exactly the spot with the smallest total squared distance to them. So every pass lowers WCSS or keeps it the same. There are only so many ways to split the points, so it can't go down forever: K-Means always stops.</p>
+  </div>
+<figure class="fig lg" data-flip data-caps="Start: three centroids placed badly on purpose. Purple sits far from everything.||Assign: every point takes the colour of its nearest centroid. Teal grabbed two real groups, and purple has only a few points.||Update: each centroid walks to the mean of its points (the arrows). Then we assign again.||After 5 passes nothing moves. WCSS fell from about 2,770 to 373, and the three groups are found."><span class="frame"><img src="assets/ml/km-step1.webp" width="1104" height="792" alt="K-Means on 150 points with K = 3, from a bad start to the final clusters"><img src="assets/ml/km-step2.webp" width="1104" height="792" alt="K-Means on 150 points with K = 3, from a bad start to the final clusters" hidden><img src="assets/ml/km-step3.webp" width="1104" height="792" alt="K-Means on 150 points with K = 3, from a bad start to the final clusters" hidden><img src="assets/ml/km-step4.webp" width="1104" height="792" alt="K-Means on 150 points with K = 3, from a bad start to the final clusters" hidden></span><div class="flipnav"><button class="btn" type="button" data-d="-1" aria-label="Previous slide">←</button><span></span><button class="btn" type="button" data-d="1" aria-label="Next slide">→</button></div><figcaption><span class="ref">K-Means deck · s.11–12</span><span data-cap></span></figcaption></figure>
+  <div class="lab" id="lab-km">
+    <div class="lab-head"><span class="tag">Try it</span><h4>Run K-Means yourself</h4></div>
+    <div class="lab-body">
+      <p class="small muted" style="margin:0">150 points in three groups. Each step is one assign or one update. The shape of a point shows its cluster, and ✕ marks a centroid. Try the bad start and watch WCSS fall. Then set K to 4 or more and press New start a few times: different starts don't always end in the same place.</p>
+      <div class="row"><label class="ctl" for="km-k">K =</label><input type="range" id="km-k" min="2" max="6" value="3"><b class="mono" id="km-kv"></b></div>
+      <div class="tabs" id="km-init" role="group" aria-label="How to place the first centroids"><button class="btn sm on" type="button" data-i="bad">Bad start</button><button class="btn sm" type="button" data-i="rand">Random points</button><button class="btn sm" type="button" data-i="pp">k-means++</button><button class="btn sm" type="button" id="km-new">New start ↻</button></div>
+      <div class="player" id="km-player"></div>
+      <div class="svgwrap" id="km-svg"></div>
+      <div class="kpis" id="km-kpis"></div>
+      <div class="msg" id="km-msg"></div>
+    </div>
+  </div>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>"Always stops" doesn't mean "finds the best answer". K-Means stops at the first split where nothing moves, which can be a <b>local minimum</b>: two centroids sharing one group while another group is left with none. The fixes are cheap. <b>k-means++</b> picks starting centroids far apart: the first at random, then each next one with a chance proportional to its squared distance from the nearest centroid chosen so far. And running from <b>several starts</b> and keeping the lowest WCSS (scikit-learn's <code>n_init</code>) catches the rest.</p>
+  </div>
+  <div class="refs"><span class="ref">K-Means deck · s.10–12</span><span class="ref g">k-means++: Arthur &amp; Vassilvitskii (2007)</span></div>
+  </section>
+
+  <section class="sub" id="c10-worked">
+  <h3>10.6 A worked example by hand</h3>
+  <p>Six points, K = 2, starting with \(c_1=A\,(1,1)\) and \(c_2=C\,(2,3)\). Each cell is the Euclidean distance to a centroid, rounded to 2 decimals. Bold is the nearest.</p>
+  <div class="tbl"><table>
+    <thead><tr><th rowspan="2">Point</th><th colspan="3">Pass 1: c₁ (1, 1), c₂ (2, 3)</th><th colspan="3">Pass 2: c₁ (1.5, 1), c₂ (5.75, 5.25)</th></tr>
+    <tr><th class="num">to c₁</th><th class="num">to c₂</th><th>Cluster</th><th class="num">to c₁</th><th class="num">to c₂</th><th>Cluster</th></tr></thead>
+    <tbody class="mono">
+      <tr><td>A (1, 1)</td><td class="num"><b>0.00</b></td><td class="num">2.24</td><td>1</td><td class="num"><b>0.50</b></td><td class="num">6.37</td><td>1</td></tr>
+      <tr><td>B (2, 1)</td><td class="num"><b>1.00</b></td><td class="num">2.00</td><td>1</td><td class="num"><b>0.50</b></td><td class="num">5.67</td><td>1</td></tr>
+      <tr><td>C (2, 3)</td><td class="num">2.24</td><td class="num"><b>0.00</b></td><td>2</td><td class="num"><b>2.06</b></td><td class="num">4.37</td><td><b>1 (switched)</b></td></tr>
+      <tr><td>D (6, 5)</td><td class="num">6.40</td><td class="num"><b>4.47</b></td><td>2</td><td class="num">6.02</td><td class="num"><b>0.35</b></td><td>2</td></tr>
+      <tr><td>E (7, 7)</td><td class="num">8.49</td><td class="num"><b>6.40</b></td><td>2</td><td class="num">8.14</td><td class="num"><b>2.15</b></td><td>2</td></tr>
+      <tr><td>F (8, 6)</td><td class="num">8.60</td><td class="num"><b>6.71</b></td><td>2</td><td class="num">8.20</td><td class="num"><b>2.37</b></td><td>2</td></tr>
+    </tbody></table></div>
+  <p><b>After pass 1</b> the clusters are {A, B} and {C, D, E, F}, so the centroids move to their means: \(c_1=(1.5,\,1)\) and \(c_2=\left(\frac{2+6+7+8}{4},\,\frac{3+5+7+6}{4}\right)=(5.75,\,5.25)\).</p>
+  <p><b>In pass 2</b> point C is now 2.06 from \(c_1\) but 4.37 from \(c_2\), so it switches. The new centroids are \(c_1=(1.67,\,1.67)\) and \(c_2=(7,\,6)\). <b>Pass 3</b> changes nothing, so we stop with {A, B, C} and {D, E, F}.</p>
+  <div class="grid2">
+    <div style="min-width:0">
+<figure class="fig "><span class="frame"><img src="assets/ml/km-worked1.webp" width="808" height="782" loading="lazy" alt="Points A to F on a grid after pass 1: A and B purple with a cross between them, C, D, E and F yellow with a cross near D"></span><figcaption><span class="ref">K-Means deck · s.13</span>After pass 1: c₁ (1.5, 1), c₂ (5.75, 5.25). C is still yellow.</figcaption></figure>
+    </div>
+    <div style="min-width:0">
+<figure class="fig "><span class="frame"><img src="assets/ml/km-worked2.webp" width="808" height="782" loading="lazy" alt="The same points after pass 2: A, B and C purple with a cross among them, D, E and F yellow with a cross at (7, 6)"></span><figcaption><span class="ref">K-Means deck · s.13</span>After pass 2: c₁ (1.67, 1.67), c₂ (7, 6). C has switched.</figcaption></figure>
+    </div>
+  </div>
+  <p class="say">You can check the loop's promise here too. WCSS starts at 107 with the first assignment, falls to 30.0 after pass 1's update, and ends at 7.33.</p>
+  <div class="refs"><span class="ref">K-Means deck · s.13</span><span class="ref g">WCSS values: worked out from the slide's numbers</span></div>
+  </section>
+
+  <section class="sub" id="c10-k">
+  <h3>10.7 Choosing K: the elbow method</h3>
+  <p>K-Means needs K before it starts, but how many clusters are there? Run it on the same 150 points with different K:</p>
+<figure class="fig md" data-flip data-caps="K = 2, too few: two real groups are merged. WCSS 1,282.||K = 3, just right: matches the real groups. WCSS 373.||K = 7, too many: real groups are cut into pieces. WCSS 183."><span class="frame"><img src="assets/ml/km-k2.webp" width="797" height="656" alt="The same 150 points clustered with K = 2, 3 and 7"><img src="assets/ml/km-k3.webp" width="797" height="656" alt="The same 150 points clustered with K = 2, 3 and 7" hidden><img src="assets/ml/km-k7.webp" width="797" height="656" alt="The same 150 points clustered with K = 2, 3 and 7" hidden></span><div class="flipnav"><button class="btn" type="button" data-d="-1" aria-label="Previous slide">←</button><span></span><button class="btn" type="button" data-d="1" aria-label="Next slide">→</button></div><figcaption><span class="ref">K-Means deck · s.14</span><span data-cap></span></figcaption></figure>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>A lower WCSS is not always better. It keeps falling as K grows, all the way to 0 when every point is its own cluster. So you can't just pick the K with the smallest WCSS.</p>
+  </div>
+  <p>The <b>elbow method</b> looks at how much each extra cluster helps instead:</p>
+  <ol class="boxes">
+    <li><b>Run K-Means</b> for K = 1, 2, 3, … 8.</li>
+    <li><b>Record WCSS</b> for each K.</li>
+    <li><b>Plot</b> WCSS against K.</li>
+    <li><b>Find the elbow:</b> the last big drop.</li>
+  </ol>
+<figure class="fig md"><span class="frame"><img src="assets/ml/km-elbow.webp" width="1622" height="1123" loading="lazy" alt="WCSS against K from 1 to 8: a steep fall from about 2,950 to 370 at K = 3, then an almost flat line, with the bend circled and labelled elbow: K = 3"></span><figcaption><span class="ref">K-Means deck · s.15</span>2,944 → 1,282 → 373 → 315 … The big drops stop after K = 3, so that's the elbow.</figcaption></figure>
+  <div class="lab" id="lab-elbow">
+    <div class="lab-head"><span class="tag">Try it</span><h4>Find the elbow</h4></div>
+    <div class="lab-body">
+      <p class="small muted" style="margin:0">The same kind of data, run for every K from 1 to 8 (best of 10 k-means++ starts each). Change how many real groups there are, then pick K where the curve bends.</p>
+      <div class="tabs" id="ke-g" role="group" aria-label="Real groups in the data"><button class="btn sm" type="button" data-g="2">2 real groups</button><button class="btn sm on" type="button" data-g="3">3 real groups</button><button class="btn sm" type="button" data-g="4">4 real groups</button><button class="btn sm" type="button" data-g="0">No real groups</button></div>
+      <div class="row"><label class="ctl" for="ke-k">K =</label><input type="range" id="ke-k" min="1" max="8" value="1"><b class="mono" id="ke-kv"></b></div>
+      <div class="svgwrap" id="ke-svg"></div>
+      <div class="kpis" id="ke-kpis"></div>
+      <div class="msg" id="ke-msg"></div>
+    </div>
+  </div>
+  <p>On real data the bend isn't always clear. The slides suggest checking with another score, such as the <b>silhouette</b>. For each point it compares \(a\), the average distance to the rest of its own cluster, with \(b\), the average distance to the nearest other cluster: \(s=\frac{b-a}{\max(a,b)}\). It runs from −1 to 1, and higher means points sit well inside their own cluster. Unlike WCSS, it doesn't just keep improving as K grows, so you can pick the K with the best average.</p>
+  <div class="refs"><span class="ref">K-Means deck · s.14–15</span><span class="ref g">Elbow: Thorndike (1953). Silhouette formula: scikit-learn User Guide, not on the slides</span></div>
+  </section>
+
+  <section class="sub" id="c10-use">
+  <h3>10.8 Where it's used: shrinking a photo</h3>
+  <ul>
+    <li><b>Customers:</b> shops group shoppers with similar habits for marketing.</li>
+    <li><b>Images:</b> reduce the colours in a photo.</li>
+    <li><b>Documents:</b> group articles or emails by topic.</li>
+    <li><b>Biology:</b> group genes that behave alike.</li>
+    <li><b>Anomalies:</b> flag points that are far from every centroid.</li>
+  </ul>
+  <p>The image example is the easiest to see. Every pixel is a point with three features: red, green and blue. Cluster the pixels into K colours, then repaint each pixel with its centroid's colour. Now the file only has to store K colours plus, for each pixel, which of the K it uses.</p>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th class="num">Colours</th><th class="num">Bits per pixel</th></tr></thead>
+    <tbody>
+      <tr><td><b>Original</b></td><td class="num">62,941</td><td class="num">24</td></tr>
+      <tr><td><b>K = 16</b></td><td class="num">16</td><td class="num">4</td></tr>
+      <tr><td><b>K = 4</b></td><td class="num">4</td><td class="num">2</td></tr>
+    </tbody></table></div>
+<figure class="fig md" data-flip data-caps="Original: 62,941 different colours, 24 bits per pixel.||K = 16: still looks good, with 4 bits per pixel instead of 24.||K = 4: now you can clearly see the loss."><span class="frame"><img src="assets/ml/km-img-orig.webp" width="640" height="427" alt="A photo of an orange dahlia, shown in full colour, with 16 colours and with 4 colours"><img src="assets/ml/km-img-k16.webp" width="640" height="427" alt="A photo of an orange dahlia, shown in full colour, with 16 colours and with 4 colours" hidden><img src="assets/ml/km-img-k4.webp" width="640" height="427" alt="A photo of an orange dahlia, shown in full colour, with 16 colours and with 4 colours" hidden></span><div class="flipnav"><button class="btn" type="button" data-d="-1" aria-label="Previous slide">←</button><span></span><button class="btn" type="button" data-d="1" aria-label="Next slide">→</button></div><figcaption><span class="ref">K-Means deck · s.17</span><span data-cap></span> Photo: "flower.jpg", vultilion (Flickr), CC BY 2.0, bundled with scikit-learn. The palette itself isn't counted.</figcaption></figure>
+  <div class="lab" id="lab-cq">
+    <div class="lab-head"><span class="tag">Try it</span><h4>Compress the photo</h4></div>
+    <div class="lab-body">
+      <p class="small muted" style="margin:0">K-Means runs on the photo's pixels in your browser each time you change K. The strip under the photo is the palette: the K centroids.</p>
+      <div class="row"><label class="ctl" for="kc-k">K =</label><input type="range" id="kc-k" min="0" max="6" value="3"><b class="mono" id="kc-kv"></b><button class="btn sm" type="button" id="kc-orig" aria-pressed="false">Show the original</button></div>
+      <div class="cq"><canvas id="kc-cv" width="640" height="427" aria-label="The flower photo repainted with K colours"></canvas><div class="cq-pal" id="kc-pal" aria-hidden="true"></div></div>
+      <div class="kpis" id="kc-kpis"></div>
+      <div class="msg" id="kc-msg"></div>
+    </div>
+  </div>
+  <div class="refs"><span class="ref">K-Means deck · s.16–17</span></div>
+  </section>
+
+  <section class="sub" id="c10-pros">
+  <h3>10.9 Strengths and limits</h3>
+  <div class="grid2">
+    <div style="min-width:0">
+      <h4 style="margin-top:0">Advantages</h4>
+      <ul>
+        <li>Simple to understand and explain</li>
+        <li>Fast, even on large datasets</li>
+        <li>Always converges</li>
+        <li>Easy to place new points: they join the nearest centroid</li>
+      </ul>
+    </div>
+    <div style="min-width:0">
+      <h4 style="margin-top:0">Limitations</h4>
+      <ul>
+        <li>K must be chosen first</li>
+        <li>Depends on the starting centroids</li>
+        <li>Sensitive to outliers and feature scale</li>
+        <li>Best with round, similar-sized clusters</li>
+      </ul>
+    </div>
+  </div>
+  <p>The last two come straight from the maths. A centroid is a <b>mean</b>, and one far-away outlier pulls a mean toward it. And because every point simply joins its nearest centre, the border between two clusters is always a straight line halfway between their centroids. Long, curved or very uneven groups get cut in the wrong places. For shapes like the two moons in 10.2, a density-based method such as DBSCAN is the better tool.</p>
+  <div class="call analogy"><span class="tag">Think of it like…</span>
+    <p>Placing K post offices in a town so the total walking is smallest. Each house uses its nearest office, and each office moves to the middle of the houses it serves. Repeat until nobody moves. It works beautifully for round neighbourhoods. A town stretched along a river is where it starts drawing odd borders.</p>
+  </div>
+<pre class="code">from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+
+X_s = StandardScaler().fit_transform(X)          # distance needs equal scales
+
+wcss = []
+for k in range(1, 9):                            # the elbow method
+    km = KMeans(n_clusters=k, init="k-means++", n_init=10, random_state=0)
+    wcss.append(km.fit(X_s).inertia_)            # inertia_ is WCSS
+
+km = KMeans(n_clusters=3, n_init=10, random_state=0).fit(X_s)
+print(km.labels_)            # the cluster of every row
+print(km.cluster_centers_)   # the centroids, in scaled units</pre>
+  <p class="small muted">There is no train and test split here, because there are no labels to test against. You judge the result with WCSS, the silhouette, and whether the groups make sense for the problem.</p>
+  <div class="refs"><span class="ref">K-Means deck · s.18–19</span><span class="ref g">scikit-learn User Guide</span></div>
+  </section>
+
+  <div class="recap">
+    <h3>Chapter 10 recap</h3>
+    <ul>
+      <li>Clustering is unsupervised: it finds groups without labels.</li>
+      <li>Distance defines what "similar" means. Euclidean is the straight line, Manhattan walks the grid, and K-Means uses squared Euclidean. Scale the features first.</li>
+      <li>K-Means repeats two steps: assign each point to its nearest centroid, then move each centroid to the mean of its points.</li>
+      <li>It minimizes WCSS, the sum of squared distances to each point's own centroid. Every pass lowers it or keeps it, so it always stops, though maybe at a local minimum. Use k-means++ and several starts.</li>
+      <li>WCSS always falls as K grows, so choose K with the elbow method, and check with the silhouette.</li>
+      <li>Fast and simple, but it needs K, is pulled by outliers, and works best on round, similar-sized clusters.</li>
+    </ul>
+    <p class="say" style="margin-top:.6rem">"Assign to the nearest centre, move the centre to the mean, repeat."</p>
+  </div>
+
+  <h3 id="quiz10">Check yourself: Chapter 10</h3>
+  <div data-xq="10"></div>
+</section>
+
 <!-- ======================================================= SHEET -->
 <section class="chapter" id="exam">
   <div class="chapter-head">
@@ -2226,7 +2540,7 @@ print(model.score(X_test, y_test))</pre>
     <h2>Final Exam</h2>
   </div>
   <p class="lede">A long paper on its own page, covering every chapter. No feedback until you hand it in, then a score per section and a full review.</p>
-  <div class="kpis" style="max-width:32rem;margin:1rem 0"><div class="kpi"><b>60</b><span>Questions</span></div><div class="kpi"><b>126</b><span>Marks</span></div><div class="kpi"><b>150</b><span>Minutes</span></div></div>
+  <div class="kpis" style="max-width:32rem;margin:1rem 0"><div class="kpi"><b>66</b><span>Questions</span></div><div class="kpi"><b>139</b><span>Marks</span></div><div class="kpi"><b>150</b><span>Minutes</span></div></div>
   <p><a class="btn primary" href="exam-ml.html" style="display:inline-block;text-decoration:none;font-size:15px;padding:10px 20px">Open the final exam</a></p>
 </section>
 
@@ -2263,6 +2577,10 @@ print(model.score(X_test, y_test))</pre>
       <tr><td>Cross-entropy, one example</td><td>\(-\ln p_{\text{right}}\)</td><td>ANN deck s.10</td></tr>
       <tr><td>Chain rule</td><td>\(\frac{\partial L}{\partial w}=\frac{\partial L}{\partial y}\frac{\partial y}{\partial z}\frac{\partial z}{\partial w}\)</td><td>ANN deck s.11</td></tr>
       <tr><td>Weights in a layer</td><td>\(n\times m+m\)</td><td>ANN deck s.7</td></tr>
+      <tr><td>Euclidean / Manhattan distance</td><td>\(\sqrt{\sum(p_i-q_i)^2}\), \(\sum|p_i-q_i|\)</td><td>K-Means deck s.8</td></tr>
+      <tr><td>Centroid</td><td>\(\boldsymbol\mu_k=\frac{1}{|C_k|}\sum_{\mathbf x\in C_k}\mathbf x\)</td><td>K-Means deck s.9</td></tr>
+      <tr><td>WCSS</td><td>\(\sum_{k}\sum_{\mathbf x\in C_k}\lVert\mathbf x-\boldsymbol\mu_k\rVert^2\)</td><td>K-Means deck s.9</td></tr>
+      <tr><td>Silhouette</td><td>\(s=\frac{b-a}{\max(a,b)}\)</td><td>K-Means deck s.15</td></tr>
     </tbody></table></div>
   <div class="tbl"><table>
     <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
@@ -2290,6 +2608,12 @@ print(model.score(X_test, y_test))</pre>
       <tr><td><b>Activation function</b></td><td>Bends a neuron's output. Without it, stacked layers collapse to one linear model.</td></tr>
       <tr><td><b>Forward pass / backpropagation</b></td><td>Input to prediction / error sent back to find every weight's gradient.</td></tr>
       <tr><td><b>Batch / SGD / mini-batch</b></td><td>All examples / one / a small group per update.</td></tr>
+      <tr><td><b>Clustering</b></td><td>Grouping similar points with no labels. Unsupervised.</td></tr>
+      <tr><td><b>Centroid</b></td><td>The mean of a cluster's points, marked ✕.</td></tr>
+      <tr><td><b>WCSS / inertia</b></td><td>The sum of squared distances from each point to its own centroid. K-Means makes it small.</td></tr>
+      <tr><td><b>Elbow method</b></td><td>Plot WCSS against K and pick the K after the last big drop.</td></tr>
+      <tr><td><b>k-means++</b></td><td>A way to place the first centroids far apart, so K-Means is less likely to get stuck.</td></tr>
+      <tr><td><b>Local minimum</b></td><td>A split where nothing moves any more, but a better split exists.</td></tr>
     </tbody></table></div>
   <h3 id="materials">Course materials</h3>
   <p>The original files this page was built from. Tap one to download it.</p>
@@ -2308,6 +2632,7 @@ print(model.score(X_test, y_test))</pre>
     <li><a href="materials/ml/ML_08_Training_and_Evaluation.pdf" download="ML_08_Training and Evaluation.pdf" data-dl>ML 08 · Training and Evaluation</a> <span class="small muted">PDF · 2.9 MB</span> <span class="dl-st small" aria-live="polite"></span></li>
     <li><a href="materials/ml/ML_09_Support_Vector_Machines.pdf" download="Support Vector Machines.pdf" data-dl>Team presentation · Support Vector Machines</a> <span class="small muted">PDF · 1.5 MB</span> <span class="dl-st small" aria-live="polite"></span></li>
     <li><a href="materials/ml/ML_10_Artificial_Neural_Networks.pdf" download="Artificial Neural Networks.pdf" data-dl>Team presentation · Artificial Neural Networks</a> <span class="small muted">PDF · 744 KB</span> <span class="dl-st small" aria-live="polite"></span></li>
+    <li><a href="materials/ml/ML_11_KMeans_Clustering.pdf" download="K-Means Clustering.pdf" data-dl>Team presentation · K-Means Clustering</a> <span class="small muted">PDF · 1.6 MB</span> <span class="dl-st small" aria-live="polite"></span></li>
   </ul>
   <h4>Notebooks and lab files</h4>
   <ul class="dl">
@@ -2322,7 +2647,7 @@ print(model.score(X_test, y_test))</pre>
     <li><a href="materials/ml/ML_06_Data_Preprocessing_Lab.zip" download="ML_06_Data Preprocessing Lab.zip" data-dl>ML 06 · Data preprocessing lab (Delhi houses)</a> <span class="small muted">ZIP · 26 KB</span> <span class="dl-st small" aria-live="polite"></span></li>
     <li><a href="materials/ml/ML_06_data-preprocessing.zip" download="ML_06_data-preprocessing.zip" data-dl>ML 06 · Data preprocessing notebook</a> <span class="small muted">Notebook, zipped · 166 KB</span> <span class="dl-st small" aria-live="polite"></span></li>
   </ul>
-  <p class="foot">Built from the Fundamentals of Machine Learning decks and notebooks (Soklay Heng and Sokchovy Monirath, CADT), plus our team presentations on SVMs and neural networks for Chapters 8 and 9, whose image credits are in their captions. Figures are cropped from those slides and notebooks, as credited under each one; the DeepLearning.AI-branded lab figures come with the notebooks. Facts in the "Real world" boxes are from general knowledge, not the slides, so check them before quoting them in an assignment.</p>
+  <p class="foot">Built from the Fundamentals of Machine Learning decks and notebooks (Soklay Heng and Sokchovy Monirath, CADT), plus our team presentations on SVMs, neural networks and K-Means for Chapters 8 to 10, whose image credits are in their captions. Figures are cropped from those slides and notebooks, as credited under each one; the DeepLearning.AI-branded lab figures come with the notebooks. Facts in the "Real world" boxes are from general knowledge, not the slides, so check them before quoting them in an assignment.</p>
 </section>
 </main>
 </div>
@@ -3066,6 +3391,164 @@ function costOf(a,b){var s=0;LX.forEach(function(x,i){var e=a*x+b-LY[i];s+=e*e;}
     $("lr-msg").innerHTML=d.msg;if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([$("lr-msg")]).catch(function(){});
   }
   tabs("[data-lr]",function(b){cur=b.dataset.lr;draw();});draw();
+})();
+
+/* ---------- 10.x shared K-Means helpers ---------- */
+function kmShape(c,x,y,r){/* cluster c as a black-and-white shape: open, then filled, then diamonds */
+  var f=(c%8>=3&&c%8<=5)||c%8===7?" f":"",k=c%8,x1=x.toFixed(1),y1=y.toFixed(1);
+  if(k===0||k===3)return'<circle class="c-k'+f+'" cx="'+x1+'" cy="'+y1+'" r="'+r+'"/>';
+  if(k===1||k===4)return'<path class="c-k'+f+'" d="M'+x1+' '+(y-r*1.25).toFixed(1)+'l'+(r*1.2).toFixed(1)+' '+(r*2.1).toFixed(1)+'h'+(-r*2.4).toFixed(1)+'z"/>';
+  if(k===2||k===5)return'<rect class="c-k'+f+'" x="'+(x-r*.9).toFixed(1)+'" y="'+(y-r*.9).toFixed(1)+'" width="'+(r*1.8).toFixed(1)+'" height="'+(r*1.8).toFixed(1)+'"/>';
+  return'<path class="c-k'+f+'" d="M'+x1+' '+(y-r*1.3).toFixed(1)+'l'+(r*1.1).toFixed(1)+' '+(r*1.3).toFixed(1)+'l'+(-r*1.1).toFixed(1)+' '+(r*1.3).toFixed(1)+'l'+(-r*1.1).toFixed(1)+' '+(-r*1.3).toFixed(1)+'z"/>';
+}
+function kmCentroid(c,x,y){/* a big ✕ with a halo, and the cluster's shape beside it */
+  var r=9,p='M'+(x-r)+' '+(y-r)+'L'+(x+r)+' '+(y+r)+'M'+(x-r)+' '+(y+r)+'L'+(x+r)+' '+(y-r);
+  return'<path class="c-cenh" d="'+p+'"/><path class="c-cen" d="'+p+'"/>'+(c==null?"":kmShape(c,x+15,y-13,5));
+}
+function kmD2(a,b){var s=0;for(var i=0;i<a.length;i++){var d=a[i]-b[i];s+=d*d;}return s;}
+function kmAssign(X,C){return X.map(function(p){var b=0,bd=Infinity;C.forEach(function(c,k){var d=kmD2(p,c);if(d<bd){bd=d;b=k;}});return b;});}
+function kmMeans(X,A,C){return C.map(function(c,k){var s=c.map(function(){return 0;}),n=0;X.forEach(function(p,i){if(A[i]===k){n++;for(var j=0;j<p.length;j++)s[j]+=p[j];}});return n?s.map(function(v){return v/n;}):c.slice();});}
+function kmWcss(X,A,C){var s=0;X.forEach(function(p,i){s+=kmD2(p,C[A[i]]);});return s;}
+function kmPP(X,K,r){/* k-means++: first at random, then far points are more likely */
+  var C=[X[Math.floor(r()*X.length)].slice()];
+  while(C.length<K){var D=X.map(function(p){var m=Infinity;C.forEach(function(c){m=Math.min(m,kmD2(p,c));});return m;}),t=D.reduce(function(a,b){return a+b;},0)*r(),i=0;
+    for(;i<X.length-1;i++){t-=D[i];if(t<=0)break;}C.push(X[i].slice());}
+  return C;
+}
+function kmRun(X,C,max){var A=null;for(var it=0;it<(max||100);it++){var B=kmAssign(X,C);if(A&&B.every(function(v,i){return v===A[i];}))break;A=B;C=kmMeans(X,A,C);}return{A:A,C:C,w:kmWcss(X,A,C)};}
+function kmBest(X,K,seed,tries){var r=rng(seed),best=null;for(var t=0;t<tries;t++){var m=kmRun(X,kmPP(X,K,r));if(!best||m.w<best.w)best=m;}return best;}
+function kmBlobs(seed,cs,n,sd){var r=rng(seed),X=[];function g(){var u=1-r(),v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v);}
+  for(var i=0;i<n;i++){var c=cs[i%cs.length];X.push([c[0]+g()*sd,c[1]+g()*sd]);}return X;}
+function kmNum(x){return x>=100?Math.round(x).toLocaleString("en-US"):x.toFixed(1);}
+
+/* ---------- 10.3 Three distances ---------- */
+(function(){
+  var W=440,H=380,L=34,R=14,T=14,B=30,sx=sc(0,8,L,W-R),sy=sc(0,8,H-B,T),P=[1,1];
+  function draw(){
+    var q=[+$("kd-x").value,+$("kd-y").value],dx=q[0]-P[0],dy=q[1]-P[1],e2=dx*dx+dy*dy,e=Math.sqrt(e2),m=Math.abs(dx)+Math.abs(dy);
+    $("kd-xv").textContent=q[0];$("kd-yv").textContent=q[1];
+    var s=axes(W,H,L,R,T,B,[0,2,4,6,8],[0,2,4,6,8],"","",sx,sy);
+    if(m>0){
+      s+='<path class="c-lin" d="M'+sx(P[0])+' '+sy(P[1])+'L'+sx(q[0])+' '+sy(P[1])+'L'+sx(q[0])+' '+sy(q[1])+'"/>';
+      s+='<line class="c-curve" x1="'+sx(P[0])+'" y1="'+sy(P[1])+'" x2="'+sx(q[0])+'" y2="'+sy(q[1])+'"/>';
+      if(dx)s+='<text class="c-txt" text-anchor="middle" x="'+((sx(P[0])+sx(q[0]))/2)+'" y="'+(sy(P[1])+(dy>=0?16:-8))+'">|'+dx+'| = '+Math.abs(dx)+'</text>';
+      if(dy)s+='<text class="c-txt" x="'+(sx(q[0])+(dx>=0?6:-6))+'" y="'+((sy(P[1])+sy(q[1]))/2+4)+'" text-anchor="'+(dx>=0?"start":"end")+'">|'+dy+'| = '+Math.abs(dy)+'</text>';
+    }
+    s+='<circle class="c-dot" cx="'+sx(P[0])+'" cy="'+sy(P[1])+'" r="6"/><text class="c-txt" x="'+(sx(P[0])-8)+'" y="'+(sy(P[1])+18)+'" text-anchor="end">P (1, 1)</text>';
+    s+='<circle class="c-new" cx="'+sx(q[0])+'" cy="'+sy(q[1])+'" r="7"/><text class="c-txt" x="'+(sx(q[0])+(q[0]>5?-10:10))+'" y="'+(sy(q[1])-10)+'" text-anchor="'+(q[0]>5?"end":"start")+'">Q ('+q[0]+', '+q[1]+')</text>';
+    $("kd-svg").innerHTML=chart(W,H,s,"P and Q on a grid, joined by a straight line and by a path along the grid");
+    kpis($("kd-kpis"),[[e.toFixed(2),"Euclidean"],[e2,"Squared Euclidean"],[m,"Manhattan"]]);
+    $("kd-msg").innerHTML=!m?"Q is on top of P, so every distance is 0.":
+      (!dx||!dy)?"Q is straight "+(dx?"across":"up or down")+" from P, so the straight line already runs along the grid: Euclidean and Manhattan agree at "+m+". Squared is "+m+"² = "+e2+".":
+      (q[0]===4&&q[1]===5?"<b>The slide's example:</b> √(9 + 16) = 5, 25 and 7. ":"")+"Manhattan ("+m+") is longer than the straight line ("+e.toFixed(2)+") because it has to turn the corner. Squared ("+e2+") grows fastest: double every gap and it becomes four times bigger, so far points weigh much more in K-Means' WCSS.";
+  }
+  $("kd-x").addEventListener("input",draw);$("kd-y").addEventListener("input",draw);draw();
+})();
+
+/* ---------- 10.5 Run K-Means yourself ---------- */
+(function(){
+  var X=kmBlobs(21,[[-2.6,-1.6],[0,2.7],[2.9,-0.9]],150,.85);
+  var W=620,H=440,sx=sc(-5.6,5.6,0,W),sy=sc(-4.6,5.4,H,0),mode="bad",seed=1,trace=[],BEST={};
+  function start(K){
+    if(mode==="bad"){if(K===3)return[[-4.6,4.2],[1.3,4.9],[0.1,-3.1]];var C=[];for(var i=0;i<K;i++)C.push([-4.9+i*.45,4.6-i*.35]);return C;}
+    var r=rng(seed*97+K);if(mode==="pp")return kmPP(X,K,r);
+    var pick=[],C2=[];while(pick.length<K){var j=Math.floor(r()*X.length);if(pick.indexOf(j)<0){pick.push(j);C2.push(X[j].slice());}}return C2;
+  }
+  function build(){
+    var K=+$("km-k").value,C=start(K),A=null,pass=0;trace=[{ph:"start",C:C,A:null}];
+    for(;pass<40;){var B=kmAssign(X,C),sw=A?B.filter(function(v,i){return v!==A[i];}).length:X.length;
+      if(A&&!sw){trace.push({ph:"done",C:C,A:A,w:kmWcss(X,A,C),pass:pass});break;}
+      pass++;A=B;trace.push({ph:"assign",C:C,A:A,w:kmWcss(X,A,C),sw:sw,pass:pass,first:pass===1});
+      var N=kmMeans(X,A,C),mv=Math.max.apply(null,N.map(function(c,k){return Math.sqrt(kmD2(c,C[k]));}));C=N;
+      trace.push({ph:"update",C:C,A:A,w:kmWcss(X,A,C),mv:mv,pass:pass});}
+    if(!BEST[K])BEST[K]=kmBest(X,K,5,20).w;
+    $("km-kv").textContent=K;pl.refresh(true);
+  }
+  function draw(i){
+    var S=trace[i],prev=trace[i-1],s='<rect class="c-box" x="1" y="1" width="'+(W-2)+'" height="'+(H-2)+'"/>';
+    X.forEach(function(p,j){s+=S.A?kmShape(S.A[j],sx(p[0]),sy(p[1]),4.2):'<circle class="c-u" cx="'+sx(p[0]).toFixed(1)+'" cy="'+sy(p[1]).toFixed(1)+'" r="3.6"/>';});
+    if(S.ph==="update"&&prev)S.C.forEach(function(c,k){var o=prev.C[k];if(kmD2(c,o)>1e-4)s+='<line class="c-move" x1="'+sx(o[0])+'" y1="'+sy(o[1])+'" x2="'+sx(c[0])+'" y2="'+sy(c[1])+'" marker-end="url(#kmar)"/>'+'<circle class="c-ghost" cx="'+sx(o[0])+'" cy="'+sy(o[1])+'" r="5"/>';});
+    S.C.forEach(function(c){s+=kmCentroid(null,sx(c[0]),sy(c[1]));});
+    var defs='<defs><marker id="kmar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="c-arrow"/></marker></defs>';
+    $("km-svg").innerHTML=chart(W,H,defs+s,"150 points and "+S.C.length+" centroids, "+(S.ph==="start"?"before the first assignment":"after pass "+S.pass));
+    var K=S.C.length,best=BEST[K],empty=S.A?S.C.filter(function(c,k){return S.A.indexOf(k)<0;}).length:0;
+    kpis($("km-kpis"),[[S.pass||0,"Pass"],[{start:"Start",assign:"Assign",update:"Update",done:"Done"}[S.ph],"Step"],[S.A?kmNum(S.w):"–","WCSS"],[S.ph==="assign"?S.sw:S.ph==="update"?S.mv.toFixed(2):"–",S.ph==="update"?"Furthest centroid move":"Points that switched"]]);
+    var m={bad:K===3?"in a deliberately bad spot, like the slides":"bunched up in one corner, a deliberately bad start",rand:"on "+K+" random data points",pp:"with k-means++, so they start far apart"}[mode];
+    $("km-msg").innerHTML=S.ph==="start"?"<b>Step 0:</b> "+K+" centroids placed "+m+". Nothing is assigned yet. Press Step or Run.":
+      S.ph==="assign"?"<b>Assign:</b> every point joins its nearest centroid"+(S.first?".":", and "+S.sw+" point"+(S.sw===1?"":"s")+" switched cluster.")+" WCSS is now "+kmNum(S.w)+"."+(empty?" One centroid has no points at all, so it will stay where it is.":""):
+      S.ph==="update"?"<b>Update:</b> each centroid moves to the mean of its points. WCSS fell from "+kmNum(prev.w)+" to "+kmNum(S.w)+". It can't go up.":
+      "<b>Done after "+S.pass+" pass"+(S.pass===1?"":"es")+":</b> assigning again changes nothing, so no centroid will move. Final WCSS "+kmNum(S.w)+". "+
+      (empty?(empty===1?"One centroid":empty+" centroids")+" ended up with no points at all. ":"")+(S.w>best*1.02?"But the best split we found for K = "+K+" has WCSS "+kmNum(best)+". This start got stuck in a <b>local minimum</b>. Try k-means++ or a new start.":"That's the best split we found for K = "+K+(K===3?", and it matches the three real groups.":". There are really 3 groups here, so some clusters are "+(K<3?"merged":"cut in pieces")+"."));
+  }
+  var pl=player($("km-player"),{count:function(){return trace.length;},render:draw,interval:900});
+  document.querySelectorAll("#km-init [data-i]").forEach(function(b){b.addEventListener("click",function(){mode=b.dataset.i;document.querySelectorAll("#km-init [data-i]").forEach(function(x){x.classList.toggle("on",x===b);});build();});});
+  $("km-new").addEventListener("click",function(){seed++;if(mode==="bad"){mode="rand";document.querySelectorAll("#km-init [data-i]").forEach(function(x){x.classList.toggle("on",x.dataset.i==="rand");});}build();});
+  $("km-k").addEventListener("input",build);build();
+})();
+
+/* ---------- 10.7 Find the elbow ---------- */
+(function(){
+  var SETS={2:[[-2.2,-1],[2.2,1.2]],3:[[-2.6,-1.6],[0,2.7],[2.9,-0.9]],4:[[-2.8,-2],[-2.4,2.4],[2.6,2.6],[2.8,-1.8]]},cache={},g=3;
+  function data(g){if(cache[g])return cache[g];var X;
+    if(g){X=kmBlobs(30+g,SETS[g],150,.8);}else{var r=rng(77);X=[];for(var i=0;i<150;i++)X.push([-4.6+r()*9.2,-4+r()*8.6]);}
+    var R=[null];for(var k=1;k<=8;k++)R.push(kmBest(X,k,11,10));return cache[g]={X:X,R:R};}
+  var W=620,H=300,PW=290,sx=sc(-5.6,5.6,4,PW-4),sy=sc(-4.8,5.2,H-4,4);
+  var L=W-PW+40,Rr=W-10,T=18,Bb=H-34,ex=sc(1,8,L+8,Rr-8);
+  function draw(){
+    var K=+$("ke-k").value,D=data(g),M=D.R[K],ws=D.R.slice(1).map(function(m){return m.w;}),top=ws[0],ey=sc(0,top*1.05,Bb,T);
+    $("ke-kv").textContent=K;
+    var s='<rect class="c-box" x="1" y="1" width="'+(PW-2)+'" height="'+(H-2)+'"/>';
+    D.X.forEach(function(p,j){s+=kmShape(M.A[j],sx(p[0]),sy(p[1]),3.6);});
+    M.C.forEach(function(c,k){s+=kmCentroid(null,sx(c[0]),sy(c[1]));});
+    s+='<line class="c-axis" x1="'+L+'" x2="'+Rr+'" y1="'+Bb+'" y2="'+Bb+'"/><line class="c-axis" x1="'+L+'" x2="'+L+'" y1="'+T+'" y2="'+Bb+'"/>';
+    for(var k=1;k<=8;k++)s+='<text class="c-txt" text-anchor="middle" x="'+ex(k)+'" y="'+(Bb+14)+'">'+k+'</text>';
+    s+='<text class="c-txt" text-anchor="middle" x="'+((L+Rr)/2)+'" y="'+(H-4)+'">Number of clusters K</text><text class="c-txt" x="'+(L-34)+'" y="'+(T-6)+'">WCSS</text>';
+    [0,.5,1].forEach(function(f){var v=top*f;s+='<text class="c-txt" text-anchor="end" x="'+(L-5)+'" y="'+(ey(v)+4)+'">'+Math.round(v)+'</text>';});
+    s+='<path class="c-curve" d="'+ws.map(function(w,i){return(i?"L":"M")+ex(i+1).toFixed(1)+" "+ey(w).toFixed(1);}).join("")+'"/>';
+    ws.forEach(function(w,i){s+='<circle class="'+(i+1===K?"c-new":"c-dot")+'" cx="'+ex(i+1)+'" cy="'+ey(w)+'" r="'+(i+1===K?7:3.5)+'"/>';});
+    $("ke-svg").innerHTML=chart(W,H,s,"Left: the data clustered with K = "+K+". Right: WCSS against K from 1 to 8");
+    var drop=K>1?(ws[K-2]-ws[K-1])/ws[K-2]:0,next=K<8?(ws[K-1]-ws[K])/ws[K-1]:0,pc=function(x){return Math.round(x*100)+"%";};
+    kpis($("ke-kpis"),[[K,"K"],[kmNum(M.w),"WCSS"],[K>1?pc(drop):"–","Cut from K − 1"],[K<8?pc(next):"–","Cut by K + 1"]]);
+    $("ke-msg").innerHTML=K===1?"<b>K = 1:</b> one centroid at the middle of everything. WCSS "+kmNum(M.w)+" is the total spread of the data. Move the slider up.":
+      !g?"With no real groups there's no elbow: each extra cluster cuts WCSS by a similar share ("+pc(drop)+" here). K-Means still hands back "+K+" clusters, because it always does. That's why you check whether the groups mean anything.":
+      K<g?"Still on the steep part: going to K = "+K+" cut WCSS by "+pc(drop)+". There are more real groups left to separate.":
+      K===g?"<b>That's the elbow.</b> Going to K = "+K+" cut WCSS by "+pc(drop)+", but one more cluster would only cut it by "+pc(next)+". Past here you'd be slicing real groups.":
+      "Past the elbow: this cluster only cut WCSS by "+pc(drop)+". It splits a real group in two, and a lower WCSS hides that.";
+  }
+  document.querySelectorAll("#ke-g [data-g]").forEach(function(b){b.addEventListener("click",function(){g=+b.dataset.g;document.querySelectorAll("#ke-g [data-g]").forEach(function(x){x.classList.toggle("on",x===b);});draw();});});
+  $("ke-k").addEventListener("input",draw);draw();
+})();
+
+/* ---------- 10.8 Compress the photo (K-Means on the pixels' RGB) ---------- */
+(function(){
+  var KS=[2,4,8,16,32,64,128],cv=$("kc-cv"),ctx=cv.getContext("2d"),src=null,px=null,sample=null,orig=false,done={},started=false;
+  function load(){if(started)return;started=true;$("kc-msg").textContent="Loading the photo…";
+    var im=new Image();im.onload=function(){var c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;cv.width=c.width;cv.height=c.height;
+      var x=c.getContext("2d");x.drawImage(im,0,0);src=x.getImageData(0,0,c.width,c.height);px=src.data;
+      var r=rng(3);sample=[];for(var i=0;i<5000;i++){var j=Math.floor(r()*(px.length/4))*4;sample.push([px[j],px[j+1],px[j+2]]);}
+      draw();};
+    im.onerror=function(){$("kc-msg").textContent="The photo couldn't be loaded here.";};
+    im.src="assets/ml/km-img-orig.webp";}
+  function fit(K){if(done[K])return done[K];var r=rng(8+K),C=kmPP(sample,K,r),A;
+    for(var it=0;it<15;it++){A=kmAssign(sample,C);C=kmMeans(sample,A,C);}
+    var out=new ImageData(src.width,src.height),o=out.data,err=0,n=px.length/4;
+    for(var i=0;i<px.length;i+=4){var b=0,bd=Infinity;for(var k=0;k<K;k++){var c=C[k],d0=px[i]-c[0],d1=px[i+1]-c[1],d2=px[i+2]-c[2],d=d0*d0+d1*d1+d2*d2;if(d<bd){bd=d;b=k;}}
+      o[i]=C[b][0];o[i+1]=C[b][1];o[i+2]=C[b][2];o[i+3]=255;err+=Math.sqrt(bd);}
+    return done[K]={img:out,C:C,err:err/n};}
+  function draw(){
+    var K=KS[+$("kc-k").value];$("kc-kv").textContent=K;if(!src)return;
+    var m=fit(K),bits=Math.log2(K),n=src.width*src.height,kb=function(b){return Math.round(n*b/8/1024).toLocaleString("en-US")+" KB";};
+    ctx.putImageData(orig?src:m.img,0,0);
+    $("kc-pal").innerHTML=m.C.map(function(c){return'<span style="background:rgb('+c.map(Math.round).join(",")+')"></span>';}).join("");
+    kpis($("kc-kpis"),[[K,"Colours"],[bits+" bits","Per pixel, not 24"],[kb(bits),"Pixel data, from "+kb(24)],[m.err.toFixed(1),"Average colour error"]]);
+    $("kc-msg").innerHTML=orig?"<b>The original</b>, with 24 bits per pixel. Press the button again to go back to "+K+" colours.":
+      K<=4?"With "+K+" colours you can clearly see the loss: whole areas of petals and leaves collapse into one flat colour.":
+      K<=16?"<b>"+K+" colours</b> already look close to the photo, with "+bits+" bits per pixel instead of 24. That's "+Math.round(bits/24*100)+"% of the pixel data.":
+      "Past 16 colours the photo barely changes, but each doubling of K adds one more bit per pixel. The same trade-off as the elbow: more clusters, less and less gain.";
+  }
+  $("kc-k").addEventListener("input",draw);
+  $("kc-orig").addEventListener("click",function(){orig=!orig;this.setAttribute("aria-pressed",orig);this.classList.toggle("on",orig);draw();});
+  if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es){if(es.some(function(e){return e.isIntersecting;})){io.disconnect();load();}},{rootMargin:"600px"});io.observe($("lab-cq"));}else load();
 })();
 
 /* ---------- Figures: tap to enlarge, flip through slide sequences ---------- */

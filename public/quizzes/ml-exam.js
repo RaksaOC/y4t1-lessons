@@ -3,7 +3,7 @@ window.QUIZ_BANK = {
   subject: 'ml', page: 'ml.html', course: 'Machine Learning',
   exam: {
     minutes: 150, pass: 60,
-    intro: 'Covers all nine chapters: AI foundations, kinds of learning, NumPy and pandas, linear regression, preprocessing, logistic regression, evaluation, support vector machines and neural networks.',
+    intro: 'Covers all ten chapters: AI foundations, kinds of learning, NumPy and pandas, linear regression, preprocessing, logistic regression, evaluation, support vector machines, neural networks and K-Means clustering.',
     sections: [
       { ch: 1, name: 'AI foundations', q: [
         { t: 'match', q: 'Match each agent to its goal, sensor or effector.',
@@ -213,6 +213,29 @@ window.QUIZ_BANK = {
         { t: 'mc', q: 'In our experiment, full-batch gradient descent reached only 39.4% after 30 epochs, while mini-batch reached 95.8%. The main reason?',
           o: ['Batch made only 30 updates in total, against 1,350', 'Batch used a different and much worse loss function', 'Batch shuffled the data, so it saw different digits', 'Batch had fewer weights to train than the mini-batch'], a: 0,
           why: 'One update per epoch. Same η, same network: it simply took far fewer steps downhill.' }
+      ] },
+      { ch: 10, name: 'K-Means clustering', q: [
+        { t: 'fill', q: 'Start with c₁ = (0, 0) and c₂ = (6, 0). The points are (1, 1), (2, 0), (5, 1) and (7, −1).',
+          text: 'After one assign and one update, c₁ = ({0}, {1}) and c₂ = ({2}, {3}). WCSS is then {4}.',
+          blanks: [{ num: 1.5, tol: .01 }, { num: .5, tol: .01 }, { num: 6, tol: .01 }, { num: 0, tol: .01 }, { num: 5, tol: .01 }],
+          why: '(1, 1) and (2, 0) are nearer c₁; (5, 1) and (7, −1) are nearer c₂. The means are (1.5, 0.5) and (6, 0). Squared distances: 0.5 + 0.5 + 2 + 2 = 5.' },
+        { t: 'mc', q: 'A colleague tried K = 1 to 10 and chose K = 10 because it had the lowest WCSS. What is wrong?',
+          o: ['WCSS always falls as K grows, so the lowest WCSS is simply the largest K', 'WCSS should be as high as possible, so the colleague should choose K = 1', 'WCSS can only be compared between runs that use exactly the same value of K', 'Nothing is wrong: the K with the lowest WCSS is always the best clustering'], a: 0,
+          why: 'Look for the elbow, where extra clusters stop helping much, and check with the silhouette.' },
+        { t: 'match', q: 'Match each problem to the best fix.',
+          pairs: [['Different clusters on every run', 'k-means++ and several starts'], ['Segments split by income only, ignoring age', 'Standardize the features'], ['One centroid dragged toward a few extreme points', 'Deal with the outliers first'], ['Two crescent-shaped groups cut in the wrong place', 'Try DBSCAN']], extra: ['Lower the learning rate'],
+          why: 'K-Means has no learning rate. Each fix targets one limitation from the slides.' },
+        { t: 'tf', q: 'True or false?',
+          s: [['K-Means needs labelled data to train.', false], ['A new point is placed by finding its nearest centroid.', true], ['Switching from Euclidean to squared Euclidean changes which centroid is nearest.', false], ['Manhattan distance is less affected by outliers than squared Euclidean.', true]],
+          why: 'Squaring keeps the order of near and far, so the nearest centroid stays the same. It only makes far points count more.' },
+        { t: 'bucket', q: 'Supervised or unsupervised?',
+          buckets: ['Supervised', 'Unsupervised'],
+          items: [['Logistic regression', 0], ['SVM', 0], ['Neural network trained on labelled digits', 0], ['K-Means', 1], ['DBSCAN', 1], ['Grouping customers when no segments are given', 1]],
+          why: 'If every example comes with the answer, it is supervised. Clustering has no answers to learn from.' },
+        { t: 'fill', q: 'A 1,000 × 500 photo is stored with 24 bits per pixel (1 KB = 1,000 bytes).',
+          text: 'The pixel data is {0} KB. Repainted with K = 16 colours it is {1} KB, not counting the palette.',
+          blanks: [{ num: 1500 }, { num: 250 }],
+          why: '500,000 pixels × 3 bytes = 1,500 KB. 16 colours need 4 bits, half a byte, so 250 KB.' }
       ] },
       { ch: 0, name: 'Putting it together', q: [
         { t: 'order', q: 'You are building a fraud model. Put this workflow in order.',
