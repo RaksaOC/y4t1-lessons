@@ -382,7 +382,7 @@
   }
 
   /* ================================================================ reading units */
-  var SKIP=".refs,.ref,.legend,.slidebar,.dl,.tts-ui,.tts-here,script,style,noscript,svg,canvas,button,input,select,textarea,label.ctl,.readout,.msg,.player,.tabs,.svgwrap,.progress-pill,nav,.toc,.flipnav,.qnav,mjx-assistive-mml,[aria-hidden=\"true\"],template";
+  var SKIP=".ann-ui,.refs,.ref,.legend,.slidebar,.dl,.tts-ui,.tts-here,script,style,noscript,svg,canvas,button,input,select,textarea,label.ctl,.readout,.msg,.player,.tabs,.svgwrap,.progress-pill,nav,.toc,.flipnav,.qnav,mjx-assistive-mml,[aria-hidden=\"true\"],template";
   var BLOCKS="P,H1,H2,H3,H4,H5,H6,UL,OL,LI,TABLE,FIGURE,PRE,BLOCKQUOTE,DIV,SECTION,HEADER,FOOTER,ARTICLE,DL,DT,DD,DETAILS,SUMMARY,FIGCAPTION,FORM,FIELDSET,ASIDE,HR".split(",");
   var texOf=new Map();
   function readTex(){
@@ -1514,7 +1514,7 @@
     /* while the reader is open, clicking a paragraph jumps to it */
     main.addEventListener("click",function(e){
       if(ui.bar.hidden||!units.length||ask.mode)return;
-      if(e.target.closest("a,button,input,select,textarea,label,summary,.lab-body,[data-xq],.tts-ui,img"))return;
+      if(e.target.closest("a,button,input,select,textarea,label,summary,.lab-body,[data-xq],.tts-ui,.ann-ui,mark.ann-hl,img"))return;
       var sel=window.getSelection&&getSelection();if(sel&&!sel.isCollapsed)return;
       for(var n=e.target;n&&n!==main;n=n.parentElement){if(unitOf.has(n)){clearHighlights();playFrom(units[unitOf.get(n)].first);return;}}
     });

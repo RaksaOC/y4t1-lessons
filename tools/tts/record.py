@@ -9,6 +9,8 @@ Paragraphs already recorded are skipped, so after editing a page only the change
     python tools/tts/record.py                       # all 8 voices
     python tools/tts/record.py af_heart bm_george    # some voices
     python tools/tts/record.py --lists               # only rewrite the per-page lists
+Env: TTS_DEVICE=cpu|mps, TTS_THREADS=3. On an M2 Pro, one GPU process plus one CPU process is fastest;
+more processes only fight over memory.
 """
 import json, os, re, subprocess, sys, time
 from pathlib import Path
@@ -67,7 +69,8 @@ def record(voices, units):
     import numpy as np, torch
     from kokoro import KModel, KPipeline
     torch.set_num_threads(int(os.environ.get("TTS_THREADS", "3")))
-    model = KModel(repo_id="hexgrad/Kokoro-82M").eval()
+    device = os.environ.get("TTS_DEVICE", "cpu")  # "mps" uses the Apple GPU (set PYTORCH_ENABLE_MPS_FALLBACK=1)
+    model = KModel(repo_id="hexgrad/Kokoro-82M").to(device).eval()
     pipes = {}
     todo = {}
     for page in units.values():
@@ -85,7 +88,7 @@ def record(voices, units):
         for n, u in enumerate(left, 1):
             parts, toks, off = [], [], 0.0
             for r in pipes[lang](u["text"], voice=v, speed=1):
-                a = r.audio.numpy() if hasattr(r.audio, "numpy") else np.asarray(r.audio)
+                a = r.audio.detach().cpu().numpy() if hasattr(r.audio, "detach") else np.asarray(r.audio)
                 for t in r.tokens or []:
                     toks.append((t.text, None if t.start_ts is None else off + t.start_ts))
                 parts.append(a)
