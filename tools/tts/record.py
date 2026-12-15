@@ -9,7 +9,8 @@ Paragraphs already recorded are skipped, so after editing a page only the change
     python tools/tts/record.py                       # all 8 voices
     python tools/tts/record.py af_heart bm_george    # some voices
     python tools/tts/record.py --lists               # only rewrite the per-page lists
-Env: TTS_DEVICE=cpu|mps, TTS_THREADS=3. On an M2 Pro, one GPU process plus one CPU process is fastest;
+Env: TTS_DEVICE=cpu|mps, TTS_THREADS=3, TTS_REVERSE=1 (work from the last paragraph back, to help
+another process on the same voice). On an M2 Pro, one GPU process plus one CPU process is fastest;
 more processes only fight over memory.
 """
 import json, os, re, subprocess, sys, time
@@ -88,12 +89,18 @@ def record(voices, units):
         d = OUT / v
         d.mkdir(parents=True, exist_ok=True)
         left = [u for u in todo.values() if not (d / (u["id"] + ".json")).exists()]
+        if os.environ.get("TTS_REVERSE"):  # a helper process works from the end, so two can share a voice
+            left.reverse()
         print(f"{v}: {len(left)} of {len(todo)} paragraphs to record", flush=True)
         t0, secs = time.time(), 0.0
         failed = 0
         for n, u in enumerate(left, 1):
+            if (d / (u["id"] + ".json")).exists():  # another process got there first
+                continue
             try:
                 secs += one(pipes[lang], v, d, u)
+                if device == "mps":
+                    torch.mps.empty_cache()  # otherwise the GPU cache grows with every new length and memory runs out
             except Exception as e:  # leave it for the next run; that paragraph uses the device voice until then
                 failed += 1
                 print(f"  failed {u['id']}: {e}", flush=True)
