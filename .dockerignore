@@ -6,3 +6,5 @@ node_modules
 *.local.js
 .DS_Store
 README.md
+.tts-audio
+tools

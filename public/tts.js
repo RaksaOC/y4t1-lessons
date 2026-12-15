@@ -1,72 +1,46 @@
 /* Read aloud: reads a subject page out loud and highlights the sentence and word being spoken.
-   Voices come from Gemini text-to-speech (the Interactions API, with your own API key), with the
-   device's own voice as a fallback. The earlier Puter.js version is still here but switched off:
-   set PROVIDER to "puter" to use it again. The page is turned into "reading units" first: formulas are
-   spoken in words, tables are read row by row with their column names, figures read their caption
-   (and, if you want, the image description), interactive demos and quizzes are announced, not read,
-   and slide references, buttons and controls are skipped. */
+   The voices are recorded ahead of time with Kokoro (an open text-to-speech model), one file per
+   paragraph and voice, kept in object storage (AUDIO_BASE). Each page has a small list per voice that
+   gives, for every recorded paragraph, its length and the time each word starts, so the word
+   highlight follows the audio exactly. A paragraph that isn't recorded (the page changed since the
+   last recording, or a demo shows live numbers) is read by the device's own voice.
+   The page is turned into "reading units" first: formulas are spoken in words, tables are read row
+   by row with their column names, figures read their caption and image description, interactive
+   demos and quizzes are announced, not read, and slide references, buttons and controls are skipped.
+   To record again after editing a page: tools/tts (see the README). */
 (function(){
   "use strict";
   if(window.top!==window.self)return;
   var main=document.querySelector("main");if(!main)return;
 
   /* ================================================================ settings */
-  var PROVIDER="gemini"; /* "gemini" (in use) or "puter" (kept, not used) */
+  /* where the recordings live: <voice>/<page>.json lists them, <voice>/<id>.mp3 is the audio */
+  var AUDIO_BASE="https://files.chanraksa.com/study-hub-tts/";
+  var PAGE=(location.pathname.split("/").pop()||"").replace(/\.html?$/,"")||"index";
+  /* the names shown are ours; kv is the Kokoro voice the files were recorded with */
+  var VOICES=[
+    {id:"clara",name:"Clara",note:"Female, American, warm",kv:"af_heart"},
+    {id:"maya",name:"Maya",note:"Female, American, bright",kv:"af_bella"},
+    {id:"iris",name:"Iris",note:"Female, British, clear",kv:"bf_emma"},
+    {id:"nina",name:"Nina",note:"Female, British, calm",kv:"bf_isabella"},
+    {id:"leo",name:"Leo",note:"Male, American, friendly",kv:"am_michael"},
+    {id:"owen",name:"Owen",note:"Male, American, deeper",kv:"am_fenrir"},
+    {id:"ethan",name:"Ethan",note:"Male, British, steady",kv:"bm_george"},
+    {id:"theo",name:"Theo",note:"Male, British, warm",kv:"bm_fable"}
+  ];
+  /* the voice picked before the switch to Kokoro keeps its name */
+  var OLD_IDS={"g-kore":"clara","g-sulafat":"maya","g-erinome":"iris","g-achernar":"nina","g-achird":"leo","g-charon":"owen","g-iapetus":"ethan","g-sadaltager":"theo"};
 
-  /* Gemini: https://aistudio.google.com/docs/speech-generation
-     The API key is never written into this file, because the site is public. It comes from
-     a key pasted into the options menu (kept in that browser only), or on localhost from
-     tts-config.local.js, which git ignores:  window.STUDY_HUB_TTS={geminiKey:"..."}; */
-  var GEMINI_URL="https://generativelanguage.googleapis.com/v1beta/interactions";
-  var GEMINI_MODELS=[
-    {id:"gemini-3.8-flash-lite-tts",name:"Fast",note:"Flash-Lite TTS. Starts quickly, costs less"},
-    {id:"gemini-3.8-flash-tts",name:"Best",note:"Flash TTS. Most natural, a little slower"}
-  ];
-  var GEMINI_STYLE="clear, warm and steady, like a patient tutor";
-  /* The voice menu lists the voices of whichever service is reading right now. Each service keeps
-     its own choice (S.voices), so a part read by Gemini uses your Gemini pick, a part read by
-     ElevenLabs your ElevenLabs pick, and the device voice your device pick.
-     The names shown are ours; gvoice / eleven are what the service is actually sent. */
-  var GEMINI_VOICES=[
-    {id:"g-kore",name:"Clara",note:"Female, firm and clear",gvoice:"Kore"},
-    {id:"g-sulafat",name:"Maya",note:"Female, warm",gvoice:"Sulafat"},
-    {id:"g-erinome",name:"Iris",note:"Female, crisp",gvoice:"Erinome"},
-    {id:"g-achernar",name:"Nina",note:"Female, soft",gvoice:"Achernar"},
-    {id:"g-achird",name:"Leo",note:"Male, friendly",gvoice:"Achird"},
-    {id:"g-charon",name:"Owen",note:"Male, lower and informative",gvoice:"Charon"},
-    {id:"g-iapetus",name:"Ethan",note:"Male, clear",gvoice:"Iapetus"},
-    {id:"g-sadaltager",name:"Theo",note:"Male, knowledgeable",gvoice:"Sadaltager"}
-  ];
-  var ELEVEN_VOICES=[
-    {id:"e-sarah",name:"Sarah",note:"Female, American, calm",eleven:"EXAVITQu4vr4xnSDxMaL"},
-    {id:"e-alice",name:"Alice",note:"Female, British, clear",eleven:"Xb7hH8MSUJpSbSDYk0k2"},
-    {id:"e-lily",name:"Lily",note:"Female, British, warm",eleven:"pFZP5JQG7iQjIQuC4Bku"},
-    {id:"e-matilda",name:"Matilda",note:"Female, American, friendly",eleven:"XrExE9yKIg1WjnnlVkGX"},
-    {id:"e-george",name:"George",note:"Male, British, warm",eleven:"JBFqnCBsd6RMkjVDRZzb"},
-    {id:"e-daniel",name:"Daniel",note:"Male, British, steady",eleven:"onwK4e9ZLuTAKqWW03F9"},
-    {id:"e-brian",name:"Brian",note:"Male, American, deep",eleven:"nPczCjzI2devNBz1zQrb"},
-    {id:"e-will",name:"Will",note:"Male, American, relaxed",eleven:"bIHbv24MWmeRgasZH58o"}
-  ];
+  /* Ask first uses Gemini for the answer text. On the study hub's own server the key stays there
+     (/api/ask). Without the server a visitor can paste their own key in the voice menu (kept in that
+     browser only), or on localhost put it in tts-config.local.js, which git ignores:
+     window.STUDY_HUB_TTS={geminiKey:"..."}; The key is never written into this file. */
   var KEY_STORE="tts-gemini-key";
   var LOCAL=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   if(LOCAL&&!window.STUDY_HUB_TTS){var cfg=document.createElement("script");cfg.src="tts-config.local.js";cfg.onerror=function(){cfg.remove();};document.head.appendChild(cfg);}
   function storedKey(){try{return localStorage.getItem(KEY_STORE)||"";}catch(e){return "";}}
   function localKey(){var c=window.STUDY_HUB_TTS;return LOCAL&&c&&typeof c.geminiKey==="string"?c.geminiKey.trim():"";}
   function apiKey(){return storedKey()||localKey();}
-
-  /* ElevenLabs: a second voice service. Fast to start and returns the time of every character,
-     so the word highlight is exact. Its free quota is small, so it is used for "Ask first" answers
-     first, and for reading only while Gemini is busy. */
-  var ELEVEN_STORE="tts-eleven-key",ELEVEN_MODEL="eleven_flash_v2_5",ELEVEN_DEFAULT="EXAVITQu4vr4xnSDxMaL";
-  function storedEleven(){try{return localStorage.getItem(ELEVEN_STORE)||"";}catch(e){return "";}}
-  function elevenKey(){var c=window.STUDY_HUB_TTS;return storedEleven()||(LOCAL&&c&&typeof c.elevenKey==="string"?c.elevenKey.trim():"");}
-  /* each service rests for a while after it fails: a rate limit for a minute, a used-up quota for 12 hours */
-  var REST={gemini:0,eleven:0};
-  function keyTag(k){return k?k.slice(-6):"";}
-  /* read when needed: the local key file may load after this script */
-  function savedRest(){try{var er=JSON.parse(localStorage.getItem("tts-eleven-rest")||"null");return er&&er.k===keyTag(elevenKey())?+er.until||0:0;}catch(e){return 0;}}
-  /* When the page is served by the study hub's own server (Next.js), the keys live there and
-     requests go through /api; the browser never sees them. Otherwise keys come from the browser. */
   var SERVER=null,serverP=null;
   function checkServer(){
     if(!serverP)serverP=fetch("/api/health",{cache:"no-store"}).then(function(r){return r.ok?r.json():false;}).then(function(j){SERVER=j&&typeof j==="object"?j:false;return SERVER;},function(){SERVER=false;return false;});
@@ -74,39 +48,27 @@
   }
   if(location.protocol!=="file:")checkServer();
   function onServer(p){return !!(SERVER&&SERVER[p]);}
-  function hasKey(p){return onServer(p)||(p==="gemini"?!!apiKey():!!elevenKey());}
-  function ready(p){return hasKey(p)&&Date.now()>=Math.max(REST[p],p==="eleven"?savedRest():0);}
-  function rest(p,e){
-    var ms=15000,m=/retry in ([\d.]+)\s*s/i.exec(errText(e));
-    if(e&&e.quota)ms=12*3600e3;else if(e&&e.status===429)ms=m?Math.ceil(+m[1]*1000)+500:60000;else if(e&&e.auth)ms=3600e3;
-    REST[p]=Date.now()+ms;
-    if(p==="eleven")try{localStorage.setItem("tts-eleven-rest",JSON.stringify({k:keyTag(elevenKey()),until:REST[p]}));}catch(x){}
-  }
 
-  /* Puter (not used while PROVIDER is "gemini") */
-  var PUTER_VOICES=[
-    {id:"ruth",name:"Ruth",note:"Most natural. AWS Polly generative",opts:{provider:"aws-polly",voice:"Ruth",engine:"generative",language:"en-US"}},
-    {id:"matthew",name:"Matthew",note:"Natural male voice. AWS Polly generative",opts:{provider:"aws-polly",voice:"Matthew",engine:"generative",language:"en-US"}},
-    {id:"joanna",name:"Joanna",note:"Fastest to start. AWS Polly neural",opts:{provider:"aws-polly",voice:"Joanna",engine:"neural",language:"en-US"}},
-    {id:"nova",name:"Nova",note:"Teacher-like tone. OpenAI",opts:{provider:"openai",model:"gpt-4o-mini-tts",voice:"nova",instructions:"You are a friendly, clear university tutor reading study notes aloud. Speak at a steady pace and pause briefly between ideas."}},
-    {id:"device",name:"Device voice",note:"Works offline. Exact word highlight, robotic voice",device:true}
-  ];
-  var VOICES=PROVIDER==="gemini"?GEMINI_VOICES:PUTER_VOICES;
-  var FALLBACK_VOICE={id:"joanna-fallback",opts:{provider:"aws-polly",voice:"Joanna",engine:"neural",language:"en-US"}};
-  var DEFAULTS={voice:PROVIDER==="gemini"?"g-kore":"ruth",gmodel:GEMINI_MODELS[0].id,rate:1,alt:true,tables:true,formulas:true,follow:true};
+  var DEFAULTS={voice:"clara",rate:1,alt:true,tables:true,formulas:true,follow:true};
   var KEY="tts-settings";
   var S=Object.assign({},DEFAULTS);
   try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&typeof saved==="object")Object.assign(S,saved);}catch(e){}
+  if(S.voices&&S.voices.gemini&&OLD_IDS[S.voices.gemini])S.voice=OLD_IDS[S.voices.gemini];
+  delete S.voices;delete S.gmodel;
   if(!VOICES.some(function(v){return v.id===S.voice;}))S.voice=DEFAULTS.voice;
-  S.voices=Object.assign({gemini:GEMINI_VOICES.some(function(v){return v.id===S.voice;})?S.voice:"g-kore",eleven:"e-sarah",device:""},S.voices&&typeof S.voices==="object"?S.voices:{});
-  /* fixed rules: formulas in words, tables row by row, picture descriptions, follow along; Gemini Flash-Lite */
-  Object.assign(S,{alt:true,tables:true,formulas:true,follow:true,gmodel:GEMINI_MODELS[0].id});
+  /* fixed rules: formulas in words, tables row by row, picture descriptions, follow along */
+  Object.assign(S,{alt:true,tables:true,formulas:true,follow:true});
   function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
   function pick(list,id){for(var i=0;i<list.length;i++)if(list[i].id===id)return list[i];return list[0];}
-  function gVoice(){return pick(GEMINI_VOICES,S.voices.gemini);}
-  function eVoice(){return pick(ELEVEN_VOICES,S.voices.eleven);}
-  /* Gemini mode: the current Gemini voice (never the device one; the device voice is chosen apart) */
-  function voice(){return PROVIDER==="gemini"?gVoice():pick(VOICES,S.voice);}
+  function voice(){return pick(VOICES,S.voice);}
+  /* a short id for a paragraph's text (cyrb53); the recorder stores each file under it */
+  function textId(str){
+    var h1=0xdeadbeef,h2=0x41c6ce57;
+    for(var i=0,c;i<str.length;i++){c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}
+    h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);
+    h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);
+    return (4294967296*(2097151&h2)+(h1>>>0)).toString(36);
+  }
 
   /* ================================================================ text to speech wording */
   var DIGIT=["zero","one","two","three","four","five","six","seven","eight","nine"];
@@ -613,11 +575,11 @@
     });
     sents.forEach(function(st){st.text=units[st.u].text.slice(st.s,st.e).trim();});
   }
-  function chunkMax(first){return engine==="cloud"&&PROVIDER==="gemini"&&cloudReady()?(first?240:600):380;}
-  function chunkFrom(idx,max){
-    max=max||380;
+  /* sentences from idx, up to max characters, never past sentence `last` */
+  function chunkFrom(idx,max,last){
+    max=max||380;if(last==null)last=sents.length-1;
     var parts=[],len=0,j=idx;
-    while(j<sents.length&&(parts.length===0||len+sents[j].text.length<max)){parts.push(j);len+=sents[j].text.length+1;j++;}
+    while(j<=last&&(parts.length===0||len+sents[j].text.length<max)){parts.push(j);len+=sents[j].text.length+1;j++;}
     var text="",words=[],w=0;
     parts.forEach(function(si){
       var st=sents[si],u=units[st.u],base=text.length,re=/\S+/g,m,seg=u.text.slice(st.s,st.e);
@@ -693,136 +655,46 @@
 
   /* ================================================================ engines */
   var SILENT="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
-  var player=null,puterP=null,cache=new Map(),made=[];
-  var gen=0,playing=false,paused=false,engine="cloud",chunk=null,raf=0,dev={start:0,bound:false};
+  var player=null,cache=new Map();
+  var gen=0,playing=false,paused=false,chunk=null,raf=0,dev={start:0,bound:false};
   function errText(e){if(!e)return "unknown error";if(typeof e==="string")return e;if(e.error&&e.error.message)return e.error.message;if(e.message)return e.message;try{return JSON.stringify(e).slice(0,160);}catch(x){return String(e);}}
-  function loadPuter(){
-    if(window.puter&&window.puter.ai)return Promise.resolve();
-    if(puterP)return puterP;
-    puterP=new Promise(function(ok,no){
-      var s=document.createElement("script");s.src="https://js.puter.com/v2/";s.async=true;
-      s.onload=function(){window.puter&&window.puter.ai?ok():no(new Error("Puter loaded without its AI tools"));};
-      s.onerror=function(){puterP=null;no(new Error("Could not load Puter. Check your connection."));};
-      document.head.appendChild(s);
-    });
-    return puterP;
-  }
-  /* Puter's AI needs a signed-in Puter user. We never trigger its sign-in window ourselves:
-     Puter voices are used only when already signed in, and the menu has a button to sign in. */
-  function signedIn(){try{var a=window.puter&&window.puter.auth;return !!(a&&typeof a.isSignedIn==="function"&&a.isSignedIn());}catch(e){return false;}}
-  function authError(e){if(e&&e.auth)return true;return /auth|sign.?in|log.?in|cancel|closed|401|403|permission|unauthori/i.test(errText(e));}
-  async function signInPuter(){
-    try{
-      await loadPuter();
-      if(!signedIn())await window.puter.auth.signIn();
-    }catch(e){state("Puter sign-in did not finish. Still using your device's voice.",true);paintAuth();return;}
-    paintAuth();
-    if(signedIn()&&!voice().device){
-      engine="cloud";state("Signed in to Puter. Natural voice on.");
-      if(playing&&curSent>=0)playFrom(units[sents[curSent].u].first);
-    }
-  }
   function withTimeout(p,ms,msg){return Promise.race([p,new Promise(function(_,no){setTimeout(function(){no(new Error(msg));},ms);})]);}
-  function cloudReady(){return PROVIDER==="gemini"?ready("gemini")||ready("eleven"):signedIn();}
-  function anyKey(){return PROVIDER==="gemini"?hasKey("gemini")||hasKey("eleven"):signedIn();}
-  function b64bytes(b64){var bin=atob(b64),n=bin.length,out=new Uint8Array(n);for(var k=0;k<n;k++)out[k]=bin.charCodeAt(k);return out;}
   function wavHeader(len,rate){
     var h=new DataView(new ArrayBuffer(44)),w=function(o,str){for(var k=0;k<str.length;k++)h.setUint8(o+k,str.charCodeAt(k));};
     w(0,"RIFF");h.setUint32(4,36+len,true);w(8,"WAVE");w(12,"fmt ");h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);
     h.setUint32(24,rate,true);h.setUint32(28,rate*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,"data");h.setUint32(40,len,true);
     return h.buffer;
   }
-  /* the last audio part anywhere in the reply (REST: steps[].content[] with type "audio") */
-  function findAudio(j){
-    var found=null;
-    (function walk(o){
-      if(!o||typeof o!=="object")return;
-      if(Array.isArray(o)){o.forEach(walk);return;}
-      if(o.type==="audio"&&typeof o.data==="string")found=o.data;
-      else if(o.inlineData&&typeof o.inlineData.data==="string")found=o.inlineData.data;
-      else if(o.output_audio&&typeof o.output_audio.data==="string")found=o.output_audio.data;
-      for(var k in o)if(o[k]&&typeof o[k]==="object")walk(o[k]);
-    })(j);
-    return found;
+
+  /* The recordings of this page for one voice: {u:{id:[length, [start of each word]]}}, times in 1/100 s.
+     MAN is the list for the voice in use; null reads everything with the device voice. */
+  var lists={},MAN=null,vgen=0;
+  function loadList(v){
+    v=v||voice();
+    if(!lists[v.id])lists[v.id]=fetch(AUDIO_BASE+v.kv+"/"+PAGE+".json",{cache:"no-cache"})
+      .then(function(r){return r.ok?r.json():null;}).then(function(j){return j&&j.u?(j.vid=v.id,j):null;},function(){return null;})
+      .then(function(j){if(!j)delete lists[v.id];return j;});
+    return lists[v.id];
   }
-  async function geminiSynth(text,v){
-    var key=apiKey(),srv=onServer("gemini");if(!key&&!srv){var ne=new Error("No Gemini API key");ne.auth=true;throw ne;}
-    var part={type:"text",text:text};
-    if(GEMINI_STYLE)part.annotations=[{type:"speech_metadata",style:GEMINI_STYLE}];
-    v=gVoice();var body={model:S.gmodel,input:[{type:"user_input",content:[part]}],response_format:{type:"audio"},generation_config:{speech_config:[{voice:v.gvoice}]}};
-    var r=await withTimeout(srv
-      ?fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider:"gemini",text:text,voice:v.gvoice,style:GEMINI_STYLE})})
-      :fetch(GEMINI_URL,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)}),90000,"Gemini took too long to answer.");
-    var j=null;try{j=await r.json();}catch(e){}
-    if(!r.ok){
-      var err=new Error((j&&j.error&&j.error.message)||("HTTP "+r.status));err.status=r.status;
-      if(r.status===400&&/api key|api_key/i.test(err.message)||r.status===401||r.status===403)err.auth=true;
-      throw err;
-    }
-    var b64=findAudio(j);if(!b64)throw new Error("Gemini returned no audio");
-    var bytes=b64bytes(b64),riff=bytes.length>12&&bytes[0]===82&&bytes[1]===73&&bytes[2]===70&&bytes[3]===70;
-    var blob=riff?new Blob([bytes],{type:"audio/wav"}):new Blob([wavHeader(bytes.length,24000),bytes],{type:"audio/wav"});
-    var url=URL.createObjectURL(blob);made.push(url);return url;
+  /* a whole paragraph, cut exactly as the recorder saw it */
+  function unitChunk(ui){var u=units[ui];return u&&u.first<=u.last?chunkFrom(u.first,1e9,u.last):null;}
+  function recorded(ui){
+    var c=unitChunk(ui);if(!c||!MAN||MAN.vid!==voice().id)return null;
+    var id=textId(c.text),r=MAN.u[id];if(!r)return null;
+    c.id=id;c.dur=r[0]/100;c.wt=r[1]&&r[1].length===c.words.length?r[1].map(function(x){return x/100;}):null;
+    return c;
   }
-  async function elevenSynth(text,v,voiceId){
-    var key=elevenKey(),srv=onServer("eleven");if(!key&&!srv)throw new Error("No ElevenLabs key");
-    var id=voiceId||eVoice().eleven||ELEVEN_DEFAULT;
-    var r=await withTimeout(srv
-      ?fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider:"eleven",text:text,voice:id})})
-      :fetch("https://api.elevenlabs.io/v1/text-to-speech/"+id+"/with-timestamps?output_format=mp3_44100_64",
-      {method:"POST",headers:{"Content-Type":"application/json","xi-api-key":key},body:JSON.stringify({text:text,model_id:ELEVEN_MODEL})}),45000,"ElevenLabs took too long to answer.");
-    var j=null;try{j=await r.json();}catch(e){}
-    if(!r.ok){
-      var d=j&&(j.detail||j.error),msg=typeof d==="string"?d:(d&&d.message)||("HTTP "+r.status),code=(d&&(d.status||d.code))||"",err=new Error(msg);err.status=r.status;
-      if(/quota|credits/i.test(msg+" "+code))err.quota=true;
-      else if(/voice/i.test(msg+" "+code)&&id!==ELEVEN_DEFAULT)return elevenSynth(text,v,ELEVEN_DEFAULT);
-      else if(r.status===401||r.status===403)err.auth=true;
-      throw err;
-    }
-    if(!j||!j.audio_base64)throw new Error("ElevenLabs returned no audio");
-    var url=URL.createObjectURL(new Blob([b64bytes(j.audio_base64)],{type:"audio/mpeg"}));made.push(url);
-    var a=j.alignment,times=a&&a.character_start_times_seconds&&a.character_start_times_seconds.length?{start:a.character_start_times_seconds,n:a.characters.length,len:text.length}:null;
-    return {url:url,times:times,via:"eleven"};
+  /* each file is fetched whole, so the next paragraphs are ready before they're needed */
+  function audioUrl(id){
+    var key=voice().kv+"/"+id,p=cache.get(key);
+    if(p){cache.delete(key);cache.set(key,p);return p;}
+    p=fetch(AUDIO_BASE+key+".mp3").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.blob();}).then(function(b){return URL.createObjectURL(b);});
+    p.catch(function(){cache.delete(key);});
+    cache.set(key,p);
+    while(cache.size>8){var old=cache.keys().next().value,op=cache.get(old);cache.delete(old);op.then(function(u){URL.revokeObjectURL(u);},function(){});}
+    return p;
   }
-  /* the smart switch: try each service that has a key and isn't resting, in order */
-  async function cloudSynth(text,v,purpose){
-    var order=purpose==="answer"?["eleven","gemini"]:["gemini","eleven"],last=null;
-    for(var k=0;k<order.length;k++){
-      var p=order[k];if(!ready(p))continue;
-      try{return p==="gemini"?{url:await geminiSynth(text,v),via:"gemini"}:await elevenSynth(text,v);}
-      catch(e){last=e;rest(p,e);if(e&&e.name==="AbortError")throw e;}
-    }
-    if(last)throw last;
-    var none=new Error("No voice service is available right now");none.none=true;throw none;
-  }
-  async function synth(text,v){return PROVIDER==="gemini"?cloudSynth(text,v,"read"):{url:await puterSynth(text,v),via:"puter"};}
-  async function puterSynth(text,v){
-    await loadPuter();
-    var a=await withTimeout(window.puter.ai.txt2speech(text,Object.assign({},v.opts)),45000,"The voice took too long to answer.");
-    var src=a&&(a.src||a.currentSrc);if(!src)throw new Error("Puter returned no audio");
-    if(/^https?:/.test(src)){
-      try{var b=await (await fetch(src)).blob();if(b.size){src=URL.createObjectURL(b);made.push(src);}}catch(e){}
-    }
-    return src;
-  }
-  var downgraded={};
-  function ckey(text){return (PROVIDER==="gemini"?gVoice().id+"|"+eVoice().id:voice().id)+"|"+text;}
-  function audioFor(ch){
-    var v=voice(),key=ckey(ch.text);
-    if(!cache.has(key)){
-      var p=(downgraded[v.id]?synth(ch.text,FALLBACK_VOICE):synth(ch.text,v).catch(function(e){
-        /* a generative voice can be unavailable: use the plain neural voice from then on */
-        if(PROVIDER==="puter"&&v.opts&&v.opts.engine==="generative"&&!authError(e)){downgraded[v.id]=true;return synth(ch.text,FALLBACK_VOICE);}
-        throw e;
-      }));
-      p.catch(function(){cache.delete(key);});
-      cache.set(key,p);
-      if(cache.size>40){var old=cache.keys().next().value;cache.delete(old);}
-      while(made.length>60)URL.revokeObjectURL(made.shift());
-    }
-    return cache.get(key);
-  }
-  function prefetch(from,n){if(!cloudReady())return;var j=from;for(var k=0;k<n&&j<sents.length;k++){var c=chunkFrom(j,chunkMax(false));audioFor(c).catch(function(){});j=c.end+1;}}
+  function prefetch(ui,n){for(var k=ui+1,got=0;k<units.length&&got<n;k++){var c=recorded(k);if(c){audioUrl(c.id).catch(function(){});got++;}}}
   function wordAtWeight(ch,x){
     var ws=ch.words,lo=0,hi=ws.length-1;
     while(lo<hi){var mid=(lo+hi+1)>>1;if(ws[mid].w0<=x)lo=mid;else hi=mid-1;}
@@ -831,13 +703,10 @@
   function tick(){
     raf=0;if(!playing||paused||!chunk)return;
     var w=null;
-    if(chunk.via==="cloud"&&chunk.wt&&player){
-      var ct=player.currentTime,ws=chunk.words,lo=0,hi=chunk.wt.length-1;
-      while(lo<hi){var md=(lo+hi+1)>>1;if(chunk.wt[md]<=ct+0.02)lo=md;else hi=md-1;}
-      w=ws[lo];
-    }else if(chunk.via==="cloud"&&player&&isFinite(player.duration)&&player.duration>0){
-      var t=Math.max(0,player.currentTime-0.08),d=Math.max(0.2,player.duration-0.25);
-      w=wordAtWeight(chunk,Math.min(1,t/d)*chunk.total);
+    if(chunk.via==="rec"&&player){
+      var ct=player.currentTime;
+      if(chunk.wt){var lo=0,hi=chunk.wt.length-1;while(lo<hi){var md=(lo+hi+1)>>1;if(chunk.wt[md]<=ct+0.02)lo=md;else hi=md-1;}w=chunk.words[lo];}
+      else{var d=isFinite(player.duration)&&player.duration>0?player.duration:chunk.dur;if(d)w=wordAtWeight(chunk,Math.min(1,Math.max(0,ct-0.08)/Math.max(0.2,d-0.25))*chunk.total);}
     }else if(chunk.via==="device"&&!dev.bound&&dev.start){
       var cps=14*S.rate,el=(performance.now()-dev.start)/1000;
       w=wordAtWeight(chunk,Math.min(chunk.total-0.01,el*cps*chunk.total/Math.max(1,chunk.text.length)));
@@ -853,61 +722,45 @@
     if(window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}
     if(raf){cancelAnimationFrame(raf);raf=0;}
   }
+  /* not recorded: the device voice reads it, a few sentences at a time, up to the end of the paragraph */
+  function deviceFrom(idx,my){
+    var un=sents[idx].u;chunk=chunkFrom(idx,380,units[un].last);chunk.via="device";
+    show(idx,chunk.words[0]);speakDevice(chunk,my);
+  }
   async function playFrom(idx){
     stopAudio();var my=gen;
     if(idx>=sents.length){finish();return;}
-    var cont=playing&&!paused&&chunk&&idx===chunk.end+1;
     playing=true;paused=false;paint();
-    chunk=chunkFrom(idx,chunkMax(!cont));var ch=chunk;
-    show(ch.start,ch.words[0]);
-    if(engine!=="cloud"||!cloudReady()){ch.via="device";usedBy("device");speakDevice(ch,my);return;}
-    ch.via="cloud";
-    state(PROVIDER==="gemini"?"Getting the voice ready… Gemini takes a few seconds to start.":"Getting the voice ready…");
-    var url,res;
+    var un=sents[idx].u,ch=recorded(un);
+    if(!ch){deviceFrom(idx,my);return;}
+    chunk=ch;ch.via="rec";
+    /* starting mid-paragraph: jump to the first word of that sentence */
+    var k=0;while(k<ch.words.length-1&&ch.words[k].si<idx)k++;
+    var at=idx>ch.start?(ch.wt?Math.max(0,ch.wt[k]-0.05):ch.dur*ch.words[k].w0/Math.max(1,ch.total)):0;
+    show(idx,ch.words[k]);
     ui.bar.classList.add("tts-wait");
-    try{res=await audioFor(ch);url=res.url;}
-    catch(e){
-      if(my===gen)ui.bar.classList.remove("tts-wait");
-      if(my!==gen)return;
-      /* this part is read by the device; the next part tries the services again */
-      if(e&&e.auth&&!e.quota)state("A voice key was rejected ("+errText(e)+"). Using another voice.",true);
-      if(PROVIDER==="puter")engine="device";
-      ch.via="device";usedBy("device");speakDevice(ch,my);return;
-    }
-    usedBy(res.via);
+    var url;
+    try{url=await audioUrl(ch.id);}
+    catch(e){if(my!==gen)return;ui.bar.classList.remove("tts-wait");deviceFrom(idx,my);return;}
     if(my!==gen)return;
     ui.bar.classList.remove("tts-wait");
-    if(res.times){var tm=res.times;ch.wt=ch.words.map(function(w){var i=tm.n===tm.len?w.c:Math.round(w.c*tm.n/Math.max(1,tm.len));return tm.start[Math.max(0,Math.min(tm.n-1,i))];});}
-    prefetch(ch.end+1,2);
+    prefetch(un,2);
     player.onended=function(){if(my===gen)playFrom(ch.end+1);};
-    player.onerror=function(){if(my!==gen)return;cache.delete(ckey(ch.text));state("That part failed to play. Skipping ahead.",true);playFrom(ch.end+1);};
+    player.onerror=function(){if(my!==gen)return;player.onerror=null;deviceFrom(idx,my);};
     player.src=url;player.defaultPlaybackRate=S.rate;player.playbackRate=S.rate;
     try{player.preservesPitch=true;}catch(e){}
+    if(at>0){
+      await new Promise(function(ok){if(player.readyState>=1)return ok();player.addEventListener("loadedmetadata",ok,{once:true});setTimeout(ok,4000);});
+      if(my!==gen)return;
+      try{player.currentTime=at;}catch(e){}
+    }
     if(paused)return;
     try{await player.play();}catch(e){if(my!==gen)return;if(e&&e.name==="NotAllowedError"){paused=true;paint();state("Press play to start the audio.",true);return;}}
     if(my===gen)loop();
   }
   var devVoice=null;
-  /* novelty voices that come with macOS; not useful for study notes */
-  var NOVELTY=/^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Fred|Kathy)\b/;
-  var REGION={US:"American",GB:"British",AU:"Australian",IN:"Indian",IE:"Irish",ZA:"South African",CA:"Canadian",NZ:"New Zealand",SG:"Singaporean",SC:"Scottish"};
-  function deviceVoices(){
-    if(!window.speechSynthesis)return [];
-    var seen={},out=[];
-    speechSynthesis.getVoices().forEach(function(v){
-      if(!/^en(-|_|$)/i.test(v.lang)||NOVELTY.test(v.name))return;
-      var name=v.name.replace(/^(Microsoft|Google|Apple)\s+/i,"").replace(/\s*-\s*English.*$/i,"").replace(/\s+Online\b/i,"").replace(/\s*\((Natural|Enhanced|Premium)\)/ig,"").replace(/\s*\(English[^)]*\)/i,"").trim()||v.name;
-      var reg=(v.lang.split(/[-_]/)[1]||"").toUpperCase(),q=(/natural/i.test(v.name)?"natural":/premium/i.test(v.name)?"premium":/enhanced/i.test(v.name)?"enhanced":"");
-      var key=name+"|"+reg;if(seen[key])return;seen[key]=1;
-      out.push({id:v.voiceURI||v.name,name:name,note:[(REGION[reg]||"")+" English",q,v.localService===false?"online":""].filter(Boolean).join(", ").replace(/^ English/,"English"),v:v,rank:q?0:1});
-    });
-    out.sort(function(a,b){return a.rank-b.rank||a.name.localeCompare(b.name);});
-    return out;
-  }
   function pickDeviceVoice(){
     if(!window.speechSynthesis)return null;
-    var mine=S.voices.device&&deviceVoices().filter(function(d){return d.id===S.voices.device;})[0];
-    if(mine)return mine.v;
     var vs=speechSynthesis.getVoices().filter(function(v){return /^en(-|_|$)/i.test(v.lang);});
     if(!vs.length)return null;
     var pref=[/natural/i,/neural/i,/premium/i,/enhanced/i,/google us english/i,/samantha/i,/aria|jenny|guy/i,/en-us/i];
@@ -931,13 +784,13 @@
   }
   function pause(){
     if(!playing)return;paused=true;
-    if(chunk&&chunk.via==="cloud"&&player)player.pause();else if(window.speechSynthesis)speechSynthesis.pause();
+    if(chunk&&chunk.via==="rec"&&player)player.pause();else if(window.speechSynthesis)speechSynthesis.pause();
     paint();
   }
   function resume(){
     if(!playing){playFrom(Math.max(0,curSent));return;}
     paused=false;
-    if(chunk&&chunk.via==="cloud"&&player){if(player.src&&player.src!==SILENT&&!player.ended){player.play().catch(function(){});loop();}else playFrom(Math.max(0,curSent));}
+    if(chunk&&chunk.via==="rec"&&player){if(player.src&&player.src!==SILENT&&!player.ended){player.play().catch(function(){});loop();}else playFrom(Math.max(0,curSent));}
     else if(window.speechSynthesis){if(speechSynthesis.paused)speechSynthesis.resume();else playFrom(Math.max(0,curSent));loop();}
     paint();
   }
@@ -967,18 +820,20 @@
     if(!player){player=new Audio();player.preload="auto";}
     try{player.src=SILENT;player.play().catch(function(){});}catch(e){}
     if(window.speechSynthesis){try{var w=new SpeechSynthesisUtterance(" ");w.volume=0;speechSynthesis.speak(w);}catch(e){}}
-    showBar(true);state("Preparing the page…");
-    engine="device";
-    if(location.protocol!=="file:"&&SERVER===null){try{await withTimeout(checkServer(),3000,"");}catch(e){}}
-    if(!voice().device){if(PROVIDER==="puter"){try{await withTimeout(loadPuter(),6000,"");}catch(e){}}if(anyKey())engine="cloud";}
-    state(engine==="device"&&!voice().device?NO_CLOUD():"");
+    showBar(true);
+    var v=voice(),my=++vgen,listP=loadList(v);
     if(window.MathJax&&MathJax.startup&&MathJax.startup.promise){try{await withTimeout(MathJax.startup.promise,5000,"");}catch(e){}}
     build();
     if(!sents.length){state("Nothing to read here.",true);return;}
+    try{MAN=await withTimeout(listP,6000,"");}catch(e){MAN=null;}
+    if(my!==vgen)return;
+    if(!MAN){
+      state(v.name+" isn't available for this page right now, so your device's voice is reading.",true);
+      listP.then(function(m){if(m&&my===vgen)MAN=m;});
+    }
     var i=fromEl&&unitOf.has(fromEl)?units[unitOf.get(fromEl)].first:firstVisible();
     playFrom(i);
   }
-  function NO_CLOUD(){return PROVIDER==="gemini"?"Using your device's voice. For Gemini voices, open the options and add a Gemini API key.":"Using your device's voice. For natural voices, open the options and sign in to Puter.";}
   function close(){endAsk(false);stopAudio();playing=false;paused=false;clearHighlights();showBar(false);if("mediaSession" in navigator)try{navigator.mediaSession.playbackState="none";}catch(e){}}
 
   function media(u){
@@ -1165,89 +1020,51 @@
     ui.vbtns.forEach(function(b){b.setAttribute("aria-expanded",v&&b.closest(".tts-launch")===ui.vmenu.parentNode?"true":"false");});
     if(v)paintMenu();
   }
-  function paintAuth(){if(PROVIDER==="gemini")paintGeminiAuth();else paintPuterAuth();}
-  function restartForVoice(){if(playing&&curSent>=0)playFrom(units[sents[curSent].u].first);}
-  function paintGeminiAuth(){
+  /* Ask first needs Gemini: on the server nothing to do, otherwise a key kept in this browser */
+  function paintAuth(){
     if(!ui.auth)return;
     ui.auth.innerHTML="";
     var txt=el("span");
-    if(storedKey()||storedEleven()){
-      txt.textContent="Voice keys saved in this browser only.";
-      var rm=el("button","btn");rm.type="button";rm.textContent="Remove keys";
-      rm.addEventListener("click",function(){try{localStorage.removeItem(KEY_STORE);localStorage.removeItem(ELEVEN_STORE);}catch(e){}if(!anyKey())engine="device";paintAuth();restartForVoice();});
+    if(storedKey()){
+      txt.textContent="Your Gemini key for Ask first is saved in this browser only.";
+      var rm=el("button","btn");rm.type="button";rm.textContent="Remove key";
+      rm.addEventListener("click",function(){try{localStorage.removeItem(KEY_STORE);}catch(e){}paintAuth();});
       ui.auth.appendChild(txt);ui.auth.appendChild(rm);
-    }else if(localKey()||elevenKey()||onServer("gemini")||onServer("eleven")){
-      /* keys from tts-config.local.js: nothing to show */
-    }else{
-      txt.textContent="Natural voices need a Gemini API key; an ElevenLabs key is optional and starts faster. Keys stay in this browser.";
-      var form=el("form","tts-key"),g=el("input"),x=el("input"),ok=el("button","btn");
-      [[g,"Gemini API key"],[x,"ElevenLabs key (optional)"]].forEach(function(f){f[0].type="password";f[0].autocomplete="off";f[0].spellcheck=false;f[0].placeholder=f[1];f[0].setAttribute("aria-label",f[1]);form.appendChild(f[0]);});
+    }else if(!localKey()&&!onServer("ask")&&(SERVER===false||location.protocol==="file:")){
+      txt.textContent="Ask first (✦) needs a Gemini API key. It stays in this browser.";
+      var form=el("form","tts-key"),g=el("input"),ok=el("button","btn");
+      g.type="password";g.autocomplete="off";g.spellcheck=false;g.placeholder="Gemini API key";g.setAttribute("aria-label","Gemini API key");form.appendChild(g);
       ok.type="submit";ok.textContent="Save";form.appendChild(ok);
       form.addEventListener("submit",function(e){
-        e.preventDefault();var gk=g.value.trim(),xk=x.value.trim();if(!gk&&!xk)return;
-        try{if(gk)localStorage.setItem(KEY_STORE,gk);if(xk){localStorage.setItem(ELEVEN_STORE,xk);localStorage.removeItem("tts-eleven-rest");REST.eleven=0;}}catch(z){state("This browser blocked saving the key.",true);return;}
-        if(!voice().device)engine="cloud";paintAuth();restartForVoice();
+        e.preventDefault();var gk=g.value.trim();if(!gk)return;
+        try{localStorage.setItem(KEY_STORE,gk);}catch(z){state("This browser blocked saving the key.",true);return;}
+        paintAuth();
       });
       var link=el("a");link.href="https://aistudio.google.com/apikey";link.target="_blank";link.rel="noopener";link.textContent="Get a Gemini key";
       ui.auth.appendChild(txt);ui.auth.appendChild(form);ui.auth.appendChild(link);
     }
     ui.auth.hidden=!ui.auth.firstChild;
   }
-  function paintPuterAuth(){
-    if(!ui.auth)return;
-    ui.auth.innerHTML="";
-    var txt=el("span"),b=el("button","btn");b.type="button";
-    if(signedIn()){
-      txt.textContent="Signed in to Puter: natural voices are on.";b.textContent="Sign out";
-      b.addEventListener("click",function(){try{window.puter.auth.signOut();}catch(e){}engine="device";paintAuth();if(playing&&curSent>=0)playFrom(units[sents[curSent].u].first);});
-    }else{
-      txt.textContent="Not signed in to Puter, so your device's voice is used. Ruth, Matthew, Joanna and Nova need a free Puter account (a guest one is fine).";b.textContent="Sign in to Puter";
-      b.addEventListener("click",signInPuter);
-    }
-    ui.auth.appendChild(txt);ui.auth.appendChild(b);ui.auth.hidden=false;
+  function setVoice(v){
+    S.voice=v.id;save();paintMenu();
+    var my=++vgen;
+    loadList(v).then(function(m){
+      if(my!==vgen)return;
+      MAN=m;
+      if(!ui.bar||ui.bar.hidden)return;
+      if(!m)state(v.name+" isn't available for this page right now, so your device's voice is reading.",true);
+      if(playing&&!paused&&curSent>=0)playFrom(units[sents[curSent].u].first);
+    });
   }
-  /* which service is reading: the one that read the last part while playing, otherwise the one that would go first */
-  var lastVia="";
-  function current(){
-    if(PROVIDER!=="gemini")return voice().device?"device":"puter";
-    if(engine==="cloud"&&cloudReady()){if(playing&&(lastVia==="gemini"||lastVia==="eleven")&&ready(lastVia))return lastVia;return ready("gemini")?"gemini":"eleven";}
-    if(!playing&&anyKey()&&cloudReady())return ready("gemini")?"gemini":"eleven";
-    return "device";
-  }
-  function usedBy(p){if(p===lastVia)return;lastVia=p;if(ui.vmenu&&!ui.vmenu.hidden)paintMenu();}
-  var PROV_NAME={gemini:"Gemini voices",eleven:"ElevenLabs voices",device:"Voices on this device"};
   function paintMenu(){
-    paintAuth();if(SERVER===null)checkServer().then(function(){if(!ui.vmenu.hidden)paintMenu();});if(PROVIDER==="puter"&&!window.puter)loadPuter().then(paintAuth,function(){});
-    ui.voices.innerHTML="";
-    if(PROVIDER==="gemini"){paintVoiceList();return;}
+    paintAuth();if(SERVER===null&&location.protocol!=="file:")checkServer().then(function(){if(!ui.vmenu.hidden)paintAuth();});
+    ui.voices.innerHTML="";ui.vhead.textContent="Voices";
     VOICES.forEach(function(v){
       var li=el("li"),b=el("button","look-opt");b.type="button";b.setAttribute("aria-pressed",v.id===S.voice?"true":"false");
-      var ic=el("span","tts-vico",v.device?ICON.speaker:ICON.voice);ic.setAttribute("aria-hidden","true");
+      var ic=el("span","tts-vico",ICON.voice);ic.setAttribute("aria-hidden","true");
       var t=el("b");t.textContent=v.name;var s=el("small");s.textContent=v.note;b.appendChild(ic);b.appendChild(t);b.appendChild(s);li.appendChild(b);ui.voices.appendChild(li);
-      b.addEventListener("click",function(){
-        S.voice=v.id;save();paintMenu();
-        engine=v.device||!anyKey()?"device":"cloud";
-        if(!v.device&&!anyKey())state((PROVIDER==="gemini"?"Add a Gemini API key (above) to use ":"Sign in to Puter (above) to use ")+v.name+". Using your device's voice for now.",true);
-        if(!v.device&&PROVIDER==="puter"){loadPuter().catch(function(){});}
-        if(playing&&!paused&&curSent>=0)playFrom(units[sents[curSent].u].first);
-      });
+      b.addEventListener("click",function(){if(v.id!==S.voice)setVoice(v);});
     });
-  }
-  function paintVoiceList(){
-    var p=current(),list=p==="gemini"?GEMINI_VOICES:p==="eleven"?ELEVEN_VOICES:deviceVoices();
-    var on=p==="gemini"?gVoice().id:p==="eleven"?eVoice().id:(function(){var d=pickDeviceVoice();return d?d.voiceURI||d.name:"";})();
-    ui.vhead.textContent=PROV_NAME[p];
-    if(!list.length){var li=el("li","tts-h-empty");li.textContent=window.speechSynthesis?"Loading voices…":"This browser has no built-in voices.";ui.voices.appendChild(li);return;}
-    list.forEach(function(v){
-      var li=el("li"),b=el("button","look-opt");b.type="button";b.setAttribute("aria-pressed",v.id===on?"true":"false");
-      var ic=el("span","tts-vico",p==="device"?ICON.speaker:ICON.voice);ic.setAttribute("aria-hidden","true");
-      var t=el("b");t.textContent=v.name;var s=el("small");s.textContent=v.note;b.appendChild(ic);b.appendChild(t);b.appendChild(s);li.appendChild(b);ui.voices.appendChild(li);
-      b.addEventListener("click",function(){
-        S.voices[p]=v.id;save();if(p==="device")devVoice=null;paintMenu();
-        if(playing&&!paused&&curSent>=0)playFrom(units[sents[curSent].u].first);
-      });
-    });
-    var sel=ui.voices.querySelector('[aria-pressed="true"]');if(sel&&sel.scrollIntoView)try{sel.scrollIntoView({block:"nearest"});}catch(e){}
   }
   /* ================================================================ Ask first: a quick spoken question about the paragraph being read */
   var ASK_MODEL="gemini-3.5-flash-lite"; /* the cheapest text model; recall answers are short */
@@ -1299,7 +1116,7 @@
     return {q:m[1].trim(),a:(m[2]||"").trim(),hasA:m[2]!==undefined};
   }
   async function askGemini(q,onText){
-    var key=apiKey(),srv=onServer("gemini");
+    var key=apiKey(),srv=onServer("ask");
     if(!key&&!srv){var ne=new Error("Add a Gemini API key (the voice button next to Listen) to ask questions.");ne.auth=true;throw ne;}
     var contents=[];
     loadHistory().slice(-4).forEach(function(h){
@@ -1444,14 +1261,6 @@
     hush();if(!text)return;
     ask.speaking=true;paintAsk();
     var done=function(){if(my===ask.gen){ask.speaking=false;paintAsk();}};
-    if(!voice().device&&cloudReady()){
-      try{
-        var url=(await cloudSynth(text,voice(),"answer")).url;
-        if(my!==ask.gen||ask.mode!=="answer")return;
-        player.onerror=null;player.onended=done;player.src=url;player.defaultPlaybackRate=S.rate;player.playbackRate=S.rate;
-        await player.play();return;
-      }catch(e){if(my!==ask.gen||ask.mode!=="answer")return;}
-    }
     if(window.speechSynthesis){
       var u=new SpeechSynthesisUtterance(text);u.rate=S.rate;u.lang="en-US";devVoice=devVoice||pickDeviceVoice();if(devVoice)u.voice=devVoice;
       u.onend=done;u.onerror=done;speechSynthesis.cancel();speechSynthesis.speak(u);
@@ -1672,7 +1481,7 @@
     ui.histB.addEventListener("click",function(){hist(ui.hist.hidden);});
     ui.rate.addEventListener("change",function(){
       S.rate=parseFloat(ui.rate.value)||1;save();
-      if(chunk&&chunk.via==="cloud"&&player){player.defaultPlaybackRate=S.rate;player.playbackRate=S.rate;}
+      if(chunk&&chunk.via==="rec"&&player){player.defaultPlaybackRate=S.rate;player.playbackRate=S.rate;}
       else if(playing&&!paused&&curSent>=0)playFrom(curSent);
     });
     bar.addEventListener("keydown",function(e){
@@ -1715,5 +1524,7 @@
   if(window.speechSynthesis&&speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",function(){devVoice=null;if(ui.vmenu&&!ui.vmenu.hidden)paintMenu();});
 
   /* for testing in the console: StudyHubTTS.tex("\\frac{1}{\\sqrt2}") */
-  window.StudyHubTTS={tex:tex,plain:plain,build:function(){build();return {units:units,sents:sents};}};
+  /* recordList() is what tools/tts records: one entry per paragraph, keyed by its text */
+  window.StudyHubTTS={tex:tex,plain:plain,build:function(){build();return {units:units,sents:sents};},
+    recordList:function(){build();var seen={},out=[];units.forEach(function(u,i){var c=unitChunk(i);if(!c)return;var id=textId(c.text);if(seen[id])return;seen[id]=1;out.push({id:id,text:c.text,words:c.words.length});});return out;}};
 })();

@@ -30,7 +30,7 @@ export function json(body: unknown, status = 200): Response {
 }
 
 export function refuse(req: Request, bucket: string, max: number): Response | null {
-  if (!originAllowed(req)) return json({ error: { message: "This site is not allowed to use the voice service." } }, 403);
+  if (!originAllowed(req)) return json({ error: { message: "This site is not allowed to use this service." } }, 403);
   if (rateLimited(req, bucket, max, 60_000)) return json({ error: { message: "Too many requests. Wait a minute." } }, 429);
   return null;
 }

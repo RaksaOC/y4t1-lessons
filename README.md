@@ -2,16 +2,16 @@
 
 Live at http://y4t1.chanraksa.com, self-hosted.
 
-The site itself is still plain HTML, JS and CSS. It all lives in `public/` and is served as-is. A small Next.js (TypeScript) server around it holds the voice keys, so they never reach the browser.
+The site itself is still plain HTML, JS and CSS. It all lives in `public/` and is served as-is. A small Next.js (TypeScript) server around it holds the Gemini key for Ask first, so it never reaches the browser. The read-aloud voices are recorded ahead of time and played from object storage.
 
 | Path | What it is |
 |---|---|
 | `public/` | The whole study site (every file in the table below). |
-| `app/api/tts/route.ts` | Read-aloud. It passes text to Gemini TTS or ElevenLabs with the server's key. The model and voices are fixed, and text is capped at 1200 characters. |
 | `app/api/ask/route.ts` | Ask first. It streams Gemini's short answer back. Only text and WAV audio are passed on. |
-| `app/api/health/route.ts` | Tells `tts.js` which keys the server has. When a key is there, the page uses the server and not a browser key. |
-| `lib/guard.ts` | Only the site's own pages can call the API (`ALLOWED_ORIGINS`, or the same host). Each visitor is rate-limited: read-aloud 40 a minute, Ask 12 a minute. |
-| `.env.local` | The keys. Git ignores this file. Copy `.env.example` to start one. |
+| `app/api/health/route.ts` | Tells `tts.js` whether the server can answer Ask first. When it can, the page uses the server and not a browser key. |
+| `lib/guard.ts` | Only the site's own pages can call the API (`ALLOWED_ORIGINS`, or the same host). Each visitor may Ask 12 times a minute. |
+| `.env.local` | The Gemini key. Git ignores this file. Copy `.env.example` to start one. |
+| `tools/tts/` | Records the read-aloud audio with Kokoro and uploads it (see *Recording the voices* below). |
 
 The files inside `public/`:
 
@@ -26,7 +26,7 @@ The files inside `public/`:
 | `rs.html` | Fast Track: Remote Sensing and GIS, "From Sunlight to Pixels" (Chapter 1 so far). Its script is inside the file. The home page groups subjects into Year 4 and Fast Track; the other four Fast Track subjects are "coming soon" cards. |
 | `themes.css`, `themes.js` | The theme picker, the 14 extra themes (each with light and dark) and the light/dark icon button. Every page loads both. |
 | `export.js` | The Download and full screen buttons in the contents panel of each subject page (set `SHOW_DOWNLOAD` to false to hide Download). Download makes an A4 PDF, or a zip with one PNG per page, in the current theme. It runs in the browser, so it needs the live site or a local server, not a file opened directly. |
-| `tts.js` | The Listen button on each subject page. It reads the page aloud from where you are and highlights the sentence and word being spoken. Formulas are read in words, tables row by row with their column names, figures by caption and image description; demos, quizzes and code are announced, and slide references are skipped. Voices switch automatically between services: reading uses Gemini text-to-speech first and ElevenLabs while Gemini is rate-limited; Ask first answers use ElevenLabs first because it starts faster (and gives exact word timings); a service that fails rests for a while (a minute for a rate limit, 12 hours for a used-up quota) and the device's own voice covers the gap. The keys are never in the page. On the server they come from `.env.local` through `/api/tts` and `/api/ask`. Without the server (any static host), a visitor can paste their own keys in the Listen options, and they're kept in that browser only. The older Puter.js version is still in `tts.js`, switched off by `PROVIDER`. A speaker icon on each heading reads from that section, and while it's playing you can click any paragraph to jump there. **Ask first**: hover the paragraph being read and press ✦ to ask a quick spoken (or typed) question. `gemini-3.5-flash-lite` answers in a few sentences using the page so far as context, the answer streams into the player and is spoken, and **Got it** carries on reading. Questions are kept per page in the browser and listed under the history button on the player. The voice button next to Listen lists the voices of the service reading right now (Gemini, ElevenLabs, or every English voice on this device). Each service remembers its own pick, and the names shown are ours: `GEMINI_VOICES` and `ELEVEN_VOICES` map them to the real voice ids, and `app/api/tts/route.ts` must allow the same ids. Drag the player down or sideways to stop. |
+| `tts.js` | The Listen button on each subject page. It reads the page aloud from where you are and highlights the sentence and word being spoken. Formulas are read in words, tables row by row with their column names, figures by caption and image description; demos, quizzes and code are announced, and slide references are skipped. The voices are recorded ahead of time with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), one MP3 per paragraph and voice, in the public MinIO bucket `study-hub-tts` (https://files.chanraksa.com/study-hub-tts/). For each voice and page, `<voice>/<page>.json` gives every recorded paragraph's length and the time each word starts, so the word highlight follows the audio exactly. A paragraph is found by an id made from its text. A paragraph that isn't recorded, because the page changed since the last recording or a demo shows live numbers, is read by the device's own voice. A speaker icon on each heading reads from that section, and while it's playing you can click any paragraph to jump there. **Ask first**: hover the paragraph being read and press ✦ to ask a quick spoken (or typed) question. `gemini-3.5-flash-lite` answers in a few sentences using the page so far as context, the answer streams into the player and is spoken with the device's voice, and **Got it** carries on reading. Questions are kept per page in the browser and listed under the history button on the player. The voice button next to Listen picks one of 8 voices: Clara, Maya, Iris, Nina, Leo, Owen, Ethan and Theo. The names are ours; `VOICES` in `tts.js` maps each one to its Kokoro voice (American and British, 4 female and 4 male), and `tools/tts/record.py` must list the same Kokoro voices. Without the server, the menu also takes a visitor's own Gemini key for Ask first, kept in that browser only. Drag the player down or sideways to stop. |
 | `quiz.js`, `quiz.css` | The quiz and exam engine: question types, the drag-and-drop circuit builder, marking and saved progress. |
 | `quizzes/` | The questions. `<subject>.js` holds the chapter quizzes and `<subject>-exam.js` holds the final exam. |
 | `exam-*.html` | One separate final exam page per subject. |
@@ -40,7 +40,7 @@ The files inside `public/`:
 Needs Node 20 or newer.
 
 ```bash
-cp .env.example .env.local   # then fill in GEMINI_API_KEY and ELEVENLABS_API_KEY
+cp .env.example .env.local   # then fill in GEMINI_API_KEY (for Ask first)
 npm install
 npm run dev                  # http://localhost:3100, reloads on change
 ```
@@ -61,3 +61,21 @@ Put HTTPS in front with Caddy (`y4t1.chanraksa.com { reverse_proxy localhost:310
 `CNAME` was for GitHub Pages and is no longer used.
 
 The site addresses in `sitemap.xml`, `robots.txt` and each page's canonical and share tags use `http://`. Switch them to `https://` once the HTTPS certificate works.
+
+## Recording the voices
+
+After you change a subject page, record the paragraphs that changed. Paragraphs already recorded are skipped. Until you do this, the changed ones are read by the device's voice.
+
+You need Python 3.12, ffmpeg and Google Chrome:
+
+```bash
+uv venv -p 3.12 .venv-tts && source .venv-tts/bin/activate
+uv pip install kokoro soundfile playwright \
+  "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
+
+python tools/tts/export.py          # lists every paragraph as tts.js reads it (.tts-audio/units.json)
+python tools/tts/record.py          # records new paragraphs for all 8 voices (.tts-audio/<voice>/)
+tools/tts/upload.sh                 # copies them to the MinIO bucket over SSH (host alias `raksa`)
+```
+
+`export.py` and `record.py` take page or voice names to do only some of them. One voice records about 6 to 7 times faster than real time on an M2 Pro, and the whole site is about 8 hours of audio per voice. To use the time well, run 4 `record.py` processes with 2 voices each. Each voice is about 120 MB.

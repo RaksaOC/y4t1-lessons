@@ -1,4 +1,4 @@
-# Study hub: static pages in public/ plus the Next.js API routes that hold the voice keys.
+# Study hub: static pages in public/ plus the Next.js API routes (Ask first holds the Gemini key).
 FROM node:26-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
