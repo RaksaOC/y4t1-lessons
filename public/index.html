@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- seo -->
-<meta name="description" content="Study notes for four Year 4 courses: Quantum Computing, Information Retrieval, Machine Learning and DevOps, with live demos, chapter quizzes and final exams.">
+<meta name="description" content="Study notes for Year 4 (Quantum Computing, Information Retrieval, Machine Learning, DevOps) and the Fast Track (Remote Sensing and GIS and more), with live demos, chapter quizzes and final exams.">
 <link rel="canonical" href="http://y4t1.chanraksa.com/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -10,29 +10,29 @@
 <meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Year 4 Study Hub">
-<meta property="og:title" content="Year 4 Study Hub: Quantum, IR, Machine Learning and DevOps notes">
-<meta property="og:description" content="Study notes for four Year 4 courses: Quantum Computing, Information Retrieval, Machine Learning and DevOps, with live demos, chapter quizzes and final exams.">
+<meta property="og:title" content="Year 4 Study Hub: Year 4 and Fast Track notes">
+<meta property="og:description" content="Study notes for Year 4 (Quantum Computing, Information Retrieval, Machine Learning, DevOps) and the Fast Track (Remote Sensing and GIS and more), with live demos, chapter quizzes and final exams.">
 <meta property="og:url" content="http://y4t1.chanraksa.com/">
 <meta property="og:image" content="http://y4t1.chanraksa.com/assets/og/hub.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Year 4 Study Hub: Quantum, IR, Machine Learning and DevOps notes">
+<meta property="og:image:alt" content="Year 4 Study Hub: Year 4 and Fast Track notes">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Year 4 Study Hub: Quantum, IR, Machine Learning and DevOps notes">
-<meta name="twitter:description" content="Study notes for four Year 4 courses: Quantum Computing, Information Retrieval, Machine Learning and DevOps, with live demos, chapter quizzes and final exams.">
+<meta name="twitter:title" content="Year 4 Study Hub: Year 4 and Fast Track notes">
+<meta name="twitter:description" content="Study notes for Year 4 (Quantum Computing, Information Retrieval, Machine Learning, DevOps) and the Fast Track (Remote Sensing and GIS and more), with live demos, chapter quizzes and final exams.">
 <meta name="twitter:image" content="http://y4t1.chanraksa.com/assets/og/hub.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Year 4 Study Hub", "url": "http://y4t1.chanraksa.com/", "description": "Study notes for four Year 4 courses: Quantum Computing, Information Retrieval, Machine Learning and DevOps, with live demos, chapter quizzes and final exams.", "inLanguage": "en"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Year 4 Study Hub", "url": "http://y4t1.chanraksa.com/", "description": "Study notes for Year 4 (Quantum Computing, Information Retrieval, Machine Learning, DevOps) and the Fast Track (Remote Sensing and GIS and more), with live demos, chapter quizzes and final exams.", "inLanguage": "en"}</script>
 <!-- /seo -->
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <link rel="stylesheet" href="themes.css">
 <script src="themes.js"></script>
-<title>Year 4 Study Hub: Quantum, IR, Machine Learning and DevOps notes</title>
+<title>Year 4 Study Hub: Year 4 and Fast Track notes</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Layout: four subject panels, two by two, in the same black-and-white slide style as the lecture pages. */
+/* Layout: subject panels two by two, grouped into Year 4 and Fast Track, in the same black-and-white slide style as the lecture pages. */
 :root{
   --bg:#ffffff; --surface-2:#f1f1f1; --ink:#000000; --muted:#3d3d3d; --line:#d0d0d0; --faint:#e2e2e2;
   --f-display:"Anton","Oswald","Impact","Arial Narrow",sans-serif;
@@ -92,6 +92,25 @@ h1{font-size:clamp(2.8rem,8vw,5.6rem);letter-spacing:calc(.005em * var(--lk,1))}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips a{font-size:12.5px;font-weight:700;padding:3px 9px;border:var(--bw15,1.5px) solid var(--box,var(--ink));color:var(--ink);text-decoration:none}
 .chips a:hover{background:var(--fill,var(--ink));color:var(--on-fill,var(--bg))}
+.groups{display:grid;gap:44px}
+.group{scroll-margin-top:16px}
+.group[open] > .group-head{margin-bottom:18px}
+.group-head{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;gap:6px 14px;flex-wrap:wrap;border-bottom:var(--bw2,2px) solid var(--box,var(--ink));padding-bottom:6px}
+.group-head::-webkit-details-marker{display:none}
+.group-head h2{font-size:clamp(2rem,5vw,3.2rem);display:flex;align-items:center;gap:12px}
+.group-head h2::before{content:"";width:.42em;height:.42em;border-right:.12em solid currentColor;border-bottom:.12em solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.group[open] > .group-head h2::before{transform:rotate(45deg) translate(-.1em,-.1em)}
+.group-head:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+@media (prefers-reduced-motion: reduce){.group-head h2::before{transition:none}}
+.group-head span{font-size:12.5px;font-weight:var(--w-lbl,800);letter-spacing:calc(.06em * var(--lk,1));text-transform:var(--lbl-tt,uppercase)}
+.soon{display:grid;gap:20px;align-content:start;min-width:0}
+.subj.blank{border-style:dashed;grid-template-rows:auto}
+.subj.blank .head{border-bottom:0;cursor:default}
+.subj.blank .head:hover{--pane:var(--bg);color:var(--ink)}
+.subj.blank .head h2{font-size:clamp(1.5rem,2.4vw,2.1rem)}
+.subj.blank .go{color:var(--muted)}
+@media (max-width:760px){.soon{gap:12px}.subjects .subj.blank .head h2{font-size:clamp(1.1rem,4vw,1.5rem)}}
+@media (max-width:480px){.soon{gap:8px}.subjects .subj.blank .head h2{font-size:1rem}}
 .foot{font-size:13px;color:var(--muted);border-top:var(--bw15,1.5px) solid var(--box,var(--ink));padding-top:10px;margin:0}
 </style>
 <script>
@@ -101,13 +120,12 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
 </script>
 
 <div class="wrap">
-  <div class="slidebar"><span>Year 4 study notes</span><span class="hub-ctl"><button class="btn" id="theme-btn" type="button">Dark mode</button></span></div>
-  <header>
-    <h1>Year 4 Study Hub</h1>
-    <p class="lede">Four courses, explained from the first idea to the final formula, with demos you can run in the page. Pick one to start.</p>
-  </header>
+  <div class="slidebar"><span>Year 4 · Fast Track</span><span class="hub-ctl"><button class="btn" id="theme-btn" type="button">Dark mode</button></span></div>
 
-  <main class="subjects">
+  <main class="groups">
+  <details class="group" id="y4" open>
+    <summary class="group-head"><h2>Year 4</h2><span>4 courses</span></summary>
+  <div class="subjects">
     <article class="subj">
       <a class="head" href="quantum.html">
         <span class="eyebrow">Quantum Computing</span>
@@ -128,7 +146,6 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
       </a>
       <div class="body">
         <div class="stats"><div><b>5</b><span>Chapters</span></div><div><b>24</b><span>Live demos</span></div><div><b>120</b><span>Quiz and exam questions</span></div></div>
-        <div class="prog" data-prog="quantum"><span class="t">Not started</span><i><s></s></i></div>
         <div><p class="lbl">Chapters</p>
           <ol class="chapters">
             <li><a href="quantum.html#ch1">Introduction to Quantum Computing</a></li>
@@ -138,9 +155,6 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
             <li><a href="quantum.html#ch5">Quantum Errors and Noise</a></li>
             <li><a href="quantum.html#sheet">Formula sheet and glossary</a></li>
           </ol></div>
-        <div><p class="lbl">Jump to a demo</p>
-          <div class="chips"><a href="exam-quantum.html"><b>Final exam</b></a><span class="exam-best" data-best="quantum"></span></div>
-        <div class="chips"><a href="quantum.html#lab-bloch">Bloch sphere</a><a href="quantum.html#lab-circuit">Circuit simulator</a><a href="quantum.html#lab-grover">Grover's amplitudes</a><a href="quantum.html#lab-shor">Shor's recipe</a><a href="quantum.html#lab-zne">Zero-noise extrapolation</a></div></div>
       </div>
     </article>
 
@@ -162,12 +176,11 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
           </g>
           <rect class="dot" x="300" y="8" width="136" height="16"/><rect class="dot" x="300" y="34" width="92" height="16"/><rect class="dot" x="300" y="60" width="72" height="16"/><rect class="dot" x="300" y="86" width="58" height="16"/>
         </svg>
-        <p>Start with the simplest search there is, watch it fail, and fix each failure until you can prove which ranker is better, then crawl the web for documents of your own and map its links.</p>
+        <p>Start with the simplest search there is, watch it fail, and fix each failure until you can prove which ranker is better, then crawl the web for documents of your own, map its links, and rank pages by them.</p>
         <span class="go">Open Information Retrieval →</span>
       </a>
       <div class="body">
-        <div class="stats"><div><b>6</b><span>Chapters</span></div><div><b>15</b><span>Live demos</span></div><div><b>130</b><span>Quiz and exam questions</span></div></div>
-        <div class="prog" data-prog="ir"><span class="t">Not started</span><i><s></s></i></div>
+        <div class="stats"><div><b>7</b><span>Chapters</span></div><div><b>18</b><span>Live demos</span></div><div><b>152</b><span>Quiz and exam questions</span></div></div>
         <div><p class="lbl">Chapters</p>
           <ol class="chapters">
             <li><a href="ir.html#ch1">What Is Information Retrieval?</a></li>
@@ -176,11 +189,9 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
             <li><a href="ir.html#ch4">Evaluating Search</a></li>
             <li><a href="ir.html#ch5">Collecting Documents: Web Search and Scraping</a></li>
             <li><a href="ir.html#ch6">Crawling and the Web Graph</a></li>
+            <li><a href="ir.html#ch7">Link Analysis: PageRank and HITS</a></li>
             <li><a href="ir.html#sheet">Formula sheet and glossary</a></li>
           </ol></div>
-        <div><p class="lbl">Jump to a demo</p>
-          <div class="chips"><a href="exam-ir.html"><b>Final exam</b></a><span class="exam-best" data-best="ir"></span></div>
-        <div class="chips"><a href="ir.html#lab-naive">Watch a scan</a><a href="ir.html#lab-pipe">Stop words and stemming</a><a href="ir.html#lab-build">Build an index</a><a href="ir.html#lab-race">Score and sort</a><a href="ir.html#lab-bench">Metrics bench</a><a href="ir.html#lab-sel">CSS selectors</a><a href="ir.html#lab-crawl">A polite crawl</a><a href="ir.html#lab-frontier">Crawl order</a><a href="ir.html#lab-graph">Web graph</a></div></div>
       </div>
     </article>
     <article class="subj">
@@ -200,7 +211,6 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
       </a>
       <div class="body">
         <div class="stats"><div><b>9</b><span>Chapters</span></div><div><b>25</b><span>Live demos</span></div><div><b>150</b><span>Quiz and exam questions</span></div></div>
-        <div class="prog" data-prog="ml"><span class="t">Not started</span><i><s></s></i></div>
         <div><p class="lbl">Chapters</p>
           <ol class="chapters">
             <li><a href="ml.html#ch1">What Is Artificial Intelligence?</a></li>
@@ -214,9 +224,6 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
             <li><a href="ml.html#ch9">Artificial Neural Networks</a></li>
             <li><a href="ml.html#sheet">Formula sheet and glossary</a></li>
           </ol></div>
-        <div><p class="lbl">Jump to a demo</p>
-          <div class="chips"><a href="exam-ml.html"><b>Final exam</b></a><span class="exam-best" data-best="ml"></span></div>
-        <div class="chips"><a href="ml.html#lab-gd">Gradient descent</a><a href="ml.html#lab-smote">Balance with SMOTE</a><a href="ml.html#lab-fit">Overfitting</a><a href="ml.html#lab-cm">Confusion matrix</a><a href="ml.html#lab-street">Widest street</a><a href="ml.html#lab-xor">Train on XOR</a></div></div>
       </div>
     </article>
     <article class="subj">
@@ -242,7 +249,6 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
       </a>
       <div class="body">
         <div class="stats"><div><b>7</b><span>Chapters</span></div><div><b>12</b><span>Live demos</span></div><div><b>120</b><span>Quiz and exam questions</span></div></div>
-        <div class="prog" data-prog="devops"><span class="t">Not started</span><i><s></s></i></div>
         <div><p class="lbl">Chapters</p>
           <ol class="chapters">
             <li><a href="devops.html#ch1">What Is DevOps?</a></li>
@@ -254,14 +260,62 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
             <li><a href="devops.html#ch7">Microservices</a></li>
             <li><a href="devops.html#sheet">Commands and glossary</a></li>
           </ol></div>
-        <div><p class="lbl">Jump to a demo</p>
-          <div class="chips"><a href="exam-devops.html"><b>Final exam</b></a><span class="exam-best" data-best="devops"></span></div>
-        <div class="chips"><a href="devops.html#lab-ci">Run a pipeline</a><a href="devops.html#lab-tdd">Red, green, refactor</a><a href="devops.html#lab-cache">Layer caching</a><a href="devops.html#lab-term">Docker terminal</a><a href="devops.html#lab-order">Break a microservice</a><a href="devops.html#lab-roll">Roll out v2</a></div></div>
       </div>
     </article>
-  </main>
+  </div>
+  </details>
 
-  <p class="foot">Everything runs in your browser. Reading progress is saved only on this device.</p>
+  <details class="group" id="ft" open>
+    <summary class="group-head"><h2>Fast Track</h2><span>5 courses</span></summary>
+  <div class="subjects">
+    <article class="subj">
+      <a class="head" href="rs.html">
+        <span class="eyebrow">Remote Sensing and GIS</span>
+        <h2>From Sunlight to Pixels</h2>
+        <svg class="motif" viewBox="0 0 440 104" role="img" aria-label="Sunlight reflects off the ground up to a satellite, which turns it into a grid of pixels">
+          <circle class="box" cx="22" cy="22" r="11"/>
+          <g class="w"><line x1="22" x2="22" y1="2" y2="6"/><line x1="22" x2="22" y1="38" y2="42"/><line x1="2" x2="6" y1="22" y2="22"/><line x1="38" x2="42" y1="22" y2="22"/></g>
+          <line class="w" x1="0" x2="250" y1="96" y2="96"/>
+          <path class="w" d="M34 32 L118 94 L196 26"/>
+          <path class="dot" d="M196 26 l-9 2 l5 6 z"/>
+          <rect class="box" x="192" y="8" width="22" height="16"/><rect class="dot" x="166" y="12" width="22" height="8"/><rect class="dot" x="218" y="12" width="22" height="8"/>
+          <text x="220" y="48" font-size="11" text-anchor="middle">B G R NIR</text>
+          <line class="w" x1="250" x2="276" y1="40" y2="40"/><path class="dot" d="M276 40 l-7 -4 v8 z"/>
+          <g><rect class="box" x="284" y="4" width="24" height="24"/><rect class="dot" x="308" y="4" width="24" height="24"/><rect class="dot" x="332" y="4" width="24" height="24"/><rect class="box" x="356" y="4" width="24" height="24"/><rect class="box" x="380" y="4" width="24" height="24"/><rect class="dot" x="404" y="4" width="24" height="24"/>
+          <rect class="box" x="284" y="28" width="24" height="24"/><rect class="box" x="308" y="28" width="24" height="24"/><rect class="dot" x="332" y="28" width="24" height="24"/><rect class="dot" x="356" y="28" width="24" height="24"/><rect class="box" x="380" y="28" width="24" height="24"/><rect class="box" x="404" y="28" width="24" height="24"/>
+          <rect class="dot" x="284" y="52" width="24" height="24"/><rect class="box" x="308" y="52" width="24" height="24"/><rect class="box" x="332" y="52" width="24" height="24"/><rect class="dot" x="356" y="52" width="24" height="24"/><rect class="dot" x="380" y="52" width="24" height="24"/><rect class="box" x="404" y="52" width="24" height="24"/></g>
+          <text x="356" y="96" font-size="12" text-anchor="middle">pixels = numbers</text>
+        </svg>
+        <p>Follow sunlight down through the air, off a rice field and into a satellite, then learn to read the numbers it sends back: bands, colour composites, NDVI, and free Landsat and Sentinel data.</p>
+        <span class="go">Open Remote Sensing and GIS →</span>
+      </a>
+      <div class="body">
+        <div class="stats"><div><b>1</b><span>Chapters</span></div><div><b>6</b><span>Live demos</span></div><div><b>42</b><span>Quiz and exam questions</span></div></div>
+        <div><p class="lbl">Chapters</p>
+          <ol class="chapters">
+            <li><a href="rs.html#ch1">Introduction to Remote Sensing</a></li>
+            <li><a href="rs.html#sheet">Formulas and glossary</a></li>
+          </ol></div>
+      </div>
+    </article>
+    <div class="soon">
+      <article class="subj blank"><div class="head"><span class="eyebrow">Fast Track · 02</span><h2>Programming for Space Science</h2><span class="go">Coming soon</span></div></article>
+      <article class="subj blank"><div class="head"><span class="eyebrow">Fast Track · 03</span><h2>Satellite Integration Theory</h2><span class="go">Coming soon</span></div></article>
+      <article class="subj blank"><div class="head"><span class="eyebrow">Fast Track · 04</span><h2>Intro to Aerospace Engineering</h2><span class="go">Coming soon</span></div></article>
+      <article class="subj blank"><div class="head"><span class="eyebrow">Fast Track · 05</span><h2>Space Operation and Regulation</h2><span class="go">Coming soon</span></div></article>
+    </div>
+  </div>
+  </details>
+  </main>
+<script>
+/* Year 4 and Fast Track: remember which sections are collapsed */
+document.querySelectorAll("details.group").forEach(function(d){
+  var k="hub-group-"+d.id;
+  try{if(localStorage.getItem(k)==="closed")d.open=false;}catch(e){}
+  d.addEventListener("toggle",function(){try{localStorage.setItem(k,d.open?"open":"closed");}catch(e){}});
+});
+</script>
+
 </div>
 
 <script>
