@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- seo -->
-<meta name="description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, and crawling the web graph, with demos, quizzes and an exam.">
+<meta name="description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, and link analysis with PageRank and HITS, with demos, quizzes and an exam.">
 <link rel="canonical" href="http://y4t1.chanraksa.com/ir.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -11,7 +11,7 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Year 4 Study Hub">
 <meta property="og:title" content="Information Retrieval: From Substring to NDCG · Year 4 Study Hub">
-<meta property="og:description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, and crawling the web graph, with demos, quizzes and an exam.">
+<meta property="og:description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, and link analysis with PageRank and HITS, with demos, quizzes and an exam.">
 <meta property="og:url" content="http://y4t1.chanraksa.com/ir.html">
 <meta property="og:image" content="http://y4t1.chanraksa.com/assets/og/ir.png">
 <meta property="og:image:width" content="1200">
@@ -19,9 +19,9 @@
 <meta property="og:image:alt" content="Information Retrieval: From Substring to NDCG">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Information Retrieval: From Substring to NDCG · Year 4 Study Hub">
-<meta name="twitter:description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, and crawling the web graph, with demos, quizzes and an exam.">
+<meta name="twitter:description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, and link analysis with PageRank and HITS, with demos, quizzes and an exam.">
 <meta name="twitter:image" content="http://y4t1.chanraksa.com/assets/og/ir.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Information Retrieval: From Substring to NDCG", "url": "http://y4t1.chanraksa.com/ir.html", "description": "Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, and crawling the web graph, with demos, quizzes and an exam.", "inLanguage": "en", "educationalLevel": "Undergraduate, year 4", "learningResourceType": "Lesson notes", "about": "Information Retrieval", "isAccessibleForFree": true, "isPartOf": {"@type": "WebSite", "name": "Year 4 Study Hub", "url": "http://y4t1.chanraksa.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Information Retrieval: From Substring to NDCG", "url": "http://y4t1.chanraksa.com/ir.html", "description": "Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, and link analysis with PageRank and HITS, with demos, quizzes and an exam.", "inLanguage": "en", "educationalLevel": "Undergraduate, year 4", "learningResourceType": "Lesson notes", "about": "Information Retrieval", "isAccessibleForFree": true, "isPartOf": {"@type": "WebSite", "name": "Year 4 Study Hub", "url": "http://y4t1.chanraksa.com/"}}</script>
 <!-- /seo -->
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 
@@ -471,6 +471,20 @@ dialog.zoom button{margin-top:10px;background:#fff;color:#000;border-color:#000}
 #gr-hist .bin{fill:var(--fill,var(--ink))}
 #gr-hist .bout{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
 #lab-norm td{word-break:break-word}
+
+/* Chapter 7: link-analysis graphs (circles sized by score) */
+.lg{width:100%;height:auto;display:block;max-width:440px;color:var(--ink);overflow:visible;margin:0 auto}
+.lg circle{fill:var(--bg);stroke:var(--ink);stroke-width:1.5;transition:r .3s}
+.lg text{font-size:13px;font-weight:700;fill:var(--ink);dominant-baseline:middle;text-anchor:middle;font-family:var(--f-body)}
+.lg text.v{font-size:10.5px;font-weight:600;fill:var(--muted);font-family:var(--f-mono)}
+.lg .e{stroke:var(--ink);stroke-width:1.4;fill:none}
+.lg .e.spam{stroke:var(--neg);stroke-dasharray:4 3}
+.lg .e.x{stroke-dasharray:5 3;stroke-width:2.2}
+.lg .nd.top circle{fill:var(--fill,var(--ink));stroke:var(--fill,var(--ink))}.lg .nd.top text:not(.v){fill:var(--on-fill,var(--bg))}
+.lg .nd.dang circle{stroke:var(--neg);stroke-dasharray:4 3}
+.lg .nd.spam:not(.top) circle{stroke:var(--neg)}.lg .nd.spam text:not(.v){fill:var(--neg)}.lg .nd.spam.top text:not(.v){fill:var(--on-fill,var(--bg))}
+.lg .nd.hub circle{stroke-width:4}
+#pr-msg,#ht-msg{font-family:var(--f-mono);font-size:12.5px;line-height:1.7}
 </style>
 <style>.toc a.hub-back{display:block;padding:6px 12px;margin-bottom:8px;border:var(--bw15,1.5px) solid var(--box,var(--ink));color:var(--ink);font-weight:700;font-size:13.5px;text-decoration:none}.toc a.hub-back:hover{background:var(--fill,var(--ink));color:var(--on-fill,var(--bg))}</style>
 <button class="progress-pill" id="pp" type="button" tabindex="-1" aria-hidden="true" aria-controls="toc-nav" aria-expanded="false"><b id="pp-pct">0%</b><span id="pp-sec"></span><em class="pp-menu" aria-hidden="true">Menu</em><i><s id="pp-bar"></s></i></button>
@@ -565,6 +579,24 @@ dialog.zoom button{margin-top:10px;background:#fff;color:#000;border-color:#000}
           <li><a href="#c6-dang">Dangling nodes</a></li>
           <li><a href="#quiz6">Check yourself</a></li>
         </ol></li>
+      <li class="chap"><a href="#ch7">7 · Link analysis: PageRank and HITS</a>
+        <ol>
+          <li><a href="#c7-why">Words are not enough</a></li>
+          <li><a href="#c7-vote">A link is a vote</a></li>
+          <li><a href="#c7-surfer">The random surfer</a></li>
+          <li><a href="#c7-eq">The PageRank equation</a></li>
+          <li><a href="#c7-ex">A worked example</a></li>
+          <li><a href="#c7-iter">Power iteration</a></li>
+          <li><a href="#c7-dang">Dangling nodes and rank sinks</a></li>
+          <li><a href="#c7-d">The damping factor</a></li>
+          <li><a href="#c7-mix">Query-independent: mixing with BM25</a></li>
+          <li><a href="#c7-hits">HITS: hubs and authorities</a></li>
+          <li><a href="#c7-hitsex">HITS, worked through</a></li>
+          <li><a href="#c7-vs">PageRank vs HITS</a></li>
+          <li><a href="#c7-spam">Link spam</a></li>
+          <li><a href="#c7-khmer">Small and sparse webs</a></li>
+          <li><a href="#quiz7">Check yourself</a></li>
+        </ol></li>
       <li class="chap"><a href="#exam">Final exam</a></li>
       <li class="chap"><a href="#sheet">Formula sheet and glossary</a></li>
       <li class="chap"><a href="#materials">Course materials</a></li>
@@ -575,9 +607,9 @@ dialog.zoom button{margin-top:10px;background:#fff;color:#000;border-color:#000}
 <main>
 <!-- ======================================================= HERO -->
 <header class="hero" id="start">
-  <div class="slidebar"><span>Information &amp; Web Retrieval Analytics</span><span>Sessions 1–6 · Labs 1–5</span></div>
+  <div class="slidebar"><span>Information &amp; Web Retrieval Analytics</span><span>Sessions 1–7 · Labs 1–5</span></div>
   <h1>From Substring to NDCG</h1>
-  <p class="lede">Hi. Let's build a search engine together, one honest mistake at a time. We start with the dumbest thing that could work (look for the query text inside every document), watch it fail, and fix each failure with a real IR idea. By the end you'll be ranking documents with BM25, proving with numbers which ranker is better, crawling the web for a collection of your own, and reading the map its links draw.</p>
+  <p class="lede">Hi. Let's build a search engine together, one honest mistake at a time. We start with the dumbest thing that could work (look for the query text inside every document), watch it fail, and fix each failure with a real IR idea. By the end you'll be ranking documents with BM25, proving with numbers which ranker is better, crawling the web for a collection of your own, reading the map its links draw, and ranking pages by the links that point to them.</p>
   <div class="legend" aria-label="How to read the boxes">
     <span class="chip dash">Think of it like…</span>
     <span class="chip fill">Where it's used</span>
@@ -586,7 +618,7 @@ dialog.zoom button{margin-top:10px;background:#fff;color:#000;border-color:#000}
     <span class="chip inv">Careful</span>
     <span class="chip lab">In the lab</span>
   </div>
-  <p class="small muted"><b>One collection, all the way through.</b> Every example and every live demo on this page uses the same 30 short documents (<code>d01</code>…<code>d30</code>) from the labs: guesthouses in Phnom Penh, a ball python, Java the island, an automobile engine, and so on. Some are planted on purpose to trip up naive search. Chapter 5 then steps outside and collects new documents from Books to Scrape, a site built for practice, and Chapter 6 crawls the lecture's seven-page toy site. Numbers quoted from the labs are the ones your notebooks printed.</p>
+  <p class="small muted"><b>One collection, all the way through.</b> Every example and every live demo on this page uses the same 30 short documents (<code>d01</code>…<code>d30</code>) from the labs: guesthouses in Phnom Penh, a ball python, Java the island, an automobile engine, and so on. Some are planted on purpose to trip up naive search. Chapter 5 then steps outside and collects new documents from Books to Scrape, a site built for practice, Chapter 6 crawls the lecture's seven-page toy site, and Chapter 7 ranks pages by their links. Numbers quoted from the labs are the ones your notebooks printed.</p>
   <div class="call key"><span class="tag">The plan</span>
     <ul>
       <li><b>Chapter 1</b> asks what IR is and why a database <code>LIKE</code> query is not a search engine. (Lesson 1, Lab 1)</li>
@@ -595,6 +627,7 @@ dialog.zoom button{margin-top:10px;background:#fff;color:#000;border-color:#000}
       <li><b>Chapter 4</b> measures whether a ranking is any good: P@k, AP, MAP and NDCG. (Lesson 4, Lab 4)</li>
       <li><b>Chapter 5</b> goes back to the start of the pipeline and <b>collects</b> documents from the web, with Beautiful Soup and then a Scrapy crawler. (Lesson 5, Lab 5)</li>
       <li><b>Chapter 6</b> asks which URL to fetch next and what the links tell us: the <b>frontier</b>, URL normalization, spider traps, and the <b>web graph</b> with its degrees and components. (Lesson 6)</li>
+      <li><b>Chapter 7</b> turns those links into scores: <b>PageRank</b>, the random surfer's share of time on each page, and <b>HITS</b> hubs and authorities, then mixes them with BM25. (Lesson 7)</li>
     </ul>
   </div>
 </header>
@@ -2337,6 +2370,338 @@ https://example.edu/programs,https://example.edu/computing
   <div data-xq="6"></div>
 </section>
 
+<!-- ======================================================= CHAPTER 7 -->
+<section class="chapter" id="ch7">
+  <div class="chapter-head">
+    <span class="num">Chapter 7</span>
+    <h2>Link Analysis: PageRank and HITS</h2>
+  </div>
+  <div class="refs"><span class="ref">Lesson 7 · s.1–23</span><span class="ref g">Uses Chapter 6's web graph</span></div>
+
+  <section class="sub" id="c7-why">
+  <h3>7.1 Words are not enough</h3>
+  <p>Everything that ranks in this course so far, TF-IDF and BM25, looks only at the <b>words inside a page</b>. That leaves a blind spot. Two pages with the same words get the same text score, whether one is the official Angkor Wat page that thousands of sites point to, or a spam page nobody links to that repeats "temple" forty times.</p>
+  <p>Chapter 6 gave us something new to use: the <b>links</b>. This chapter turns the crawl's edge list into a score for every page, then mixes it with the text score:</p>
+  <div class="pipe" aria-label="The lesson's pipeline">
+    <span>Crawled links</span><i>→</i><span>Web graph</span><i>→</i><span>PageRank / HITS scores</span><i>→</i><span>Combined with BM25</span>
+  </div>
+  <div class="call use"><span class="tag">In the lab</span>
+    <p>The lecture says each arrow in that pipeline is one part of Lab 7: build the graph from Chapter 6's edges, compute the link scores, then mix them into the BM25 ranking.</p>
+  </div>
+  <div class="refs"><span class="ref">Lesson 7 · s.2–3</span></div>
+  </section>
+
+  <section class="sub" id="c7-vote">
+  <h3>7.2 A link is a vote</h3>
+  <p>When page A links to page B, A's author is saying "B is worth visiting". So a link works like a <b>vote</b> for B, or like a citation in a research paper: a paper cited by many other papers is probably important.</p>
+  <p>The obvious score is then the <b>in-degree</b> from 6.11: count the votes. It doesn't work well, for two reasons:</p>
+  <ul>
+    <li><b>Not all votes are equal.</b> A link from the Ministry of Tourism's home page should count for more than a link from a blog nobody reads.</li>
+    <li><b>Votes are cheap to fake.</b> Anyone can make a hundred pages that all link to their own site. That's <b>link spam</b> (7.13).</li>
+  </ul>
+  <p>So a page's importance should depend on <i>how important its voters are</i>. But their importance depends on <i>their</i> voters, and so on. The definition is <b>recursive</b>, and the random surfer is the idea that untangles it.</p>
+  <div class="call analogy"><span class="tag">Think of it like…</span>
+    <p>A recommendation letter. One from a famous professor counts for more than ten from strangers, because the professor's own reputation stands behind it. And the professor is famous because other respected people vouch for them.</p>
+  </div>
+  <div class="refs"><span class="ref">Lesson 7 · s.4–5</span></div>
+  </section>
+
+  <section class="sub" id="c7-surfer">
+  <h3>7.3 The random surfer</h3>
+  <p>Picture someone browsing with no plan at all. On every page they do one of two things:</p>
+  <ul>
+    <li>With probability \(d\), they <b>click a random link</b> on the page they're on.</li>
+    <li>Otherwise (probability \(1-d\)), they get bored and <b>jump to a random page</b> anywhere on the web, as if typing a new address.</li>
+  </ul>
+  <p>Let them surf for a very long time and count where they spend it. A page's <b>PageRank</b> is the long-run <b>fraction of time</b> the surfer spends there.</p>
+  <p class="say">Pages with many in-links get visited often. Pages linked from often-visited pages get visited often too, because the surfer is on those pages a lot and keeps clicking through. That's the recursion, solved by simply watching where a walker ends up.</p>
+  <p>Because the scores are fractions of one person's time, they're probabilities: every score is between 0 and 1, and all of them together <b>add up to 1</b>. Keep that in mind. It's the check that catches the bug in 7.7.</p>
+  <div class="refs"><span class="ref">Lesson 7 · s.6</span></div>
+  </section>
+
+  <section class="sub" id="c7-eq">
+  <h3>7.4 The PageRank equation</h3>
+  <p>Turning the surfer into arithmetic: the time spent on page \(p\) is the chance of jumping there at random, plus the chance of arriving by a link.</p>
+  <div class="math">\[PR(p) \;=\; \frac{1-d}{N} \;+\; d\sum_{q\,\to\,p}\frac{PR(q)}{L(q)}\]</div>
+  <div class="tbl"><table>
+    <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>\(PR(p)\)</td><td>The PageRank of page \(p\), the share of time the surfer spends there</td></tr>
+      <tr><td>\(N\)</td><td>The total number of pages (nodes) in the graph</td></tr>
+      <tr><td>\(d\)</td><td>The <b>damping factor</b>, the chance of following a link. Usually \(0.85\).</td></tr>
+      <tr><td>\(\frac{1-d}{N}\)</td><td>The small chance of landing on \(p\) by a random jump. Every page gets it, even with no in-links.</td></tr>
+      <tr><td>\(q \to p\)</td><td>The pages \(q\) that <b>link to</b> \(p\). The sum runs over \(p\)'s in-links.</td></tr>
+      <tr><td>\(L(q)\)</td><td>The number of <b>outgoing</b> links of \(q\), its out-degree</td></tr>
+    </tbody></table></div>
+  <p class="say">Each page \(q\) <b>splits</b> its rank evenly among the pages it links to: \(PR(q)/L(q)\) each. So a link from a page with 2 links passes half its rank, and a link from a page with 100 links passes a hundredth. That's why votes aren't equal: an important page with few links gives a lot away per link.</p>
+  <div class="refs"><span class="ref">Lesson 7 · s.7</span></div>
+  </section>
+
+  <section class="sub" id="c7-ex">
+  <h3>7.5 A worked example</h3>
+  <p>The lecture's graph has three pages and four links: <b>A → B</b>, <b>A → C</b>, <b>B → C</b> and <b>C → A</b>. So A has 2 out-links, and B and C have 1 each.</p>
+  <figure class="fig md"><span class="frame" style="padding:8px 4px"><svg class="lg" data-lgfig="three" viewBox="0 -20 420 270" role="img" aria-label="Three pages: A links to B and C, B links to C, C links to A"></svg></span><figcaption><span class="ref">Lesson 7 · s.8</span>Slide 8's graph, redrawn. Each arrow is one link.</figcaption></figure>
+  <p>With \(N = 3\) and \(d = 0.85\), every page starts at \(1/N = 0.333\), and the random-jump part is \(\frac{1-d}{N} = \frac{0.15}{3} = 0.05\). One pass:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Page</th><th>In-links</th><th>Calculation</th><th class="num">New PR</th></tr></thead>
+    <tbody>
+      <tr><td><b>A</b></td><td>C (1 out-link)</td><td>\(0.05 + 0.85 \times \frac{0.333}{1}\)</td><td class="num">0.333</td></tr>
+      <tr><td><b>B</b></td><td>A (2 out-links)</td><td>\(0.05 + 0.85 \times \frac{0.333}{2}\)</td><td class="num">0.192</td></tr>
+      <tr><td><b>C</b></td><td>A (2), B (1)</td><td>\(0.05 + 0.85 \times \left(\frac{0.333}{2} + \frac{0.333}{1}\right)\)</td><td class="num">0.475</td></tr>
+      <tr><td colspan="3"><b>Sum</b></td><td class="num"><b>1.000</b></td></tr>
+    </tbody></table></div>
+  <div class="call key"><span class="tag">Key idea</span>
+    <p>Look at C's line: it uses B's <b>old</b> score, 0.333, not the 0.192 just computed for B. In a pass, every page is updated from the <b>previous pass's scores</b>, all at the same time. That's what slide 9 means by "recompute every score from the previous scores".</p>
+  </div>
+  <p>C comes out on top because it collects from two pages, and B's whole share goes to C. B is lowest: it only gets half of A's rank. But one pass isn't the answer. The scores keep moving until they settle at <b>A 0.388, B 0.215, C 0.397</b>, which is what the demo in 7.6 computes.</p>
+  <div class="refs"><span class="ref">Lesson 7 · s.8</span></div>
+  </section>
+
+  <section class="sub" id="c7-iter">
+  <h3>7.6 Power iteration</h3>
+  <p>The recipe for computing PageRank on any graph is the pass you just did, repeated:</p>
+  <ol>
+    <li>Start every page at \(1/N\).</li>
+    <li>Recompute every page's score from the previous scores, using the equation.</li>
+    <li>Repeat until the scores <b>barely change</b> between passes, for example until the total change is under 0.0001.</li>
+  </ol>
+  <p>This is called <b>power iteration</b>. Each pass is one sweep over the edge list, so it's cheap, and it typically takes a few dozen passes. The three-page graph settles in 17.</p>
+
+  <div class="lab" id="lab-pr">
+    <div class="lab-head"><span class="tag">Try it</span><h4>Power iteration, pass by pass</h4></div>
+    <div class="lab-body">
+      <div class="row"><span class="small muted">Graph:</span>
+        <button class="btn sm on" type="button" data-prg="three">Slide 8: three pages</button>
+        <button class="btn sm" type="button" data-prg="site">Chapter 6's seven-page site</button>
+        <button class="btn sm" type="button" data-prg="farm">A link farm</button>
+      </div>
+      <div class="row">
+        <label class="ctl" for="pr-d">Damping d</label><input type="range" id="pr-d" min="0" max="0.95" step="0.05" value="0.85"><b class="mono" id="pr-dv">0.85</b>
+        <label class="ctl"><input type="checkbox" id="pr-dang" checked> Fix dangling pages</label>
+        <label class="ctl" id="pr-nfw" hidden><input type="checkbox" id="pr-nf"> Farm links are <code>nofollow</code></label>
+      </div>
+      <div class="player" id="pr-player"></div>
+      <div class="grid2">
+        <div class="svgwrap" style="min-width:0"><svg class="lg" id="pr-svg" viewBox="0 -20 420 270" role="img" aria-label="The graph, each page sized by its PageRank"></svg>
+          <div class="wg-key small"><span><i class="k-sel"></i>highest PageRank</span><span><i class="k-un"></i>no out-links (dangling)</span></div></div>
+        <div style="min-width:0;display:grid;gap:8px;align-content:start">
+          <div class="kpis" id="pr-kpis"></div>
+          <div class="tbl" style="margin:0"><table>
+            <thead><tr><th>Page</th><th class="num">Out</th><th class="num">PR</th><th class="num">Change</th></tr></thead>
+            <tbody id="pr-tab"></tbody></table></div>
+        </div>
+      </div>
+      <div class="msg" id="pr-msg" aria-live="polite"></div>
+    </div>
+  </div>
+  <p>Three things to find:</p>
+  <ul>
+    <li><b>Slide 8, step 1</b> reproduces the table in 7.5 exactly. Keep stepping and watch A overtake its first-pass score, then the changes shrink to nothing.</li>
+    <li><b>Chapter 6's site</b> has three dangling pages (News, Data, Lab). Untick <b>Fix dangling pages</b> and watch the sum fall below 1 on every pass. That's the leak in 7.7.</li>
+    <li><b>The link farm</b> makes a page that nobody honest links to the highest-ranked page in the graph. Tick <code>nofollow</code> and it collapses (7.13).</li>
+  </ul>
+  <div class="refs"><span class="ref">Lesson 7 · s.9</span></div>
+  </section>
+
+  <section class="sub" id="c7-dang">
+  <h3>7.7 Dangling nodes and rank sinks</h3>
+  <p>Chapter 6 met <b>dangling nodes</b>: pages with no outgoing links (6.13). In PageRank they cause a real bug. A page with \(L(v) = 0\) has nobody to split its rank with, so its rank goes <b>nowhere</b>. After each pass the scores add up to less than 1, and they keep shrinking: on Chapter 6's site the sum is 0.636 after one pass, and by the fifth pass it is stuck at 0.27: almost three quarters of the rank has leaked away.</p>
+  <p>The fix matches the surfer story. A surfer who reaches a dead end can't click, so they <b>jump to a random page</b>. In the equation, each dangling page's rank is shared evenly among all \(N\) pages:</p>
+  <div class="math">\[PR(p) \;=\; \frac{1-d}{N} \;+\; d\left(\sum_{q\,\to\,p}\frac{PR(q)}{L(q)} \;+\; \frac{D}{N}\right), \qquad D=\sum_{v:\,L(v)=0}PR(v)\]</div>
+  <p class="say">\(D\) is the <b>dangling mass</b>: the total rank sitting on dead-end pages. Spreading it evenly puts it back into the system, so the scores add up to 1 again.</p>
+  <p>A <b>rank sink</b> is the bigger version of the same problem: a group of pages that link to each other but never out, like two pages that only link to each other. The surfer gets in and can only leave by a random jump, so the group soaks up rank. The damping factor's random jumps are what stop a sink from collecting <i>all</i> of it.</p>
+  <div class="call key"><span class="tag">Key idea</span>
+    <p>This is why 6.13 said to store a <b>fetched</b> flag. An unfetched page has out-degree 0 in your graph only because you never looked. PageRank will treat it as a dead end and spread its rank evenly, which may be wrong.</p>
+  </div>
+  <div class="refs"><span class="ref">Lesson 7 · s.10</span><span class="ref">Lesson 6 · s.16</span></div>
+  </section>
+
+  <section class="sub" id="c7-d">
+  <h3>7.8 The damping factor d</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>\(d\)</th><th>What the surfer does</th><th>Effect on the scores</th></tr></thead>
+    <tbody>
+      <tr><td>\(0\)</td><td>Never clicks: always jumps at random</td><td>Links are ignored. Every page gets \(1/N\).</td></tr>
+      <tr><td>\(0.85\)</td><td>Follows about 5.7 links on average, then jumps</td><td>The usual compromise</td></tr>
+      <tr><td>close to \(1\)</td><td>Almost never jumps</td><td>Links dominate, the scores grow more unequal, sinks soak up more, and it takes <b>more passes</b> to settle</td></tr>
+    </tbody></table></div>
+  <p>On the three-page graph: \(d = 0\) gives 0.333 each, \(d = 0.5\) gives A 0.359, B 0.256, C 0.385, and \(d = 0.95\) gives A 0.396, B 0.205, C 0.399. Drag the slider in 7.6 and watch the "passes to settle" number climb as \(d\) approaches 1.</p>
+  <div class="call real"><span class="tag">Real world</span>
+    <p>0.85 is the value from Brin and Page's original 1998 PageRank paper. With \(d = 0.85\) a surfer follows on average \(\frac{1}{1-d} \approx 6.7\) pages per visit, counting the one they land on, which is a plausible browsing session.</p>
+  </div>
+  <div class="refs"><span class="ref">Lesson 7 · s.11</span></div>
+  </section>
+
+  <section class="sub" id="c7-mix">
+  <h3>7.9 PageRank is query-independent</h3>
+  <p>Nothing in the PageRank equation mentions a query. That has two consequences:</p>
+  <ul>
+    <li>It's computed <b>once, offline</b>, for the whole graph, and stored as one number per page. Queries don't slow down.</li>
+    <li>It says how <b>important</b> a page is, <b>not whether it's relevant</b> to this query. Phnom Penh's page may have the highest PageRank on a Cambodian site, but it's not the answer to "temple".</li>
+  </ul>
+  <p>So PageRank is a <b>prior</b>, an extra signal, never the ranking itself. The lecture combines it with the text score:</p>
+  <div class="math">\[\text{score}(d, q) \;=\; \lambda\cdot\text{textScore}(d, q) \;+\; (1-\lambda)\cdot PR(d)\]</div>
+  <p class="say">\(\text{textScore}\) is TF-IDF or BM25 from Chapter 3. \(\lambda\) between 0 and 1 sets the balance: \(\lambda = 1\) is pure text, \(\lambda = 0\) is pure PageRank.</p>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>BM25 scores can be 8 or 15, while PageRank scores are tiny fractions like 0.002. Added raw, PageRank would vanish. <b>Normalize both</b> to the same range first, for example min-max to [0, 1] over the candidate pages, or use \(\log PR\). The demo's numbers are already normalized.</p>
+  </div>
+
+  <div class="lab" id="lab-mix">
+    <div class="lab-head"><span class="tag">Try it</span><h4>Mix text and links, and measure it</h4></div>
+    <div class="lab-body">
+      <p class="small muted">The query <b>temple</b> on a small Cambodia wiki. Grades: 3 = exactly right, 2 = good, 1 = related, 0 = not relevant.</p>
+      <div class="row">
+        <label class="ctl" for="mx-l">λ (text weight)</label><input type="range" id="mx-l" min="0" max="1" step="0.05" value="1"><b class="mono" id="mx-lv">1.00</b>
+        <button class="btn sm" type="button" data-mx="1">Text only</button>
+        <button class="btn sm" type="button" data-mx="0">Links only</button>
+        <button class="btn sm" type="button" data-mx="best">Best λ</button>
+      </div>
+      <div class="tbl" style="margin:0"><table>
+        <thead><tr><th class="num">#</th><th>Page</th><th class="num">Text</th><th class="num">PageRank</th><th class="num">Score</th><th class="num">Grade</th></tr></thead>
+        <tbody id="mx-tab"></tbody></table></div>
+      <div class="kpis" id="mx-kpis"></div>
+      <div class="msg" id="mx-msg" aria-live="polite"></div>
+    </div>
+  </div>
+  <p>At \(\lambda = 1\) the keyword-stuffed tour page wins on text. At \(\lambda = 0\) Phnom Penh wins on links. Somewhere in between the two signals cover for each other, and NDCG@3 from Chapter 4 tells you where. That's the lecture's last point: <b>link scores are extra signals, so test them</b>.</p>
+  <div class="refs"><span class="ref">Lesson 7 · s.12, s.23</span><span class="ref">Lesson 4 · NDCG</span></div>
+  </section>
+
+  <section class="sub" id="c7-hits">
+  <h3>7.10 HITS: hubs and authorities</h3>
+  <p><b>HITS</b> (Hyperlink-Induced Topic Search) notices that pages are useful in two different ways, and gives every page <b>two scores</b>:</p>
+  <div class="grid2">
+    <div class="call" style="margin:0"><span class="tag">Authority</span>
+      <p>A page with good <b>content</b> on the topic, which good hubs point to. Example: the Angkor Wat page.</p>
+      <div class="math" style="margin:4px 0 0">\[a(p) = \sum_{q\,\to\,p} h(q)\]</div>
+      <p class="small">Sum the hub scores of the pages that link <b>to</b> \(p\).</p></div>
+    <div class="call" style="margin:0"><span class="tag">Hub</span>
+      <p>A page that <b>links to</b> many good authorities. Example: "The 20 best temples in Cambodia".</p>
+      <div class="math" style="margin:4px 0 0">\[h(p) = \sum_{p\,\to\,q} a(q)\]</div>
+      <p class="small">Sum the authority scores of the pages \(p\) links <b>to</b>.</p></div>
+  </div>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>Slide 13 writes the hub sum over \(q \to p\), the same as authority. It should be \(p \to q\): a hub is scored by where it <b>points</b>, not by who points at it. Slide 14's words get it right: "sum of authority(q) over pages q that p links to".</p>
+  </div>
+  <p>The two definitions feed each other (<b>mutual reinforcement</b>): good hubs point to good authorities, and good authorities are pointed to by good hubs. So, like PageRank, we iterate:</p>
+  <ol>
+    <li>Start every hub score at 1.</li>
+    <li>Update every authority from the hub scores, then <b>rescale</b> the authority scores.</li>
+    <li>Update every hub from the new authority scores, then <b>rescale</b> the hub scores.</li>
+    <li>Repeat until the scores settle.</li>
+  </ol>
+  <p><b>Rescale</b> means divide each score vector by its length, the Euclidean (L2) norm: \(\lVert a\rVert = \sqrt{\sum_p a(p)^2}\). Without it the scores grow on every round, because each round adds up sums of sums. Untick rescaling in the demo below to watch them blow up.</p>
+  <div class="refs"><span class="ref">Lesson 7 · s.13–14</span></div>
+  </section>
+
+  <section class="sub" id="c7-hitsex">
+  <h3>7.11 HITS, worked through</h3>
+  <p>The lecture's graph has five pages. Read off the slides' sums, its links are: A → B, C, D. B → C, D, E. C → A, D. D → C, E. E → A, C.</p>
+  <p><b>Step 1, authorities.</b> All hubs are 1, so each authority is just its in-degree: \(a(A) = h(C) + h(E) = 2\), \(a(B) = 1\), \(a(C) = h(A)+h(B)+h(D)+h(E) = 4\), \(a(D) = 3\), \(a(E) = 2\).</p>
+  <p><b>Step 2, rescale.</b> \(\lVert a\rVert = \sqrt{2^2+1^2+4^2+3^2+2^2} = \sqrt{34} = 5.831\). Divide: A 0.3430, B 0.1715, C 0.6860, D 0.5145, E 0.3430.</p>
+  <p><b>Step 3, hubs.</b> Use those new authorities: \(h(A) = a(B)+a(C)+a(D) = 0.1715+0.6860+0.5145 = 1.3720\). Likewise B 1.5435, C 0.8575, D 1.0290, E 1.0290.</p>
+  <p><b>Step 4, rescale.</b> \(\lVert h\rVert = 2.6679\), so the hubs become A 0.5143, B 0.5785, C 0.3214, D 0.3857, E 0.3857.</p>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>Slide 18's table is headed "Normalized authority", but those are the <b>hub</b> scores. And, as the slide says, that's only <b>one iteration</b>. Run it to the end and the authorities settle at C 0.700, D 0.527, E 0.371, A 0.236, B 0.198, with B the best hub (0.596).</p>
+  </div>
+
+  <div class="lab" id="lab-hits">
+    <div class="lab-head"><span class="tag">Try it</span><h4>Hubs and authorities, step by step</h4></div>
+    <div class="lab-body">
+      <div class="row">
+        <label class="ctl"><input type="checkbox" id="ht-norm" checked> Rescale after each step (L2)</label>
+        <label class="ctl"><input type="checkbox" id="ht-extra"> Add the link E → B</label>
+      </div>
+      <div class="player" id="ht-player"></div>
+      <div class="grid2">
+        <div class="svgwrap" style="min-width:0"><svg class="lg" id="ht-svg" viewBox="-20 -20 490 290" role="img" aria-label="Five pages with their authority and hub scores"></svg>
+          <div class="wg-key small"><span><i class="k-sel"></i>top authority</span><span><i class="k-front"></i>top hub</span></div></div>
+        <div style="min-width:0;display:grid;gap:8px;align-content:start">
+          <div class="kpis" id="ht-kpis"></div>
+          <div class="tbl" style="margin:0"><table>
+            <thead><tr><th>Page</th><th>Links to</th><th class="num">Authority</th><th class="num">Hub</th></tr></thead>
+            <tbody id="ht-tab"></tbody></table></div>
+        </div>
+      </div>
+      <div class="msg" id="ht-msg" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="refs"><span class="ref">Lesson 7 · s.15–18</span></div>
+  </section>
+
+  <section class="sub" id="c7-vs">
+  <h3>7.12 PageRank vs HITS</h3>
+  <p>Both use <b>only the link structure</b>, never the words. But they answer different questions:</p>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>PageRank</th><th>HITS</th></tr></thead>
+    <tbody>
+      <tr><td><b>Scores per page</b></td><td>One</td><td>Two: hub and authority</td></tr>
+      <tr><td><b>When</b></td><td>Once, offline</td><td>For every query, at query time</td></tr>
+      <tr><td><b>Graph</b></td><td>The whole crawl</td><td>A small query-specific <b>base set</b></td></tr>
+      <tr><td><b>Depends on the query?</b></td><td>No</td><td>Yes</td></tr>
+      <tr><td><b>Main risk</b></td><td>Rewards popular pages on any topic</td><td><b>Topic drift</b></td></tr>
+    </tbody></table></div>
+  <p>HITS builds its graph per query. It takes the top pages for the query from a text search (the <b>root set</b>), adds the pages they link to and the pages that link to them, and runs on that <b>base set</b>. That's what makes the scores topic-specific, and also what goes wrong.</p>
+  <div class="call warn"><span class="tag">Careful: topic drift</span>
+    <p>Expanding the root set pulls in <b>popular pages that aren't about the query</b>. They're well connected, so they can take over the top authority spot. The lecture's example: for "temple" on the Cambodia wiki, the top authority is <b>Phnom Penh</b>, not a temple page, because almost every temple page links to the capital.</p>
+  </div>
+  <div class="refs"><span class="ref">Lesson 7 · s.19–20</span></div>
+  </section>
+
+  <section class="sub" id="c7-spam">
+  <h3>7.13 Link spam</h3>
+  <p>As soon as links affect ranking, people <b>manufacture links</b>:</p>
+  <ul>
+    <li><b>Link farms</b>: many pages created only to link to each other and to a target.</li>
+    <li><b>Bought links</b>: paying other sites for a link.</li>
+    <li><b>Comment spam</b>: posting links in blog comments, forums and wikis.</li>
+  </ul>
+  <p>The demo's link farm has three fake pages that link only to S, and S links back to them. Nothing honest points in, yet S ends up with PageRank 0.274, ahead of every real page, because the farm recycles the random-jump rank the fake pages get for free.</p>
+  <p>Defenses:</p>
+  <ul>
+    <li><b>Discount suspicious links</b>: links inside tightly knit clusters, from brand-new or low-quality hosts, or in large numbers from one site.</li>
+    <li><b><code>rel="nofollow"</code></b> on a link (<code>&lt;a href="…" rel="nofollow"&gt;</code>) tells search engines the link passes <b>no credit</b>. Sites put it on links that users post, such as comments, so spam there is worthless. Tick it in the demo: S falls to 0.040.</li>
+  </ul>
+  <div class="call real"><span class="tag">Real world</span>
+    <p>Google introduced <code>nofollow</code> in 2005 with other search engines, and added <code>rel="ugc"</code> (user-generated content) and <code>rel="sponsored"</code> (paid links) in 2019. Selling links that pass PageRank is against Google's spam policies.</p>
+  </div>
+  <div class="refs"><span class="ref">Lesson 7 · s.21</span></div>
+  </section>
+
+  <section class="sub" id="c7-khmer">
+  <h3>7.14 Small and sparse webs, like Khmer</h3>
+  <p>PageRank was designed for a huge, densely linked web. The Khmer-language web is <b>small</b> and its link graph is <b>sparse</b>: many pages have only a few in-links, or none from inside your crawl. On a sparse graph:</p>
+  <ul>
+    <li>Most pages get little more than the random-jump share \(\frac{1-d}{N}\), so PageRank barely separates them.</li>
+    <li>A few links, or one small farm, can move the scores a lot.</li>
+    <li>Text signals carry more of the work, so a smaller \(1-\lambda\) is often right.</li>
+  </ul>
+  <div class="call key"><span class="tag">Key idea</span>
+    <p>Don't trust a link prior because it worked for Google. <b>Compute PageRank on your own crawl</b>, look at the top 20 pages and ask whether they deserve it, then <b>test</b> the combined ranker against BM25 alone with NDCG on your queries. Keep it only if it helps.</p>
+  </div>
+  <div class="refs"><span class="ref">Lesson 7 · s.22</span></div>
+  </section>
+
+  <div class="recap">
+    <h3>Chapter 7 recap</h3>
+    <ul>
+      <li>A link is a vote, and votes from important pages count more. In-degree alone is easy to fake.</li>
+      <li>PageRank = the long-run share of time a random surfer spends on a page. All scores add up to 1.</li>
+      <li>\(PR(p) = \frac{1-d}{N} + d\sum_{q\to p}\frac{PR(q)}{L(q)}\): each page splits its rank among its out-links.</li>
+      <li>Power iteration: start at \(1/N\), recompute every page from the previous scores, repeat until the change is tiny.</li>
+      <li>Dangling pages leak rank. Fix: their rank jumps to a random page, \(D/N\) each.</li>
+      <li>\(d = 0\) ignores links; \(d\) near 1 is more unequal and slower. 0.85 is the usual choice.</li>
+      <li>PageRank is query-independent: a prior to mix with BM25, after normalizing both. Tune λ with NDCG.</li>
+      <li>HITS: authority = sum of hubs pointing in; hub = sum of authorities pointed to. Rescale with L2, iterate.</li>
+      <li>HITS is per query on a base set, so it risks topic drift.</li>
+      <li>Link spam (farms, bought links, comments) is fought by discounting links and <code>rel="nofollow"</code>.</li>
+    </ul>
+  </div>
+
+  <h3 id="quiz7">Check yourself: Chapter 7</h3>
+  <div data-xq="7"></div>
+</section>
+
 <!-- ======================================================= SHEET -->
 <section class="chapter" id="exam">
   <div class="chapter-head">
@@ -2344,7 +2709,7 @@ https://example.edu/programs,https://example.edu/computing
     <h2>Final Exam</h2>
   </div>
   <p class="lede">A long paper on its own page, covering every chapter. No feedback until you hand it in, then a score per section and a full review.</p>
-  <div class="kpis" style="max-width:32rem;margin:1rem 0"><div class="kpi"><b>56</b><span>Questions</span></div><div class="kpi"><b>110</b><span>Marks</span></div><div class="kpi"><b>120</b><span>Minutes</span></div></div>
+  <div class="kpis" style="max-width:32rem;margin:1rem 0"><div class="kpi"><b>65</b><span>Questions</span></div><div class="kpi"><b>128</b><span>Marks</span></div><div class="kpi"><b>135</b><span>Minutes</span></div></div>
   <p><a class="btn primary" href="exam-ir.html" style="display:inline-block;text-decoration:none;font-size:15px;padding:10px 20px">Open the final exam</a></p>
 </section>
 
@@ -2372,6 +2737,10 @@ https://example.edu/programs,https://example.edu/computing
       <tr><td>Stable document id</td><td><code>sha1(url)[:12]</code></td><td>Lab 5 P4, P6</td></tr>
       <tr><td>Crawl depth</td><td>\(\text{depth}(\text{seed})=0,\ \text{depth}(v)=\text{depth}(u)+1\) for the link \(u\to v\) that first queued \(v\)</td><td>L6 s.5–6</td></tr>
       <tr><td>Degree sum</td><td>\(\sum_p \text{in}(p)=\sum_p \text{out}(p)=|E|\)</td><td>L6 s.13</td></tr>
+      <tr><td>PageRank</td><td>\(PR(p)=\frac{1-d}{N}+d\sum_{q\to p}\frac{PR(q)}{L(q)}\), start at \(1/N\), usually \(d=0.85\)</td><td>L7 s.7–9</td></tr>
+      <tr><td>Dangling fix</td><td>\(PR(p)=\frac{1-d}{N}+d\left[\sum_{q\to p}\frac{PR(q)}{L(q)}+\frac{D}{N}\right]\), \(D=\sum_{L(v)=0}PR(v)\)</td><td>L7 s.10</td></tr>
+      <tr><td>Text + links</td><td>\(\text{score}(d,q)=\lambda\,\text{text}(d,q)+(1-\lambda)\,PR(d)\), both normalized first</td><td>L7 s.12</td></tr>
+      <tr><td>HITS</td><td>\(a(p)=\sum_{q\to p}h(q)\), \(h(p)=\sum_{p\to q}a(q)\); divide each by its L2 norm \(\sqrt{\sum x^2}\), repeat</td><td>L7 s.13–18</td></tr>
     </tbody></table></div>
   <div class="tbl"><table>
     <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
@@ -2405,6 +2774,16 @@ https://example.edu/programs,https://example.edu/computing
       <tr><td><b>In-degree / out-degree</b></td><td>Number of links pointing to a page / leaving it.</td></tr>
       <tr><td><b>Weak / strong component</b></td><td>Pages connected if you ignore arrow direction / pages that can all reach each other following arrows.</td></tr>
       <tr><td><b>Dangling node</b></td><td>A node with no outgoing edges: a fact for a fetched page, unknown for an unfetched one.</td></tr>
+      <tr><td><b>Link analysis</b></td><td>Scoring pages from the link graph alone, without their words.</td></tr>
+      <tr><td><b>PageRank / random surfer</b></td><td>The long-run share of time a surfer who clicks random links (probability d) or jumps to a random page spends on each page.</td></tr>
+      <tr><td><b>Damping factor d</b></td><td>The chance of following a link instead of jumping. 0 ignores links; near 1 is more unequal and slower to settle. Usually 0.85.</td></tr>
+      <tr><td><b>Power iteration</b></td><td>Start at 1/N, recompute every score from the previous pass, repeat until the change is tiny.</td></tr>
+      <tr><td><b>Dangling mass / rank sink</b></td><td>Rank sitting on pages with no out-links, shared out as D/N / a group of pages that links only within itself and soaks up rank.</td></tr>
+      <tr><td><b>Query-independent prior</b></td><td>A per-page score computed offline, like PageRank, mixed with a query's text score.</td></tr>
+      <tr><td><b>Hub / authority (HITS)</b></td><td>A page that links to good authorities / a page that good hubs link to.</td></tr>
+      <tr><td><b>Root set / base set</b></td><td>HITS's top text results for the query / the root set plus the pages they link to and from.</td></tr>
+      <tr><td><b>Topic drift</b></td><td>HITS's base set pulls in popular off-topic pages, which then win as authorities.</td></tr>
+      <tr><td><b>Link spam / nofollow</b></td><td>Manufactured links (farms, bought links, comment spam) / <code>rel="nofollow"</code>, a link that passes no credit.</td></tr>
     </tbody></table></div>
   <h3 id="materials">Course materials</h3>
   <p>The original files this page was built from. Tap one to download it.</p>
@@ -2416,8 +2795,9 @@ https://example.edu/programs,https://example.edu/computing
     <li><a href="materials/ir/evaluation.pdf" download="evaluation.pdf" data-dl>Lesson 4 · Evaluation</a> <span class="small muted">PDF · 340 KB</span> <span class="dl-st small" aria-live="polite"></span></li>
     <li><a href="materials/ir/web_scrape.pdf" download="web_scrape.pdf" data-dl>Lesson 5 · Web search and web scraping</a> <span class="small muted">PDF · 320 KB</span> <span class="dl-st small" aria-live="polite"></span></li>
     <li><a href="materials/ir/web_crawl_and_web_graph.pdf" download="web_crawl_and_web_graph.pdf" data-dl>Lesson 6 · Web crawling and the web graph</a> <span class="small muted">PDF · 163 KB</span> <span class="dl-st small" aria-live="polite"></span></li>
+    <li><a href="materials/ir/link_analysis.pdf" download="link_analysis.pdf" data-dl>Lesson 7 · Link analysis: PageRank and HITS</a> <span class="small muted">PDF · 432 KB</span> <span class="dl-st small" aria-live="polite"></span></li>
   </ul>
-  <p class="foot">Built from the six Session 1–6 lecture decks (Mr. Natt Korat, CADT) and Labs 1–5. Lab 5's numbers come from a real, bounded crawl of books.toscrape.com, a site made for scraping practice; the Chapter 5 and 6 demos are simulations and fetch nothing. Figures are cropped from those decks. Facts in the "Real world" boxes are from general knowledge, not the slides, so check them before quoting them in an assignment. Each lab has a line-by-line companion notebook in <code>Lab/explained/</code> that links back to the slides cited here.</p>
+  <p class="foot">Built from the seven Session 1–7 lecture decks (Mr. Natt Korat, CADT) and Labs 1–5. Lab 5's numbers come from a real, bounded crawl of books.toscrape.com, a site made for scraping practice; the Chapter 5 to 7 demos are simulations and fetch nothing. Figures are cropped from those decks. Facts in the "Real world" boxes are from general knowledge, not the slides, so check them before quoting them in an assignment. Each lab has a line-by-line companion notebook in <code>Lab/explained/</code> that links back to the slides cited here.</p>
 </section>
 </main>
 </div>
@@ -2928,6 +3308,178 @@ var WG=(function(){
   document.querySelectorAll("[data-xe]").forEach(function(c){c.addEventListener("change",draw);});
   document.querySelectorAll("[data-cov]").forEach(function(b){b.addEventListener("click",function(){cov=+b.dataset.cov;document.querySelectorAll("[data-cov]").forEach(function(x){x.classList.toggle("on",x===b);});draw();});});
   draw();
+})();
+
+/* ---------- Chapter 7: link-analysis graphs (circles sized by score) ---------- */
+var LG=(function(){
+  var G={
+    three:{pos:{A:[110,62],B:[330,112],C:[165,200]},links:{A:["B","C"],B:["C"],C:["A"]}},
+    site:{pos:{Home:[55,40],News:[205,40],Programs:[55,130],Computing:[205,130],Data:[355,130],AI:[205,215],Lab:[355,215]},
+      links:{Home:["News","Programs"],News:[],Programs:["Computing"],Computing:["AI","Data"],Data:[],AI:["Lab"],Lab:[]}},
+    farm:{pos:{A:[60,70],B:[175,30],C:[120,205],S:[270,130],F1:[385,40],F2:[392,130],F3:[385,220]},
+      links:{A:["B","C"],B:["C"],C:["A"],S:["F1","F2","F3"],F1:["S"],F2:["S"],F3:["S"]},spam:{S:1,F1:1,F2:1,F3:1}},
+    hits:{pos:{A:[80,48],D:[300,40],B:[395,150],C:[90,195],E:[300,228]},links:{A:["B","C","D"],B:["C","D","E"],C:["A","D"],D:["C","E"],E:["A","C"]}}
+  };
+  function line(p,q,rp,rq,both,cls,mk){
+    var dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
+    var s=[p[0]+ux*(rp+(both?3:1)),p[1]+uy*(rp+(both?3:1))],e=[q[0]-ux*(rq+3),q[1]-uy*(rq+3)];
+    return'<line class="e '+cls+'" x1="'+s[0].toFixed(1)+'" y1="'+s[1].toFixed(1)+'" x2="'+e[0].toFixed(1)+'" y2="'+e[1].toFixed(1)+'" marker-end="url(#'+mk+')"'+(both?' marker-start="url(#'+mk+')"':'')+'/>';
+  }
+  /* o: {r:{node:radius}, sub:{node:text}, cls:{node:classes}, edgeCls:fn(a,b)} */
+  function draw(svg,g,links,o,mk){
+    o=o||{};var h='<defs><marker id="'+mk+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>',done={};
+    var r=function(n){return(o.r&&o.r[n])||22;};
+    Object.keys(links).forEach(function(a){links[a].forEach(function(b){
+      var k=[a,b].sort().join("|");if(done[k])return;done[k]=1;
+      var both=links[b]&&links[b].indexOf(a)>=0;
+      h+=line(g.pos[a],g.pos[b],r(a),r(b),both,o.edgeCls?o.edgeCls(a,b):"",mk);
+    });});
+    Object.keys(g.pos).forEach(function(n){
+      var p=g.pos[n],rr=r(n),sub=o.sub&&o.sub[n];
+      h+='<g class="nd '+((o.cls&&o.cls[n])||"")+'"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+rr.toFixed(1)+'"/><text x="'+p[0]+'" y="'+(p[1]+1)+'">'+n+'</text>'+
+        (sub?'<text class="v" x="'+p[0]+'" y="'+(p[1]<80?p[1]-rr-9:p[1]+rr+11)+'">'+sub+'</text>':'')+'</g>'; /* top row: label above, clear of the arrows */
+    });
+    svg.innerHTML=h;
+  }
+  /* one PageRank pass from the previous scores (all updated at once) */
+  function pass(nodes,links,pr,d,fixDangling){
+    var N=nodes.length,D=0,out={};
+    nodes.forEach(function(v){if(!links[v].length)D+=pr[v];});
+    nodes.forEach(function(p){
+      var s=0;nodes.forEach(function(q){if(links[q].indexOf(p)>=0)s+=pr[q]/links[q].length;});
+      out[p]=(1-d)/N+d*s+(fixDangling?d*D/N:0);
+    });
+    return{pr:out,D:D};
+  }
+  return{G:G,draw:draw,pass:pass};
+})();
+
+/* the static figure in 7.5 */
+document.querySelectorAll("[data-lgfig]").forEach(function(svg){var g=LG.G[svg.dataset.lgfig];LG.draw(svg,g,g.links,{r:{A:26,B:26,C:26}},"ah-fig-"+svg.dataset.lgfig);});
+
+/* ---------- 7.6–7.8, 7.13: power iteration ---------- */
+(function(){
+  var svg=$("pr-svg");if(!svg)return;
+  var name="three",ev=[],pl,settle=0;
+  var VB={three:"0 -20 420 270",site:"0 -20 420 270",farm:"0 -20 450 270"};
+  function graph(){
+    var g=LG.G[name],links={};
+    Object.keys(g.links).forEach(function(a){links[a]=g.links[a].filter(function(b){return!(name==="farm"&&$("pr-nf").checked&&/^F/.test(a)&&b==="S");});});
+    return{g:g,nodes:Object.keys(g.pos),links:links};
+  }
+  function build(){
+    var d=+$("pr-d").value,fix=$("pr-dang").checked,x=graph(),N=x.nodes.length,pr={};
+    $("pr-dv").textContent=d.toFixed(2);
+    x.nodes.forEach(function(n){pr[n]=1/N;});
+    ev=[{pr:pr,prev:null,D:0,k:0}];
+    for(var k=1;k<=60;k++){
+      var r=LG.pass(x.nodes,x.links,pr,d,fix),ch=0;
+      x.nodes.forEach(function(n){ch+=Math.abs(r.pr[n]-pr[n]);});
+      ev.push({pr:r.pr,prev:pr,D:r.D,k:k,ch:ch});pr=r.pr;
+      if(ch<1e-4)break;
+    }
+    settle=ev[ev.length-1].ch<1e-4?ev.length-1:0;
+    return x;
+  }
+  var X;
+  function render(i){
+    var e=ev[Math.min(i,ev.length-1)],x=X,d=+$("pr-d").value,N=x.nodes.length;
+    var sum=0,top=x.nodes[0],mx=0;x.nodes.forEach(function(n){sum+=e.pr[n];if(e.pr[n]>e.pr[top])top=n;mx=Math.max(mx,e.pr[n]);});
+    var r={},sub={},cls={};
+    x.nodes.forEach(function(n){r[n]=(N>3?11:15)+(N>3?17:16)*Math.sqrt(e.pr[n]/mx);sub[n]=e.pr[n].toFixed(3);cls[n]=(n===top?"top ":"")+(x.links[n].length?"":"dang ")+(x.g.spam&&x.g.spam[n]?"spam":"");});
+    svg.setAttribute("viewBox",VB[name]);
+    LG.draw(svg,x.g,x.links,{r:r,sub:sub,cls:cls,edgeCls:function(a){return x.g.spam&&x.g.spam[a]?"spam":"";}},"ah-pr");
+    function kpi(b,s){return'<div class="kpi"><b>'+b+'</b><span>'+s+'</span></div>';}
+    $("pr-kpis").innerHTML=kpi(e.k,"Pass")+kpi(sum.toFixed(3),"Sum of scores")+kpi(e.k?e.ch.toFixed(4):"–","Total change")+kpi(settle?settle:"60+","Passes to settle");
+    $("pr-tab").innerHTML=x.nodes.slice().sort(function(a,b){return e.pr[b]-e.pr[a];}).map(function(n){
+      var c=e.prev?e.pr[n]-e.prev[n]:0;
+      return'<tr'+(n===top?' style="font-weight:700"':'')+'><td>'+n+'</td><td class="num">'+x.links[n].length+'</td><td class="num">'+e.pr[n].toFixed(3)+'</td><td class="num">'+(e.prev?(c>=0?"+":"−")+Math.abs(c).toFixed(3):"–")+'</td></tr>';}).join("");
+    var m;
+    if(!e.k)m="Pass 0: every page starts at 1/N = 1/"+N+" = <b>"+(1/N).toFixed(3)+"</b>. The random-jump share is (1 − d)/N = "+((1-d)/N).toFixed(3)+".";
+    else{
+      var lines=x.nodes.map(function(p){
+        var parts=x.nodes.filter(function(q){return x.links[q].indexOf(p)>=0;}).map(function(q){return e.prev[q].toFixed(3)+"/"+x.links[q].length+" from "+q;});
+        return"<b>"+p+"</b> = "+((1-d)/N).toFixed(3)+" + "+d.toFixed(2)+" × ("+(parts.length?parts.join(" + "):"no in-links")+(e.D>0&&$("pr-dang").checked?" + dangling "+(e.D/N).toFixed(3):"")+") = <b>"+e.pr[p].toFixed(3)+"</b>";
+      });
+      m="Pass "+e.k+", every page from the pass-"+(e.k-1)+" scores:<br>"+lines.join("<br>");
+      if(e.D>0)m+="<br>"+($("pr-dang").checked?"Dangling mass D = "+e.D.toFixed(3)+" is shared out, so the sum stays 1.":"Dangling mass D = "+e.D.toFixed(3)+" goes nowhere: the sum drops to <b>"+sum.toFixed(3)+"</b>.");
+      if(i>=ev.length-1)m+="<br><b>"+(settle?"Settled after "+settle+" passes":"Still moving after 60 passes")+".</b> Top page: "+top+" ("+e.pr[top].toFixed(3)+").";
+    }
+    $("pr-msg").innerHTML=m;
+  }
+  function refresh(atStart){X=build();pl.refresh(atStart);}
+  pl=player($("pr-player"),{count:function(){return ev.length;},render:render,interval:900});
+  document.querySelectorAll("[data-prg]").forEach(function(b){b.addEventListener("click",function(){name=b.dataset.prg;document.querySelectorAll("[data-prg]").forEach(function(x){x.classList.toggle("on",x===b);});$("pr-nfw").hidden=name!=="farm";refresh(true);});});
+  $("pr-d").addEventListener("input",function(){refresh(false);});
+  ["pr-dang","pr-nf"].forEach(function(id){$(id).addEventListener("change",function(){refresh(false);});});
+  refresh(true);
+})();
+
+/* ---------- 7.9: mix text and PageRank, scored with NDCG@3 ---------- */
+(function(){
+  var tab=$("mx-tab");if(!tab)return;
+  var D=[["Angkor Wat",.92,.60,3],["Bayon Temple",.86,.38,3],["Phnom Penh",.18,1,0],["Cheap temple tours!!",1,.02,0],["Siem Reap",.40,.62,1],["Preah Vihear Temple",.80,.42,2]];
+  function rank(l){return D.map(function(x){return{n:x[0],t:x[1],p:x[2],g:x[3],s:l*x[1]+(1-l)*x[2]};}).sort(function(a,b){return b.s-a.s;});}
+  function ndcg(r,k){var dcg=0,ideal=D.map(function(x){return x[3];}).sort(function(a,b){return b-a;}),idcg=0;for(var i=0;i<k;i++){dcg+=(Math.pow(2,r[i].g)-1)/Math.log2(i+2);idcg+=(Math.pow(2,ideal[i])-1)/Math.log2(i+2);}return dcg/idcg;}
+  var best=[];for(var l=0;l<=100;l+=5){if(ndcg(rank(l/100),3)>.9999)best.push(l/100);}
+  function draw(){
+    var l=+$("mx-l").value,r=rank(l),n=ndcg(r,3);
+    $("mx-lv").textContent=l.toFixed(2);
+    tab.innerHTML=r.map(function(x,i){return'<tr'+(i<3?' style="font-weight:700"':'')+'><td class="num">'+(i+1)+'</td><td>'+x.n+'</td><td class="num">'+x.t.toFixed(2)+'</td><td class="num">'+x.p.toFixed(2)+'</td><td class="num">'+x.s.toFixed(3)+'</td><td class="num">'+x.g+'</td></tr>';}).join("");
+    function kpi(b,s){return'<div class="kpi"><b>'+b+'</b><span>'+s+'</span></div>';}
+    $("mx-kpis").innerHTML=kpi(n.toFixed(3),"NDCG@3")+kpi(r[0].n.split(" ")[0],"Top result")+kpi(best[0].toFixed(2)+"–"+best[best.length-1].toFixed(2),"λ with NDCG@3 = 1");
+    var m;
+    if(l>=.9)m="Mostly text. The keyword-stuffed tour page has the best text score, and almost nothing links to it, but at this λ links barely count.";
+    else if(l<=.35)m="Mostly links. Phnom Penh is the most linked-to page on the wiki, so it ranks high for <b>temple</b> even though it isn't about temples: PageRank is query-independent.";
+    else if(n>.9999)m="Both signals at work. Text keeps Phnom Penh down, links push the spam page down, and the top 3 are the three temple pages in the ideal order.";
+    else m="In between, but not yet right: look at which page in the top 3 has grade 0 or 1, and which way λ has to move to push it down.";
+    $("mx-msg").innerHTML=m;
+  }
+  $("mx-l").addEventListener("input",draw);
+  document.querySelectorAll("[data-mx]").forEach(function(b){b.addEventListener("click",function(){var v=b.dataset.mx;$("mx-l").value=v==="best"?((best[0]+best[best.length-1])/2).toFixed(2):v;draw();});});
+  draw();
+})();
+
+/* ---------- 7.10–7.11: HITS step by step ---------- */
+(function(){
+  var svg=$("ht-svg");if(!svg)return;
+  var g=LG.G.hits,nodes=["A","B","C","D","E"],ev=[],pl,links;
+  function f(x){return x>=100?x.toFixed(0):x.toFixed(4);}
+  function build(){
+    links={};nodes.forEach(function(n){links[n]=g.links[n].slice();});
+    if($("ht-extra").checked)links.E.push("B");
+    var norm=$("ht-norm").checked,h={},a={};
+    nodes.forEach(function(n){h[n]=1;a[n]=null;});
+    ev=[{a:a,h:h,msg:"Start: every hub score is 1. Authorities aren't computed yet.",it:0,ph:"init"}];
+    for(var it=1;it<=(norm?12:6);it++){
+      var na={};nodes.forEach(function(p){na[p]=0;nodes.forEach(function(q){if(links[q].indexOf(p)>=0)na[p]+=h[q];});});
+      ev.push({a:na,h:h,it:it,ph:"auth",msg:"Iteration "+it+", step 1: each authority = sum of the hub scores of the pages linking <b>to</b> it. "+nodes.map(function(p){var ins=nodes.filter(function(q){return links[q].indexOf(p)>=0;});return"a("+p+") = "+ins.map(function(q){return"h("+q+")";}).join(" + ")+" = "+f(na[p]);}).join("; ")+"."});
+      var L=Math.sqrt(nodes.reduce(function(s,n){return s+na[n]*na[n];},0));
+      if(norm){var t={};nodes.forEach(function(n){t[n]=na[n]/L;});na=t;ev.push({a:na,h:h,it:it,ph:"an",msg:"Step 2: rescale the authorities. ‖a‖ = √(sum of squares) = "+L.toFixed(4)+"; divide every authority by it."});}
+      a=na;
+      var nh={};nodes.forEach(function(p){nh[p]=0;links[p].forEach(function(q){nh[p]+=a[q];});});
+      ev.push({a:a,h:nh,it:it,ph:"hub",msg:"Step 3: each hub = sum of the new authority scores of the pages it links <b>to</b>. "+nodes.map(function(p){return"h("+p+") = "+links[p].map(function(q){return"a("+q+")";}).join(" + ")+" = "+f(nh[p]);}).join("; ")+"."});
+      var M=Math.sqrt(nodes.reduce(function(s,n){return s+nh[n]*nh[n];},0));
+      if(norm){var u={};nodes.forEach(function(n){u[n]=nh[n]/M;});nh=u;ev.push({a:a,h:nh,it:it,ph:"hn",msg:"Step 4: rescale the hubs. ‖h‖ = "+M.toFixed(4)+"; divide every hub by it. That completes iteration "+it+"."});}
+      else ev[ev.length-1].msg+=" No rescaling, so the numbers just keep growing.";
+      h=nh;
+    }
+  }
+  function render(i){
+    var e=ev[Math.min(i,ev.length-1)],ta=null,th=nodes[0];
+    nodes.forEach(function(n){if(e.a[n]!==null&&(ta===null||e.a[n]>e.a[ta]))ta=n;if(e.h[n]>e.h[th])th=n;});
+    var sub={},cls={},r={};
+    nodes.forEach(function(n){sub[n]="a "+(e.a[n]===null?"–":e.a[n]>=100?e.a[n].toFixed(0):e.a[n].toFixed(2))+" · h "+(e.h[n]>=100?e.h[n].toFixed(0):e.h[n].toFixed(2));cls[n]=(n===ta?"top ":"")+(n===th?"hub":"");r[n]=22;});
+    LG.draw(svg,g,links,{r:r,sub:sub,cls:cls,edgeCls:function(a,b){return $("ht-extra").checked&&((a==="E"&&b==="B")||(a==="B"&&b==="E"))?"x":"";}},"ah-ht");
+    $("ht-tab").innerHTML=nodes.map(function(n){var hot=function(ph){return e.ph===ph?' style="font-weight:700"':"";};
+      return'<tr><td>'+n+'</td><td>'+links[n].join(", ")+'</td><td class="num"'+hot(e.ph==="auth"||e.ph==="an"?e.ph:"")+'>'+(e.a[n]===null?"–":f(e.a[n]))+'</td><td class="num"'+hot(e.ph==="hub"||e.ph==="hn"?e.ph:"")+'>'+f(e.h[n])+'</td></tr>';}).join("");
+    function kpi(b,s){return'<div class="kpi"><b>'+b+'</b><span>'+s+'</span></div>';}
+    $("ht-kpis").innerHTML=kpi(e.it,"Iteration")+kpi(ta||"–","Top authority")+kpi(th,"Top hub");
+    $("ht-msg").innerHTML=e.msg+(i>=ev.length-1&&$("ht-norm").checked?"<br><b>After 12 iterations the scores have settled.</b> "+($("ht-extra").checked?"The new link makes B more of an authority and E more of a hub: one link moves both scores.":"C is the best authority (4 pages link to it) and B the best hub (it links to C, D and E, three strong authorities)."):"");
+  }
+  pl=player($("ht-player"),{count:function(){return ev.length;},render:render,interval:900});
+  ["ht-norm","ht-extra"].forEach(function(id){$(id).addEventListener("change",function(){build();pl.refresh(true);});});
+  build();pl.refresh(true);
 })();
 
 /* ---------- Theme ---------- */
