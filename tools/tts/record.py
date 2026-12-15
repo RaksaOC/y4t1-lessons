@@ -60,9 +60,14 @@ def word_times(text, toks):
 
 def encode(audio, path):
     tmp = path.with_suffix(".part.mp3")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "pipe:",
-                    "-c:a", "libmp3lame", "-b:a", "32k", "-ar", str(RATE), str(tmp)], input=audio.tobytes(), check=True)
-    tmp.rename(path)
+    for attempt in range(3):  # ffmpeg very rarely dies under memory pressure; try again
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "pipe:",
+                            "-c:a", "libmp3lame", "-b:a", "32k", "-ar", str(RATE), str(tmp)], input=audio.tobytes())
+        if r.returncode == 0:
+            tmp.rename(path)
+            return
+        time.sleep(2)
+    raise RuntimeError(f"ffmpeg failed ({r.returncode}) for {path.name}")
 
 
 def record(voices, units):
@@ -85,29 +90,40 @@ def record(voices, units):
         left = [u for u in todo.values() if not (d / (u["id"] + ".json")).exists()]
         print(f"{v}: {len(left)} of {len(todo)} paragraphs to record", flush=True)
         t0, secs = time.time(), 0.0
+        failed = 0
         for n, u in enumerate(left, 1):
-            parts, toks, off = [], [], 0.0
-            for r in pipes[lang](u["text"], voice=v, speed=1):
-                a = r.audio.detach().cpu().numpy() if hasattr(r.audio, "detach") else np.asarray(r.audio)
-                for t in r.tokens or []:
-                    toks.append((t.text, None if t.start_ts is None else off + t.start_ts))
-                parts.append(a)
-                off += len(a) / RATE
-            if not parts:
-                print(f"  skipped (no audio): {u['text'][:60]!r}", flush=True)
-                continue
-            audio = np.concatenate(parts).astype(np.float32)
-            ws = word_times(u["text"], toks)
-            if ws is not None and len(ws) != u["words"]:
-                ws = None
-            encode(audio, d / (u["id"] + ".mp3"))
-            dur = len(audio) / RATE
-            (d / (u["id"] + ".json")).write_text(json.dumps([round(dur * 100), [round(x * 100) for x in ws] if ws else []]))
-            secs += dur
+            try:
+                secs += one(pipes[lang], v, d, u)
+            except Exception as e:  # leave it for the next run; that paragraph uses the device voice until then
+                failed += 1
+                print(f"  failed {u['id']}: {e}", flush=True)
             if n % 50 == 0 or n == len(left):
                 el = time.time() - t0
-                print(f"  {v} {n}/{len(left)}  {secs/60:.0f} min of audio in {el/60:.1f} min ({secs/max(el,1e-6):.1f}x)", flush=True)
+                print(f"  {v} {n}/{len(left)}  {secs/60:.0f} min of audio in {el/60:.1f} min ({secs/max(el,1e-6):.1f}x)" + (f", {failed} failed" if failed else ""), flush=True)
         write_lists([v], units)
+
+
+def one(pipe, v, d, u):
+    """Record one paragraph; returns its length in seconds."""
+    import numpy as np
+    parts, toks, off = [], [], 0.0
+    for r in pipe(u["text"], voice=v, speed=1):
+        a = r.audio.detach().cpu().numpy() if hasattr(r.audio, "detach") else np.asarray(r.audio)
+        for t in r.tokens or []:
+            toks.append((t.text, None if t.start_ts is None else off + t.start_ts))
+        parts.append(a)
+        off += len(a) / RATE
+    if not parts:
+        print(f"  skipped (no audio): {u['text'][:60]!r}", flush=True)
+        return 0.0
+    audio = np.concatenate(parts).astype(np.float32)
+    ws = word_times(u["text"], toks)
+    if ws is not None and len(ws) != u["words"]:
+        ws = None
+    encode(audio, d / (u["id"] + ".mp3"))
+    dur = len(audio) / RATE
+    (d / (u["id"] + ".json")).write_text(json.dumps([round(dur * 100), [round(x * 100) for x in ws] if ws else []]))
+    return dur
 
 
 def write_lists(voices, units):
