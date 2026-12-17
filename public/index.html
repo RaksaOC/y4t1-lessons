@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- seo -->
-<meta name="description" content="Study notes for Year 4 (Quantum Computing, Information Retrieval, Machine Learning, DevOps) and the Fast Track (Remote Sensing and GIS, Aerospace Engineering and more), with live demos, chapter quizzes and final exams.">
+<meta name="description" content="Study notes for Year 4 (Quantum Computing, Information Retrieval, Machine Learning, DevOps) and the Fast Track (Remote Sensing and GIS, Aerospace Engineering, Programming for Space Science and more), with live demos, chapter quizzes and final exams.">
 <link rel="canonical" href="http://y4t1.chanraksa.com/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Year 4 Study Hub">
 <meta property="og:title" content="Year 4 Study Hub: Year 4 and Fast Track notes">
-<meta property="og:description" content="Study notes for Year 4 (Quantum Computing, Information Retrieval, Machine Learning, DevOps) and the Fast Track (Remote Sensing and GIS, Aerospace Engineering and more), with live demos, chapter quizzes and final exams.">
+<meta property="og:description" content="Study notes for Year 4 (Quantum Computing, Information Retrieval, Machine Learning, DevOps) and the Fast Track (Remote Sensing and GIS, Aerospace Engineering, Programming for Space Science and more), with live demos, chapter quizzes and final exams.">
 <meta property="og:url" content="http://y4t1.chanraksa.com/">
 <meta property="og:image" content="http://y4t1.chanraksa.com/assets/og/hub.png">
 <meta property="og:image:width" content="1200">
@@ -19,9 +19,9 @@
 <meta property="og:image:alt" content="Year 4 Study Hub: Year 4 and Fast Track notes">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Year 4 Study Hub: Year 4 and Fast Track notes">
-<meta name="twitter:description" content="Study notes for Year 4 (Quantum Computing, Information Retrieval, Machine Learning, DevOps) and the Fast Track (Remote Sensing and GIS, Aerospace Engineering and more), with live demos, chapter quizzes and final exams.">
+<meta name="twitter:description" content="Study notes for Year 4 (Quantum Computing, Information Retrieval, Machine Learning, DevOps) and the Fast Track (Remote Sensing and GIS, Aerospace Engineering, Programming for Space Science and more), with live demos, chapter quizzes and final exams.">
 <meta name="twitter:image" content="http://y4t1.chanraksa.com/assets/og/hub.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Year 4 Study Hub", "url": "http://y4t1.chanraksa.com/", "description": "Study notes for Year 4 (Quantum Computing, Information Retrieval, Machine Learning, DevOps) and the Fast Track (Remote Sensing and GIS, Aerospace Engineering and more), with live demos, chapter quizzes and final exams.", "inLanguage": "en"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Year 4 Study Hub", "url": "http://y4t1.chanraksa.com/", "description": "Study notes for Year 4 (Quantum Computing, Information Retrieval, Machine Learning, DevOps) and the Fast Track (Remote Sensing and GIS, Aerospace Engineering, Programming for Space Science and more), with live demos, chapter quizzes and final exams.", "inLanguage": "en"}</script>
 <!-- /seo -->
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <link rel="stylesheet" href="themes.css">
@@ -325,8 +325,32 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
           </ol></div>
       </div>
     </article>
+    <article class="subj">
+      <a class="head" href="prog.html">
+        <span class="eyebrow">Programming for Space Science</span>
+        <h2>From Hello World to Mission Control</h2>
+        <svg class="motif" viewBox="0 0 440 104" role="img" aria-label="A while loop: each hour burns fuel and covers distance until a check breaks out of the loop">
+          <rect class="box" x="8" y="34" width="96" height="36"/><text x="56" y="57" font-size="12" text-anchor="middle">while time</text>
+          <line class="w" x1="104" x2="146" y1="52" y2="52"/><path class="dot" d="M146 52 l-8 -4 v8 z"/>
+          <rect class="box" x="148" y="34" width="112" height="36"/><text x="204" y="57" font-size="12" text-anchor="middle">fuel -= 50</text>
+          <line class="w" x1="260" x2="302" y1="52" y2="52"/><path class="dot" d="M302 52 l-8 -4 v8 z"/>
+          <path class="box" d="M304 52 l38 -24 l38 24 l-38 24 z"/><text x="342" y="56" font-size="11" text-anchor="middle">empty?</text>
+          <line class="w" x1="380" x2="424" y1="52" y2="52"/><path class="dot" d="M424 52 l-8 -4 v8 z"/><text x="404" y="44" font-size="11" text-anchor="middle">break</text>
+          <path class="w" d="M342 76 V94 H56 V72"/><path class="dot" d="M56 70 l-4 8 h8 z"/><text x="200" y="90" font-size="11" text-anchor="middle">time += 1</text>
+        </svg>
+        <p>A short Python refresher: environments, syntax and control flow on one page, the mistakes to watch for in the slides, and every class exercise solved.</p>
+        <span class="go">Open Programming for Space Science →</span>
+      </a>
+      <div class="body">
+        <div class="stats"><div><b>1</b><span>Chapters</span></div><div><b>6</b><span>Solved exercises</span></div><div><b>7</b><span>Quiz questions</span></div></div>
+        <div><p class="lbl">Chapters</p>
+          <ol class="chapters">
+            <li><a href="prog.html#ch1">Python refresher</a></li>
+            <li><a href="prog.html#c1-ex">Six exercises, solved</a></li>
+          </ol></div>
+      </div>
+    </article>
     <div class="soon">
-      <article class="subj blank"><div class="head"><span class="eyebrow">Fast Track · 02</span><h2>Programming for Space Science</h2><span class="go">Coming soon</span></div></article>
       <article class="subj blank"><div class="head"><span class="eyebrow">Fast Track · 03</span><h2>Satellite Integration Theory</h2><span class="go">Coming soon</span></div></article>
       <article class="subj blank"><div class="head"><span class="eyebrow">Fast Track · 05</span><h2>Space Operation and Regulation</h2><span class="go">Coming soon</span></div></article>
     </div>
