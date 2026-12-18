@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- seo -->
-<meta name="description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, and link analysis with PageRank and HITS, with demos, quizzes and an exam.">
+<meta name="description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, link analysis with PageRank and HITS, and embeddings and dense retrieval, with demos, quizzes and an exam.">
 <link rel="canonical" href="http://y4t1.chanraksa.com/ir.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -11,7 +11,7 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Year 4 Study Hub">
 <meta property="og:title" content="Information Retrieval: From Substring to NDCG · Year 4 Study Hub">
-<meta property="og:description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, and link analysis with PageRank and HITS, with demos, quizzes and an exam.">
+<meta property="og:description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, link analysis with PageRank and HITS, and embeddings and dense retrieval, with demos, quizzes and an exam.">
 <meta property="og:url" content="http://y4t1.chanraksa.com/ir.html">
 <meta property="og:image" content="http://y4t1.chanraksa.com/assets/og/ir.png">
 <meta property="og:image:width" content="1200">
@@ -19,9 +19,9 @@
 <meta property="og:image:alt" content="Information Retrieval: From Substring to NDCG">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Information Retrieval: From Substring to NDCG · Year 4 Study Hub">
-<meta name="twitter:description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, and link analysis with PageRank and HITS, with demos, quizzes and an exam.">
+<meta name="twitter:description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, link analysis with PageRank and HITS, and embeddings and dense retrieval, with demos, quizzes and an exam.">
 <meta name="twitter:image" content="http://y4t1.chanraksa.com/assets/og/ir.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Information Retrieval: From Substring to NDCG", "url": "http://y4t1.chanraksa.com/ir.html", "description": "Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, and link analysis with PageRank and HITS, with demos, quizzes and an exam.", "inLanguage": "en", "educationalLevel": "Undergraduate, year 4", "learningResourceType": "Lesson notes", "about": "Information Retrieval", "isAccessibleForFree": true, "isPartOf": {"@type": "WebSite", "name": "Year 4 Study Hub", "url": "http://y4t1.chanraksa.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Information Retrieval: From Substring to NDCG", "url": "http://y4t1.chanraksa.com/ir.html", "description": "Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, link analysis with PageRank and HITS, and embeddings and dense retrieval, with demos, quizzes and an exam.", "inLanguage": "en", "educationalLevel": "Undergraduate, year 4", "learningResourceType": "Lesson notes", "about": "Information Retrieval", "isAccessibleForFree": true, "isPartOf": {"@type": "WebSite", "name": "Year 4 Study Hub", "url": "http://y4t1.chanraksa.com/"}}</script>
 <!-- /seo -->
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 
@@ -32,6 +32,7 @@
 <script src="annotate.js" defer></script>
 <link rel="stylesheet" href="quiz.css">
 <script src="quizzes/ir.js" defer></script>
+<script src="assets/ir/glove50.js"></script>
 <script src="quiz.js" defer></script>
 <title>Information Retrieval: From Substring to NDCG · Year 4 Study Hub</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -466,6 +467,26 @@ dialog.zoom button{margin-top:10px;background:#fff;color:#000;border-color:#000}
 .wg-key .k-front{border-width:3px}
 .wg-key .k-un{border-style:dashed;border-color:var(--neg)}
 .wg-key .k-skip{background:var(--surface-2);border-color:var(--neg)}
+/* Chapter 8 */
+#we-map,.ann{max-width:none}
+#we-key svg{overflow:visible}#we-key svg *{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}#we-key svg .x,#we-key svg .ring{fill:none}#we-key svg .ring{stroke-width:2.5}
+#we-map .pt{cursor:pointer}
+#we-map .pt circle,#we-map .pt rect,#we-map .pt path{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
+#we-map .pt .x{fill:none;stroke-width:2}
+#we-map .pt .ring{fill:none;stroke-width:3}
+#we-map .pt .on,#we-map .pt.sel circle,#we-map .pt.sel rect,#we-map .pt.sel path:not(.x){fill:var(--fill,var(--ink))}
+#we-map .pt text{font-size:11.5px;font-weight:600}
+#we-map .pt.sel text{font-weight:800;font-size:13px}
+#we-map .pt:hover text,#we-map .pt:focus text{text-decoration:underline}
+#we-map .pt:focus{outline:none}
+#we-map .nn{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 3}
+.ann{cursor:crosshair;width:100%;height:auto}
+.ann circle.out{fill:var(--faint);stroke:none}
+.ann circle.in{fill:var(--fill,var(--ink));stroke:none}
+.ann .cen{stroke:var(--ink);stroke-width:2;fill:none}
+.ann circle.nb{fill:none;stroke:var(--ink);stroke-width:2.5}
+.ann circle.nb.miss{stroke:var(--neg);stroke-dasharray:3 2}
+.ann .q{fill:var(--bg);stroke:var(--ink);stroke-width:2}
 .wg-key .k-reach{background:var(--surface-2);border-width:3px}
 #gr-hist .grid{stroke:var(--line);stroke-width:1}
 #gr-hist text{fill:var(--muted)}
@@ -598,7 +619,29 @@ dialog.zoom button{margin-top:10px;background:#fff;color:#000;border-color:#000}
           <li><a href="#c7-khmer">Small and sparse webs</a></li>
           <li><a href="#quiz7">Check yourself</a></li>
         </ol></li>
+      <li class="chap"><a href="#ch8">8 · Embeddings and dense retrieval</a>
+        <ol>
+          <li><a href="#c8-why">The query that still fails</a></li>
+          <li><a href="#c8-mis">Vocabulary mismatch</a></li>
+          <li><a href="#c8-dense">Sparse vs dense vectors</a></li>
+          <li><a href="#c8-dist">Word embeddings</a></li>
+          <li><a href="#c8-cos">Cosine, again</a></li>
+          <li><a href="#c8-cap">What word vectors capture</a></li>
+          <li><a href="#c8-avg">From words to texts</a></li>
+          <li><a href="#c8-lab">Lab 8: BM25 vs dense</a></li>
+          <li><a href="#c8-enc">Sentence encoders</a></li>
+          <li><a href="#c8-bi">Bi-encoder retrieval</a></li>
+          <li><a href="#c8-train">Training a retriever</a></li>
+          <li><a href="#c8-multi">Multilingual encoders</a></li>
+          <li><a href="#c8-exact">Exact search doesn't scale</a></li>
+          <li><a href="#c8-ann">Approximate nearest neighbours</a></li>
+          <li><a href="#c8-when">Where dense wins and struggles</a></li>
+          <li><a href="#c8-fair">Comparing systems fairly</a></li>
+          <li><a href="#c8-khmer">Khmer and low-resource languages</a></li>
+          <li><a href="#quiz8">Check yourself</a></li>
+        </ol></li>
       <li class="chap"><a href="#exam">Final exam</a></li>
+
       <li class="chap"><a href="#sheet">Formula sheet and glossary</a></li>
       <li class="chap"><a href="#materials">Course materials</a></li>
     </ol>
@@ -608,7 +651,7 @@ dialog.zoom button{margin-top:10px;background:#fff;color:#000;border-color:#000}
 <main>
 <!-- ======================================================= HERO -->
 <header class="hero" id="start">
-  <div class="slidebar"><span>Information &amp; Web Retrieval Analytics</span><span>Sessions 1–7 · Labs 1–5</span></div>
+  <div class="slidebar"><span>Information &amp; Web Retrieval Analytics</span><span>Sessions 1–8 · Labs 1–5, 8</span></div>
   <h1>From Substring to NDCG</h1>
   <p class="lede">Hi. Let's build a search engine together, one honest mistake at a time. We start with the dumbest thing that could work (look for the query text inside every document), watch it fail, and fix each failure with a real IR idea. By the end you'll be ranking documents with BM25, proving with numbers which ranker is better, crawling the web for a collection of your own, reading the map its links draw, and ranking pages by the links that point to them.</p>
   <div class="legend" aria-label="How to read the boxes">
@@ -629,6 +672,7 @@ dialog.zoom button{margin-top:10px;background:#fff;color:#000;border-color:#000}
       <li><b>Chapter 5</b> goes back to the start of the pipeline and <b>collects</b> documents from the web, with Beautiful Soup and then a Scrapy crawler. (Lesson 5, Lab 5)</li>
       <li><b>Chapter 6</b> asks which URL to fetch next and what the links tell us: the <b>frontier</b>, URL normalization, spider traps, and the <b>web graph</b> with its degrees and components. (Lesson 6)</li>
       <li><b>Chapter 7</b> turns those links into scores: <b>PageRank</b>, the random surfer's share of time on each page, and <b>HITS</b> hubs and authorities, then mixes them with BM25. (Lesson 7)</li>
+      <li><b>Chapter 8</b> finally answers <code>car</code>: <b>embeddings</b> place similar meanings close together, <b>dense retrieval</b> ranks by the nearest vectors, and approximate indexes make that fast at scale. (Lesson 8, Lab 8)</li>
     </ul>
   </div>
 </header>
@@ -2703,6 +2747,391 @@ https://example.edu/programs,https://example.edu/computing
   <div data-xq="7"></div>
 </section>
 
+<!-- ======================================================= CHAPTER 8 -->
+<section class="chapter" id="ch8">
+  <div class="chapter-head">
+    <span class="num">Chapter 8</span>
+    <h2>Embeddings and Dense Retrieval</h2>
+  </div>
+  <div class="refs"><span class="ref">Lesson 8 · s.1–21</span><span class="ref g">Lab 8</span><span class="ref g">Uses Chapter 4's metrics</span></div>
+
+  <section class="sub" id="c8-why">
+  <h3>8.1 The query that still fails</h3>
+  <p>Since Chapter 1 one query has had no good answer. Search for <b>car</b> and you get nothing, even though two documents are about cars. They just don't say "car": d14 talks about <b>vehicles</b> and d15 about an <b>automobile</b> engine.</p>
+  <p>BM25 (Chapter 3) is much better than counting words, but it still only <b>matches words</b>. If the word isn't in the document, the score is 0, however close the meaning.</p>
+  <p>This chapter fixes that. Instead of matching words, we turn every text into a list of numbers that captures its meaning, and look for texts whose numbers are close:</p>
+  <div class="pipe" aria-label="The lesson's pipeline">
+    <span>Text</span><i>→</i><span>Embedding (a vector)</span><i>→</i><span>Nearest vectors</span><i>→</i><span>Ranked list</span>
+  </div>
+  <div class="call use"><span class="tag">In the lab</span>
+    <p>Each arrow is one part of Lab 8. It reuses the 30 documents from Labs 1–4, with <b>12 queries</b> this time: the six from Lab 4, plus six that describe a need in other words than the documents use, like "affordable place to sleep".</p>
+  </div>
+  <div class="refs"><span class="ref">Lesson 8 · s.2–3</span></div>
+  </section>
+
+  <section class="sub" id="c8-mis">
+  <h3>8.2 Vocabulary mismatch</h3>
+  <p>People who search and people who write choose different words for the same idea: <b>car</b> / automobile / vehicle, <b>cheap</b> / affordable / budget. Chapter 1 named this <b>vocabulary mismatch</b>.</p>
+  <p>Stemming and lemmatization (Chapter 2) don't help. They fix <b>endings</b> ("farmers" → "farmer"), not <b>synonyms</b>. No suffix rule turns "car" into "automobile".</p>
+  <p>In Lab 8, BM25 scores <b>0</b> on two of the twelve queries:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Query</th><th>What the relevant documents say instead</th></tr></thead>
+    <tbody>
+      <tr><td><code>car</code></td><td>"automobile" (d15), "vehicles" (d14)</td></tr>
+      <tr><td><code>food to eat</code></td><td>"noodles", "fish", "dishes" (d11), "rice" (d10)</td></tr>
+    </tbody></table></div>
+  <div class="refs"><span class="ref">Lesson 8 · s.4</span><span class="ref">Lab 8 · Part 1</span></div>
+  </section>
+
+  <section class="sub" id="c8-dense">
+  <h3>8.3 Sparse vs dense vectors</h3>
+  <p>You already know one way to turn a text into a vector: TF-IDF (Chapter 3). It has <b>one dimension per word</b> in the vocabulary, tens of thousands of them, and a short text uses only a handful, so <b>almost every number is 0</b>. That's a <b>sparse</b> vector.</p>
+  <p>A <b>dense</b> vector is short, often 50 to 1,000 numbers, and almost none of them are 0. No single number means "car" or "cheap". The meaning is <b>spread across all the dimensions</b>.</p>
+  <figure class="fig md"><span class="frame"><img src="assets/ir/sparse-dense.webp" width="900" height="526" loading="lazy" alt="A sparse vector of over 30,000 boxes with only a few filled, above a dense vector of 784 boxes that are all partly filled"></span><figcaption><span class="ref">Lesson 8 · s.5</span>Sparse: long, mostly empty, one box per word. Dense: short, every box holds part of the meaning.</figcaption></figure>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Sparse (TF-IDF, BM25)</th><th>Dense (embeddings)</th></tr></thead>
+    <tbody>
+      <tr><td><b>Length</b></td><td>One number per vocabulary word: tens of thousands</td><td>Often 50 to 1,000</td></tr>
+      <tr><td><b>Zeros</b></td><td>Almost all</td><td>Almost none</td></tr>
+      <tr><td><b>A dimension means</b></td><td>One word</td><td>Nothing you can name on its own</td></tr>
+      <tr><td><b>"car" vs "automobile"</b></td><td>Different dimensions, so no overlap at all</td><td>Close vectors</td></tr>
+    </tbody></table></div>
+  <div class="refs"><span class="ref">Lesson 8 · s.5</span></div>
+  </section>
+
+  <section class="sub" id="c8-dist">
+  <h3>8.4 The distributional idea and word embeddings</h3>
+  <p>Where do such vectors come from? From one old idea in linguistics: <b>words used in similar contexts have similar meanings</b>. "Car" and "automobile" both appear next to "drive", "engine", "road" and "park".</p>
+  <p>So we let a program read a huge amount of text and learn one vector per word, arranged so that words that appear in similar contexts end up with similar vectors. Nobody tells it that Monday and Friday are related. It works that out because they're used the same way.</p>
+  <figure class="fig sm"><span class="frame"><img src="assets/ir/distributional.webp" width="900" height="616" loading="lazy" alt="Dots in a space, with the days of the week clustered together in one corner"></span><figcaption><span class="ref">Lesson 8 · s.6</span>The days of the week end up next to each other, learned only from how they're used.</figcaption></figure>
+  <p><b>word2vec</b> and <b>GloVe</b> are the classic methods: one vector per word, learned from a large collection of text. The lab uses <b>GloVe 50-d</b> (<code>glove-wiki-gigaword-50</code>): 400,000 words from Wikipedia and news, 50 numbers each, about 66 MB. The nearest neighbours of "car" are truck, cars, vehicle, driver, driving and bus.</p>
+  <div class="lab" id="lab-we">
+    <div class="lab-head"><span class="tag">Try it</span><h4>Walk around the word space</h4></div>
+    <div class="lab-body">
+      <p class="small muted">The real GloVe 50-d vectors from the lab, for the 1,764 words on this page: every word of the 30 documents and 12 queries, plus about 1,600 common English words.</p>
+      <div class="row"><label class="ctl" for="we-w">Word</label><input type="text" id="we-w" value="car" autocomplete="off" spellcheck="false" style="flex:0 1 160px">
+        <span class="small muted">Try:</span>
+        <button class="btn sm" type="button" data-we="car">car</button>
+        <button class="btn sm" type="button" data-we="cheap">cheap</button>
+        <button class="btn sm" type="button" data-we="python">python</button>
+        <button class="btn sm" type="button" data-we="java">java</button>
+        <button class="btn sm" type="button" data-we="cat">cat</button>
+        <button class="btn sm" type="button" data-we="temple">temple</button>
+      </div>
+      <div class="grid2">
+        <div style="min-width:0"><h4 style="margin:0 0 6px" id="we-h1">Nearest of the 1,764 words here</h4><div class="race" id="we-near"></div></div>
+        <div style="min-width:0"><h4 style="margin:0 0 6px">Nearest of all 400,000 GloVe words</h4><div class="race" id="we-all"></div></div>
+      </div>
+      <div class="row"><span class="small muted">Compare two words:</span>
+        <input type="text" id="we-a" value="car" aria-label="First word" style="flex:0 1 120px" autocomplete="off" spellcheck="false">
+        <input type="text" id="we-b" value="automobile" aria-label="Second word" style="flex:0 1 120px" autocomplete="off" spellcheck="false">
+        <button class="btn sm" type="button" data-wp="car automobile">car · automobile</button>
+        <button class="btn sm" type="button" data-wp="cat dog">cat · dog</button>
+        <button class="btn sm" type="button" data-wp="cheap expensive">cheap · expensive</button>
+        <button class="btn sm" type="button" data-wp="cat car">cat · car</button>
+        <button class="btn sm" type="button" data-wp="bank river">bank · river</button>
+      </div>
+      <div class="msg" id="we-pair" aria-live="polite"></div>
+      <div class="svgwrap"><svg class="lg" id="we-map" viewBox="0 0 640 330" role="img" aria-label="Six groups of words placed by their vectors, squeezed down to two dimensions"></svg></div>
+      <div class="wg-key small" id="we-key"></div>
+      <p class="small muted">The map squeezes 50 dimensions into 2 (a PCA projection), so it keeps only about a third of the differences. Groups still come out on their own. Click any word to look it up.</p>
+    </div>
+  </div>
+  <div class="refs"><span class="ref">Lesson 8 · s.6–7</span><span class="ref">Lab 8 · Part 2</span></div>
+  </section>
+
+  <section class="sub" id="c8-cos">
+  <h3>8.5 Measuring similarity: cosine, again</h3>
+  <p>Close vectors means a small angle between them. That's the <b>cosine</b> from Chapter 3, unchanged:</p>
+  <div class="math">\[\cos(\vec q,\vec d) \;=\; \frac{\vec q\cdot\vec d}{\lVert\vec q\rVert\times\lVert\vec d\rVert}\]</div>
+  <ul>
+    <li><b>1</b>: same direction, the closest two vectors can be.</li>
+    <li><b>0</b>: orthogonal, nothing in common.</li>
+  </ul>
+  <p>One shortcut matters a lot for speed: <b>if every vector has length 1, cosine is just the dot product</b>, because both lengths in the denominator are 1. So retrieval systems scale every vector to length 1 once, when they store it, and then each comparison is a single dot product.</p>
+  <p class="say">Example: \(\vec q = (0.6, 0.8)\) and \(\vec d = (0.8, 0.6)\) both have length 1 (\(0.36 + 0.64 = 1\)). Their cosine is \(0.6\times0.8 + 0.8\times0.6 = 0.96\), no division needed.</p>
+  <p>In the lab, <b>car · automobile = 0.696</b>, <b>car · vehicle = 0.883</b>, <b>cheap · affordable = 0.713</b>. With TF-IDF all three would be 0, since the words differ.</p>
+  <div class="refs"><span class="ref">Lesson 8 · s.8</span><span class="ref">Lesson 3 · s.10</span></div>
+  </section>
+
+  <section class="sub" id="c8-cap">
+  <h3>8.6 What word vectors capture, and what they blur</h3>
+  <p>"Used in similar contexts" isn't the same as "means the same thing". Three surprises in the lab's vectors:</p>
+  <ul>
+    <li><b>Association, not only synonymy.</b> <b>cat · dog = 0.922</b>, higher than car · automobile. They aren't synonyms, but people write about them the same way: pet, feed, vet.</li>
+    <li><b>Opposites can be neighbours.</b> The nearest word to <b>cheap</b> in all 400,000 is <b>expensive</b> (0.865). Both appear in the same sentences about prices.</li>
+    <li><b>One vector per word.</b> A word with several senses gets one blurred vector. The neighbours of <b>python</b> mix the snake (reticulated), the comedy group (spamalot) and programming (php). <b>java</b> mixes the island (Semarang, Surabaya) with code (applets, api).</li>
+  </ul>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>For search, the blur means "python" can't say which python it wants. In the lab's dense ranking for <code>python</code>, the snake document d05 comes 2nd and the programming document d04 only 4th. Chapter 3's "python" problem (3.6) isn't solved by word vectors.</p>
+  </div>
+  <div class="refs"><span class="ref">Lesson 8 · s.9</span><span class="ref">Lab 8 · Part 2</span></div>
+  </section>
+
+  <section class="sub" id="c8-avg">
+  <h3>8.7 From words to texts: averaging</h3>
+  <p>We have a vector per word, but we search <b>texts</b>. The simplest way to get a text's vector: <b>average the vectors of its words</b>, then scale the result to length 1.</p>
+  <div class="math">\[\vec d \;=\; \frac{\vec m}{\lVert\vec m\rVert}, \qquad \vec m = \frac{1}{n}\sum_{i=1}^{n}\vec w_i\]</div>
+  <p class="say">\(\vec w_i\) are the vectors of the text's \(n\) words, after dropping stop words and words the model doesn't know. The query is embedded the same way, and documents are ranked by cosine to it, which is now a dot product.</p>
+  <figure class="fig lg"><span class="frame"><img src="assets/ir/averaging.webp" width="1200" height="692" loading="lazy" alt="Each word of a sentence has a 50-number vector; the vectors are averaged into one 50-number document vector; two document vectors are compared by cosine"></span><figcaption><span class="ref">Lesson 8 · s.10</span>Word vectors in, one averaged vector out, then cosine. The lab also drops stop words like "the" and "on" before averaging.</figcaption></figure>
+  <p>It's cheap, needs no training and works surprisingly well on short texts. But averaging throws away <b>word order</b> and <b>context</b>:</p>
+  <div class="lab" id="lab-tc">
+    <div class="lab-head"><span class="tag">Try it</span><h4>Two texts, one number</h4></div>
+    <div class="lab-body">
+      <div class="row"><label class="ctl" for="tc-a">Text A</label><input type="text" id="tc-a" value="dog bites man" autocomplete="off" spellcheck="false" style="flex:1 1 260px"></div>
+      <div class="row"><label class="ctl" for="tc-b">Text B</label><input type="text" id="tc-b" value="man bites dog" autocomplete="off" spellcheck="false" style="flex:1 1 260px"></div>
+      <div class="row"><span class="small muted">Try:</span>
+        <button class="btn sm" type="button" data-tc="dog bites man|man bites dog">dog bites man</button>
+        <button class="btn sm" type="button" data-tc="car|Electric vehicles are becoming more common as battery prices fall.">car · d14</button>
+        <button class="btn sm" type="button" data-tc="cheap hotel|Affordable accommodation for backpackers is available in Kampot, including hostels and homestays.">cheap hotel · d30</button>
+        <button class="btn sm" type="button" data-tc="the movie was not good|the movie was good">not good</button>
+      </div>
+      <div class="readout" id="tc-out"></div>
+      <div class="msg" id="tc-msg" aria-live="polite"></div>
+    </div>
+  </div>
+  <p>"Dog bites man" and "man bites dog" contain the same three words, so their averages are identical: cosine <b>1.000</b>, though one is news and the other isn't. And "not" is a stop word, so "the movie was not good" and "the movie was good" come out identical too.</p>
+  <div class="refs"><span class="ref">Lesson 8 · s.10</span><span class="ref">Lab 8 · Part 3</span></div>
+  </section>
+
+  <section class="sub" id="c8-lab">
+  <h3>8.8 Lab 8: BM25 vs dense, measured</h3>
+  <p>Averaged GloVe vectors are already a complete <b>dense retriever</b>: embed the 30 documents once, embed the query, rank by dot product. Lab 8 measures it against BM25 on all 12 queries with Chapter 4's metrics:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>System</th><th class="num">MAP</th><th class="num">Mean NDCG@10</th></tr></thead>
+    <tbody>
+      <tr><td>BM25</td><td class="num">0.510</td><td class="num">0.579</td></tr>
+      <tr><td>Averaged GloVe vectors</td><td class="num">0.799</td><td class="num">0.802</td></tr>
+      <tr><td>e5 sentence encoder (8.9)</td><td class="num"><b>0.941</b></td><td class="num"><b>0.956</b></td></tr>
+    </tbody></table></div>
+  <div class="lab" id="lab-dr">
+    <div class="lab-head"><span class="tag">Try it</span><h4>BM25 vs dense, query by query</h4></div>
+    <div class="lab-body">
+      <p class="small muted">BM25 and the averaged GloVe ranking are computed live, with the lab's code and vectors. The e5 column is the lab's measured result (the model is 0.5 GB, too big to run here). Grades 0–3 are the lab's judgments.</p>
+      <div class="row"><label class="ctl" for="dr-q">Query</label><input type="text" id="dr-q" value="car" autocomplete="off" spellcheck="false" style="flex:0 1 240px"><span class="small muted" id="dr-used"></span></div>
+      <div class="grid2">
+        <div style="min-width:0"><h4 style="margin:0 0 6px">BM25</h4><div class="tbl" style="margin:0"><table><thead><tr><th class="num">#</th><th>Document</th><th class="num">Score</th><th class="num">Grade</th></tr></thead><tbody id="dr-bm"></tbody></table></div></div>
+        <div style="min-width:0"><h4 style="margin:0 0 6px">Dense (averaged GloVe)</h4><div class="tbl" style="margin:0"><table><thead><tr><th class="num">#</th><th>Document</th><th class="num">Cosine</th><th class="num">Grade</th></tr></thead><tbody id="dr-de"></tbody></table></div></div>
+      </div>
+      <div class="kpis" id="dr-kpis"></div>
+      <div class="msg" id="dr-msg" aria-live="polite"></div>
+      <div class="tbl" style="margin:0"><table>
+        <thead><tr><th>Query (click one)</th><th class="num">BM25</th><th class="num">GloVe</th><th class="num">e5 (lab)</th><th>Winner, BM25 vs GloVe</th></tr></thead>
+        <tbody id="dr-tab"></tbody></table></div>
+    </div>
+  </div>
+  <p>What the twelve queries show:</p>
+  <ul>
+    <li><b>Dense wins where the words differ.</b> <code>car</code> goes from 0 to 0.73: d14, d13 (tuk-tuk drivers, a near miss) and d15 are the top 3, because "car" is close to "vehicles" (0.82), "drivers" and "automobile". <code>food to eat</code> goes from 0 to 1.00. <code>farming</code> wins too: our stemmer turns "farming" into "farm" but "farmers" into "farmer", so BM25 misses d10.</li>
+    <li><b>BM25 wins where the exact word matters.</b> For <code>cat</code>, the snake document d05 comes first: "snake" and "pet" are both close to "cat" (0.78), while d16's "cat" is diluted by "sleeps", "day", "night" and "house". BM25 just finds the one document with the word.</li>
+    <li><b>Averaging can go badly wrong.</b> <code>affordable place to sleep</code> drops from 0.67 to 0.23: "place" and "sleep" pull the query towards d25 (coffee shops are "popular places" to study) and d28 (learning to program).</li>
+  </ul>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>Dense retrieval <b>always returns all 30 documents</b>, because every pair of vectors has some cosine. BM25 stops by itself when no word matches, and an empty list at least tells you there was no match. For <code>car</code>, the relevant d14 scores 0.72 and d16, about a cat, still scores 0.63. You have to choose a top <i>k</i> or a minimum score yourself, and the scores sit so close together that a good minimum is hard to pick.</p>
+  </div>
+  <div class="refs"><span class="ref">Lab 8 · Parts 1, 3, 4</span><span class="ref">Lesson 4 · MAP, NDCG</span></div>
+  </section>
+
+  <section class="sub" id="c8-enc">
+  <h3>8.9 Sentence encoders</h3>
+  <p>Averaging was never trained for search, and it ignores order and context. A <b>sentence encoder</b> fixes both. A <b>transformer</b> (the kind of neural network behind modern language models) reads the <b>whole text</b>, every word in the light of the others, and outputs <b>one vector</b> for it.</p>
+  <p>It's <b>trained</b> so that texts with related meaning get nearby vectors. <b>Sentence-BERT</b> (2019) does this with a pair of identical encoders that share their weights. It's trained on sentence pairs and learns to place related pairs close together.</p>
+  <p>The payoff: two texts are compared by the <b>cosine of their vectors</b>, without running the model on both texts together. Each text is encoded once, and the vectors can be stored.</p>
+  <p>In Lab 8, the multilingual <b>e5</b> encoder (<code>intfloat/multilingual-e5-small</code>, about 0.5 GB, 384-d vectors) reached <b>MAP 0.941</b> and <b>NDCG 0.956</b>, and fixed both of GloVe's failures. <code>cat</code> went from 0.63 to 1.00 (d16 first again), and <code>affordable place to sleep</code> from 0.23 to 0.81 (the three lodging documents on top). It isn't perfect: on <code>running</code> it scored 0.88 to GloVe's 1.00.</p>
+  <div class="refs"><span class="ref">Lesson 8 · s.11</span><span class="ref">Lab 8 · Part 5</span></div>
+  </section>
+
+  <section class="sub" id="c8-bi">
+  <h3>8.10 Bi-encoder dense retrieval</h3>
+  <p>Put an encoder into the search engine and you get the <b>bi-encoder</b> design. It's called that because the query and the passages are encoded <b>separately</b>:</p>
+  <div class="grid2">
+    <div class="call" style="margin:0"><span class="tag">Offline, once</span>
+      <p>Encode every passage and store the vectors in an <b>index</b>.</p>
+      <div class="pipe" style="margin:6px 0 0"><span>Passages</span><i>→</i><span>Encoder</span><i>→</i><span>Index</span></div></div>
+    <div class="call" style="margin:0"><span class="tag">Online, per query</span>
+      <p>Encode only the query, then find the <b>nearest passage vectors</b>, the top <i>k</i>.</p>
+      <div class="pipe" style="margin:6px 0 0"><span>Query</span><i>→</i><span>Encoder</span><i>→</i><span>Top-k</span></div></div>
+  </div>
+  <p>The score is the <b>dot product</b> or the <b>cosine</b>, the same thing for unit vectors. It's the same split as Chapter 1's offline indexer and online search (1.6): the expensive work happens before anyone searches.</p>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>Some models expect a <b>prefix</b> on every text, because they were trained that way. E5 wants <code>query: </code> before queries and <code>passage: </code> before documents. Leave them out and the model still runs, just worse, with no error to tell you.</p>
+  </div>
+  <div class="call real"><span class="tag">Real world</span>
+    <p>Many engines add a second stage: a <b>cross-encoder</b> that reads the query and one passage <i>together</i> and outputs a relevance score. It's more accurate than a bi-encoder, but it must run once per query–passage pair, so it only re-ranks the top 50 or 100 that the fast first stage found.</p>
+  </div>
+  <div class="refs"><span class="ref">Lesson 8 · s.12</span><span class="ref">Lab 8 · Part 5</span></div>
+  </section>
+
+  <section class="sub" id="c8-train">
+  <h3>8.11 Training a dense retriever</h3>
+  <p>What makes an encoder good for <b>search</b>, and not just for "similar sentences", is the data it learns from:</p>
+  <ul>
+    <li><b>Data</b>: pairs of (query, a passage that answers it). Search logs and question–answer sites provide millions.</li>
+    <li><b>Contrastive objective</b>: pull each query's vector <b>towards</b> its passage and <b>push it away</b> from other passages.</li>
+    <li><b>Hard negatives</b>: wrong passages that look right, for example BM25's top results that don't actually answer. They make training much stronger, because easy negatives teach nothing.</li>
+  </ul>
+  <p>A common way to write "pull towards, push away" (not on the slides): treat it as picking the right passage out of a lineup, and minimise</p>
+  <div class="math">\[\mathcal{L} \;=\; -\log\frac{e^{\,s(q,\,p^+)}}{e^{\,s(q,\,p^+)} + \sum_{j} e^{\,s(q,\,p^-_j)}}\]</div>
+  <p class="say">\(s\) is the dot product, \(p^+\) the right passage and \(p^-_j\) the wrong ones. With \(s(q,p^+) = 0.8\) and two negatives at 0.5 and 0.3: \(\frac{e^{0.8}}{e^{0.8}+e^{0.5}+e^{0.3}} = \frac{2.226}{5.224} = 0.426\), so the loss is \(-\log 0.426 = 0.853\). Swap the 0.3 for a hard negative at 0.75 and the loss rises to 0.990: there's more to learn from it.</p>
+  <div class="refs"><span class="ref">Lesson 8 · s.13</span></div>
+  </section>
+
+  <section class="sub" id="c8-multi">
+  <h3>8.12 Multilingual encoders</h3>
+  <p>A <b>multilingual</b> encoder puts many languages into <b>one vector space</b>, so a query in one language can find text in another. Examples: <b>Multilingual E5</b>, <b>LaBSE</b> and <b>BGE-M3</b>. Quality differs a lot by language, depending on how much training text the language had.</p>
+  <p>Lab 8 added three Khmer sentences from Lab 1 to the collection. BM25 with the <code>[a-z]+</code> tokenizer can't read Khmer at all and returns nothing. The e5 encoder:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Query</th><th>e5's top result</th></tr></thead>
+    <tbody>
+      <tr><td><span lang="km">រាជធានីនៃប្រទេសកម្ពុជា</span> (capital city of Cambodia)</td><td>k1: <span lang="km">ភ្នំពេញជារាជធានីនៃប្រទេសកម្ពុជា</span> (Phnom Penh is the capital of Cambodia)</td></tr>
+      <tr><td><span lang="km">ប្រាសាទ</span> (temple)</td><td>k2: <span lang="km">អង្គរវត្តជាប្រាសាទដ៏ធំបំផុតក្នុងពិភពលោក</span> (Angkor Wat is the largest temple in the world)</td></tr>
+      <tr><td><code>temple</code>, in English</td><td>k2 first, then d08 (Angkor Wat, in English)</td></tr>
+    </tbody></table></div>
+  <p>Khmer finds Khmer, and English finds Khmer: <b>cross-language search</b>. That's three sentences, though, which proves nothing about a real Khmer collection (8.17).</p>
+  <div class="refs"><span class="ref">Lesson 8 · s.14</span><span class="ref">Lab 8 · Part 5</span></div>
+  </section>
+
+  <section class="sub" id="c8-exact">
+  <h3>8.13 Exact nearest-neighbour search doesn't scale</h3>
+  <p>Ranking 30 documents is instant. The obvious method, <b>exact</b> (brute-force) search, compares the query with <b>every</b> stored vector, so time and memory grow <b>linearly</b> with the collection.</p>
+  <p>The lecture's numbers: about <b>3–4 ms per query</b> for 100,000 vectors of 128 numbers. Extrapolated to <b>100 million</b> vectors of <b>384</b> numbers, that's 1,000 times the vectors and 3 times the length:</p>
+  <div class="math">\[3.5\text{ ms}\times1000\times3 \approx 10\text{ s per query},\qquad 100{,}000{,}000\times384\times4\text{ bytes}\approx154\text{ GB}\]</div>
+  <p class="say">4 bytes because each number is a 32-bit float. Nobody waits 10 seconds for a search, and 154 GB doesn't fit in a normal server's memory.</p>
+  <p>Words had the same problem in Chapter 1, and the <b>inverted index</b> solved it: open only the postings of the query's words and skip every other document. A vector has <b>no words to look up</b>. Every document has <i>some</i> similarity to the query, so there's nothing obvious to skip.</p>
+  <div class="call use"><span class="tag">In the lab</span>
+    <p>On one MacBook the lab measured 1.31 ms for 100,000 × 128, which extrapolates to about 3.9 s instead of 10. The time depends on the machine. The 154 GB doesn't.</p>
+  </div>
+  <div class="refs"><span class="ref">Lesson 8 · s.15</span><span class="ref">Lab 8 · Part 6</span></div>
+  </section>
+
+  <section class="sub" id="c8-ann">
+  <h3>8.14 Approximate nearest neighbours (ANN)</h3>
+  <p>The way out is to <b>trade a little accuracy for a lot of speed</b>: find <i>almost</i> the nearest vectors, checking only a small part of the collection. Three standard tricks:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Method</th><th>The idea</th><th>Saves</th></tr></thead>
+    <tbody>
+      <tr><td><b>IVF</b> (inverted file)</td><td><b>Cluster</b> the vectors. At query time, search only the clusters whose centres are nearest the query.</td><td>Time</td></tr>
+      <tr><td><b>HNSW</b></td><td>A <b>layered graph</b> linking each vector to its neighbours. A query starts at the top layer and walks greedily towards itself, layer by layer.</td><td>Time</td></tr>
+      <tr><td><b>Product quantization</b> (PQ)</td><td><b>Compress</b> each vector: cut it into pieces and store each piece as a 1-byte code from a small codebook.</td><td>Memory</td></tr>
+    </tbody></table></div>
+  <p>IVF is the inverted index again, in vector form. The clusters play the role of terms and the vectors in a cluster are its postings. A query opens only a few lists.</p>
+  <div class="lab" id="lab-ann">
+    <div class="lab-head"><span class="tag">Try it</span><h4>IVF: search only the nearest clusters</h4></div>
+    <div class="lab-body">
+      <p class="small muted">1,300 vectors in 2-D (real ones have hundreds of dimensions, but the idea is the same), grouped into 16 clusters. <b>Click anywhere</b> to place a query. The index compares it with the 16 cluster centres, then only with the vectors in the nearest <i>nprobe</i> clusters.</p>
+      <div class="row">
+        <label class="ctl" for="an-p">nprobe</label><input type="range" id="an-p" min="1" max="16" step="1" value="1"><b class="mono" id="an-pv">1</b>
+        <button class="btn sm" type="button" id="an-edge">Query near a border</button>
+        <button class="btn sm" type="button" id="an-mid">Query in a cluster</button>
+      </div>
+      <div class="svgwrap"><svg class="lg ann" id="an-svg" viewBox="0 0 640 360" role="img" aria-label="Clustered points; the clusters searched are dark, the true and found nearest neighbours are marked"></svg></div>
+      <div class="wg-key small"><span><i class="k-sel"></i>in a searched cluster</span><span><i class="k-front"></i>one of the true 10 nearest</span><span><i class="k-un"></i>true neighbour the index missed</span><span>+ cluster centre</span></div>
+      <div class="kpis" id="an-kpis"></div>
+      <div class="msg" id="an-msg" aria-live="polite"></div>
+      <h4 style="margin:4px 0 0">The bill for exact search</h4>
+      <div class="row">
+        <label class="ctl" for="an-n">Vectors</label><select id="an-n"><option value="1e5">100,000</option><option value="1e6">1 million</option><option value="1e7">10 million</option><option value="1e8" selected>100 million</option><option value="1e9">1 billion</option></select>
+        <label class="ctl" for="an-d">Dimensions</label><select id="an-d"><option>128</option><option selected>384</option><option>768</option><option>1024</option></select>
+        <label class="ctl" for="an-ms">ms per 100k × 128</label><input type="number" id="an-ms" value="3.5" min="0.1" max="50" step="0.1" style="width:5.5em">
+      </div>
+      <div class="kpis" id="an-cost"></div>
+    </div>
+  </div>
+  <p>Near a border, <b>nprobe = 1</b> misses some of the true neighbours: they sit just across the line, in a cluster the index never opens. Each extra cluster costs more comparisons and wins back recall. That's the whole trade.</p>
+  <p>Lab 8 measured <b>HNSW</b> (with the FAISS library) on 100,000 vectors of 128 numbers. Brute force took 2.54 ms per query, and building the index took 7.2 s. <code>efSearch</code> sets how much of the graph a query explores:</p>
+  <div class="tbl"><table>
+    <thead><tr><th class="num">efSearch</th><th class="num">ms per query</th><th class="num">Recall@10</th><th class="num">Faster than brute force</th></tr></thead>
+    <tbody>
+      <tr><td class="num">8</td><td class="num">0.037</td><td class="num">0.707</td><td class="num">68.5×</td></tr>
+      <tr><td class="num">32</td><td class="num">0.069</td><td class="num">0.933</td><td class="num">36.9×</td></tr>
+      <tr><td class="num">128</td><td class="num">0.162</td><td class="num">0.992</td><td class="num">15.7×</td></tr>
+    </tbody></table></div>
+  <p class="say"><b>Recall@10</b> here means the share of the true 10 nearest vectors the index found. At 93%, less than one of the ten is missing on average, and whatever replaced it is almost as close. Someone looking at the first page won't notice. They would notice a slow search.</p>
+  <div class="call real"><span class="tag">Real world</span>
+    <p>PQ's memory saving is easy to work out. A 384-d float vector takes 384 × 4 = 1,536 bytes. Cut into 48 pieces with a 1-byte code each, it takes 48 bytes, 32 times less, so the 154 GB becomes about 4.8 GB. Libraries such as FAISS combine the tricks (IVF + PQ) for billions of vectors.</p>
+  </div>
+  <div class="refs"><span class="ref">Lesson 8 · s.16</span><span class="ref">Lab 8 · Part 6</span></div>
+  </section>
+
+  <section class="sub" id="c8-when">
+  <h3>8.15 Where dense wins, and where it struggles</h3>
+  <div class="grid2">
+    <div class="call" style="margin:0"><span class="tag">Dense wins</span>
+      <ul>
+        <li>Paraphrases and vocabulary mismatch (<code>car</code>, <code>food to eat</code>)</li>
+        <li>Natural-language questions</li>
+        <li>Cross-language search</li>
+      </ul></div>
+    <div class="call" style="margin:0"><span class="tag">Dense struggles</span>
+      <ul>
+        <li><b>Exact strings</b>: names, codes, numbers, rare terms. A query for <code>NestJS</code> or an error code wants exactly that string.</li>
+        <li><b>New domains</b> the encoder wasn't trained on.</li>
+        <li><b>Long documents</b>: encoders have a maximum input length, so documents are split into <b>passages</b> first.</li>
+      </ul></div>
+  </div>
+  <p>The two families fail on <b>different</b> queries, which is the strongest argument for using both. A <b>hybrid</b> system runs BM25 and dense retrieval and merges the two lists, the same way Chapter 7 mixed BM25 with PageRank: normalize the scores, then combine them.</p>
+  <div class="call key"><span class="tag">Key idea</span>
+    <p>BM25 captures <b>which words</b> a text contains. An embedding captures <b>how its words are used</b>, its topic. <code>car</code> needs the second, <code>cat</code> the first. Neither is "the smart one".</p>
+  </div>
+  <div class="refs"><span class="ref">Lesson 8 · s.17–18</span><span class="ref">Lab 8 · Part 8</span></div>
+  </section>
+
+  <section class="sub" id="c8-fair">
+  <h3>8.16 Comparing systems fairly</h3>
+  <p>Every claim like "dense is better" in this chapter is only as good as the comparison behind it. The lecture's rules:</p>
+  <ul>
+    <li>The <b>same queries</b> and the <b>same judgments</b> for every system.</li>
+    <li>Report <b>MAP and NDCG</b>, and look query by query at the <b>biggest differences</b>, as the demo in 8.8 does.</li>
+    <li>Also report the <b>cost</b>: time per query, time to build the index, index size and model size.</li>
+    <li>Only trust differences that are <b>large</b> and that you can <b>explain</b>.</li>
+  </ul>
+  <div class="call warn"><span class="tag">Careful: the test set picks the winner</span>
+    <p>Six of Lab 8's twelve queries were written on purpose to avoid the documents' wording. On the six Lab 4 queries, BM25's mean NDCG is 0.62. On the six new ones it's 0.53, while GloVe stays around 0.8 on both. Use only exact keyword queries and BM25 looks much better. A fair test set looks like what real users type: a mix of keywords and described needs.</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>BM25</th><th>Averaged GloVe</th><th>e5 encoder</th></tr></thead>
+    <tbody>
+      <tr><td><b>Mean NDCG@10</b></td><td>0.579</td><td>0.802</td><td>0.956</td></tr>
+      <tr><td><b>Model to download</b></td><td>None</td><td>66 MB of word vectors</td><td>About 0.5 GB</td></tr>
+      <tr><td><b>Index</b></td><td>Postings lists</td><td>30 × 50 numbers</td><td>30 × 384 numbers</td></tr>
+      <tr><td><b>Needs at query time</b></td><td>Postings lookups</td><td>A few vector look-ups</td><td>One run of a transformer</td></tr>
+    </tbody></table></div>
+  <div class="refs"><span class="ref">Lesson 8 · s.19</span><span class="ref">Lab 8 · Part 4</span></div>
+  </section>
+
+  <section class="sub" id="c8-khmer">
+  <h3>8.17 Khmer and other low-resource languages</h3>
+  <p>For a Khmer search engine, dense retrieval is attractive (no Khmer stemmer needed, cross-language for free) and risky (little Khmer training text). The lecture's advice:</p>
+  <ul>
+    <li>Use a <b>multilingual model</b>, and <b>test it on your own judged Khmer queries</b>. A leaderboard score in other languages says little.</li>
+    <li>Check how the model's <b>tokenizer</b> handles Khmer, which has <b>no spaces between words</b> (d26 says so). A tokenizer that chops Khmer into meaningless pieces will embed it badly.</li>
+    <li>Sites that use <b>legacy non-Unicode Khmer fonts</b> give unusable text: the bytes are Latin letters drawn as Khmer by a special font. Fix the crawl (Chapter 5) first.</li>
+    <li>Few labelled query–passage pairs exist, so <b>evaluation data is the scarce resource</b>. Building even 30 judged Khmer queries is worth more than trying another model.</li>
+  </ul>
+  <div class="refs"><span class="ref">Lesson 8 · s.20</span></div>
+  </section>
+
+  <div class="recap">
+    <h3>Chapter 8 recap</h3>
+    <ul>
+      <li>BM25 matches words, so <code>car</code> can't find "automobile". That's vocabulary mismatch, and stemming doesn't fix synonyms.</li>
+      <li>Sparse vectors have one mostly-zero dimension per word. Dense vectors have 50–1,000 dimensions with the meaning spread across all of them.</li>
+      <li>Words used in similar contexts get similar vectors (word2vec, GloVe). They capture association too: cat · dog = 0.92, and cheap's nearest word is expensive.</li>
+      <li>One vector per word blurs words with several senses (python, java).</li>
+      <li>Cosine measures closeness. With unit-length vectors it's just a dot product.</li>
+      <li>Averaging word vectors gives a cheap text vector, but loses order and context: "dog bites man" = "man bites dog".</li>
+      <li>Lab 8: GloVe averaging beats BM25 (NDCG 0.802 vs 0.579), and the e5 sentence encoder beats both (0.956).</li>
+      <li>Bi-encoder: encode passages offline, the query online, and take the nearest vectors. E5 needs the <code>query:</code> / <code>passage:</code> prefixes.</li>
+      <li>Dense retrievers are trained contrastively on (query, passage) pairs, and hard negatives help.</li>
+      <li>Exact search is linear: 100 million 384-d vectors ≈ 154 GB and about 10 s per query. ANN (IVF, HNSW, PQ) trades a little recall for a lot of speed or memory.</li>
+      <li>Dense and lexical retrieval win on different queries. Compare them on the same judged queries, and report cost as well as quality.</li>
+    </ul>
+  </div>
+  <h3 id="quiz8">Check yourself: Chapter 8</h3>
+  <div data-xq="8"></div>
+</section>
+
+
 <!-- ======================================================= SHEET -->
 <section class="chapter" id="exam">
   <div class="chapter-head">
@@ -2710,7 +3139,7 @@ https://example.edu/programs,https://example.edu/computing
     <h2>Final Exam</h2>
   </div>
   <p class="lede">A long paper on its own page, covering every chapter. No feedback until you hand it in, then a score per section and a full review.</p>
-  <div class="kpis" style="max-width:32rem;margin:1rem 0"><div class="kpi"><b>65</b><span>Questions</span></div><div class="kpi"><b>128</b><span>Marks</span></div><div class="kpi"><b>135</b><span>Minutes</span></div></div>
+  <div class="kpis" style="max-width:32rem;margin:1rem 0"><div class="kpi"><b>74</b><span>Questions</span></div><div class="kpi"><b>145</b><span>Marks</span></div><div class="kpi"><b>150</b><span>Minutes</span></div></div>
   <p><a class="btn primary" href="exam-ir.html" style="display:inline-block;text-decoration:none;font-size:15px;padding:10px 20px">Open the final exam</a></p>
 </section>
 
@@ -2742,6 +3171,11 @@ https://example.edu/programs,https://example.edu/computing
       <tr><td>Dangling fix</td><td>\(PR(p)=\frac{1-d}{N}+d\left[\sum_{q\to p}\frac{PR(q)}{L(q)}+\frac{D}{N}\right]\), \(D=\sum_{L(v)=0}PR(v)\)</td><td>L7 s.10</td></tr>
       <tr><td>Text + links</td><td>\(\text{score}(d,q)=\lambda\,\text{text}(d,q)+(1-\lambda)\,PR(d)\), both normalized first</td><td>L7 s.12</td></tr>
       <tr><td>HITS</td><td>\(a(p)=\sum_{q\to p}h(q)\), \(h(p)=\sum_{p\to q}a(q)\); divide each by its L2 norm \(\sqrt{\sum x^2}\), repeat</td><td>L7 s.13–18</td></tr>
+      <tr><td>Cosine of unit vectors</td><td>\(\cos(\vec q,\vec d)=\vec q\cdot\vec d\) when \(\lVert\vec q\rVert=\lVert\vec d\rVert=1\)</td><td>L8 s.8 · Lab 8 P2</td></tr>
+      <tr><td>Averaged text vector</td><td>\(\vec d=\vec m/\lVert\vec m\rVert\), \(\vec m=\frac1n\sum_i\vec w_i\) over the known non-stop words</td><td>L8 s.10 · Lab 8 P3</td></tr>
+      <tr><td>Exact search memory</td><td>\(\text{vectors}\times\text{dims}\times4\) bytes: \(10^8\times384\times4\approx154\) GB</td><td>L8 s.15 · Lab 8 P6</td></tr>
+      <tr><td>Exact search time</td><td>Grows linearly: \(t\propto\text{vectors}\times\text{dims}\)</td><td>L8 s.15 · Lab 8 P6</td></tr>
+      <tr><td>Contrastive loss</td><td>\(-\log\frac{e^{s(q,p^+)}}{e^{s(q,p^+)}+\sum_j e^{s(q,p^-_j)}}\) (a common form, not on the slides)</td><td>L8 s.13</td></tr>
     </tbody></table></div>
   <div class="tbl"><table>
     <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
@@ -2785,6 +3219,18 @@ https://example.edu/programs,https://example.edu/computing
       <tr><td><b>Root set / base set</b></td><td>HITS's top text results for the query / the root set plus the pages they link to and from.</td></tr>
       <tr><td><b>Topic drift</b></td><td>HITS's base set pulls in popular off-topic pages, which then win as authorities.</td></tr>
       <tr><td><b>Link spam / nofollow</b></td><td>Manufactured links (farms, bought links, comment spam) / <code>rel="nofollow"</code>, a link that passes no credit.</td></tr>
+      <tr><td><b>Sparse / dense vector</b></td><td>One mostly-zero dimension per word (TF-IDF) / 50–1,000 numbers, almost none zero, meaning spread across all of them.</td></tr>
+      <tr><td><b>Embedding</b></td><td>A dense vector for a word or text, placed so that similar meanings are close.</td></tr>
+      <tr><td><b>Distributional idea</b></td><td>Words used in similar contexts have similar meanings. The basis of word2vec and GloVe.</td></tr>
+      <tr><td><b>word2vec / GloVe</b></td><td>Classic methods that learn one vector per word from large amounts of text.</td></tr>
+      <tr><td><b>Sentence encoder</b></td><td>A transformer that reads a whole text and outputs one vector, trained so related texts are close (Sentence-BERT, e5).</td></tr>
+      <tr><td><b>Bi-encoder</b></td><td>Passages and queries encoded separately: passages offline into an index, the query online, then nearest vectors.</td></tr>
+      <tr><td><b>Dense retrieval</b></td><td>Ranking passages by the dot product or cosine of their vectors with the query's vector.</td></tr>
+      <tr><td><b>Contrastive training / hard negative</b></td><td>Pull a query towards its passage and away from others / a wrong passage that looks right, such as a wrong BM25 result.</td></tr>
+      <tr><td><b>Multilingual encoder</b></td><td>One vector space for many languages, so a query in one can find text in another (Multilingual E5, LaBSE, BGE-M3).</td></tr>
+      <tr><td><b>Exact / approximate nearest neighbours</b></td><td>Compare the query with every vector / check only a likely part of the collection, trading a little recall for speed.</td></tr>
+      <tr><td><b>IVF / HNSW / PQ</b></td><td>Search only the nearest clusters / walk a layered graph of neighbours / compress vectors into short codes.</td></tr>
+      <tr><td><b>Hybrid retrieval</b></td><td>Running lexical (BM25) and dense retrieval and merging their normalized scores.</td></tr>
     </tbody></table></div>
   <h3 id="materials">Course materials</h3>
   <p>The original files this page was built from. Tap one to download it.</p>
@@ -2797,8 +3243,9 @@ https://example.edu/programs,https://example.edu/computing
     <li><a href="materials/ir/web_scrape.pdf" download="web_scrape.pdf" data-dl>Lesson 5 · Web search and web scraping</a> <span class="small muted">PDF · 320 KB</span> <span class="dl-st small" aria-live="polite"></span></li>
     <li><a href="materials/ir/web_crawl_and_web_graph.pdf" download="web_crawl_and_web_graph.pdf" data-dl>Lesson 6 · Web crawling and the web graph</a> <span class="small muted">PDF · 163 KB</span> <span class="dl-st small" aria-live="polite"></span></li>
     <li><a href="materials/ir/link_analysis.pdf" download="link_analysis.pdf" data-dl>Lesson 7 · Link analysis: PageRank and HITS</a> <span class="small muted">PDF · 432 KB</span> <span class="dl-st small" aria-live="polite"></span></li>
+    <li><a href="materials/ir/embeddings_and_dense_retrieval.pdf" download="Week_9_Embeddings_and_Dense_Retrieval.pdf" data-dl>Lesson 8 · Embeddings and dense retrieval</a> <span class="small muted">PDF · 669 KB</span> <span class="dl-st small" aria-live="polite"></span></li>
   </ul>
-  <p class="foot">Built from the seven Session 1–7 lecture decks (Mr. Natt Korat, CADT) and Labs 1–5. Lab 5's numbers come from a real, bounded crawl of books.toscrape.com, a site made for scraping practice; the Chapter 5 to 7 demos are simulations and fetch nothing. Figures are cropped from those decks. Facts in the "Real world" boxes are from general knowledge, not the slides, so check them before quoting them in an assignment. Each lab has a line-by-line companion notebook in <code>Lab/explained/</code> that links back to the slides cited here.</p>
+  <p class="foot">Built from the eight Session 1–8 lecture decks (Mr. Natt Korat, CADT) and Labs 1–5 and 8. Lab 5's numbers come from a real, bounded crawl of books.toscrape.com, a site made for scraping practice; the Chapter 5 to 7 demos are simulations and fetch nothing. The Chapter 8 demos use Lab 8's real GloVe vectors, and its e5 numbers are the lab's measurements. Figures are cropped from those decks. Facts in the "Real world" boxes are from general knowledge, not the slides, so check them before quoting them in an assignment. Each lab has a line-by-line companion notebook in <code>Lab/explained/</code> that links back to the slides cited here.</p>
 </section>
 </main>
 </div>
@@ -3481,6 +3928,191 @@ document.querySelectorAll("[data-lgfig]").forEach(function(svg){var g=LG.G[svg.d
   pl=player($("ht-player"),{count:function(){return ev.length;},render:render,interval:900});
   ["ht-norm","ht-extra"].forEach(function(id){$(id).addEventListener("change",function(){build();pl.refresh(true);});});
   build();pl.refresh(true);
+})();
+
+/* ---------- Chapter 8: shared word vectors (assets/ir/glove50.js, GloVe 50-d as in Lab 8) ---------- */
+var EMB=(function(){
+  var G=window.GLOVE50;if(!G)return null;
+  var raw=atob(G.b),V={};
+  G.v.forEach(function(w,i){var a=new Float32Array(50),s=G.s[i];for(var j=0;j<50;j++){var c=raw.charCodeAt(i*50+j);a[j]=(c>127?c-256:c)*s;}V[w]=a;});
+  function dot(a,b){var s=0;for(var j=0;j<50;j++)s+=a[j]*b[j];return s;}
+  function norm(a){return Math.sqrt(dot(a,a));}
+  function cos(a,b){var n=norm(a)*norm(b);return n?dot(a,b)/n:0;}
+  /* Lab 8's embed_text: drop stop words and unknown words, average, scale to length 1 */
+  function text(t){
+    var used=[],skip=[],m=new Float32Array(50);
+    rawTokens(t).forEach(function(w){if(STOP.has(w))skip.push(w+" (stop)");else if(V[w]){used.push(w);for(var j=0;j<50;j++)m[j]+=V[w][j];}else skip.push(w+" (unknown)");});
+    var n=norm(m);if(n)for(var j=0;j<50;j++)m[j]/=n;
+    return{v:m,used:used,skip:skip,ok:n>0};
+  }
+  var DV={};IDS.forEach(function(d){DV[d]=text(DOCS[d]).v;});
+  function rankDense(q){var e=text(q);return IDS.map(function(d){return[d,e.ok?dot(DV[d],e.v):0];}).sort(function(a,b){return b[1]-a[1];});}
+  return{V:V,G:G,cos:cos,dot:dot,text:text,rankDense:rankDense,words:G.v};
+})();
+var Q8=[["cheap hotel",{d02:3,d01:2,d30:2},1.00],["python",{d04:3,d18:2,d05:0},0.96],["travel Phnom Penh Siem Reap",{d12:3,d02:1,d29:1,d01:1},1.00],["car",{d15:3,d14:2},1.00],["cat",{d16:3},1.00],["running",{d19:3,d16:2,d12:0},0.88],["affordable place to sleep",{d30:3,d01:2,d02:2},0.81],["bus trip between cities",{d12:3,d27:1,d13:1},1.00],["farming",{d10:3,d09:2},1.00],["food to eat",{d11:3,d10:1},1.00],["learn programming",{d28:3,d04:2,d18:2,d06:1},0.82],["fuel for vehicles",{d15:3,d14:2},1.00]];
+function ndcg10(ids,rel){var g=ids.slice(0,10).map(function(d){return rel[d]||0;}),ideal=Object.keys(rel).map(function(d){return rel[d];}).sort(function(a,b){return b-a;}).slice(0,10),i=dcgOf(ideal);return i?dcgOf(g)/i:0;}
+function kpi8(b,s){return'<div class="kpi"><b>'+b+'</b><span>'+s+'</span></div>';}
+
+/* ---------- 8.4: the word space ---------- */
+(function(){
+  if(!$("lab-we"))return;
+  if(!EMB){$("we-pair").textContent="The word vectors didn't load. Reload the page to try again.";return;}
+  var inp=$("we-w");
+  function bars(list){var mx=Math.max.apply(null,list.map(function(x){return x[1];}).concat([1e-9]));return list.map(function(x,i){return'<div class="rrow"><span>'+(i+1)+'</span><button class="lk" type="button" data-wl="'+esc(x[0])+'" style="grid-column:2 / 4;text-align:left;justify-self:start">'+esc(x[0])+'</button><span class="v">'+x[1].toFixed(3)+'</span></div><div class="rrow" style="margin-top:-2px"><span></span><span class="trk" style="grid-column:2 / 4"><span class="bar" style="width:'+Math.max(0,x[1]/mx*100).toFixed(1)+'%"></span></span><span></span></div>';}).join("");}
+  function look(){
+    var w=inp.value.trim().toLowerCase(),v=EMB.V[w];
+    if(!v){$("we-near").innerHTML='<p class="small" style="margin:4px 0">"'+esc(w)+'" isn\'t one of the 1,764 words here. Try a common English word, or one from the documents.</p>';$("we-all").innerHTML='<p class="small muted" style="margin:4px 0">Only for the words in the Try row.</p>';return;}
+    var near=EMB.words.filter(function(x){return x!==w;}).map(function(x){return[x,EMB.cos(v,EMB.V[x])];}).sort(function(a,b){return b[1]-a[1];}).slice(0,8);
+    $("we-near").innerHTML=bars(near);
+    var all=EMB.G.nn[w];
+    $("we-all").innerHTML=all?bars(all):'<p class="small muted" style="margin:4px 0">Worked out ahead of time only for the words in the Try row and a few others (car, hotel, cheap, bank, rice…). The list on the left searches the 1,764 words on this page.</p>';
+    drawMap(w);
+  }
+  function pair(){
+    var a=$("we-a").value.trim().toLowerCase(),b=$("we-b").value.trim().toLowerCase();
+    if(!EMB.V[a]||!EMB.V[b]){$("we-pair").innerHTML="Both words have to be among the 1,764 here: "+[a,b].filter(function(x){return !EMB.V[x];}).map(function(x){return'"'+esc(x)+'"';}).join(" and ")+" isn't.";return;}
+    var c=EMB.cos(EMB.V[a],EMB.V[b]),m=c>.85?"Very close: these words are used in almost the same contexts.":c>.65?"Close: related words, often used together.":c>.45?"Somewhat related.":"Not much in common.";
+    if(a+" "+b==="cheap expensive"||a+" "+b==="expensive cheap")m="Opposites, yet very close: both turn up in the same sentences about prices. Embeddings capture use, not meaning.";
+    if(a+" "+b==="cat dog"||a+" "+b==="dog cat")m="Higher than car · automobile, though they aren't synonyms. People write about cats and dogs the same way.";
+    $("we-pair").innerHTML="cos("+esc(a)+", "+esc(b)+") = <b>"+c.toFixed(3)+"</b>. "+m+" TF-IDF would say 0: different words.";
+  }
+  var SH={vehicles:"circle",animals:"square",food:"tri",lodging:"diamond",programming:"ring",places:"cross"};
+  function mark(k,x,y,on){var s=on?6.5:5,c=on?' class="on"':'';
+    if(k==="circle")return'<circle'+c+' cx="'+x+'" cy="'+y+'" r="'+s+'"/>';
+    if(k==="square")return'<rect'+c+' x="'+(x-s)+'" y="'+(y-s)+'" width="'+2*s+'" height="'+2*s+'"/>';
+    if(k==="tri")return'<path'+c+' d="M'+x+' '+(y-s*1.2)+'L'+(x+s*1.1)+' '+(y+s*.8)+'L'+(x-s*1.1)+' '+(y+s*.8)+'Z"/>';
+    if(k==="diamond")return'<path'+c+' d="M'+x+' '+(y-s*1.25)+'L'+(x+s*1.1)+' '+y+'L'+x+' '+(y+s*1.25)+'L'+(x-s*1.1)+' '+y+'Z"/>';
+    if(k==="ring")return'<circle'+c+' class="ring'+(on?' on':'')+'" cx="'+x+'" cy="'+y+'" r="'+s+'"/>';
+    return'<path'+c+' class="x" d="M'+(x-s)+' '+(y-s)+'L'+(x+s)+' '+(y+s)+'M'+(x+s)+' '+(y-s)+'L'+(x-s)+' '+(y+s)+'"/>';}
+  function drawMap(sel){
+    var M=EMB.G.map,W=640,H=330,P=34,PX=62,o="";
+    var xy=function(m){return[(PX+m[2]*(W-2*PX)).toFixed(1),(P+(1-m[3])*(H-2*P)).toFixed(1)];};
+    var hit=M.filter(function(m){return m[0]===sel;})[0];
+    if(hit){var a=xy(hit);M.map(function(m){return[m,EMB.cos(EMB.V[sel],EMB.V[m[0]])];}).filter(function(x){return x[0][0]!==sel;}).sort(function(p,q){return q[1]-p[1];}).slice(0,3).forEach(function(x){var b=xy(x[0]);o+='<line class="nn" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'"/>';});}
+    /* labels: above the mark if there's room, otherwise below, left or right */
+    var boxes=M.map(function(m){var p=xy(m);return[+p[0]-7,+p[1]-7,+p[0]+7,+p[1]+7];});
+    function free(bx){return boxes.every(function(o2){return bx[2]<o2[0]||bx[0]>o2[2]||bx[3]<o2[1]||bx[1]>o2[3];});}
+    M.forEach(function(m){var p=xy(m),x=+p[0],y=+p[1],on=m[0]===sel,w=m[0].length*(on?8.4:7.4)+6,spot=null;
+      [[0,-13],[0,14],[-(w/2+10),0],[w/2+10,0],[-(w/2+8),-12],[w/2+8,-12],[-(w/2+8),12],[w/2+8,12],[0,-26],[0,27],[0,-39],[0,40]].some(function(d){var bx=[x+d[0]-w/2,y+d[1]-7,x+d[0]+w/2,y+d[1]+7];if(free(bx)){spot=d;boxes.push(bx);return true;}return false;});
+      if(!spot){spot=[0,-13];boxes.push([x-w/2,y-20,x+w/2,y-6]);}
+      o+='<g class="pt'+(on?' sel':'')+'" data-wl="'+m[0]+'" tabindex="0" role="button" aria-label="'+m[0]+'">'+mark(SH[m[1]],x,y,on)+'<text x="'+(x+spot[0]).toFixed(1)+'" y="'+(y+spot[1]).toFixed(1)+'">'+m[0]+'</text></g>';});
+    $("we-map").innerHTML=o;
+  }
+  $("we-key").innerHTML=Object.keys(SH).map(function(k){return'<span><svg width="16" height="14" viewBox="-8 -8 16 16" style="vertical-align:-2px;margin-right:4px">'+mark(SH[k],0,0,false)+'</svg>'+k+'</span>';}).join("");
+  function go(w){inp.value=w;look();}
+  inp.addEventListener("input",look);
+  document.querySelectorAll("[data-we]").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.we);});});
+  $("lab-we").addEventListener("click",function(e){var t=e.target.closest("[data-wl]");if(t)go(t.getAttribute("data-wl"));});
+  $("we-map").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){var t=e.target.closest("[data-wl]");if(t){e.preventDefault();go(t.getAttribute("data-wl"));}}});
+  ["we-a","we-b"].forEach(function(id){$(id).addEventListener("input",pair);});
+  document.querySelectorAll("[data-wp]").forEach(function(b){b.addEventListener("click",function(){var p=b.dataset.wp.split(" ");$("we-a").value=p[0];$("we-b").value=p[1];pair();});});
+  look();pair();
+})();
+
+/* ---------- 8.7: averaging two texts ---------- */
+(function(){
+  if(!$("lab-tc"))return;
+  if(!EMB){$("tc-msg").textContent="The word vectors didn't load. Reload the page to try again.";return;}
+  function run(){
+    var A=EMB.text($("tc-a").value),B=EMB.text($("tc-b").value);
+    var c=A.ok&&B.ok?EMB.dot(A.v,B.v):0;
+    var line=function(n,e){return n+" averages: ["+e.used.join(", ")+"]"+(e.skip.length?"\n        skipped: "+e.skip.join(", "):"");};
+    $("tc-out").textContent=line("A",A)+"\n"+line("B",B)+"\n\ncos(A, B) = A · B = "+(A.ok&&B.ok?c.toFixed(3):"n/a");
+    var same=A.used.slice().sort().join(" ")===B.used.slice().sort().join(" ");
+    $("tc-msg").innerHTML=!A.ok||!B.ok?"One of the texts has no known words left after dropping stop words.":same?"<b>Identical vectors.</b> Both texts average the same words, so order and the stop words in between make no difference at all.":c>.75?"Close, though they may share no word at all: what counts is how their words are used.":c>.5?"Related, but not that close.":"Not much in common.";
+  }
+  ["tc-a","tc-b"].forEach(function(id){$(id).addEventListener("input",run);});
+  document.querySelectorAll("[data-tc]").forEach(function(b){b.addEventListener("click",function(){var p=b.dataset.tc.split("|");$("tc-a").value=p[0];$("tc-b").value=p[1];run();});});
+  run();
+})();
+
+/* ---------- 8.8: BM25 vs dense on Lab 8's twelve queries ---------- */
+(function(){
+  if(!$("lab-dr"))return;
+  if(!EMB){$("dr-msg").textContent="The word vectors didn't load. Reload the page to try again.";return;}
+  var inp=$("dr-q");
+  var NOTE={"car":"No document contains <b>car</b>, so BM25 returns nothing. Dense finds both car documents through \"vehicles\" and \"automobile\".",
+    "cat":"BM25 finds d16, the only document with <b>cat</b>. Dense puts the snake document first: \"snake\" and \"pet\" are close to \"cat\", while d16's \"cat\" is averaged with \"sleeps\", \"day\" and \"house\".",
+    "affordable place to sleep":"Dense's worst query. \"place\" and \"sleep\" drag the average towards coffee-shop \"places\" (d25), and the lodging documents slip down.",
+    "python":"One blurred vector for the snake and the language: dense ranks the snake (d05, grade 0) above the programming document d04.",
+    "food to eat":"No document says \"food\" or \"eat\". Dense finds the noodles and rice documents anyway.",
+    "farming":"BM25 finds d09 (\"farming\"), but the stemmer turns d10's \"farmers\" into \"farmer\", not \"farm\". The vectors don't care about endings.",
+    "travel phnom penh siem reap":"Names and exact words: both systems get it right."};
+  var sum={b:0,g:0,e:0};
+  var rows=Q8.map(function(q){var b=ndcg10(rankBm25(q[0],30).map(function(x){return x[0];}),q[1]),g=ndcg10(EMB.rankDense(q[0]).map(function(x){return x[0];}),q[1]);sum.b+=b;sum.g+=g;sum.e+=q[2];return{q:q,b:b,g:g};});
+  function table(cur){
+    $("dr-tab").innerHTML=rows.map(function(r){var d=r.g-r.b,w=d>.05?"Dense":d<-.05?"BM25":"Tie";return'<tr'+(r.q[0]===cur?' style="font-weight:700"':'')+'><td><button class="lk'+(r.q[0]===cur?' sel':'')+'" type="button" data-drq="'+esc(r.q[0])+'">'+esc(r.q[0])+'</button></td><td class="num">'+r.b.toFixed(2)+'</td><td class="num">'+r.g.toFixed(2)+'</td><td class="num">'+r.q[2].toFixed(2)+'</td><td>'+w+'</td></tr>';}).join("")+
+      '<tr><td><b>Mean</b></td><td class="num"><b>'+(sum.b/12).toFixed(3)+'</b></td><td class="num"><b>'+(sum.g/12).toFixed(3)+'</b></td><td class="num"><b>'+(sum.e/12).toFixed(3)+'</b></td><td></td></tr>';
+  }
+  function run(){
+    var q=inp.value,key=q.trim().toLowerCase(),known=Q8.filter(function(x){return x[0].toLowerCase()===key;})[0],rel=known?known[1]:null;
+    var bm=rankBm25(q,30),de=EMB.rankDense(q),e=EMB.text(q);
+    var g=function(d){return rel?(d in rel?rel[d]:0):"–";};
+    var cell=function(d){return'<b>'+d+'</b> <span class="small muted">'+esc(DOCS[d].slice(0,46))+'…</span>';};
+    $("dr-bm").innerHTML=bm.length?bm.slice(0,5).map(function(x,i){return'<tr><td class="num">'+(i+1)+'</td><td>'+cell(x[0])+'</td><td class="num">'+x[1].toFixed(2)+'</td><td class="num">'+g(x[0])+'</td></tr>';}).join(""):'<tr><td colspan="4">Nothing: no document contains a query word.</td></tr>';
+    $("dr-de").innerHTML=e.ok?de.slice(0,5).map(function(x,i){return'<tr><td class="num">'+(i+1)+'</td><td>'+cell(x[0])+'</td><td class="num">'+x[1].toFixed(3)+'</td><td class="num">'+g(x[0])+'</td></tr>';}).join(""):'<tr><td colspan="4">No known words to embed.</td></tr>';
+    $("dr-used").textContent=e.ok?"Dense averages: "+e.used.join(", "):"";
+    var k=kpi8(bm.length,"Docs BM25 returns")+kpi8(e.ok?30:0,"Docs dense returns");
+    if(rel){var nb=ndcg10(bm.map(function(x){return x[0];}),rel),ng=ndcg10(de.map(function(x){return x[0];}),rel);k=kpi8(nb.toFixed(2),"NDCG@10 BM25")+kpi8(ng.toFixed(2),"NDCG@10 GloVe")+kpi8(known[2].toFixed(2),"NDCG@10 e5 (lab)")+k;}
+    $("dr-kpis").innerHTML=k;
+    $("dr-msg").innerHTML=NOTE[key]||(rel?"One of the lab's twelve queries. Compare the grades in the two lists.":"Your own query, so there are no judgments and no NDCG. Look at what each system puts first.");
+    table(known?known[0]:"");
+  }
+  inp.addEventListener("input",run);
+  $("dr-tab").addEventListener("click",function(e){var t=e.target.closest("[data-drq]");if(t){inp.value=t.getAttribute("data-drq");run();}});
+  run();
+})();
+
+/* ---------- 8.13–8.14: IVF on 2-D points, and the bill for exact search ---------- */
+(function(){
+  if(!$("lab-ann"))return;
+  var seed=7;function rnd(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;}
+  function gauss(){var u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+  var W=640,H=360,P=[],K=16,C=[],cell=[],q=null;
+  for(var c=0;c<12;c++){var cx=.1+.8*rnd(),cy=.12+.76*rnd(),sp=.035+.035*rnd();for(var i=0;i<100;i++)P.push([Math.min(.99,Math.max(.01,cx+gauss()*sp*1.3)),Math.min(.99,Math.max(.01,cy+gauss()*sp))]);}
+  for(i=0;i<100;i++)P.push([rnd(),rnd()]);
+  function d2(a,b){var x=a[0]-b[0],y=(a[1]-b[1])*H/W;return x*x+y*y;}
+  for(i=0;i<K;i++)C.push(P[Math.floor(rnd()*P.length)].slice());
+  for(var it=0;it<12;it++){cell=P.map(function(p){var b=0;for(var j=1;j<K;j++)if(d2(p,C[j])<d2(p,C[b]))b=j;return b;});C=C.map(function(c0,j){var s=[0,0],n=0;P.forEach(function(p,k){if(cell[k]===j){s[0]+=p[0];s[1]+=p[1];n++;}});return n?[s[0]/n,s[1]/n]:c0;});}
+  function search(qq,np){
+    var order=C.map(function(c0,j){return[j,d2(qq,c0)];}).sort(function(a,b){return a[1]-b[1];}).slice(0,np).map(function(x){return x[0];});
+    var open={};order.forEach(function(j){open[j]=1;});
+    var cand=P.map(function(p,k){return k;}).filter(function(k){return open[cell[k]];});
+    var found=cand.slice().sort(function(a,b){return d2(qq,P[a])-d2(qq,P[b]);}).slice(0,10);
+    var exact=P.map(function(p,k){return k;}).sort(function(a,b){return d2(qq,P[a])-d2(qq,P[b]);}).slice(0,10);
+    var hit=exact.filter(function(k){return found.indexOf(k)>=0;}).length;
+    return{open:open,cand:cand.length,found:found,exact:exact,recall:hit/10};
+  }
+  /* a query whose one-cluster search misses neighbours, and one deep inside a cluster */
+  var edgeQ=null,midQ=null,best=1;
+  for(var gx=.05;gx<.96;gx+=.03)for(var gy=.05;gy<.96;gy+=.03){var r=search([gx,gy],1);if(r.recall<best&&r.recall>=.3){best=r.recall;edgeQ=[gx,gy];}if(!midQ&&r.recall===1&&search([gx,gy],1).cand>90)midQ=[gx,gy];}
+  q=(edgeQ||[.5,.5]).slice();
+  function draw(){
+    var np=+$("an-p").value,r=search(q,np),o="",X=function(p){return(p[0]*W).toFixed(1);},Y=function(p){return(p[1]*H).toFixed(1);};
+    $("an-pv").textContent=np;
+    P.forEach(function(p,k){o+='<circle class="'+(r.open[cell[k]]?"in":"out")+'" cx="'+X(p)+'" cy="'+Y(p)+'" r="2.4"/>';});
+    C.forEach(function(c0){o+='<path class="cen" d="M'+(c0[0]*W-6)+' '+c0[1]*H+'h12M'+c0[0]*W+' '+(c0[1]*H-6)+'v12"/>';});
+    r.exact.forEach(function(k){var miss=r.found.indexOf(k)<0;o+='<circle class="nb'+(miss?" miss":"")+'" cx="'+X(P[k])+'" cy="'+Y(P[k])+'" r="6.5"/>';});
+    o+='<path class="q" d="M'+(q[0]*W)+' '+(q[1]*H-11)+'l3 8 8 0-6.5 5 2.5 8-7-5-7 5 2.5-8-6.5-5 8 0z"/>';
+    $("an-svg").innerHTML=o;
+    var work=K+r.cand;
+    $("an-kpis").innerHTML=kpi8(work.toLocaleString("en-US"),"Vectors compared")+kpi8(Math.round(work/P.length*100)+"%","Of exact search's "+P.length.toLocaleString("en-US"))+kpi8(r.recall.toFixed(1),"Recall@10");
+    $("an-msg").innerHTML=r.recall===1?(np===1?"All 10 true neighbours sit in the one cluster searched: full recall for about a tenth of the work.":"Full recall. Fewer clusters might do the same for less work."):"The index found <b>"+r.recall*10+" of the true 10</b>. The missed ones (dashed) are in clusters it didn't open. Raise nprobe.";
+  }
+  function svgPoint(e){var s=$("an-svg"),b=s.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),Math.min(1,Math.max(0,(e.clientY-b.top)/b.height))];}
+  $("an-svg").addEventListener("click",function(e){q=svgPoint(e);draw();});
+  $("an-p").addEventListener("input",draw);
+  $("an-edge").addEventListener("click",function(){q=(edgeQ||q).slice();$("an-p").value=1;draw();});
+  $("an-mid").addEventListener("click",function(){q=(midQ||q).slice();$("an-p").value=1;draw();});
+  function cost(){
+    var n=+$("an-n").value,d=+$("an-d").value,ms=Math.max(.01,+$("an-ms").value||3.5);
+    var t=ms*(n/1e5)*(d/128),gb=n*d*4/1e9,pq=n*(d/8)/1e9;
+    var fmtT=t<1000?t.toFixed(t<10?2:0)+" ms":(t/1000).toFixed(t<1e4?1:0)+" s";
+    var fmtB=function(x){return x<1?(x*1000).toFixed(0)+" MB":x.toFixed(x<10?1:0)+" GB";};
+    $("an-cost").innerHTML=kpi8(fmtT,"Exact search, per query")+kpi8(fmtB(gb),"Memory, 32-bit floats")+kpi8(fmtB(pq),"With PQ, 1 byte per 8 numbers");
+  }
+  ["an-n","an-d","an-ms"].forEach(function(id){$(id).addEventListener("input",cost);});
+  draw();cost();
 })();
 
 /* ---------- Theme ---------- */
