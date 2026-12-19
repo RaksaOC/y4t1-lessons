@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC, OUT = ROOT / "public", ROOT / ".tts-audio"
-PAGES = ["quantum", "ir", "ml", "devops", "rs", "aero", "prog", "reg"]
+PAGES = ["quantum", "ir", "ml", "devops", "rs", "aero", "prog", "reg", "sit"]
 
 
 def main():
