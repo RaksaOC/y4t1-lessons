@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- seo -->
-<meta name="description" content="Introduction to spaceflight: where space begins and the Kármán line, why wings give up, aeronautics versus astronautics, why we explore space, and the five stages of spaceflight history from Chinese fire arrows to Artemis II, with demos, a quiz and an exam.">
+<meta name="description" content="Introduction to spaceflight: where space begins and the Kármán line, aeronautics versus astronautics, why we explore space, the five stages of spaceflight history from Chinese fire arrows to Artemis II, types of spacecraft and the ISS, what satellites are used for, orbit regimes, satellite classes and NewSpace, with demos, a quiz and an exam.">
 <link rel="canonical" href="http://y4t1.chanraksa.com/aero.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -11,7 +11,7 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Year 4 Study Hub">
 <meta property="og:title" content="Introduction to Aerospace Engineering: From Fireworks to Orbit · Year 4 Study Hub">
-<meta property="og:description" content="Introduction to spaceflight: where space begins and the Kármán line, why wings give up, aeronautics versus astronautics, why we explore space, and the five stages of spaceflight history from Chinese fire arrows to Artemis II, with demos, a quiz and an exam.">
+<meta property="og:description" content="Introduction to spaceflight: where space begins and the Kármán line, aeronautics versus astronautics, why we explore space, the five stages of spaceflight history from Chinese fire arrows to Artemis II, types of spacecraft and the ISS, what satellites are used for, orbit regimes, satellite classes and NewSpace, with demos, a quiz and an exam.">
 <meta property="og:url" content="http://y4t1.chanraksa.com/aero.html">
 <meta property="og:image" content="http://y4t1.chanraksa.com/assets/og/hub.png">
 <meta property="og:image:width" content="1200">
@@ -19,9 +19,9 @@
 <meta property="og:image:alt" content="Introduction to Aerospace Engineering: From Fireworks to Orbit">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Introduction to Aerospace Engineering: From Fireworks to Orbit · Year 4 Study Hub">
-<meta name="twitter:description" content="Introduction to spaceflight: where space begins and the Kármán line, why wings give up, aeronautics versus astronautics, why we explore space, and the five stages of spaceflight history from Chinese fire arrows to Artemis II, with demos, a quiz and an exam.">
+<meta name="twitter:description" content="Introduction to spaceflight: where space begins and the Kármán line, aeronautics versus astronautics, why we explore space, the five stages of spaceflight history from Chinese fire arrows to Artemis II, types of spacecraft and the ISS, what satellites are used for, orbit regimes, satellite classes and NewSpace, with demos, a quiz and an exam.">
 <meta name="twitter:image" content="http://y4t1.chanraksa.com/assets/og/hub.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Introduction to Aerospace Engineering: From Fireworks to Orbit", "url": "http://y4t1.chanraksa.com/aero.html", "description": "Introduction to spaceflight: where space begins and the Kármán line, why wings give up, aeronautics versus astronautics, why we explore space, and the five stages of spaceflight history from Chinese fire arrows to Artemis II, with demos, a quiz and an exam.", "inLanguage": "en", "educationalLevel": "Undergraduate, fast track", "learningResourceType": "Lesson", "about": "Aerospace engineering", "isAccessibleForFree": true, "isPartOf": {"@type": "WebSite", "name": "Year 4 Study Hub", "url": "http://y4t1.chanraksa.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Introduction to Aerospace Engineering: From Fireworks to Orbit", "url": "http://y4t1.chanraksa.com/aero.html", "description": "Introduction to spaceflight: where space begins and the Kármán line, aeronautics versus astronautics, why we explore space, the five stages of spaceflight history from Chinese fire arrows to Artemis II, types of spacecraft and the ISS, what satellites are used for, orbit regimes, satellite classes and NewSpace, with demos, a quiz and an exam.", "inLanguage": "en", "educationalLevel": "Undergraduate, fast track", "learningResourceType": "Lesson", "about": "Aerospace engineering", "isAccessibleForFree": true, "isPartOf": {"@type": "WebSite", "name": "Year 4 Study Hub", "url": "http://y4t1.chanraksa.com/"}}</script>
 <!-- /seo -->
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 
@@ -495,6 +495,10 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
           <li><a href="#c1-eng">The enthusiastic engineers</a></li>
           <li><a href="#c1-acc">Cautious acceptance</a></li>
           <li><a href="#c1-ops">Operational spaceflight</a></li>
+          <li><a href="#c1-types">Types of spacecraft and the ISS</a></li>
+          <li><a href="#c1-sats">Satellites and their uses</a></li>
+          <li><a href="#c1-orbits">Orbit regimes and types</a></li>
+          <li><a href="#c1-classes">Satellite classes and NewSpace</a></li>
           <li><a href="#quiz1">Check yourself</a></li>
         </ol></li>
       <li class="chap"><a href="#exam">Final exam</a></li>
@@ -509,7 +513,7 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
 <header class="hero" id="start">
   <div class="slidebar"><span>Introduction to Aerospace Engineering</span><span>Fast Track · Lecture 1</span></div>
   <h1>From Fireworks to Orbit</h1>
-  <p class="lede">Hi. Space starts about 100 km above your head, closer than Phnom Penh is to Kampong Cham, yet only a few hundred people have ever been there. This lecture works out what space is, how flying there differs from flying in air, why we go, and how people got from Chinese fire arrows to the Moon.</p>
+  <p class="lede">Hi. Space starts about 100 km above your head, closer than Phnom Penh is to Kampong Cham, yet only a few hundred people have ever been there. This lecture works out what space is, how flying there differs from flying in air, why we go, and how people got from Chinese fire arrows to the Moon. Then it tours what is up there today: the kinds of spacecraft, the space station, what satellites do for us, where they orbit, how big they are, and how private companies are changing it all.</p>
   <div class="legend" aria-label="How to read the boxes">
     <span class="chip dash">Think of it like…</span>
     <span class="chip real">Real world</span>
@@ -522,7 +526,13 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
       <li><b>Sections 1.1 and 1.2</b>: where space begins, and how flying in space differs from flying in air.</li>
       <li><b>Section 1.3</b>: why we go to space.</li>
       <li><b>Sections 1.4 to 1.8</b>: the five stages of spaceflight history.</li>
+      <li><b>Sections 1.9 to 1.12</b>: types of spacecraft and the ISS, what satellites are used for, orbit regimes, satellite classes and NewSpace.</li>
     </ul>
+  </div>
+  <div class="call"><span class="tag">The course</span>
+    <p>Six lectures, then a midterm and a final: <b>1</b> Introduction to spaceflight (this page), <b>2</b> the space environment, <b>3</b> rockets and launch systems, <b>4</b> orbital mechanics, <b>5</b> space mission design, planning and operations, <b>6</b> spacecraft subsystems. Along the way the course also asks for professional responsibility, accuracy and ethics.</p>
+    <p><b>Grading:</b> attendance and participation 10%, homework 15%, practical and project work 15%, midterm 20%, final 40%. A is 85% and up, B+ 80–84, B 70–79, C+ 65–69, C 50–64, F below 50.</p>
+    <div class="refs"><span class="ref">AE 1 · s.1–3</span></div>
   </div>
 </header>
 
@@ -532,7 +542,7 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
     <span class="num">Chapter 1</span>
     <h2>Introduction to Spaceflight</h2>
   </div>
-  <div class="refs"><span class="ref">AE 1 · s.1–72</span></div>
+  <div class="refs"><span class="ref">AE 1 · s.1–107</span></div>
 
   <section class="sub" id="c1-where">
   <h3>1.1 What is space, and where is it?</h3>
@@ -726,10 +736,162 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
       <tr><td>2022–2026</td><td>Artemis I, Chandrayaan-3, the Starship booster catch, <b>Artemis II</b>: the first crewed flight around the Moon in over 50 years</td></tr>
     </tbody></table></div>
   <div class="call key"><span class="tag">NewSpace</span>
-    <p>Since about 2015, landing and re-flying rockets has made launches far cheaper, and private companies now build rockets and satellites alongside governments. That's <b>NewSpace</b>, and it's what makes small national projects like Cambodia's APSARA-1 CubeSat realistic.</p>
+    <p>Since about 2015, landing and re-flying rockets has made launches far cheaper, and private companies now build rockets and satellites alongside governments. That's <b>NewSpace</b>, the newest part of this phase. Section 1.12 comes back to it.</p>
   </div>
-  <p class="small muted">The slides close with a watch list: Hidden Figures, Apollo 13, First Man, Spacewalker, The Martian, Gravity, 2001: A Space Odyssey, Interstellar, Moon, Star Trek, Star Wars, Planetes and The Wind Rises.</p>
-  <div class="refs"><span class="ref">AE 1 · s.63–71</span></div>
+  <div class="refs"><span class="ref">AE 1 · s.63–70</span></div>
+  </section>
+
+  <section class="sub" id="c1-types">
+  <h3>1.9 Types of spacecraft and the ISS</h3>
+  <p>Once rockets could reach space, people built very different machines for different jobs. NASA's <i>Basics of Space Flight</i>, which the slides follow, sorts them into eight types by what they do when they arrive.</p>
+  <figure class="fig lg"><span class="frame"><img src="assets/aero/spacecraft-types.webp" width="1200" height="508" loading="lazy" alt="Eight small pictures with labels: a flyby craft, an orbiter, an atmospheric probe, a lander, a penetrator, a rover, a space telescope and a communications satellite"></span><figcaption><span class="ref">AE 1 · s.74</span>The eight types of spacecraft at a glance.</figcaption></figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Type</th><th>What it does</th><th>Examples from the slides</th></tr></thead>
+    <tbody>
+      <tr><td><b>Flyby</b></td><td>Passes a planet once and keeps going, on a path around the Sun or out of the solar system. Never captured into orbit. These made the first scouting trips.</td><td><b>Voyager 1 and 2</b> (1977); Mariner 4, first close-ups of Mars (1965); Pioneer 10, first past Jupiter (1973); New Horizons past Pluto (2015)</td></tr>
+      <tr><td><b>Orbiter</b></td><td>Carries enough propulsion to brake into orbit around a distant world and study it for a long time.</td><td><b>Galileo</b> at Jupiter (1995–2003); Mariner 9, first to orbit another planet, Mars (1971); Cassini at Saturn (2004–2017); Mars Reconnaissance Orbiter (since 2006)</td></tr>
+      <tr><td><b>Atmospheric</b></td><td>A short-lived probe or balloon that samples a planet's or moon's air, usually carried there by another spacecraft.</td><td><b>Huygens</b> into Titan, carried by Cassini (2005); Galileo's probe into Jupiter (1995); the Vega balloons at Venus (1985); Pioneer Venus Multiprobe, four probes (1978)</td></tr>
+      <tr><td><b>Lander</b></td><td>Reaches a surface and survives long enough to send data home.</td><td><b>Mars Pathfinder</b> with the Sojourner rover (1997); Viking 1 and 2 on Mars (1976); Surveyor on the Moon (1960s); Venera 13 on Venus (1982); Phoenix at the Martian pole (2008)</td></tr>
+      <tr><td><b>Rover</b></td><td>An electrically powered vehicle that drives across a surface. Signals take minutes to arrive, so it must make some decisions itself.</td><td><b>Sojourner</b>, the first Mars rover (1997); Spirit and Opportunity (2004); Curiosity (2012); Perseverance with the Ingenuity helicopter (2021); the Soviet Lunokhods on the Moon</td></tr>
+      <tr><td><b>Penetrator / impactor</b></td><td>Built to hit a surface at high speed and measure it, or reveal what it is made of.</td><td><b>Deep Impact</b> hit comet Tempel 1 (2005); <b>DART</b> hit the small moon Dimorphos to change its orbit (2022); Japan's Lunar-A, cancelled</td></tr>
+      <tr><td><b>Observatory</b></td><td>A telescope in Earth or solar orbit, above the blurring and blocking of the atmosphere.</td><td><b>Spitzer</b> (infrared); Hubble (visible, since 1990); Chandra (X-rays, 1999); James Webb (infrared, 2021); Euclid (2023); SPHEREx (2025)</td></tr>
+      <tr><td><b>Communication</b></td><td>Relays signals and provides navigation, mostly from Earth orbit.</td><td>Covered with satellite uses in section 1.10</td></tr>
+    </tbody></table></div>
+  <div class="call analogy"><span class="tag">Think of it like…</span>
+    <p>Exploring a new country: first you drive past it (flyby), then you circle it in a plane for a closer look (orbiter), then you land (lander) and drive around (rover). Planetary exploration went in roughly that order.</p>
+  </div>
+
+  <h4>The International Space Station</h4>
+  <p>The biggest spacecraft ever built, about the size of a football pitch, has been crewed since 2000. Its numbers:</p>
+  <div class="kpis" style="max-width:40rem"><div class="kpi"><b>109 m</b><span>End to end</span></div><div class="kpi"><b>~420 t</b><span>Mass</span></div><div class="kpi"><b>1,005 m³</b><span>Pressurised volume</span></div><div class="kpi"><b>~400 km</b><span>Height</span></div><div class="kpi"><b>~90 min</b><span>Per orbit</span></div></div>
+  <p>It started in <b>1984</b>, when President Reagan told NASA to build a permanently crewed station for science, commerce and industry. Canada, Japan and European countries joined the design, then called <b>Freedom</b>. In <b>1993</b>, during a redesign, <b>Russia</b> joined and the plans merged into the ISS. From <b>1995 to 1998</b>, eleven Space Shuttle flights to the Russian station Mir (the NASA-Mir programme) built up the experience. Today it is a research laboratory and a model of international cooperation.</p>
+  <figure class="fig lg"><span class="frame"><img src="assets/aero/iss-elements.webp" width="1200" height="750" loading="lazy" alt="An exploded drawing of the ISS with every module, truss segment and solar array labelled, colour-coded by the partner agency that built it"></span><figcaption><span class="ref">AE 1 · s.87</span>Every ISS element, coloured by the partner that built it: NASA, Roscosmos, JAXA, ESA and the Canadian Space Agency.</figcaption></figure>
+  <h4>The end of the ISS, and what comes next</h4>
+  <ul>
+    <li><b>Retirement.</b> NASA plans to run the station <b>through 2030</b>. Its core was designed for 30 years and will be 32 years old by then.</li>
+    <li><b>Deorbit.</b> NASA picked <b>SpaceX</b> to build a <b>US Deorbit Vehicle</b> (a contract worth up to $843 million). It docks at the Node 2 module and pushes the station into a <b>controlled re-entry</b>; what survives falls into a remote part of the ocean, around <b>2031</b>. Boosting it higher or taking it apart to bring home were considered and rejected.</li>
+    <li><b>After the ISS.</b> NASA wants to be a <b>customer</b> of stations that companies own and run (its Commercial LEO Destinations programme): <b>Vast</b> (Haven-1, a single module launched on a Falcon 9 and aimed at 2027, then the larger Haven-2), <b>Axiom Space</b> (first modules attached to the ISS), <b>Starlab</b> (Voyager Space with Airbus), <b>Orbital Reef</b> (Blue Origin with Sierra Space) and the start-up <b>Gravitics</b>. China already runs its own station, <b>Tiangong</b>.</li>
+  </ul>
+  <div class="refs"><span class="ref">AE 1 · s.73–81, 86–89</span></div>
+  </section>
+
+  <section class="sub" id="c1-sats">
+  <h3>1.10 Satellites and what they are used for</h3>
+  <p>What is the oldest satellite orbiting Earth? The <b>Moon</b>. A satellite is anything that orbits a larger body; the Moon is Earth's only <b>natural</b> one, and everything we launch is <b>artificial</b>.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>The Moon</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><b>Distance</b></td><td>About 384,400 km from Earth</td></tr>
+      <tr><td><b>Size</b></td><td>About 3,474 km across, roughly a quarter of Earth's diameter</td></tr>
+      <tr><td><b>Orbit</b></td><td>27.3 days. It spins once in the same time, so the same face always points at us</td></tr>
+      <tr><td><b>Origin</b></td><td>Probably a Mars-sized body hitting the young Earth about 4.5 billion years ago</td></tr>
+    </tbody></table></div>
+  <p>Artificial satellites earn their keep in four big ways.</p>
+  <h4>Communications</h4>
+  <p>From geostationary orbit (section 1.11) one satellite sees a large part of the planet, so a handful can link the whole world. Phone, TV and internet then reach ships, aircraft, islands and villages where cables aren't practical. When Indonesia, a country of thousands of islands, started using its Palapa satellites, it went from 625 telephones in 1969 to over 233,000 five years later.</p>
+  <h4>Remote sensing</h4>
+  <p>Imaging the whole globe again and again, so land, sea and air can be watched and change measured over time. <b>Military</b> uses: spy satellites track troops and check treaties are kept, and early-warning satellites spotted Scud missile launches in the Gulf War. <b>Civil</b> uses: Landsat (USA) and SPOT (France) map cities and farms, help find minerals, water and oil, watch forest fires and pollution, predict where locusts will breed near the Sahara, and feed weather forecasts and hurricane tracking.</p>
+  <div class="call real"><span class="tag">Real world</span>
+    <p>This is the subject of the Fast Track's <a href="rs.html">Remote Sensing and GIS</a> course. Landsat images are free to download, and are used to track deforestation and the Tonlé Sap's yearly flood.</p>
+  </div>
+  <h4>Navigation</h4>
+  <p>Several global systems exist: <b>GPS</b> (USA), <b>GLONASS</b> (Russia), <b>Galileo</b> (EU) and <b>BeiDou</b> (China); India and Japan run regional ones. All of them give <b>position, velocity and time</b> to any receiver with a clear view of the sky.</p>
+  <div class="call key"><span class="tag">Key idea</span>
+    <p>A receiver needs <b>4 satellites</b> in view: three to fix its position and a fourth to correct its own cheap clock. If it already knows its altitude (a ship at sea level, say), 3 are enough.</p>
+  </div>
+  <p>Phones, cars, ships and aircraft use it to find their way, and its precise time keeps communication networks and power grids in step.</p>
+  <h4>Science and exploration</h4>
+  <p>Understanding our planet, the space around it and the universe: Earth satellites measure gravity, climate and weather; space-weather missions study the Sun's activity, the solar wind and radiation and how they affect Earth and spacecraft; probes have visited every planet, asking how planets form and whether life exists elsewhere; and telescopes above the air, like Hubble, study how the universe began and evolved.</p>
+  <div class="call key"><span class="tag">Five main purposes</span>
+    <p>The Union of Concerned Scientists' satellite database files every satellite under one of five purposes: <b>communications</b> (TV, phone, internet), <b>navigation</b> (positioning and timing), <b>Earth observation</b> (imaging, weather, climate, mapping, disaster response), <b>space science</b>, and <b>technology demonstration</b> (testing new hardware in orbit).</p>
+  </div>
+  <div class="refs"><span class="ref">AE 1 · s.83–85, 90–94</span></div>
+  </section>
+
+  <section class="sub" id="c1-orbits">
+  <h3>1.11 Orbit regimes and types</h3>
+  <p>Where a satellite orbits depends on its job. The slides group orbits by height into three regions:</p>
+  <figure class="fig lg"><span class="frame"><img src="assets/aero/orbit-regions.webp" width="1200" height="547" loading="lazy" alt="Earth on the left with arrows showing the range of low Earth orbits close to it, a sample LEO at 1,000 km, the wide range of medium Earth orbits with a sample at 18,000 km, and geosynchronous orbit at 35,786 km"></span><figcaption><span class="ref">AE 1 · s.96</span>Low, medium and geosynchronous orbits, with Earth's 6,400 km radius for scale.</figcaption></figure>
+  <ul>
+    <li><b>Low Earth orbit (LEO)</b>, up to about 2,000 km: the ISS, Hubble, imaging satellites, Iridium and big internet constellations. Close, so cheap to reach and quick to talk to, but each satellite sees only a small patch and races round in about 90 minutes.</li>
+    <li><b>Medium Earth orbit (MEO)</b>, between LEO and GEO: the navigation systems GPS, Galileo, GLONASS and BeiDou, roughly 19,000–23,000 km up.</li>
+    <li><b>Geostationary orbit (GEO)</b>, 35,786 km above the equator: one lap takes a day, the same as the Earth's spin, so the satellite seems to hang still in the sky and a dish can point at it without moving.</li>
+  </ul>
+  <figure class="fig sm"><span class="frame"><img src="assets/aero/nav-orbits.webp" width="800" height="800" loading="lazy" alt="Earth drawn to scale with circles for the ISS, Hubble and Iridium close in, the GPS, Galileo, GLONASS and BeiDou orbits further out, and geostationary and graveyard orbits at the edge, with scales for orbital period and speed"></span><figcaption><span class="ref">AE 1 · s.97</span>Real orbits to scale. Higher orbits are slower and take longer: the ISS laps in about 1.5 hours at about 27,600 km/h, GEO in a day at about 11,000 km/h.</figcaption></figure>
+  <p>Besides height, orbits differ in <b>shape</b> and <b>tilt</b>. ESA's chart shows the common types:</p>
+  <figure class="fig lg"><span class="frame"><img src="assets/aero/orbit-types.webp" width="1200" height="675" loading="lazy" alt="ESA's Types of orbit chart: Earth with coloured orbits for geostationary, highly eccentric, geostationary transfer, medium Earth, polar, Sun-synchronous and low Earth orbits"></span><figcaption><span class="ref">AE 1 · s.98</span>Types of orbit (ESA).</figcaption></figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Orbit</th><th>What it is</th><th>Good for</th></tr></thead>
+    <tbody>
+      <tr><td><b>LEO</b> · low Earth</td><td>Low and fast, a lap in about 90 minutes</td><td>Stations, Earth imaging, constellations</td></tr>
+      <tr><td><b>MEO</b> · medium Earth</td><td>Between LEO and GEO, laps of several hours</td><td>Navigation</td></tr>
+      <tr><td><b>GEO</b> · geostationary</td><td>Circular, over the equator, one lap per day</td><td>TV, communications, weather pictures of a whole hemisphere</td></tr>
+      <tr><td><b>GTO</b> · geostationary transfer</td><td>A stretched ellipse from low orbit up to GEO height</td><td>The path a rocket leaves a GEO satellite on; the satellite then fires its own engine to circularise</td></tr>
+      <tr><td><b>PO</b> · polar</td><td>Tilted about 90°, passing over both poles</td><td>Seeing the whole Earth as it turns underneath</td></tr>
+      <tr><td><b>SSO</b> · Sun-synchronous</td><td>A near-polar LEO whose plane turns with the Sun</td><td>Imaging every place at the same local time, so the light is the same each pass</td></tr>
+      <tr><td><b>HEO</b> · highly eccentric</td><td>A very long ellipse, low at one end and very high at the other</td><td>Lingering for hours over high latitudes that GEO can't see well</td></tr>
+    </tbody></table></div>
+  <div class="lab" id="lab-alt">
+    <div class="lab-head"><span class="tag">Try it</span><h4>Pick an orbit height</h4></div>
+    <div class="lab-body">
+      <p class="small">A circular orbit drawn to scale around the Earth. Slide the height, or jump to a real satellite, and see how fast it goes and how long a lap takes.</p>
+      <div class="row"><label class="ctl" for="or-r">Height</label><input type="range" id="or-r" min="0" max="1000" step="1" value="0" style="width:min(420px,100%)" aria-describedby="or-msg"><span class="mono" id="or-v"></span></div>
+      <div class="row" id="or-pre"></div>
+      <div class="svgwrap" id="or-svg"></div>
+      <div class="kpis" id="or-kpis"></div>
+      <div class="msg" id="or-msg" aria-live="polite"></div>
+    </div>
+  </div>
+  <p class="say">The speed is \(v=\sqrt{GM/r}\) from section 1.1. The lap time is the orbit's length divided by that speed: \(T = 2\pi r / v = 2\pi\sqrt{r^3/GM}\).</p>
+  <h4>Lagrange points</h4>
+  <figure class="fig sm"><span class="frame"><img src="assets/aero/lagrange.webp" width="900" height="783" loading="lazy" alt="The Sun in the centre and the Earth to its right, with contour lines of the combined gravity field and five marked points: L1 and L2 either side of Earth, L3 opposite Earth behind the Sun, and L4 and L5 ahead of and behind Earth on its orbit"></span><figcaption><span class="ref">AE 1 · s.99</span>The five Lagrange points of the Sun–Earth system.</figcaption></figure>
+  <p>In a pair like the Sun and the Earth there are five places, <b>L1 to L5</b>, where the two pulls and the motion of the orbit balance, so a spacecraft there keeps the same position relative to both. L1 sits between the Sun and Earth, L2 just beyond Earth on the far side, L3 opposite Earth behind the Sun, and L4 and L5 on Earth's orbit, 60° ahead and behind.</p>
+  <div class="call real"><span class="tag">Real world</span>
+    <p>Sun-watching spacecraft such as SOHO sit at L1, with an unblocked view of the Sun. The James Webb and Euclid telescopes orbit around L2, about 1.5 million km away, where the Sun, Earth and Moon all stay behind their sunshields.</p>
+  </div>
+  <div class="refs"><span class="ref">AE 1 · s.95–99</span></div>
+  </section>
+
+  <section class="sub" id="c1-classes">
+  <h3>1.12 Satellite classes and NewSpace</h3>
+  <p>What is the smallest satellite you know? Satellites range from a few grams to many tonnes, and they're grouped by mass.</p>
+  <figure class="fig md"><span class="frame"><img src="assets/aero/smallsats.webp" width="1200" height="677" loading="lazy" alt="Four photos of tiny satellites: a standard CubeSat held in gloved hands, a femtosatellite held between fingers, the BEESAT 5 to 8 satellites in orbit, and a PocketQube in the palm of a hand"></span><figcaption><span class="ref">AE 1 · s.102</span>A standard CubeSat, a femtosatellite, TU Berlin's BEESAT 5–8, and a PocketQube.</figcaption></figure>
+  <div class="tbl" style="max-width:30rem"><table>
+    <thead><tr><th>Class</th><th class="num">Mass (kg)</th><th>Smallsat?</th></tr></thead>
+    <tbody>
+      <tr><td><b>Femto</b></td><td class="num">0.01–0.09</td><td>Yes</td></tr>
+      <tr><td><b>Pico</b></td><td class="num">0.1–1</td><td>Yes</td></tr>
+      <tr><td><b>Nano</b></td><td class="num">1.1–10</td><td>Yes</td></tr>
+      <tr><td><b>Micro</b></td><td class="num">10.1–200</td><td>Yes</td></tr>
+      <tr><td><b>Mini</b></td><td class="num">201–600</td><td>Yes</td></tr>
+      <tr><td>Small</td><td class="num">601–1,200</td><td>No</td></tr>
+      <tr><td>Medium</td><td class="num">1,201–2,500</td><td>No</td></tr>
+      <tr><td>Intermediate</td><td class="num">2,501–4,200</td><td>No</td></tr>
+      <tr><td>Large</td><td class="num">4,201–5,400</td><td>No</td></tr>
+      <tr><td>Heavy</td><td class="num">5,401–7,000</td><td>No</td></tr>
+      <tr><td>Extra heavy</td><td class="num">over 7,000</td><td>No</td></tr>
+    </tbody></table></div>
+  <p class="small muted">The US Federal Aviation Administration's classes (FAA AST), as on slide 103.</p>
+  <figure class="fig lg"><span class="frame"><img src="assets/aero/sat-classes.webp" width="1200" height="635" loading="lazy" alt="Left: the FAA table of mass classes and a scale from picosatellite to small and medium satellites. Right: the Canadian Space Agency's classes from nano to large, each compared to an animal from a duck and raccoon to a rhino"></span><figcaption><span class="ref">AE 1 · s.103</span>Three ways to class satellites by mass. The Canadian Space Agency compares them to animals, from a raccoon (nano) to a rhino (large).</figcaption></figure>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>There is no single standard. The FAA calls up to 200 kg "micro", while the Canadian Space Agency's micro class is 10–100 kg and its "large" starts at 1,000 kg. Say which scheme you're using. One fixed point: a <b>CubeSat</b> is built from 10 cm cube units of about 1 kg each, so a 1U to 3U CubeSat is a nanosatellite in either scheme.</p>
+  </div>
+
+  <h4>NewSpace</h4>
+  <p>In "old space", governments ran nearly everything (navigation constellations, military, science, human spaceflight, Earth observation), and the only commercial business was launching rockets and big communication satellites. <b>NewSpace</b> adds a whole economy of private services on top:</p>
+  <figure class="fig lg"><span class="frame"><img src="assets/aero/newspace.webp" width="1200" height="502" loading="lazy" alt="A chart with Old space on the left, institutional and commercial, and New space on the right, with boxes for new businesses such as geo-data services, IoT, small satellite components and systems, space debris removal, satellite maintenance, new launch vehicles, space tourism, space mining, energy from space, space habitation and humans to Mars, along an arrow from established to yet to come"></span><figcaption><span class="ref">AE 1 · s.104</span>Old space and NewSpace, from established (left) to yet to come (right). Geo-data, IoT, small satellites, new launchers and space tourism are already real; debris removal, satellite servicing, factories in zero gravity, space mining, energy from space, habitats and humans to Mars are only starting or still to come. Adapted from Space Tec GmbH.</figcaption></figure>
+  <ul>
+    <li><b>Reuse.</b> SpaceX showed that rockets can be landed and flown again, cutting the cost of launch.</li>
+    <li><b>Small satellites.</b> The CubeSat standard lets small teams build quickly from off-the-shelf parts.</li>
+    <li><b>Constellations.</b> Many small satellites do the job of one large one: Starlink, OneWeb, Kuiper, Planet, Spire.</li>
+    <li><b>Government as customer.</b> NASA buys services instead of owning everything: crew flights, deliveries to the Moon, commercial stations.</li>
+    <li><b>A first, in 2012.</b> SpaceX's Dragon became the first privately operated spacecraft to dock with the ISS.</li>
+  </ul>
+  <div class="call real"><span class="tag">Real world</span>
+    <p>NewSpace is what makes small national projects realistic. Cambodia's own APSARA-1 CubeSat is exactly this kind of mission.</p>
+  </div>
+  <p class="small muted">The slides close with a watch list: Hidden Figures, The Martian, Apollo 13, Gravity, First Man, Spacewalker, 2001: A Space Odyssey, Interstellar, Moon, Star Trek, Star Wars, Planetes and The Wind Rises.</p>
+  <div class="refs"><span class="ref">AE 1 · s.100–106</span></div>
   </section>
 
   <div class="recap">
@@ -742,6 +904,12 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
       <li>Five phases: early development, imaginative literati, enthusiastic engineers, cautious acceptance, operational spaceflight (since 4 Oct 1957).</li>
       <li>\(\Delta v = v_e\ln(m_1/m_2)\): the A4 gets 2,300 m/s in theory, 1,600 in practice.</li>
       <li>Goddard flew the first liquid rocket (1926); von Braun built the V-2 and Saturn V; Korolev built the R-7 and Sputnik.</li>
+      <li>Eight spacecraft types: flyby, orbiter, atmospheric probe, lander, rover, penetrator/impactor, observatory, communication.</li>
+      <li>The ISS: 109 m, ~420 t, ~400 km up, crewed since 2000, run through 2030, then pushed into a controlled re-entry by a SpaceX-built deorbit vehicle. Commercial stations follow.</li>
+      <li>The Moon is Earth's only natural satellite. Artificial ones serve communications, navigation, Earth observation, space science and technology demonstration.</li>
+      <li>Satellite navigation needs 4 satellites in view: 3 for position, 1 for the receiver's clock.</li>
+      <li>LEO up to ~2,000 km, MEO in between (navigation), GEO at 35,786 km (one lap a day). Also GTO, polar, Sun-synchronous and highly eccentric orbits, and the Lagrange points L1–L5.</li>
+      <li>Smallsats are up to 600 kg in the FAA scheme (femto, pico, nano, micro, mini). NewSpace: reusable rockets, CubeSats, constellations, governments buying services.</li>
     </ul>
   </div>
 
@@ -756,7 +924,7 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
     <h2>Final Exam</h2>
   </div>
   <p class="lede">A paper on its own page. No feedback until you hand it in, then a score per section and a full review. It grows as new lectures are added.</p>
-  <div class="kpis" style="max-width:32rem;margin:1rem 0"><div class="kpi"><b>14</b><span>Questions</span></div><div class="kpi"><b>28</b><span>Marks</span></div><div class="kpi"><b>25</b><span>Minutes</span></div></div>
+  <div class="kpis" style="max-width:32rem;margin:1rem 0"><div class="kpi"><b>20</b><span>Questions</span></div><div class="kpi"><b>38</b><span>Marks</span></div><div class="kpi"><b>35</b><span>Minutes</span></div></div>
   <p><a class="btn primary" href="exam-aero.html" style="display:inline-block;text-decoration:none;font-size:15px;padding:10px 20px">Open the final exam</a></p>
 </section>
 
@@ -772,6 +940,7 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
       <tr><td>\(L = \tfrac12\rho V^2 S C_L\)</td><td>Lift from a wing: density × speed² × wing area × lift coefficient</td></tr>
       <tr><td>\(v = \sqrt{GM/r},\ GM = 398{,}600\ \text{km}^3/\text{s}^2\)</td><td>Circular orbit speed; r = 6,371 km + altitude</td></tr>
       <tr><td>\(\Delta v = v_e \ln(m_1/m_2)\)</td><td>Tsiolkovsky's rocket equation</td></tr>
+      <tr><td>\(T = 2\pi\sqrt{r^3/GM}\)</td><td>Time for one lap of a circular orbit (used in the orbit-height demo; not on the slides)</td></tr>
     </tbody></table></div>
   <div class="tbl"><table>
     <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
@@ -786,14 +955,26 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
       <tr><td><b>Staging</b></td><td>Stacking rockets and dropping each empty one on the way up.</td></tr>
       <tr><td><b>ICBM</b></td><td>Intercontinental ballistic missile. Korolev's R-7 was the first.</td></tr>
       <tr><td><b>Operation Paperclip</b></td><td>The US programme that brought about 642 German rocket experts to the USA after 1945.</td></tr>
+      <tr><td><b>Flyby / orbiter / lander / rover</b></td><td>Passes a world once / circles it / touches down on it / drives across it.</td></tr>
+      <tr><td><b>Atmospheric probe / impactor</b></td><td>Dives into a world's air / hits its surface on purpose to study it.</td></tr>
+      <tr><td><b>ISS</b></td><td>International Space Station: crewed since 2000, about 400 km up, planned to be deorbited around 2031.</td></tr>
+      <tr><td><b>Natural / artificial satellite</b></td><td>Formed by itself, like the Moon / built and launched by people.</td></tr>
+      <tr><td><b>GNSS</b></td><td>Global navigation satellite system: GPS, GLONASS, Galileo, BeiDou. Needs 4 satellites in view.</td></tr>
+      <tr><td><b>LEO / MEO / GEO</b></td><td>Low Earth orbit (up to ~2,000 km) / medium Earth orbit / geostationary orbit (35,786 km, one lap a day).</td></tr>
+      <tr><td><b>GTO</b></td><td>Geostationary transfer orbit: the ellipse from low orbit up to GEO height.</td></tr>
+      <tr><td><b>SSO</b></td><td>Sun-synchronous orbit: a near-polar orbit that passes each place at the same local time.</td></tr>
+      <tr><td><b>Lagrange points</b></td><td>L1–L5: five spots in a two-body system where a spacecraft keeps its place relative to both.</td></tr>
+      <tr><td><b>Smallsat</b></td><td>A satellite up to 600 kg in the FAA scheme: femto, pico, nano, micro, mini.</td></tr>
+      <tr><td><b>CubeSat</b></td><td>A standard small satellite built from 10 cm cube units of about 1 kg each.</td></tr>
+      <tr><td><b>Constellation</b></td><td>Many satellites working together, such as Starlink or GPS.</td></tr>
       <tr><td><b>NewSpace</b></td><td>Private companies, reusable rockets and small satellites.</td></tr>
     </tbody></table></div>
   <h3 id="materials">Course materials</h3>
   <p>The original file this page was built from. Tap it to download it.</p>
   <ul class="dl">
-    <li><a href="materials/aero/Lecture01_Introduction_to_Spaceflight.pdf" download="Lecture01_Introduction to Spaceflight.pdf" data-dl>Lecture 1 · Introduction to Spaceflight</a> <span class="small muted">PDF · 17 MB</span> <span class="dl-st small" aria-live="polite"></span></li>
+    <li><a href="materials/aero/Lecture01_Introduction_to_Spaceflight.pdf" download="Lecture01_Introduction to Spaceflight.pdf" data-dl>Lecture 1 · Introduction to Spaceflight</a> <span class="small muted">PDF · 23 MB</span> <span class="dl-st small" aria-live="polite"></span></li>
   </ul>
-  <p class="foot">Built from Lecture 1, Introduction to Spaceflight, of Introduction to Aerospace Engineering (Penghuy Srean, CADT Fast Track). Figures are cropped from the deck; the image credits on the slides belong to their owners. The demos use simple textbook physics, not mission data. Facts in the "Real world" and "Careful" boxes are from general knowledge, not from the slides.</p>
+  <p class="foot">Built from Lecture 1, Introduction to Spaceflight, of Introduction to Aerospace Engineering (Penghuy Srean, CADT Fast Track), updated to the December 2026 deck of 107 slides. Figures are cropped from the deck; the image credits on the slides belong to their owners. The demos use simple textbook physics, not mission data. Facts in the "Real world" and "Careful" boxes, and most of the orbit descriptions in section 1.11 (the slides show the orbits as pictures), are from general knowledge, not from the slides.</p>
 </section>
 </main>
 
@@ -913,6 +1094,47 @@ function sig3(x){var a=Math.abs(x);return a>=100?x.toFixed(0):a>=10?x.toFixed(1)
   $("tl-prev").addEventListener("click",function(){var y=cur(),p=null;EV.forEach(function(e){if(e[0]<y)p=e;});if(p)setYear(p[0]);});
   $("tl-next").addEventListener("click",function(){var y=cur();for(var i=0;i<EV.length;i++)if(EV[i][0]>y){setYear(EV[i][0]);return;}});
   setYear(1957);
+})();
+
+/* ---------- 1.11 Orbit height ---------- */
+(function(){
+  if(!$("or-r"))return;
+  var MU=398600,RE=6371,GEO=35786,A0=160,A1=42000;
+  var PRE=[["ISS",400],["Hubble",540],["Iridium",780],["GPS",20200],["Galileo",23222],["GEO",GEO]];
+  function alt(t){return A0*Math.pow(A1/A0,t/1000);}
+  function tof(a){return Math.round(Math.log(a/A0)/Math.log(A1/A0)*1000);}
+  var F=null;
+  function cur(){return F!==null?F:alt(+$("or-r").value);}
+  function fmtT(s){var m=s/60;if(m<120)return Math.round(m)+" min";var h=Math.floor(m/60),mm=Math.round(m-h*60);if(mm===60){h++;mm=0;}return h+" h "+(mm<10?"0":"")+mm+" min";}
+  function draw(){
+    var a=cur(),r=RE+a,v=Math.sqrt(MU/r),T=2*Math.PI*Math.sqrt(r*r*r/MU),W=360,C=W/2,s=(C-12)/(RE+A1);
+    var g='<svg class="chart" viewBox="0 0 '+W+' '+W+'" style="max-width:420px" role="img" aria-label="The Earth drawn to scale with the chosen circular orbit">';
+    g+='<circle cx="'+C+'" cy="'+C+'" r="'+((RE+2000)*s).toFixed(1)+'" fill="var(--faint)"/>';
+    g+='<circle cx="'+C+'" cy="'+C+'" r="'+(RE*s).toFixed(1)+'" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.5"/>';
+    g+='<text x="'+C+'" y="'+(C+4)+'" font-size="11" text-anchor="middle" fill="var(--ink)">Earth</text>';
+    g+='<circle cx="'+C+'" cy="'+C+'" r="'+((RE+GEO)*s).toFixed(1)+'" fill="none" stroke="var(--muted)" stroke-dasharray="3 3"/>';
+    g+='<text x="'+C+'" y="'+(C-(RE+GEO)*s-4).toFixed(1)+'" font-size="10" text-anchor="middle" fill="var(--muted)">GEO</text>';
+    g+='<circle cx="'+C+'" cy="'+C+'" r="'+(r*s).toFixed(1)+'" fill="none" stroke="var(--ink)" stroke-width="2.2"/>';
+    var sx=C+r*s*Math.cos(-Math.PI/4),sy=C+r*s*Math.sin(-Math.PI/4);
+    g+='<rect x="'+(sx-4).toFixed(1)+'" y="'+(sy-4).toFixed(1)+'" width="8" height="8" fill="var(--ink)"/>';
+    g+='<text x="8" y="'+(W-8)+'" font-size="10.5" fill="var(--muted)">Shaded: LEO, up to 2,000 km. Dashed: GEO. To scale.</text></svg>';
+    $("or-svg").innerHTML=g;
+    var aTxt=fmtN(Math.round(a))+" km";
+    $("or-v").textContent=aTxt;
+    $("or-r").setAttribute("aria-valuetext",aTxt+" above the ground");
+    $("or-pre").querySelectorAll("button").forEach(function(b){b.classList.toggle("on",Math.abs(PRE[+b.dataset.i][1]-a)<1);});
+    kpis($("or-kpis"),[[v.toFixed(2)+" km/s","Speed"],[fmtN(Math.round(v*3600/100)*100)+" km/h","Same, per hour"],[fmtT(T),"One lap"],[(86400/T).toFixed(T>43200?2:1),"Laps per day"]]);
+    var m;
+    if(a<2000)m="<b>Low Earth orbit.</b> Close, so it is the cheapest to reach, pictures are sharp and signals arrive quickly. But each satellite sees only a small patch of Earth and passes overhead in minutes, so a service needs many of them."+(a<300?" This low, the thin air still drags on it, and it would soon fall back without boosts.":"");
+    else if(Math.abs(a-GEO)<200)m="<b>Geostationary.</b> One lap takes about a day, the same as the Earth's spin, so over the equator the satellite seems to hang still in the sky. A dish can point at it and never move: ideal for TV and communications.";
+    else if(a<GEO)m="<b>Medium Earth orbit.</b> High enough that each satellite sees a big part of the Earth, so a few dozen cover the whole globe. That's why navigation systems like GPS and Galileo fly here.";
+    else m="<b>Above GEO.</b> A lap takes more than a day, so the satellite drifts slowly across the sky. Old GEO satellites are pushed about 300 km higher than GEO at the end of their life, into a graveyard orbit, to keep GEO free.";
+    $("or-msg").innerHTML=m;
+  }
+  $("or-r").addEventListener("input",function(){F=null;draw();});
+  $("or-pre").innerHTML=PRE.map(function(p,i){return'<button class="btn sm" type="button" data-i="'+i+'">'+p[0]+' · '+fmtN(p[1])+' km</button>';}).join("");
+  group($("or-pre"),function(b){F=PRE[+b.dataset.i][1];$("or-r").value=tof(F);draw();});
+  F=400;$("or-r").value=tof(400);draw();
 })();
 
 /* ---------- Theme ---------- */

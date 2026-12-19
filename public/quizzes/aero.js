@@ -36,7 +36,30 @@ window.QUIZ_BANK = {
       { t: 'match', q: 'Match each pioneer to what they are known for.',
         pairs: [['Robert Goddard', 'First liquid-propellant rocket, 1926'], ['Konstantin Tsiolkovsky', 'The rocket equation and staging, 1903'], ['Sergei Korolev', 'The R-7 and Sputnik 1'], ['Wernher von Braun', 'The V-2 and the Saturn V']],
         extra: ['The first artificial satellite story, 1869'],
-        why: 'The extra one is Edward Everett Hale\'s The Brick Moon, a writer of the literati phase.' }
+        why: 'The extra one is Edward Everett Hale\'s The Brick Moon, a writer of the literati phase.' },
+      { t: 'match', q: 'Match each type of spacecraft to a mission from the slides.',
+        pairs: [['Flyby', 'Voyager 2 passing Jupiter, Saturn, Uranus and Neptune'], ['Orbiter', 'Cassini circling Saturn from 2004 to 2017'], ['Atmospheric probe', 'Huygens descending through Titan\'s air'], ['Rover', 'Curiosity driving across Mars'], ['Impactor', 'DART hitting Dimorphos to change its orbit']],
+        extra: ['Hubble photographing distant galaxies'],
+        why: 'The extra one is an observatory. The other types on the slides are lander, penetrator and communication.' },
+      { t: 'mc', q: 'What is the oldest satellite orbiting Earth?',
+        o: ['The Moon', 'Sputnik 1', 'Vanguard 1', 'The ISS'], a: 0,
+        why: 'A satellite is anything that orbits a larger body. The Moon is Earth\'s only natural satellite, about 384,400 km away; everything we launch is artificial.' },
+      { t: 'mc', q: 'How many navigation satellites must a receiver see to fix its position, if it doesn\'t already know its altitude?',
+        o: ['4: three for the position and one to correct its own clock', '3: one for each dimension', '2: one for latitude and one for longitude', '1: a single satellite sends the full position'], a: 0,
+        why: 'Three satellites fix the position and the fourth corrects the receiver\'s clock. If the altitude is already known, 3 are enough.' },
+      { t: 'order', q: 'Put these in order of height above the Earth, lowest first.',
+        items: ['The ISS', 'GPS satellites', 'Geostationary satellites', 'The Moon'],
+        why: 'About 400 km (LEO), about 20,200 km (MEO), 35,786 km (GEO), and about 384,400 km.' },
+      { t: 'bucket', q: 'Using the FAA mass classes on the slides, which of these satellites count as smallsats?',
+        buckets: ['Smallsat', 'Not a smallsat'],
+        items: [['A 1 kg CubeSat', 0], ['A 50 kg microsatellite', 0], ['A 500 kg satellite', 0], ['A 900 kg satellite', 1], ['A 3,000 kg satellite', 1], ['A 6,000 kg satellite', 1]],
+        why: 'Smallsats are femto, pico, nano, micro and mini: up to 600 kg. Then come small (601–1,200), medium, intermediate, large, heavy and extra heavy.' },
+      { t: 'tf', q: 'True or false?',
+        s: [['NASA plans to operate the ISS through 2030.', true], ['The ISS will be boosted to a higher orbit and kept there for good.', false], ['China already operates its own space station, Tiangong.', true]],
+        why: 'A SpaceX-built US Deorbit Vehicle will push the ISS into a controlled re-entry over a remote ocean around 2031. Boosting it higher was considered and rejected.' },
+      { t: 'ms', q: 'Which of these are part of NewSpace? Choose all that apply.',
+        o: ['Landing and reusing rockets', 'Small teams building CubeSats from off-the-shelf parts', 'Only governments being allowed to operate satellites', 'Constellations of many small satellites', 'NASA buying services such as crew flights from companies'], a: [0, 1, 3, 4],
+        why: 'NewSpace means private companies building, launching and operating in space, with governments as customers. In 2012 SpaceX\'s Dragon became the first privately operated vehicle to dock with the ISS.' }
     ]
   }
 };

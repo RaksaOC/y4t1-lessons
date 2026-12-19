@@ -2,8 +2,8 @@
 window.QUIZ_BANK = {
   subject: 'aero', page: 'aero.html', course: 'Introduction to Aerospace Engineering',
   exam: {
-    minutes: 25, pass: 60,
-    intro: 'Covers Lecture 1, Introduction to Spaceflight: what space is, aeronautics versus astronautics, why we go to space, and the five stages of spaceflight history. New sections are added as new lectures arrive.',
+    minutes: 35, pass: 60,
+    intro: 'Covers Lecture 1, Introduction to Spaceflight: what space is, aeronautics versus astronautics, why we go to space, the five stages of spaceflight history, and today\'s spacecraft, satellites and orbits. New sections are added as new lectures arrive.',
     sections: [
       { ch: 1, name: 'Space and flight', q: [
         { t: 'mc', q: 'A pilot reaches 85 km. Who counts that as space?',
@@ -56,6 +56,27 @@ window.QUIZ_BANK = {
         { t: 'tf', q: 'True or false?',
           s: [['Sputnik 1 was launched on 4 October 1957.', true], ['The V-2 was built partly with forced labour from concentration camps.', true], ['NewSpace is a phase that came before operational spaceflight.', false]],
           why: 'NewSpace (private companies, reusable rockets, small satellites) is the newest part of phase 5.' }
+      ] },
+      { ch: 1, name: 'Spacecraft, satellites and orbits', q: [
+        { t: 'mc', q: 'A spacecraft carries enough propulsion to brake into orbit around Jupiter and study it for eight years. Which type is it?',
+          o: ['Orbiter', 'Flyby', 'Penetrator', 'Observatory'], a: 0,
+          why: 'Galileo, the slides\' prime example of an orbiter, circled Jupiter from 1995 to 2003. A flyby passes once and is never captured into orbit.' },
+        { t: 'match', q: 'Match each orbit to what it is good for.',
+          pairs: [['Geostationary orbit (GEO)', 'A TV dish that never has to move'], ['Medium Earth orbit (MEO)', 'Navigation systems such as GPS and Galileo'], ['Sun-synchronous orbit (SSO)', 'Imaging each place at the same local time'], ['Geostationary transfer orbit (GTO)', 'Getting a satellite from low orbit up to GEO height']],
+          extra: ['Passing a planet once without stopping'],
+          why: 'The extra one describes a flyby spacecraft, not an Earth orbit.' },
+        { t: 'mc', q: 'A navigation receiver can see three satellites but doesn\'t know its altitude. Why can\'t it get a reliable fix yet?',
+          o: ['It needs a fourth satellite to correct its own clock', 'Navigation satellites only work in groups of six', 'Three satellites only give its speed, not its position', 'It must first download a map from a geostationary satellite'], a: 0,
+          why: 'Three satellites fix the position and a fourth corrects the receiver\'s clock. With a known altitude, 3 are enough.' },
+        { t: 'ms', q: 'Which are among the five main purposes of satellites on the slides? Choose all that apply.',
+          o: ['Communications', 'Navigation', 'Space tourism', 'Earth observation', 'Technology demonstration'], a: [0, 1, 3, 4],
+          why: 'The five purposes are communications, navigation, Earth observation, space science and technology demonstration.' },
+        { t: 'mc', q: 'How does NASA plan to end the International Space Station?',
+          o: ['A SpaceX-built deorbit vehicle docks and pushes it into a controlled re-entry over a remote ocean, around 2031', 'It will be boosted to a higher orbit and left there as a museum', 'It will be taken apart in orbit and every module brought back to Earth', 'It will be handed over to China\'s Tiangong programme'], a: 0,
+          why: 'The US Deorbit Vehicle, worth up to $843 million, docks at Node 2. Boosting it higher or taking it apart were considered and not chosen.' },
+        { t: 'tf', q: 'True or false?',
+          s: [['In the FAA classes, a 5 kg CubeSat is a nanosatellite.', true], ['In the FAA classes, a 900 kg satellite counts as a smallsat.', false], ['In 2012 SpaceX\'s Dragon became the first privately operated vehicle to dock with the ISS.', true]],
+          why: 'Nano is 1.1–10 kg. Smallsats go up to 600 kg (mini), so 900 kg is a "small" satellite, not a smallsat. Different agencies draw the lines differently.' }
       ] }
     ]
   }

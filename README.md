@@ -24,7 +24,7 @@ The files inside `public/`:
 | `ml.html` | Machine Learning, "From Rules to Recall". Its script is inside the file. |
 | `devops.html` | DevOps, "From Commit to Container". Its script is inside the file. |
 | `rs.html` | Fast Track: Remote Sensing and GIS, "From Sunlight to Pixels" (Chapter 1 so far). Its script is inside the file. The home page groups subjects into Year 4 and Fast Track; the Fast Track subjects not started yet are "coming soon" cards. |
-| `aero.html` | Fast Track: Intro to Aerospace Engineering, "From Fireworks to Orbit" (Lecture 1, Introduction to Spaceflight). A shorter, mostly historical chapter. Its script is inside the file. |
+| `aero.html` | Fast Track: Intro to Aerospace Engineering, "From Fireworks to Orbit" (Lecture 1, Introduction to Spaceflight, from the updated 107-slide deck): where space begins, spaceflight history, then spacecraft types and the ISS, satellite uses, orbits, satellite classes and NewSpace, with 3 demos. Its script is inside the file. |
 | `prog.html` | Fast Track: Programming for Space Science, "From Hello World to Mission Control" (Lessons 0 to 2). A short Python refresher with the class exercises solved; a chapter quiz but no exam. Its script is inside the file. |
 | `reg.html` | Fast Track: Space Operation and Satellite Regulation, "Who Owns the Sky?" (the course introduction, the space-sector overview and Session 1 on the 1967 Outer Space Treaty), with an orbit demo, a "which article applies?" demo, quizzes and `exam-reg.html`. Its script is inside the file. |
 | `themes.css`, `themes.js` | The theme picker, the 14 extra themes (each with light and dark) and the light/dark icon button. Every page loads both. |
