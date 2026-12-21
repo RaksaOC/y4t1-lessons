@@ -1,18 +1,24 @@
 /* Random quiz on the home page: a round button right of the light/dark button opens a dialog in the current theme.
-   - First pick the subjects (Year 4 and Fast Track tabs) and how many questions. The subjects you read most recently
+   - First pick the subjects and how many questions: the Year 4 / Fast Track tabs down the left, that course's subjects
+     stacked beside them, and a vertical slider for the count on the right, in steps of 5 (5 to 50). The subjects you read most recently
      are ticked for you (localStorage "hub-seen", written by search.js on every lesson page; "hub-progress-<page>" as
      a fallback).
    - Questions come straight from the chapter quiz banks (quizzes/<page>.js), drawn at random each time and weighted
      towards the chapters you've read, the more recently the more often. Unread chapters only fill in when needed.
    - Every question is asked as multiple choice with the answer shown at once: true/false statements as True/False,
-     fill-ins with near-miss values, match/bucket/order as "which goes here". The last choice of subjects and count is kept in localStorage "hub-rq". */
+     fill-ins with near-miss values, match/bucket/order as "which goes here". The last choice of subjects and count is kept in localStorage "hub-rq".
+   - At the end: every question grouped under its subject, with your answer, right or wrong, the right one, why, and a
+     link to the lesson. "Save result" keeps it (localStorage "hub-rq-saved", newest first, up to 40); "Saved results"
+     on the setup screen lists them to open again or delete. */
 (function () {
   "use strict";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var get = function (k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   var set = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
-  var DAY = 864e5, COUNTS = [5, 10, 20, 30], NMIN = 1, NMAX = 50;
+  var DAY = 864e5, NMIN = 5, NMAX = 50, NSTEP = 5;
+  var snapN = function (n) { return Math.max(NMIN, Math.min(NMAX, Math.round((+n || 10) / NSTEP) * NSTEP)); };
+  var TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 16.9v.1"/></svg>';
 
   /* the subjects on this page, with their chapter titles (from the subject cards) */
@@ -82,7 +88,7 @@
     ".hub-ctl:has(.rq-btn){display:inline-flex;align-items:stretch;gap:8px}" +
     ".slidebar .rq-btn{flex:none;width:auto;min-width:40px;aspect-ratio:1;padding:0!important;margin:0;display:inline-grid;place-items:center;border-radius:50%!important}" +
     ".rq-btn svg{width:20px;height:20px}" +
-    "dialog.rq{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:var(--bw2,2px) solid var(--box,var(--ink,#000));border-radius:var(--r-card,0);background:var(--card,var(--bg,#fff));color:var(--ink,#000);box-shadow:var(--pop,0 24px 70px rgba(0,0,0,.35));overflow:hidden;font-family:var(--f-body,inherit)}" +
+    "dialog.rq{width:min(880px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:var(--bw2,2px) solid var(--box,var(--ink,#000));border-radius:var(--r-card,0);background:var(--card,var(--bg,#fff));color:var(--ink,#000);box-shadow:var(--pop,0 24px 70px rgba(0,0,0,.35));overflow:hidden;font-family:var(--f-body,inherit)}" +
     "dialog.rq[open]{display:flex;flex-direction:column;animation:rq-in .22s cubic-bezier(.2,.9,.3,1.12)}@keyframes rq-in{from{opacity:0;scale:.96}}" +
     "dialog.rq::backdrop{background:color-mix(in srgb,var(--bg,#fff) 35%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}" +
     ".rq-top{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid color-mix(in srgb,var(--ink,#000) 14%,transparent);flex:none}" +
@@ -90,14 +96,44 @@
     ".rq-x{font-size:20px;line-height:1;width:38px;height:38px;padding:0!important;display:grid;place-items:center}" +
     ".rq-body{padding:18px 20px 20px;display:grid;gap:16px;overflow-y:auto;overscroll-behavior:contain;flex:1 1 auto;min-height:0}" +
     ".rq-lbl{font-size:11.5px;font-weight:var(--w-lbl,800);letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#666);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}" +
-    ".rq-tabs{display:flex;gap:6px;margin:0 0 10px}.rq-tabs .btn{flex:1 1 0;justify-content:center;text-align:center}" +
-    ".rq-chips,.rq-seg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}" +
-    ".rq-sec{display:grid;justify-items:center;text-align:center;gap:0}.rq-sec .rq-lbl{justify-content:center}.rq-sec .rq-tabs{width:100%}" +
-    ".rq-subj .rq-lbl{width:100%;justify-content:space-between!important}" +
+    /* setup: course tabs | subjects stacked | the count on a vertical slider */
+    ".rq-setup{grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;gap:0}" +
+    ".rq-setup.one{grid-template-columns:minmax(0,1fr) auto}" +
+    ".rq-col{display:flex;flex-direction:column;min-width:0;padding:0 20px}.rq-col:first-child{padding-left:0}.rq-col:last-child{padding-right:0}" +
+    ".rq-col+.rq-col{border-left:1px solid color-mix(in srgb,var(--ink,#000) 14%,transparent)}" +
+    ".rq-tabs{display:flex;flex-direction:column;gap:8px;min-width:150px}.rq-tabs .btn{justify-content:flex-start;text-align:left;width:100%}" +
+    ".rq-chips{display:flex;flex-direction:column;gap:8px}" +
+    "dialog.rq .rq-chips .btn{display:flex;align-items:center;gap:10px;width:100%;justify-content:flex-start;text-align:left;white-space:normal;height:auto;padding:10px 14px!important}" +
+    ".rq-chk{flex:none;width:18px;height:18px;border-radius:min(var(--r-in,0px),5px);border:1.5px solid currentColor;display:grid;place-items:center;opacity:.8}" +
+    ".rq-chk svg{width:12px;height:12px;opacity:0}.btn.on .rq-chk svg{opacity:1}" +
     ".rq-pick{text-transform:none;letter-spacing:0}" +
-    ".rq-step{display:flex;align-items:center;gap:10px;margin-top:12px}" +
-    ".rq-step .btn{width:40px;height:40px;padding:0!important;display:grid;place-items:center;font-size:20px;line-height:1;border-radius:50%!important}" +
-    ".rq-step output{min-width:2.6ch;text-align:center;font-family:var(--f-display,inherit);font-size:28px;line-height:1;font-variant-numeric:tabular-nums}" +
+    ".rq-setup .rq-lbl{min-height:34px;margin-bottom:10px}" +
+    ".rq-count{align-items:center;text-align:center;--th:26px;--len:250px}" +
+    ".rq-count .rq-lbl{justify-content:center}" +
+    ".rq-n{font-family:var(--f-display,inherit);font-size:40px;line-height:1;font-variant-numeric:tabular-nums;margin:2px 0 14px}" +
+    ".rq-vs{display:flex;align-items:stretch;gap:12px;height:var(--len)}" +
+    /* the native range turned upright (writing-mode): 5 at the bottom, 50 at the top; the track is its background */
+    ".rq-vs input{-webkit-appearance:none;appearance:none;writing-mode:vertical-lr;direction:rtl;width:var(--th);height:100%;margin:0;padding:0;cursor:pointer;background:" +
+      "linear-gradient(to top,var(--fill,var(--ink,#000)) calc(var(--th)/2 + (100% - var(--th)) * var(--p)),var(--faint,#ddd) 0) center/6px calc(100% - var(--th)) no-repeat}" +
+    ".rq-vs input:focus-visible{outline:2px solid var(--hi,var(--ink,#000));outline-offset:4px;border-radius:20px}" +
+    ".rq-vs input::-webkit-slider-runnable-track{background:none;border:0}" +
+    ".rq-vs input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--th);height:var(--th);border-radius:50%;background:var(--card,var(--bg,#fff));border:3px solid var(--fill,var(--ink,#000));box-shadow:0 2px 8px rgba(0,0,0,.25);transition:scale .12s}" +
+    ".rq-vs input:active::-webkit-slider-thumb{scale:1.12}" +
+    ".rq-vs input::-moz-range-track{background:none;border:0}" +
+    ".rq-vs input::-moz-range-thumb{width:var(--th);height:var(--th);box-sizing:border-box;border-radius:50%;background:var(--card,var(--bg,#fff));border:3px solid var(--fill,var(--ink,#000));box-shadow:0 2px 8px rgba(0,0,0,.25)}" +
+    /* a mark per step beside it, lined up with where the thumb stops; click one to jump there */
+    ".rq-ticks{list-style:none;margin:0;padding:calc(var(--th)/2) 0;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start}" +
+    ".rq-ticks li{height:0;display:flex;align-items:center}" +
+    ".rq-ticks button{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12.5px;line-height:1;color:var(--muted,#666);font-variant-numeric:tabular-nums;padding:3px 4px;border-radius:4px}" +
+    ".rq-ticks button::before{content:'';width:8px;height:1.5px;background:currentColor;opacity:.6}" +
+    ".rq-ticks button:hover{color:var(--ink,#000)}.rq-ticks button.on{color:var(--ink,#000);font-weight:800}.rq-ticks button.on::before{width:12px;opacity:1}" +
+    ".rq-ticks button:focus-visible{outline:2px solid var(--hi,var(--ink,#000))}" +
+    /* phones: the three stack, the slider lies down */
+    "@media (max-width:640px){.rq-setup,.rq-setup.one{grid-template-columns:1fr;gap:18px}.rq-col{padding:0!important;border:0!important}" +
+      ".rq-tabs{flex-direction:row;min-width:0}.rq-tabs .btn{flex:1 1 0;justify-content:center;text-align:center}" +
+      ".rq-count{--len:100%}.rq-vs{flex-direction:column;height:auto;width:100%;gap:6px}" +
+      ".rq-vs input{writing-mode:horizontal-tb;direction:ltr;width:100%;height:var(--th);background:linear-gradient(to right,var(--fill,var(--ink,#000)) calc(var(--th)/2 + (100% - var(--th)) * var(--p)),var(--faint,#ddd) 0) center/calc(100% - var(--th)) 6px no-repeat}" +
+      ".rq-ticks{flex-direction:row-reverse;padding:0 calc(var(--th)/2)}.rq-ticks li{width:0;height:auto;justify-content:center}.rq-ticks button{flex-direction:column;gap:4px}.rq-ticks button::before{width:1.5px;height:7px}.rq-ticks button.on::before{width:1.5px;height:10px}}" +
     ".rq-note{font-size:13.5px;color:var(--muted,#666);margin:0}" +
     ".rq-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid color-mix(in srgb,var(--ink,#000) 14%,transparent);flex:none}" +
     ".rq-foot .rq-l{margin-right:auto}" +
@@ -120,10 +156,35 @@
     "dialog.rq .rq-opt.dim{opacity:.55}" +
     ".rq-fb{font-size:14.5px;line-height:1.5;padding:10px 14px;background:var(--surface-2,#f4f4f4);border-radius:min(var(--r-in,0px),10px)}" +
     ".rq-fb a{color:inherit;font-weight:700;white-space:nowrap}" +
-    ".rq-end{text-align:center;justify-items:center}.rq-big{font-family:var(--f-display,inherit);font-size:clamp(2.6rem,8vw,3.6rem);line-height:1}" +
-    ".rq-miss{text-align:left;width:100%;display:grid;gap:6px}" +
-    ".rq-miss a{display:grid;gap:2px;padding:9px 12px;border:1px solid var(--ctl,var(--box,#000));border-radius:min(var(--r-in,0px),10px);color:inherit;text-decoration:none;font-size:14px}" +
-    ".rq-miss a:hover{background:var(--surface-2,#f4f4f4)}.rq-miss small{font-size:12px;color:var(--muted,#666)}" +
+    ".rq-end{align-content:start}.rq-sum{display:grid;justify-items:center;text-align:center;gap:8px}.rq-big{font-family:var(--f-display,inherit);font-size:clamp(2.6rem,8vw,3.6rem);line-height:1}" +
+    ".rq-filter{display:flex;gap:6px;margin-top:4px}" +
+    /* the review: a section per subject, a card per question */
+    ".rq-groups{display:grid;gap:22px}" +
+    ".rq-gh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 0 8px;margin:0 0 10px;border-bottom:var(--bw2,2px) solid var(--box,var(--ink,#000))}" +
+    ".rq-gh h3{margin:0;font-family:var(--f-display,inherit);font-weight:var(--dw,400);font-size:clamp(1.1rem,2.4vw,1.35rem);line-height:1.15}" +
+    ".rq-gs{font-size:13px;font-weight:700;color:var(--muted,#666);white-space:nowrap;font-variant-numeric:tabular-nums}" +
+    ".rq-rows{list-style:none;margin:0;padding:0;display:grid;gap:10px}" +
+    ".rq-r{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--ctl,var(--box,#000));border-left:4px solid var(--ok,#2e9e5b);border-radius:min(var(--r-in,0px),10px);text-align:left}" +
+    ".rq-r.bad{border-left-color:var(--bad,#d64545)}" +
+    ".rq-rq{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start}" +
+    ".rq-rn{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted,#666);padding-top:3px;min-width:1.6em}" +
+    ".rq-rt{font-size:15px;line-height:1.5;font-weight:600}" +
+    ".rq-mk{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--ok,#2e9e5b)}.rq-r.bad .rq-mk{background:var(--bad,#d64545)}.rq-mk svg{width:14px;height:14px}" +
+    ".rq-ans{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:baseline;font-size:14.5px;line-height:1.45;padding-left:calc(1.6em + 10px)}" +
+    ".rq-k2{font-size:11.5px;font-weight:var(--w-lbl,800);letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#666);white-space:nowrap}" +
+    ".rq-you{padding:4px 9px;border-radius:min(var(--r-in,0px),8px);border:1px solid var(--ok,#2e9e5b);background:color-mix(in srgb,var(--ok,#2e9e5b) 16%,var(--card,var(--bg,#fff)))}" +
+    ".rq-you.bad{border-color:var(--bad,#d64545);background:color-mix(in srgb,var(--bad,#d64545) 16%,var(--card,var(--bg,#fff)))}" +
+    ".rq-you b{display:inline-grid;place-items:center;min-width:1.5em;margin-right:4px;font-size:12px;opacity:.8}" +
+    ".rq-why{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted,#666);padding-left:calc(1.6em + 10px)}" +
+    ".rq-open{justify-self:start;margin-left:calc(1.6em + 10px);font-size:13px;font-weight:700;color:var(--link,inherit)}" +
+    ".rq-groups.only-bad .rq-r.ok,.rq-groups.only-bad .rq-g.clean{display:none}" +
+    /* saved results */
+    ".rq-saved{display:grid;gap:8px}.rq-sv{display:flex;align-items:stretch;gap:8px}" +
+    ".rq-svo{all:unset;box-sizing:border-box;flex:1;min-width:0;cursor:pointer;display:flex;align-items:center;gap:14px;padding:10px 14px;border:1px solid var(--ctl,var(--box,#000));border-radius:min(var(--r-in,0px),10px)}" +
+    ".rq-svo:hover{background:var(--surface-2,#f4f4f4)}.rq-svo:focus-visible{outline:2px solid var(--hi,var(--ink,#000))}" +
+    ".rq-svs{font-family:var(--f-display,inherit);font-size:22px;line-height:1;font-variant-numeric:tabular-nums;min-width:3.6ch}" +
+    ".rq-svt{display:grid;gap:2px;min-width:0}.rq-svt b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rq-svt small{font-size:12px;color:var(--muted,#666)}" +
+    "@media (max-width:640px){.rq-ans{grid-template-columns:1fr;padding-left:0}.rq-why{padding-left:0}.rq-open{margin-left:0}.rq-foot{flex-wrap:wrap}}" +
     "@media (prefers-reduced-motion: reduce){dialog.rq[open]{animation:none}}";
   document.head.appendChild(css);
 
@@ -139,26 +200,41 @@
     var keep = get("hub-rq", null), sug = suggested();
     if (!S.picked) S.picked = keep && keep.p && keep.p.length ? keep.p.filter(function (p) { return SUBJECTS.some(function (s) { return s.page === p; }); }) : sug;
     if (!S.picked.length) S.picked = sug;
-    if (keep && keep.n >= NMIN && keep.n <= NMAX && !S.touchedN) S.n = keep.n;
+    if (keep && keep.n && !S.touchedN) S.n = keep.n;
+    S.n = snapN(S.n);
     /* Year 4 and Fast Track tabs; picks are kept across tabs. It opens on the tab with most of your picks. */
     var TABS = [["y4", "Year 4"], ["ft", "Fast Track"]].filter(function (t) { return SUBJECTS.some(function (s) { return s.group === t[0]; }); });
     if (!S.tab || !TABS.some(function (t) { return t[0] === S.tab; })) {
       var most = TABS.map(function (t) { return [t[0], SUBJECTS.filter(function (s) { return s.group === t[0] && S.picked.indexOf(s.page) > -1; }).length]; }).sort(function (a, b) { return b[1] - a[1]; });
       S.tab = most.length ? most[0][0] : "";
     }
-    var tabs = TABS.length > 1 ? '<div class="rq-tabs" role="tablist">' + TABS.map(function (t) {
+    var tabs = TABS.length > 1 ? '<div class="rq-tabs" role="tablist" aria-orientation="vertical">' + TABS.map(function (t) {
       return '<button type="button" role="tab" class="btn sm' + (t[0] === S.tab ? " on" : "") + '" data-tab="' + t[0] + '" aria-selected="' + (t[0] === S.tab) + '">' + t[1] + "</button>";
     }).join("") + "</div>" : "";
     var chips = SUBJECTS.filter(function (s) { return !tabs || s.group === S.tab; }).map(function (s) {
       var on = S.picked.indexOf(s.page) > -1;
-      return '<button type="button" class="btn sm' + (on ? " on" : "") + '" data-s="' + s.page + '" aria-pressed="' + on + '">' + esc(s.name) + "</button>";
+      return '<button type="button" class="btn sm' + (on ? " on" : "") + '" data-s="' + s.page + '" aria-pressed="' + on + '"><i class="rq-chk" aria-hidden="true">' + TICK + "</i>" + esc(s.name) + "</button>";
     }).join("");
-    dlg.innerHTML = top() + '<div class="rq-body">' +
-      '<div class="rq-sec rq-subj"><p class="rq-lbl"><span>Subjects</span><button type="button" class="btn sm rq-pick" data-a="suggest">Pick for me</button></p>' + tabs + '<div class="rq-chips" role="tabpanel">' + chips + '</div></div>' +
-      '<div class="rq-sec"><p class="rq-lbl"><span>Questions</span></p><div class="rq-seg">' + COUNTS.map(function (c) { return '<button type="button" class="btn sm' + (c === S.n ? " on" : "") + '" data-n="' + c + '" aria-pressed="' + (c === S.n) + '">' + c + "</button>"; }).join("") + "</div>" +
-      '<div class="rq-step" role="group" aria-label="Number of questions"><button type="button" class="btn" data-step="-1" aria-label="One fewer"' + (S.n <= NMIN ? " disabled" : "") + '>−</button><output aria-live="polite">' + S.n + '</output><button type="button" class="btn" data-step="1" aria-label="One more"' + (S.n >= NMAX ? " disabled" : "") + ">+</button></div></div>" +
-      "</div>" + '<div class="rq-foot"><button type="button" class="btn primary rq-go" data-a="start"' + (S.picked.length ? "" : " disabled") + ">Start</button></div>";
+    var steps = [];
+    for (var v = NMAX; v >= NMIN; v -= NSTEP) steps.push(v);
+    dlg.innerHTML = top() + '<div class="rq-body rq-setup' + (tabs ? "" : " one") + '">' +
+      (tabs ? '<div class="rq-col"><p class="rq-lbl"><span>Course</span></p>' + tabs + "</div>" : "") +
+      '<div class="rq-col rq-subj"><p class="rq-lbl"><span>Subjects</span><button type="button" class="btn sm rq-pick" data-a="suggest">Pick for me</button></p><div class="rq-chips" role="tabpanel">' + chips + "</div></div>" +
+      '<div class="rq-col rq-count"><p class="rq-lbl"><span>Questions</span></p><output class="rq-n" aria-hidden="true">' + S.n + "</output>" +
+      '<div class="rq-vs"><input type="range" min="' + NMIN + '" max="' + NMAX + '" step="' + NSTEP + '" value="' + S.n + '" aria-label="Number of questions" style="--p:' + ((S.n - NMIN) / (NMAX - NMIN)) + '">' +
+      '<ol class="rq-ticks">' + steps.map(function (v) { return '<li><button type="button" tabindex="-1" data-n="' + v + '"' + (v === S.n ? ' class="on"' : "") + ">" + v + "</button></li>"; }).join("") + "</ol></div></div>" +
+      "</div>" + '<div class="rq-foot">' + (saved().length ? '<button type="button" class="btn rq-l" data-a="saved">Saved results (' + saved().length + ")</button>" : "") +
+      '<button type="button" class="btn primary rq-go" data-a="start"' + (S.picked.length ? "" : " disabled") + ">Start</button></div>";
   }
+  /* the slider moves without redrawing the dialog (that would drop the drag) */
+  function showN(n) {
+    S.n = snapN(n); S.touchedN = true;
+    var r = $(".rq-vs input", dlg), o = $(".rq-n", dlg);
+    if (r) { r.value = S.n; r.style.setProperty("--p", (S.n - NMIN) / (NMAX - NMIN)); }
+    if (o) o.textContent = S.n;
+    dlg.querySelectorAll(".rq-ticks button").forEach(function (t) { t.classList.toggle("on", +t.dataset.n === S.n); });
+  }
+  dlg.addEventListener("input", function (e) { if (e.target.matches(".rq-vs input")) showN(e.target.value); });
 
   /* ---------- every question as multiple choice ---------- */
   var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
@@ -233,12 +309,12 @@
         var subj = SUBJECTS.filter(function (s) { return s.page === S.picked[k]; })[0], chs = Object.keys(b.chapters), info = readInfo(subj.page, chs.length);
         chs.forEach(function (ch, idx) {
           var w = weight(info, ch, idx), src = subj.name + " · " + (subj.chapters[ch] || "Chapter " + ch);
-          b.chapters[ch].forEach(function (q) { var m = asMCQ(q); if (m.length) pool.push({ w: w, m: m, src: src, href: subj.page + ".html#ch" + ch }); });
+          b.chapters[ch].forEach(function (q) { var m = asMCQ(q); if (m.length) pool.push({ w: w, m: m, src: src, subj: subj.name, ch: subj.chapters[ch] || "Chapter " + ch, href: subj.page + ".html#ch" + ch }); });
         });
       });
-      var qs = draw(pool, S.n).map(function (x) { var m = pick(x.m); m.src = x.src; m.href = x.href; return m; });
+      var qs = draw(pool, S.n).map(function (x) { var m = pick(x.m); m.src = x.src; m.subj = x.subj; m.ch = x.ch; m.href = x.href; return m; });
       if (!qs.length) { dlg.innerHTML = top() + '<div class="rq-body"><p class="rq-note">No questions for those subjects yet.</p></div><div class="rq-foot"><button class="btn" type="button" data-a="setup">Back</button></div>'; return; }
-      R = { qs: qs, at: 0, chose: qs.map(function () { return -1; }) };
+      R = { qs: qs, at: 0, chose: qs.map(function () { return -1; }), t: Date.now(), saved: false };
       ask();
     });
   }
@@ -262,12 +338,70 @@
     var f = $(done ? "[data-a=next]" : ".rq-opt", dlg); if (f) f.focus({ preventScroll: true });
   }
   function answer(i) { if (R.chose[R.at] > -1) return; R.chose[R.at] = i; ask(); }
+  /* ---------- results: grouped by subject ---------- */
+  var SAVE_KEY = "hub-rq-saved", SAVE_MAX = 40;
+  var saved = function () { return get(SAVE_KEY, []); };
+  /* a run as plain data, the same shape whether it was just played or saved */
+  function record() {
+    return { id: R.t, t: R.t, items: R.qs.map(function (m, i) { return { q: m.q, opts: m.opts, a: m.a, c: R.chose[i], why: m.why || "", subj: m.subj || (m.src || "").split(" · ")[0], ch: m.ch || "", href: m.href }; }) };
+  }
+  var dateOf = function (t) { return new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }); };
+  var MARK = { ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    bad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>' };
+  function review(rec) {
+    var groups = [], by = {};
+    rec.items.forEach(function (it, i) { if (!by[it.subj]) { by[it.subj] = { name: it.subj, rows: [] }; groups.push(by[it.subj]); } by[it.subj].rows.push([it, i]); });
+    var right = rec.items.filter(function (it) { return it.c === it.a; }).length, wrongN = rec.items.length - right;
+    return '<div class="rq-sum"><span class="rq-big">' + right + " / " + rec.items.length + "</span>" +
+      '<p class="rq-note">' + (wrongN ? wrongN + (wrongN === 1 ? " to look at again" : " to look at again") : "All right. Nice.") + " · " + esc(dateOf(rec.t)) + "</p>" +
+      (wrongN ? '<div class="rq-filter" role="group" aria-label="Show"><button type="button" class="btn sm on" data-f="all" aria-pressed="true">All</button><button type="button" class="btn sm" data-f="bad" aria-pressed="false">Mistakes only</button></div>' : "") + "</div>" +
+      '<div class="rq-groups">' + groups.map(function (g) {
+        var ok = g.rows.filter(function (r) { return r[0].c === r[0].a; }).length;
+        return '<section class="rq-g' + (ok === g.rows.length ? " clean" : "") + '"><header class="rq-gh"><h3>' + esc(g.name) + '</h3><span class="rq-gs">' + ok + " / " + g.rows.length + " right</span></header><ol class=\"rq-rows\">" +
+          g.rows.map(function (r) {
+            var it = r[0], good = it.c === it.a, mine = it.c > -1 ? it.opts[it.c] : null;
+            return '<li class="rq-r ' + (good ? "ok" : "bad") + '"><div class="rq-rq"><b class="rq-rn">' + (r[1] + 1) + '</b><div class="rq-rt">' + it.q + '</div><i class="rq-mk" aria-label="' + (good ? "Right" : "Wrong") + '">' + MARK[good ? "ok" : "bad"] + "</i></div>" +
+              '<div class="rq-ans"><span class="rq-k2">Your answer</span><span class="rq-you ' + (good ? "ok" : "bad") + '">' + (mine != null ? "<b>" + LET[it.c] + "</b> " + mine : "No answer") + "</span>" +
+              (good ? "" : '<span class="rq-k2">Right answer</span><span class="rq-you ok"><b>' + LET[it.a] + "</b> " + it.opts[it.a] + "</span>") + "</div>" +
+              (it.why ? '<p class="rq-why">' + it.why + "</p>" : "") +
+              '<a class="rq-open" href="' + esc(it.href) + '">' + (it.ch ? esc(it.ch) + " · " : "") + "Open lesson →</a></li>";
+          }).join("") + "</ol></section>";
+      }).join("") + "</div>";
+  }
   function end() {
-    var right = R.chose.filter(function (c, i) { return c === R.qs[i].a; }).length, miss = R.qs.filter(function (m, i) { return R.chose[i] !== m.a; });
-    dlg.innerHTML = top() + '<div class="rq-body rq-end"><span class="rq-big">' + right + " / " + R.qs.length + "</span>" +
-      '<p class="rq-note">' + (miss.length ? "Worth another look:" : "All right. Nice.") + "</p>" +
-      (miss.length ? '<div class="rq-miss">' + miss.map(function (m) { return '<a href="' + m.href + '">' + esc(plain(m.q.replace(/<span class="rq-/g, ' <span class="rq-')).slice(0, 120)) + '<small>' + esc(m.src) + "</small></a>"; }).join("") + "</div>" : "") + "</div>" +
-      '<div class="rq-foot"><button class="btn rq-l" type="button" data-a="setup">Change subjects</button><button class="btn primary" type="button" data-a="start">New quiz</button></div>';
+    var rec = record();
+    dlg.innerHTML = top() + '<div class="rq-body rq-end">' + review(rec) + "</div>" +
+      '<div class="rq-foot"><button class="btn rq-l" type="button" data-a="setup">Change subjects</button>' +
+      '<button class="btn" type="button" data-a="save"' + (R.saved ? " disabled" : "") + ">" + (R.saved ? "Saved ✓" : "Save result") + "</button>" +
+      '<button class="btn primary" type="button" data-a="start">New quiz</button></div>';
+    typeset();
+  }
+  function saveRun() {
+    if (!R || R.saved) return;
+    var list = saved().filter(function (x) { return x.id !== R.t; });
+    list.unshift(record());
+    set(SAVE_KEY, list.slice(0, SAVE_MAX));
+    R.saved = true;
+    var b = $("[data-a=save]", dlg); if (b) { b.textContent = "Saved ✓"; b.disabled = true; }
+  }
+  /* the saved results: newest first; open one to see it again, or delete it */
+  function savedList() {
+    var list = saved();
+    dlg.innerHTML = top() + '<div class="rq-body"><p class="rq-lbl"><span>Saved results</span></p>' +
+      (list.length ? '<div class="rq-saved">' + list.map(function (r) {
+        var right = r.items.filter(function (it) { return it.c === it.a; }).length, subs = [];
+        r.items.forEach(function (it) { if (subs.indexOf(it.subj) < 0) subs.push(it.subj); });
+        return '<div class="rq-sv"><button type="button" class="rq-svo" data-open="' + r.id + '"><span class="rq-svs">' + right + " / " + r.items.length + "</span><span class=\"rq-svt\"><b>" + esc(subs.join(", ")) + "</b><small>" + esc(dateOf(r.t)) + "</small></span></button>" +
+          '<button type="button" class="btn sm rq-del" data-del="' + r.id + '" aria-label="Delete this result">Delete</button></div>';
+      }).join("") + "</div>" : '<p class="rq-note">Nothing saved yet. Finish a quiz and press “Save result”.</p>') + "</div>" +
+      '<div class="rq-foot"><button class="btn rq-l" type="button" data-a="setup">Back</button></div>';
+  }
+  function openSaved(id) {
+    var rec = saved().filter(function (r) { return String(r.id) === String(id); })[0];
+    if (!rec) return savedList();
+    dlg.innerHTML = top() + '<div class="rq-body rq-end">' + review(rec) + "</div>" +
+      '<div class="rq-foot"><button class="btn rq-l" type="button" data-a="saved">All saved results</button><button class="btn" type="button" data-del="' + rec.id + '">Delete</button><button class="btn primary" type="button" data-a="setup">New quiz</button></div>';
+    typeset();
   }
   function typeset() {
     if (!/\\\(|\\\[/.test(dlg.innerHTML)) return;
@@ -281,12 +415,14 @@
   });
 
   dlg.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-a],[data-s],[data-n],[data-tab],[data-o],[data-step]");
+    var b = e.target.closest("[data-a],[data-s],[data-n],[data-tab],[data-o],[data-f],[data-open],[data-del]");
     if (!b || !dlg.contains(b)) return;
     if (b.dataset.o) { answer(+b.dataset.o); return; }
+    if (b.dataset.f) { var g = $(".rq-groups", dlg); if (g) g.classList.toggle("only-bad", b.dataset.f === "bad"); dlg.querySelectorAll("[data-f]").forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); return; }
+    if (b.dataset.open) { openSaved(b.dataset.open); return; }
+    if (b.dataset.del) { var id = b.dataset.del; set(SAVE_KEY, saved().filter(function (x) { return String(x.id) !== String(id); })); if (R && String(R.t) === id) R.saved = false; savedList(); return; }
     if (b.dataset.s) { var p = b.dataset.s, i = S.picked.indexOf(p); if (i > -1) S.picked.splice(i, 1); else S.picked.push(p); setup(); return; }
-    if (b.dataset.n) { S.n = +b.dataset.n; S.touchedN = true; setup(); return; }
-    if (b.dataset.step) { S.n = Math.max(NMIN, Math.min(NMAX, S.n + +b.dataset.step)); S.touchedN = true; setup(); var f = $('[data-step="' + b.dataset.step + '"]', dlg); if (f && !f.disabled) f.focus(); return; }
+    if (b.dataset.n) { showN(b.dataset.n); return; }
     if (b.dataset.tab) { S.tab = b.dataset.tab; setup(); return; }
     var a = b.dataset.a;
     if (a === "close") dlg.close();
@@ -294,6 +430,8 @@
     else if (a === "start") start();
     else if (a === "setup") setup();
     else if (a === "next") { R.at++; ask(); }
+    else if (a === "save") saveRun();
+    else if (a === "saved") savedList();
   });
 
   function openDlg() { S.picked = null; S.tab = null; S.touchedN = false; setup(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }

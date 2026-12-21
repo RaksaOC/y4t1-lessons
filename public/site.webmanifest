@@ -1,7 +1,7 @@
 {
-  "name": "Year 4 Study Hub",
-  "short_name": "Y4 Study",
-  "description": "Study notes for four Year 4 courses: Quantum Computing, Information Retrieval, Machine Learning and DevOps, with live demos, chapter quizzes and final exams.",
+  "name": "Study Hub",
+  "short_name": "Study Hub",
+  "description": "Study notes for Year 4 and the Fast Track, with live demos, chapter quizzes and final exams. Sign in with Google to keep your progress on every device.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

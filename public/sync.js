@@ -1,0 +1,232 @@
+/* Study Hub accounts: sign in with Google and everything this site keeps in the browser follows you (lesson
+   progress, notes and highlights, quiz answers, exam runs, saved quiz results, theme, read-aloud settings...).
+   Load it first, before the other scripts, so it sees every write.
+   - Every localStorage write is stamped (sync:meta, key -> ms). Signed out, nothing leaves the device.
+   - Signed in: changed keys are sent to /api/sync a moment later (and on leaving the page); each page load asks for
+     what changed elsewhere since the last time. The newer copy of a key wins. If another device changed something,
+     the page reloads once so it shows it.
+   - The first sync after signing in merges: what's only here goes up, what's only in the account comes down.
+   - Signing out removes this device's copy (it stays in the account), so the next person here starts clean.
+   - Never synced: read-aloud's own Gemini key, and this file's bookkeeping (sync:*). */
+(function () {
+  var LS; try { LS = window.localStorage; LS.getItem("x"); } catch (e) { return; }
+  var P = Storage.prototype, raw = { get: P.getItem, set: P.setItem, rem: P.removeItem, clear: P.clear, key: P.key };
+  var META = "sync:meta", DIRTY = "sync:dirty", USER = "sync:user", SINCE = "sync:since", WHEN = "sync:when";
+  var SKIP = /^sync:|gemini-key|token|secret|password/i;
+  var API = "/api/";
+
+  function rd(k) { return raw.get.call(LS, k); }
+  function jget(k, d) { try { var v = rd(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function jset(k, v) { try { raw.set.call(LS, k, JSON.stringify(v)); } catch (e) {} }
+  var user = jget(USER, null);
+
+  /* ---------- stamp every write ---------- */
+  function touch(k) {
+    var meta = jget(META, {}), t = Date.now();
+    if (meta[k] >= t) t = meta[k] + 1;
+    meta[k] = t; jset(META, meta);
+    if (user) { var d = jget(DIRTY, {}); d[k] = 1; jset(DIRTY, d); later(); }
+  }
+  P.setItem = function (k, v) {
+    if (this !== LS) return raw.set.call(this, k, v);
+    k = String(k); v = String(v);
+    var same = rd(k) === v;
+    raw.set.call(this, k, v);
+    if (!same && !SKIP.test(k)) touch(k);
+  };
+  P.removeItem = function (k) {
+    if (this !== LS) return raw.rem.call(this, k);
+    k = String(k);
+    var had = rd(k) !== null;
+    raw.rem.call(this, k);
+    if (had && !SKIP.test(k)) touch(k);
+  };
+  P.clear = function () {
+    if (this !== LS) return raw.clear.call(this);
+    keys().forEach(function (k) { LS.removeItem(k); });
+  };
+  function keys() { var out = []; for (var i = 0; i < LS.length; i++) { var k = raw.key.call(LS, i); if (k != null && !SKIP.test(k)) out.push(k); } return out; }
+
+  /* ---------- talking to the server ---------- */
+  function req(method, path, body, keep) {
+    return fetch(API + path, { method: method, credentials: "same-origin", keepalive: !!keep, cache: "no-store",
+      headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+  }
+  /* put the server's copy here when it's newer; true if anything changed */
+  function take(items) {
+    var meta = jget(META, {}), changed = false;
+    Object.keys(items || {}).forEach(function (k) {
+      var it = items[k];
+      if (SKIP.test(k) || !(it.t > (meta[k] || 0))) return;
+      if (it.v === null) { if (rd(k) !== null) { raw.rem.call(LS, k); changed = true; } }
+      else if (rd(k) !== it.v) { try { raw.set.call(LS, k, it.v); changed = true; } catch (e) { return; } }
+      meta[k] = it.t;
+    });
+    jset(META, meta);
+    return changed;
+  }
+  var timer = 0, busy = false, again = false;
+  function later() { clearTimeout(timer); timer = setTimeout(push, 1200); }
+  /* send what changed here, in parts of up to ~3 MB */
+  function push(keep) {
+    if (!user) return Promise.resolve();
+    if (busy) { again = true; return Promise.resolve(); }
+    var dirty = jget(DIRTY, {}), meta = jget(META, {}), names = Object.keys(dirty);
+    if (!names.length) return Promise.resolve();
+    var parts = [], cur = {}, size = 0;
+    names.forEach(function (k) {
+      var v = rd(k), n = (v ? v.length : 0) + k.length + 40;
+      if (size && size + n > 3e6) { parts.push(cur); cur = {}; size = 0; }
+      cur[k] = { v: v, t: meta[k] || 1 }; size += n;
+    });
+    parts.push(cur);
+    busy = true;
+    return parts.reduce(function (p, items) {
+      return p.then(function () {
+        return req("POST", "sync", { items: items }, keep).then(function (r) {
+          if (r.status === 401) { signedOut(); throw 0; }
+          if (!r.ok) throw 0;
+          return r.json();
+        }).then(function (res) {
+          var d = jget(DIRTY, {}), m = jget(META, {});
+          Object.keys(items).forEach(function (k) { if ((m[k] || 1) === items[k].t) delete d[k]; });
+          jset(DIRTY, d);
+          if (take(res.refused)) soon();
+          raw.set.call(LS, WHEN, String(Date.now())); paint();
+        });
+      });
+    }, Promise.resolve()).catch(function () {}).then(function () { busy = false; if (again) { again = false; later(); } });
+  }
+  /* get what changed elsewhere; the first time (since 0) every key, then send everything newer here */
+  function pull() {
+    var since = +(rd(SINCE) || 0), first = !since;
+    return req("GET", "sync?since=" + since).then(function (r) {
+      if (r.status === 401) { signedOut(); throw 0; }
+      if (!r.ok) throw 0;
+      return r.json();
+    }).then(function (res) {
+      var changed = take(res.items);
+      if (first) {
+        /* merge: everything here the account doesn't have newer goes up */
+        var meta = jget(META, {}), d = jget(DIRTY, {});
+        keys().forEach(function (k) { var it = res.items[k]; if (!it || (meta[k] || 1) > it.t) d[k] = 1; });
+        Object.keys(meta).forEach(function (k) { if (rd(k) === null && !(res.items[k] && res.items[k].t >= meta[k])) d[k] = 1; });
+        jset(DIRTY, d);
+      }
+      raw.set.call(LS, SINCE, String(res.now));
+      raw.set.call(LS, WHEN, String(Date.now()));
+      return push().then(function () { if (changed) soon(); paint(); });
+    }).catch(function () {});
+  }
+  /* another device changed what this page shows: reload once (not while typing) */
+  function soon() {
+    try { if (sessionStorage.getItem("sync:reloaded") === location.pathname) return; sessionStorage.setItem("sync:reloaded", location.pathname); } catch (e) {}
+    var go = function () { var a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) || (a && a.isContentEditable)) return setTimeout(go, 3000); location.reload(); };
+    if (document.readyState === "loading") addEventListener("DOMContentLoaded", go); else go();
+  }
+  function signedOut() { user = null; [USER, SINCE, DIRTY, WHEN].forEach(function (k) { raw.rem.call(LS, k); }); paint(); }
+
+  addEventListener("pagehide", function () { push(true); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") push(true); else if (user) pull(); });
+  addEventListener("storage", function (e) { if (e.key === USER) { user = jget(USER, null); paint(); } });
+
+  /* who is signed in: the saved copy first (so the button shows at once), then the server's answer */
+  var enabled = !!user;
+  req("GET", "auth/me").then(function (r) { return r.ok ? r.json() : null; }).then(function (me) {
+    if (!me) return;
+    enabled = !!me.enabled;
+    if (me.user) {
+      var fresh = !user;
+      user = me.user; jset(USER, user);
+      if (fresh) { raw.rem.call(LS, SINCE); flash = "Signed in. Your progress is saved to your account."; }
+      if (flash && box) { toast(flash); flash = ""; }
+      pull();
+    } else if (user) signedOut();
+    paint();
+  }).catch(function () {});
+
+  function signIn() { location.href = API + "auth/login?next=" + encodeURIComponent(location.pathname + location.search); }
+  function signOut(del) {
+    (del ? req("POST", "auth/delete") : push().then(function () { return req("POST", "auth/logout"); })).catch(function () {}).then(function () {
+      keys().forEach(function (k) { raw.rem.call(LS, k); });
+      [META, USER, SINCE, DIRTY, WHEN].forEach(function (k) { raw.rem.call(LS, k); });
+      location.reload();
+    });
+  }
+
+  /* ---------- the account button, next to the theme buttons ---------- */
+  var flash = /[?&]signin=failed/.test(location.search) ? "Sign-in didn't finish. Try again." : "";
+  var box, btn, menu;
+  var G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  function ago() {
+    var t = +(rd(WHEN) || 0); if (!t) return "Not synced yet";
+    var s = (Date.now() - t) / 1000;
+    return "Synced " + (s < 50 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : new Date(t).toLocaleDateString());
+  }
+  function build() {
+    if (box) return;
+    var tb = document.getElementById("theme-btn"); if (!tb) return;
+    var st = document.createElement("style");
+    st.textContent =
+      ".acct{position:relative;display:inline-flex}.toc-top .acct{grid-column:1 / -1;display:flex}" +
+      ".acct-btn{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.toc-top .acct-btn{width:100%;justify-content:flex-start}" +
+      ".acct-btn svg{width:16px;height:16px;flex:none}" +
+      ".acct-av{width:22px;height:22px;border-radius:50%;flex:none;object-fit:cover;background:var(--ink,#000);color:var(--bg,#fff);display:inline-grid;place-items:center;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0}" +
+      ".acct-nm{overflow:hidden;text-overflow:ellipsis;max-width:14ch}" +
+      ".acct-menu{position:absolute;z-index:60;top:calc(100% + 6px);right:0;min-width:250px;max-width:min(320px,90vw);padding:14px;display:grid;gap:10px;background:var(--bg,#fff);color:var(--ink,#000);border:var(--bw2,2px) solid var(--box,var(--ink,#000));border-radius:var(--r-in,0);box-shadow:var(--sh-pop,0 12px 32px rgba(0,0,0,.28));text-transform:none;letter-spacing:normal;font-weight:400}" +
+      ".toc-top .acct-menu{left:0;right:0;min-width:0;max-width:none}" +
+      ".acct-menu a,.acct-menu a:link{display:inline;padding:0;margin:0;border:0;background:none;font:inherit;color:inherit;text-decoration:underline}" +
+      ".acct-menu[hidden]{display:none}.acct-who{display:grid;gap:2px;font-size:14px}.acct-who b{font-size:15px}.acct-who small,.acct-st{font-size:12.5px;color:var(--muted,#666)}" +
+      ".acct-menu .btn{justify-content:center}.acct-menu a{color:inherit}" +
+      ".acct-del{all:unset;cursor:pointer;text-decoration:underline;color:var(--muted,#666)}.acct-del[data-sure]{color:#d64545;font-weight:700}" +
+      ".acct-toast{position:fixed;z-index:80;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);max-width:min(440px,92vw);padding:10px 16px;font-size:14px;background:var(--ink,#111);color:var(--bg,#fff);border-radius:var(--r-in,0);box-shadow:0 10px 30px rgba(0,0,0,.3);text-transform:none;letter-spacing:normal}";
+    document.head.appendChild(st);
+    box = document.createElement("span"); box.className = "acct";
+    btn = document.createElement("button"); btn.type = "button"; btn.className = "btn acct-btn";
+    menu = document.createElement("div"); menu.className = "acct-menu"; menu.hidden = true; menu.id = "acct-menu";
+    btn.setAttribute("aria-controls", "acct-menu");
+    box.appendChild(btn); box.appendChild(menu);
+    /* just before the theme picker (themes.js may already have wrapped the theme button in it) */
+    var at = tb.closest(".look") || tb;
+    at.parentNode.insertBefore(box, at);
+    btn.addEventListener("click", function () { if (!user) return signIn(); open(menu.hidden); });
+    menu.addEventListener("click", function (e) {
+      var a = e.target.closest("[data-acct]"); if (!a) return;
+      if (a.dataset.acct === "out") { a.disabled = true; a.textContent = "Signing out…"; signOut(); }
+      if (a.dataset.acct === "del") {
+        if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Click again to delete everything"; return; }
+        a.disabled = true; a.textContent = "Deleting…"; signOut(true);
+      }
+      if (a.dataset.acct === "now") { a.disabled = true; pull().then(function () { a.disabled = false; paint(); }); }
+    });
+    document.addEventListener("click", function (e) { if (!menu.hidden && !box.contains(e.target)) open(false); });
+    box.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { open(false); btn.focus(); } });
+    paint();
+    if (flash) { toast(flash); flash = ""; if (/signin=failed/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); }
+  }
+  function open(v) { menu.hidden = !v; btn.setAttribute("aria-expanded", v ? "true" : "false"); if (v) paint(); }
+  function paint() {
+    if (!box) return;
+    box.hidden = !enabled && !user;
+    if (!user) { btn.innerHTML = G + "<span>Sign in</span>"; btn.setAttribute("aria-label", "Sign in with Google to save your progress"); btn.removeAttribute("aria-expanded"); menu.hidden = true; return; }
+    var first = (user.name || user.email || "?").split(" ")[0];
+    var av = user.picture ? '<img class="acct-av" alt="" referrerpolicy="no-referrer" src="' + esc(user.picture) + '">' : '<span class="acct-av">' + esc(first[0]) + "</span>";
+    btn.innerHTML = av + '<span class="acct-nm">' + esc(first) + "</span>";
+    btn.setAttribute("aria-label", "Account: " + (user.name || user.email));
+    btn.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
+    menu.innerHTML = '<div class="acct-who"><b>' + esc(user.name) + "</b><small>" + esc(user.email) + "</small></div>" +
+      '<p class="acct-st" style="margin:0">' + ago() + ". Progress, notes, quiz answers and saved results follow you to any device you sign in on.</p>" +
+      '<button type="button" class="btn" data-acct="now">Sync now</button>' +
+      '<button type="button" class="btn" data-acct="out">Sign out</button>' +
+      '<p class="acct-st" style="margin:0">Signing out clears this device. Everything stays in your account.</p>' +
+      '<p class="acct-st" style="margin:0"><a href="privacy.html">Privacy</a> · <button type="button" class="acct-del" data-acct="del">Delete account</button></p>';
+  }
+  function toast(t) {
+    var d = document.createElement("div"); d.className = "acct-toast"; d.setAttribute("role", "status"); d.textContent = t;
+    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 4200);
+  }
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", build); else build();
+
+  window.StudyHubSync = { push: push, pull: pull, user: function () { return user; } };
+})();

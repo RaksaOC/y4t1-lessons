@@ -1,6 +1,6 @@
-# Year 4 Study Hub: source
+# Study Hub: source
 
-Live at http://y4t1.chanraksa.com, self-hosted.
+Live at https://studyhub.chanraksa.com, self-hosted.
 
 The site itself is still plain HTML, JS and CSS. It all lives in `public/` and is served as-is. A small Next.js (TypeScript) server around it holds the Gemini key for Ask first, so it never reaches the browser. The read-aloud voices are recorded ahead of time and played from object storage.
 
@@ -61,9 +61,9 @@ PORT=3100 npm start
 
 Keep it running with `pm2 start npm --name study-hub -- start` or a systemd service. Port 3000 is already used by the PhumiYerng API.
 
-In `.env.local`, set `ALLOWED_ORIGINS` to the addresses people use, comma-separated, for example `https://y4t1.chanraksa.com,http://localhost:3100`.
+In `.env.local`, set `ALLOWED_ORIGINS` to the addresses people use, comma-separated, for example `https://studyhub.chanraksa.com,http://localhost:3100`.
 
-Put HTTPS in front with Caddy (`y4t1.chanraksa.com { reverse_proxy localhost:3100 }`), nginx, or a Cloudflare Tunnel, and point the domain's DNS at that server. Ask first needs the microphone, and browsers only allow the microphone on `https://` or `localhost`.
+Put HTTPS in front with Caddy (`studyhub.chanraksa.com { reverse_proxy localhost:3100 }`), nginx, or a Cloudflare Tunnel, and point the domain's DNS at that server. Ask first needs the microphone, and browsers only allow the microphone on `https://` or `localhost`.
 
 `CNAME` was for GitHub Pages and is no longer used.
 
