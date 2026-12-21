@@ -2,8 +2,8 @@
 window.QUIZ_BANK = {
   subject: 'rs', page: 'rs.html', course: 'Remote Sensing and GIS',
   exam: {
-    minutes: 60, pass: 60,
-    intro: 'Covers Chapter 1, Introduction to Remote Sensing: the process, electromagnetic radiation, sensors and bands, digital images, spectral reflectance, free satellite data, data structure and the four resolutions. New sections are added as new chapters arrive.',
+    minutes: 75, pass: 60,
+    intro: 'Covers Chapter 1, Introduction to Remote Sensing (the process, electromagnetic radiation, sensors and bands, digital images, spectral reflectance, free satellite data, data structure and the four resolutions), and Chapter 2, Satellites and Sensors (orbits, swath and revisit, scanning, weather satellites, Landsat, Sentinel, MODIS and pan-sharpening). New sections are added as new chapters arrive.',
     sections: [
       { ch: 1, name: 'Energy and the process', q: [
         { t: 'match', q: 'Something has just happened in a remote sensing system. Name the element, A to G.',
@@ -92,6 +92,51 @@ window.QUIZ_BANK = {
         { t: 'ms', q: 'Which statements match the slides\' data-structure table?',
           o: ['Multispectral sensors have about 3–10 bands', 'Hyperspectral sensors have 100 or more narrow, contiguous bands', 'AVIRIS has 224 bands', 'UInt8 values range from 0 to 65,535', 'Int16 can store negative values'], a: [0, 1, 2, 4],
           why: 'UInt8 is 0–255; UInt16 is 0–65,535.' }
+      ] },
+      { ch: 2, name: 'Orbits, swath and revisit', q: [
+        { t: 'bucket', q: 'Geostationary or near-polar? Sort each satellite by its orbit.',
+          buckets: ['Geostationary', 'Near-polar'],
+          items: [['GOES-16', 0], ['Himawari-9', 0], ['Landsat 9', 1], ['NOAA-19 (AVHRR)', 1], ['Sentinel-2B', 1], ['Terra (MODIS)', 1]],
+          why: 'Weather satellites that watch one hemisphere all day sit in GEO. Land imagers fly low near-polar orbits so the Earth turns under them.' },
+        { t: 'mc', q: 'A ministry wants a cloud picture of all of Southeast Asia every 10 minutes during a typhoon. Which orbit fits?',
+          o: ['Geostationary, about 36,000 km over the equator', 'Sun-synchronous at 705 km, like Landsat', 'Low Earth orbit at 400 km, like the ISS', 'Medium Earth orbit at 20,000 km, like GPS'], a: 0,
+          why: 'Only a geostationary satellite keeps the same region in view all the time. Himawari does exactly this over Asia.' },
+        { t: 'fill', q: 'A new satellite makes 15 laps a day in a near-polar orbit and has a 300 km swath. Use 40,075 km for the equator.',
+          text: 'Its tracks cross the equator about {0} km apart each day, so it needs about {1} days to see every point on the equator. Adding an identical second satellite, offset by half a cycle, cuts this to about {2} days.',
+          blanks: [{ num: 2672, tol: 30 }, { num: 9, tol: 0.5 }, { num: 4.5, tol: 0.5 }],
+          why: '40,075 ÷ 15 ≈ 2,672 km. 2,672 ÷ 300 ≈ 8.9 days. Two satellites fill the gaps twice as fast. This is why Sentinel-2 flies in pairs.' },
+        { t: 'tf', q: 'True or false?',
+          s: [['Sentinel-1 can image on both the ascending and the descending pass.', true], ['Landsat 8 OLI takes useful true-colour images on its night-side pass.', false], ['Revisit time depends on the orbit, the latitude and the swath width.', true], ['A wider swath usually comes with coarser pixels.', true]],
+          why: 'Radar brings its own energy, so night passes work. OLI records reflected sunlight. Wide swaths, like MODIS\'s 2,330 km, trade away detail.' }
+      ] },
+      { ch: 2, name: 'Sensors and scanning', q: [
+        { t: 'match', q: 'Match each instrument to the way it scans.',
+          pairs: [['Landsat 7 ETM+', 'Across-track (whiskbroom)'], ['Sentinel-2 MSI', 'Along-track (pushbroom)'], ['PlanetScope Dove camera', 'Frame imaging']],
+          why: 'A whiskbroom sweeps with a mirror, a pushbroom uses a line of detectors, and a frame camera captures a whole 2-D image at once.' },
+        { t: 'ms', q: 'Why have most new optical sensors moved from whiskbroom to pushbroom? Choose all that apply.',
+          o: ['No moving mirror to wear out or fail', 'Each detector looks at its spot for longer, giving a cleaner signal', 'Pushbrooms need only one detector, so calibration is easy', 'Pushbrooms can see through clouds'], a: [0, 1],
+          why: 'A pushbroom has thousands of detectors, and they must all be calibrated to match or stripes appear. No optical sensor sees through cloud.' },
+        { t: 'match', q: 'Match each GOES band to what forecasters use it for.',
+          pairs: [['Band 1, visible', 'Clouds, haze and pollution'], ['Band 2, 3.9 µm shortwave IR', 'Fog at night, fires and volcanoes'], ['Band 3, 6.7 µm water vapour', 'Mid-level moisture'], ['Band 4, 10.7 µm longwave IR', 'Cloud-drift winds and heavy rain']],
+          why: 'The water vapour band sees moisture high in the air, not the ground. The shortwave IR band picks out hot spots and fog.' },
+        { t: 'mc', q: 'Chapter 1 listed AVHRR at 8 km, but this chapter gives 1.1 km. Why?',
+          o: ['The sensor sees 1.1 km; 8 km is a resampled global product built from it', 'Newer AVHRR sensors have sharper optics, so the 8 km figure is from the 1970s', 'The 8 km figure is for its thermal bands and 1.1 km for its visible bands', 'One figure is a misprint; AVHRR has always been 250 m'], a: 0,
+          why: 'All five AVHRR bands are 1.1 km under the satellite. Long global records are often resampled to 4 or 8 km.' }
+      ] },
+      { ch: 2, name: 'Missions and pan-sharpening', q: [
+        { t: 'order', q: 'Put these Landsat events in order, oldest first.',
+          items: ['Landsat 1 carries MSS into orbit', 'Landsat 5 adds the Thematic Mapper', 'Landsat 6 is lost at launch', 'Landsat 7\'s scan line corrector fails', 'Landsat 8 launches with OLI and TIRS', 'Landsat 9 launches'],
+          why: '1972, 1984, 1993, 2003, 2013, 2021.' },
+        { t: 'mc', q: 'You need a weekly flood map of the Tonle Sap through the rainy season, for free. Which is the best choice?',
+          o: ['Sentinel-1 C-band radar', 'WorldView-3 at 0.31 m', 'GOES visible band', 'Landsat 8 true colour'], a: 0,
+          why: 'Radar sees through cloud and is free. WorldView costs money, GOES doesn\'t cover Asia, and Landsat\'s optical images will mostly show cloud.' },
+        { t: 'fill', q: 'MODIS pixels.',
+          text: 'MODIS has {0} bands. Its sharpest bands, red and NIR, are {1} m. One of its 1,000 m pixels covers the same ground as {2} Landsat pixels of 30 m (round to the nearest whole number).',
+          blanks: [{ num: 36, tol: 0 }, { num: 250, tol: 0 }, { num: 1111, tol: 2 }],
+          why: '1,000,000 m² ÷ 900 m² ≈ 1,111. That is why MODIS is for continents and Landsat for districts.' },
+        { t: 'ms', q: 'A city planner has a 1.24 m multispectral WorldView-3 image and its 0.31 m panchromatic band. Which statements are true? Choose all that apply.',
+          o: ['The pan band is 4 times sharper', 'Pan-sharpening gives a colour image close to 0.31 m', 'Pan-sharpening adds new spectral bands', 'The colours in the result come from the multispectral image', 'The pan band alone already shows colour'], a: [0, 1, 3],
+          why: 'Pan-sharpening places the measured colour more precisely; it can\'t invent bands. The pan band is one black-and-white band.' }
       ] }
     ]
   }

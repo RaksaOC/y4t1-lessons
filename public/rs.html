@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- seo -->
-<meta name="description" content="Remote sensing from sunlight to pixels: electromagnetic radiation, bands and colour composites, spectral signatures and NDVI, Landsat, Sentinel and MODIS data, data cubes and the four resolutions, with demos, quizzes and an exam.">
+<meta name="description" content="Remote sensing from sunlight to pixels: electromagnetic radiation, bands and colour composites, spectral signatures and NDVI, Landsat, Sentinel and MODIS data, data cubes and the four resolutions, then satellites and sensors: orbits, swath and revisit, scanners, Landsat, Sentinel, MODIS and pan-sharpening, with demos, quizzes and an exam.">
 <link rel="canonical" href="https://studyhub.chanraksa.com/rs.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -11,7 +11,7 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Study Hub">
 <meta property="og:title" content="Remote Sensing and GIS: From Sunlight to Pixels · Study Hub">
-<meta property="og:description" content="Remote sensing from sunlight to pixels: electromagnetic radiation, bands and colour composites, spectral signatures and NDVI, Landsat, Sentinel and MODIS data, data cubes and the four resolutions, with demos, quizzes and an exam.">
+<meta property="og:description" content="Remote sensing from sunlight to pixels: electromagnetic radiation, bands and colour composites, spectral signatures and NDVI, Landsat, Sentinel and MODIS data, data cubes and the four resolutions, then satellites and sensors: orbits, swath and revisit, scanners, Landsat, Sentinel, MODIS and pan-sharpening, with demos, quizzes and an exam.">
 <meta property="og:url" content="https://studyhub.chanraksa.com/rs.html">
 <meta property="og:image" content="https://studyhub.chanraksa.com/assets/og/hub.png">
 <meta property="og:image:width" content="1200">
@@ -19,9 +19,9 @@
 <meta property="og:image:alt" content="Remote Sensing and GIS: From Sunlight to Pixels">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Remote Sensing and GIS: From Sunlight to Pixels · Study Hub">
-<meta name="twitter:description" content="Remote sensing from sunlight to pixels: electromagnetic radiation, bands and colour composites, spectral signatures and NDVI, Landsat, Sentinel and MODIS data, data cubes and the four resolutions, with demos, quizzes and an exam.">
+<meta name="twitter:description" content="Remote sensing from sunlight to pixels: electromagnetic radiation, bands and colour composites, spectral signatures and NDVI, Landsat, Sentinel and MODIS data, data cubes and the four resolutions, then satellites and sensors: orbits, swath and revisit, scanners, Landsat, Sentinel, MODIS and pan-sharpening, with demos, quizzes and an exam.">
 <meta name="twitter:image" content="https://studyhub.chanraksa.com/assets/og/hub.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Remote Sensing and GIS: From Sunlight to Pixels", "url": "https://studyhub.chanraksa.com/rs.html", "description": "Remote sensing from sunlight to pixels: electromagnetic radiation, bands and colour composites, spectral signatures and NDVI, Landsat, Sentinel and MODIS data, data cubes and the four resolutions, with demos, quizzes and an exam.", "inLanguage": "en", "educationalLevel": "Undergraduate, fast track", "learningResourceType": "Lesson", "about": "Remote sensing", "isAccessibleForFree": true, "isPartOf": {"@type": "WebSite", "name": "Study Hub", "url": "https://studyhub.chanraksa.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Remote Sensing and GIS: From Sunlight to Pixels", "url": "https://studyhub.chanraksa.com/rs.html", "description": "Remote sensing from sunlight to pixels: electromagnetic radiation, bands and colour composites, spectral signatures and NDVI, Landsat, Sentinel and MODIS data, data cubes and the four resolutions, then satellites and sensors: orbits, swath and revisit, scanners, Landsat, Sentinel, MODIS and pan-sharpening, with demos, quizzes and an exam.", "inLanguage": "en", "educationalLevel": "Undergraduate, fast track", "learningResourceType": "Lesson", "about": "Remote sensing", "isAccessibleForFree": true, "isPartOf": {"@type": "WebSite", "name": "Study Hub", "url": "https://studyhub.chanraksa.com/"}}</script>
 <!-- /seo -->
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 
@@ -504,6 +504,20 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
           <li><a href="#c1-lab">In the lab: QGIS</a></li>
           <li><a href="#quiz1">Check yourself</a></li>
         </ol></li>
+      <li class="chap"><a href="#ch2">2 · Satellites and Sensors</a>
+        <ol>
+          <li><a href="#c2-sats">Satellites and sensors</a></li>
+          <li><a href="#c2-orbits">Orbits</a></li>
+          <li><a href="#c2-swath">Swath and revisit</a></li>
+          <li><a href="#c2-scan">How sensors scan</a></li>
+          <li><a href="#c2-res">The four resolutions, again</a></li>
+          <li><a href="#c2-weather">Weather satellites</a></li>
+          <li><a href="#c2-landsat">Landsat</a></li>
+          <li><a href="#c2-sentinel">Sentinel-1 and 2</a></li>
+          <li><a href="#c2-modis">MODIS</a></li>
+          <li><a href="#c2-comm">Commercial and pan-sharpening</a></li>
+          <li><a href="#quiz2">Check yourself</a></li>
+        </ol></li>
       <li class="chap"><a href="#exam">Final exam</a></li>
       <li class="chap"><a href="#sheet">Formulas and glossary</a></li>
       <li class="chap"><a href="#materials">Course materials</a></li>
@@ -514,9 +528,9 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
 <main>
 <!-- ======================================================= HERO -->
 <header class="hero" id="start">
-  <div class="slidebar"><span>Remote Sensing and GIS</span><span>Fast Track · Sessions 1–2</span></div>
+  <div class="slidebar"><span>Remote Sensing and GIS</span><span>Fast Track · Sessions 1–3</span></div>
   <h1>From Sunlight to Pixels</h1>
-  <p class="lede">Hi. A satellite 700 km up can tell a healthy rice field from a stressed one, find every flooded village after a storm, and measure how hot a city's roofs get, without touching any of them. This page follows that light: from the Sun, down through the air, off the ground, into a sensor, and out as a grid of numbers you can open in QGIS.</p>
+  <p class="lede">Hi. A satellite 700 km up can tell a healthy rice field from a stressed one, find every flooded village after a storm, and measure how hot a city's roofs get, without touching any of them. This page follows that light: from the Sun, down through the air, off the ground, into a sensor, and out as a grid of numbers you can open in QGIS. Then it meets the satellites that carry those sensors: their orbits, how they scan, and which ones to download from.</p>
   <div class="legend" aria-label="How to read the boxes">
     <span class="chip dash">Think of it like…</span>
     <span class="chip real">Real world</span>
@@ -532,6 +546,7 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
       <li><b>Sections 1.9 and 1.10</b> are practical: which satellites give free data, where to download it, and how the files are organised.</li>
       <li><b>Sections 1.11 to 1.13</b> cover the four kinds of resolution, what people use all this for, and where it came from.</li>
       <li><b>Section 1.14</b> gets QGIS onto your computer for the practicals.</li>
+      <li><b>Chapter 2</b> covers satellites and sensors: orbits, swath and revisit, how sensors scan, and a tour of GOES, AVHRR, Landsat, Sentinel, MODIS and the commercial satellites.</li>
     </ul>
   </div>
 </header>
@@ -546,8 +561,8 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
   <div class="tbl"><table>
     <thead><tr><th>Week</th><th>Dates</th><th>Topics</th></tr></thead>
     <tbody>
-      <tr><td><b>1</b></td><td>14 and 16 Dec 2026</td><td><b>Introduction to remote sensing (this page)</b>, exploring Google Earth, installing QGIS, acquiring satellite images, getting to know QGIS</td></tr>
-      <tr><td><b>2</b></td><td>21 and 23 Dec</td><td>Satellites, sensors and resolutions; image properties, band composites, clipping and mosaicking; introduction to GIS</td></tr>
+      <tr><td><b>1</b></td><td>14 and 16 Dec 2026</td><td><b>Introduction to remote sensing (Chapter 1)</b>, exploring Google Earth, installing QGIS, acquiring satellite images, getting to know QGIS</td></tr>
+      <tr><td><b>2</b></td><td>21 and 23 Dec</td><td><b>Satellites, sensors and resolutions (Chapter 2)</b>; image properties, band composites, clipping and mosaicking; introduction to GIS</td></tr>
       <tr><td><b>3</b></td><td>28 and 30 Dec</td><td>Spatial data models; classifying vector data; coordinate reference systems and map projections</td></tr>
       <tr><td><b>4</b></td><td>4 and 6 Jan 2027</td><td>Laying out maps in QGIS; satellite image processing; preprocessing (enhancement, calibration, land surface temperature)</td></tr>
       <tr><td><b>5</b></td><td>11 and 13 Jan</td><td>Image interpretation; creating vector data by digitizing</td></tr>
@@ -1301,6 +1316,347 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
   <div data-xq="1"></div>
 </section>
 
+<!-- ======================================================= CHAPTER 2 -->
+<section class="chapter" id="ch2">
+  <div class="chapter-head">
+    <span class="num">Chapter 2</span>
+    <h2>Satellites and Sensors</h2>
+  </div>
+  <div class="refs"><span class="ref">RS 2 · s.1–39</span></div>
+  <p class="lede">Chapter 1 followed the light from the Sun to a pixel. This one is about the machines that catch it: how a satellite's orbit decides when and where it can look, how wide a strip it sees, how its sensor sweeps the ground, and the satellites you will actually download data from, from the weather satellites to Landsat, Sentinel, MODIS and the sharp commercial ones.</p>
+  <div class="call key"><span class="tag">The plan</span>
+    <ul>
+      <li><b>2.1 to 2.3</b>: what satellites and sensors are, the orbits they fly, and how orbit and swath set the revisit time.</li>
+      <li><b>2.4 and 2.5</b>: how sensors scan the ground, and the four resolutions again, briefly.</li>
+      <li><b>2.6 to 2.10</b>: a tour of real satellites, ending with pan-sharpening.</li>
+    </ul>
+  </div>
+
+  <section class="sub" id="c2-sats">
+  <h3>2.1 Satellites and sensors</h3>
+  <p>The slides open with a question: <b>which satellites can you name?</b> Most people know more than they think: GPS in their phone, the weather satellite behind the forecast, the satellite pictures in Google Maps.</p>
+  <figure class="fig sm"><span class="frame"><img src="assets/rs/sat-collage.webp" width="1200" height="1147" loading="lazy" alt="Dozens of Earth observation satellites drawn around the Earth, labelled with names such as Landsat 7, IKONOS, SPOT 4 and 5, WorldView 1 and 2, QuickBird, Radarsat, Envisat and ALOS"></span><figcaption><span class="ref">RS 2 · s.4</span>Some of the many Earth observation satellites.</figcaption></figure>
+  <div class="call key"><span class="tag">Definition</span>
+    <p>A <b>satellite</b> is an object that orbits the Earth or another planet. A <b>remote sensing satellite</b> carries one or more instruments that capture images of the Earth and send them down to a receiving station on the ground.</p>
+    <p>A <b>sensor</b> is the instrument that takes the picture. It works much like a camera.</p>
+  </div>
+  <p>Sensors don't only ride on satellites. They can be fixed to a crane or a truck on the ground, carried by an aircraft or a drone, or flown on a satellite. Chapter 1 (1.6) compared these platforms.</p>
+  <figure class="fig md"><span class="frame"><img src="assets/rs/sensor-platforms.webp" width="1200" height="409" loading="lazy" alt="Left: a sensor on the arm of a cherry-picker truck over a field. Right: a satellite and an aircraft both looking down at the same patch of ground"></span><figcaption><span class="ref">RS 2 · s.5</span>A sensor on a ground platform (left); sensors on aircraft and satellites (right).</figcaption></figure>
+  <div class="refs"><span class="ref">RS 2 · s.2–5</span></div>
+  </section>
+
+  <section class="sub" id="c2-orbits">
+  <h3>2.2 Orbits</h3>
+  <p>An <b>orbit</b> is the path a satellite follows. It is chosen to suit what the sensor needs to do: how much it must see, how often, and how sharply.</p>
+  <figure class="fig md"><span class="frame"><img src="assets/rs/orbit-types.webp" width="1200" height="599" loading="lazy" alt="The Earth with orbit rings drawn around it and a table of altitudes and periods for LEO, SSO, MEO, GTO and GEO"></span><figcaption><span class="ref">RS 2 · s.6</span>Five common orbits.</figcaption></figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Orbit</th><th>Height</th><th>One lap</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td><b>LEO</b>, low Earth orbit</td><td>160–1,500 km</td><td>Up to about 128 min</td><td>Earth observation, the ISS</td></tr>
+      <tr><td><b>SSO</b>, Sun-synchronous orbit</td><td>600–800 km</td><td>96–100 min</td><td>Most Earth observation satellites</td></tr>
+      <tr><td><b>MEO</b>, medium Earth orbit</td><td>5,000–20,000 km</td><td>About 720 min (12 h) for navigation satellites</td><td>GPS, Galileo</td></tr>
+      <tr><td><b>GTO</b>, geostationary transfer orbit</td><td>Up to 35,786 km</td><td>About 630 min</td><td>On the way to GEO</td></tr>
+      <tr><td><b>GEO</b>, geostationary orbit</td><td>35,786 km</td><td>1,436 min, one sidereal day</td><td>Weather and communications</td></tr>
+    </tbody></table></div>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>The slide's table gives GEO's period as "436". It is <b>1,436 minutes</b> (23 h 56 min), the time the Earth takes to spin once relative to the stars; the leading 1 is cut off.</p>
+  </div>
+  <h4>Geostationary orbit</h4>
+  <figure class="fig xs"><span class="frame"><img src="assets/rs/geo.webp" width="1200" height="1086" loading="lazy" alt="A satellite far from the Earth on a curved orbit, always looking at the same patch of the spinning globe"></span><figcaption><span class="ref">RS 2 · s.7</span>A geostationary satellite keeps looking at the same place.</figcaption></figure>
+  <ul>
+    <li>Flies high: about <b>36,000 km</b> above the Earth, over the equator.</li>
+    <li>Goes round at the same rate as the Earth spins, so it seems to hang still in the sky.</li>
+    <li>So it watches the <b>same area all the time</b>.</li>
+    <li>Examples: <b>weather satellites</b> and <b>communications satellites</b>.</li>
+  </ul>
+  <div class="call real"><span class="tag">Real world</span>
+    <p>Japan's <b>Himawari</b> weather satellite sits in GEO above 140.7° E and sees all of East and Southeast Asia, Cambodia included, in one picture every 10 minutes. You can watch it live in a browser (the slides show its real-time viewer), and storms forming over the South China Sea are easy to follow.</p>
+  </div>
+  <h4>Near-polar orbit</h4>
+  <figure class="fig xs"><span class="frame"><img src="assets/rs/near-polar.webp" width="1002" height="1620" loading="lazy" alt="A satellite on an orbit passing close to the North and South Poles, while the Earth turns beneath it"></span><figcaption><span class="ref">RS 2 · s.9</span>A near-polar orbit: the Earth turns under the satellite.</figcaption></figure>
+  <ul>
+    <li>The satellite travels roughly <b>north–south</b>, passing close to the poles.</li>
+    <li>The Earth spins west to east underneath, so each lap crosses a new strip, and over time it covers <b>almost the whole Earth</b>.</li>
+    <li>Height: about <b>200 to 1,000 km</b>.</li>
+  </ul>
+  <p>Most near-polar satellites are also <b>Sun-synchronous</b>: the orbit slowly turns through the year so the satellite crosses each place at the <b>same local time</b>. Landsat 8 crosses the equator at about 03:00 UTC on its way south, which is about <b>10:00 in Cambodia</b>. The lighting is then similar on every visit, so images from different dates can be compared fairly.</p>
+  <p class="small">You can look up when Landsat will next pass over a place on the USGS Landsat acquisition page (landsat.usgs.gov/landsat_acq).</p>
+  <h4>Ascending and descending</h4>
+  <figure class="fig xs"><span class="frame"><img src="assets/rs/asc-desc.webp" width="1200" height="1228" loading="lazy" alt="A globe with a satellite going down one side (descending) and up the other side (ascending), with the Earth's spin shown"></span><figcaption><span class="ref">RS 2 · s.10</span>Each lap has a descending and an ascending half.</figcaption></figure>
+  <ul>
+    <li><b>Descending pass</b> (north to south): on the day side for Landsat and Sentinel-2.</li>
+    <li><b>Ascending pass</b> (south to north): on the night side for them.</li>
+    <li><b>Passive</b> sensors that record reflected sunlight can only take pictures on the sunlit pass.</li>
+    <li><b>Active</b> sensors (radar), and passive sensors that record <b>emitted</b> energy (heat), can also take pictures on the night pass.</li>
+  </ul>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>Which half is the day side depends on the orbit. MODIS on <b>Aqua</b> crosses the equator at about 1:30 pm going <b>north</b>, so its daytime pass is ascending (section 2.9).</p>
+  </div>
+  <div class="refs"><span class="ref">RS 2 · s.6–10</span></div>
+  </section>
+
+  <section class="sub" id="c2-swath">
+  <h3>2.3 Swath, orbit cycle and revisit</h3>
+  <figure class="fig sm"><span class="frame"><img src="assets/rs/swath.webp" width="1200" height="1152" loading="lazy" alt="Top: a satellite above a globe imaging a grey strip along its path. Bottom: Landsat 8 over the dark Earth with a 185 km wide strip beneath it"></span><figcaption><span class="ref">RS 2 · s.11</span>The swath: the strip the sensor images. Landsat 8's is 185 km wide.</figcaption></figure>
+  <ul>
+    <li>The strip of ground the sensor images as it flies is the <b>swath</b>.</li>
+    <li>Swaths are tens to hundreds of kilometres wide.</li>
+    <li>The orbit and the Earth's spin together let the satellite image the <b>whole Earth</b>, strip by strip.</li>
+  </ul>
+  <div class="tbl"><table>
+    <thead><tr><th>Term</th><th>Meaning</th><th>Landsat 8</th></tr></thead>
+    <tbody>
+      <tr><td><b>Orbit period</b></td><td>Time for one lap</td><td>About 99 minutes, so 14–15 laps a day</td></tr>
+      <tr><td><b>Orbit cycle</b></td><td>Time until the satellite flies exactly the same track again</td><td>16 days</td></tr>
+      <tr><td><b>Revisit period</b></td><td>Time until it can image the same place again</td><td>16 days at the equator, less near the poles</td></tr>
+    </tbody></table></div>
+  <figure class="fig xs"><span class="frame"><img src="assets/rs/revisit.webp" width="1200" height="1981" loading="lazy" alt="Top: neighbouring swaths across North America overlapping more towards the north. Bottom: a world map covered in overlapping ground tracks that crowd together at high latitudes"></span><figcaption><span class="ref">RS 2 · s.12</span>Swaths overlap more and more towards the poles.</figcaption></figure>
+  <p>The revisit period depends on the <b>orbit</b> (how high), the place's <b>latitude</b>, and the <b>swath width</b>. Tracks crowd together near the poles, so places there are seen more often. Short revisits matter for anything that changes fast, especially disasters.</p>
+  <div class="lab" id="lab-rev">
+    <div class="lab-head"><span class="tag">Try it</span><h4>How often does it come back?</h4></div>
+    <div class="lab-body">
+      <p class="small">A satellite in a near-polar orbit. Each day it makes a number of laps, and the Earth turns under it, so its tracks cross the equator a fixed distance apart. The swath has to fill those gaps. Pick a preset or set it yourself.</p>
+      <div class="row" id="rv-pre"></div>
+      <div class="row"><label class="ctl" for="rv-h">Height</label><input type="range" id="rv-h" min="400" max="1000" step="5" value="705" style="width:min(420px,100%)" aria-describedby="rv-msg"><span class="mono" id="rv-hv"></span></div>
+      <div class="row"><label class="ctl" for="rv-w">Swath</label><input type="range" id="rv-w" min="0" max="1000" step="1" value="500" style="width:min(420px,100%)" aria-describedby="rv-msg"><span class="mono" id="rv-wv"></span></div>
+      <div class="row" id="rv-n"></div>
+      <div class="svgwrap" id="rv-svg"></div>
+      <div class="kpis" id="rv-kpis"></div>
+      <div class="msg" id="rv-msg" aria-live="polite"></div>
+    </div>
+  </div>
+  <p class="small muted">The slides link two short videos: the Landsat 8 swath animation and Landsat's orbits.</p>
+  <div class="refs"><span class="ref">RS 2 · s.11–13</span></div>
+  </section>
+
+  <section class="sub" id="c2-scan">
+  <h3>2.4 How sensors scan the ground</h3>
+  <p>Chapter 1 (1.6) split sensors by wavelength: <b>optical</b> (visible, NIR and shortwave infrared), <b>thermal infrared</b> (3–14 µm) and <b>microwave</b> radar or SAR (1 mm–1 m). They also differ in how they build an image as the satellite moves.</p>
+  <figure class="fig lg"><span class="frame"><img src="assets/rs/scanners.webp" width="1200" height="639" loading="lazy" alt="Left: a cross-track scanner, a rotating mirror sweeping a single detector's view from side to side across the ground. Right: an along-track scanner, a line of detectors seeing a whole row across the swath at once as the satellite flies forward"></span><figcaption><span class="ref">RS 2 · s.15</span>Cross-track (whiskbroom, left) and along-track (pushbroom, right).</figcaption></figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Method</th><th>How it works</th><th>Examples</th></tr></thead>
+    <tbody>
+      <tr><td><b>Across-track</b> (whiskbroom)</td><td>A rotating mirror sweeps a few detectors from side to side across the flight direction, one pixel after another.</td><td>Landsat 7 ETM+; also Landsat MSS and TM, AVHRR, MODIS</td></tr>
+      <tr><td><b>Along-track</b> (pushbroom)</td><td>A line of detectors sees a whole row across the ground at once; the satellite's motion adds the next row.</td><td>Sentinel-2 MSI, WorldView-3; also Landsat 8 OLI</td></tr>
+      <tr><td><b>Frame imaging</b></td><td>Takes a whole two-dimensional picture of an area at once, like a phone camera.</td><td>The camera on each PlanetScope Dove CubeSat</td></tr>
+    </tbody></table></div>
+  <figure class="fig xs"><span class="frame"><img src="assets/rs/frame.webp" width="1201" height="1257" loading="lazy" alt="A satellite capturing a whole square block of terrain in one shot, with lines from the camera to the four corners"></span><figcaption><span class="ref">RS 2 · s.16</span>Frame imaging captures an area at once.</figcaption></figure>
+  <div class="call analogy"><span class="tag">Think of it like…</span>
+    <p>Painting a wall. A <b>whiskbroom</b> is one small brush going side to side, row after row. A <b>pushbroom</b> is a wide roller as wide as the wall, pushed upward. A <b>frame</b> camera is a stamp.</p>
+  </div>
+  <p>A pushbroom has no moving mirror, and each detector stares at its spot longer, which gives a cleaner signal. The price is thousands of detectors that must all be calibrated to match, or faint stripes appear along the image.</p>
+  <div class="call real"><span class="tag">Real world</span>
+    <p>Moving parts can break. In May 2003 the <b>scan line corrector</b> of Landsat 7's whiskbroom failed. Every image since has diagonal wedge-shaped gaps of missing data, about 22% of each scene. Users fill them from other dates.</p>
+  </div>
+  <div class="refs"><span class="ref">RS 2 · s.14–17</span></div>
+  </section>
+
+  <section class="sub" id="c2-res">
+  <h3>2.5 The four resolutions, again</h3>
+  <p>Section 1.11 explained the four resolutions. The slides go over them again; here is the short version with the new examples.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Resolution</th><th>About</th><th>Remember</th></tr></thead>
+    <tbody>
+      <tr><td><b>Spatial</b></td><td>Ground size and detail</td><td>The smallest object the sensor can pick out. Set by the IFOV and the height: same IFOV, higher up, bigger patch. A 30 m pixel covers 30 × 30 = 900 m².</td></tr>
+      <tr><td><b>Spectral</b></td><td>Wavelength bands</td><td>How many bands, and how narrow (for example 0.4–0.5 µm). Finer spectral resolution = narrower bands, and more bands tell objects apart better.</td></tr>
+      <tr><td><b>Radiometric</b></td><td>Colour depth</td><td>Brightness stored as a digital number (DN) with n bits: \(2^n\) levels, from 0 to \(2^n-1\). 8 bits gives 256 values, 0–255.</td></tr>
+      <tr><td><b>Temporal</b></td><td>Time: days, seasons, years</td><td>How often it can image the same place: Landsat every 16 days, MODIS almost every day.</td></tr>
+    </tbody></table></div>
+  <figure class="fig lg"><span class="frame"><img src="assets/rs/s2-spatial-res.webp" width="1200" height="484" loading="lazy" alt="The same building and grounds at three pixel sizes: sharp at 0.6 m, blocky colours at 7 m and a few coloured squares at 30 m"></span><figcaption><span class="ref">RS 2 · s.20</span>The same place at 0.6 m, 7 m and 30 m.</figcaption></figure>
+  <p>Generally a sensor that covers a big area can't give much detail: that's the trade-off from 1.11, and the revisit demo above shows the other side of it.</p>
+  <figure class="fig md"><span class="frame"><img src="assets/rs/s2-temporal.webp" width="1200" height="494" loading="lazy" alt="Two satellite images of the same fields and village: green in one season, brown and bare in the other"></span><figcaption><span class="ref">RS 2 · s.23</span>The same fields on two dates: why temporal resolution matters.</figcaption></figure>
+  <div class="refs"><span class="ref">RS 2 · s.18–23</span></div>
+  </section>
+
+  <section class="sub" id="c2-weather">
+  <h3>2.6 Weather satellites: GOES and NOAA's polar orbiters</h3>
+  <h4>GOES</h4>
+  <p>The <b>Geostationary Operational Environmental Satellites</b> watch clouds and weather over the Americas. NASA builds and launches them for NOAA, which runs them. They sit in GEO at about 36,000 km, each one sees about a third of the Earth, and the first went up in <b>1975</b>. The slides list the five bands of the older GOES imager:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Band</th><th>Wavelength (µm)</th><th>Pixel</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>0.52–0.72 (visible)</td><td>1 km</td><td>Clouds, pollution and haze; severe storms</td></tr>
+      <tr><td>2</td><td>3.78–4.03 (shortwave IR)</td><td>4 km</td><td>Fog at night, water clouds versus snow or ice clouds, fires and volcanoes, night-time sea surface temperature</td></tr>
+      <tr><td>3</td><td>6.47–7.02 (upper-level water vapour)</td><td>4 km</td><td>Mid-level moisture and its movement</td></tr>
+      <tr><td>4</td><td>10.2–11.2 (longwave IR)</td><td>4 km</td><td>Cloud-drift winds, severe storms, heavy rain</td></tr>
+      <tr><td>5</td><td>11.5–12.5 (IR window, sensitive to water vapour)</td><td>4 km</td><td>Low-level moisture, sea surface temperature, airborne dust and volcanic ash</td></tr>
+    </tbody></table></div>
+  <p>Notice the trade-off: from 36,000 km up, the pixels are kilometres wide. In return, GOES sees the same hemisphere all day.</p>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>This is the imager of GOES-8 to GOES-15. Since GOES-16 (2016) the series carries the <b>Advanced Baseline Imager</b>: 16 bands at 0.5–2 km, and a full-disk picture every 10 minutes.</p>
+  </div>
+  <h4>NOAA POES and AVHRR</h4>
+  <figure class="fig xs"><span class="frame"><img src="assets/rs/avhrr.webp" width="1200" height="901" loading="lazy" alt="A grey AVHRR satellite image of a coastline with swirls of cloud over the sea"></span><figcaption><span class="ref">RS 2 · s.25</span>An AVHRR image.</figcaption></figure>
+  <p>NOAA's <b>Polar Operational Environmental Satellites</b> fly near-polar orbits at <b>804–870 km</b> and carry the <b>Advanced Very High Resolution Radiometer</b> (AVHRR). Each satellite covers the whole Earth <b>every day</b>. The series ran from the late 1970s to NOAA-19, launched in 2009.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Band</th><th>Wavelength (µm)</th><th>Pixel</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>0.58–0.68 (red)</td><td>1.1 km</td><td>Cloud, snow and ice monitoring</td></tr>
+      <tr><td>2</td><td>0.725–1.1 (near IR)</td><td>1.1 km</td><td>Water, vegetation and agriculture</td></tr>
+      <tr><td>3</td><td>3.55–3.93 (mid IR)</td><td>1.1 km</td><td>Sea surface temperature, volcanoes, forest fires</td></tr>
+      <tr><td>4</td><td>10.3–11.3 (thermal IR)</td><td>1.1 km</td><td>Sea surface temperature, soil moisture</td></tr>
+      <tr><td>5</td><td>11.5–12.5 (thermal IR)</td><td>1.1 km</td><td>Sea surface temperature, soil moisture</td></tr>
+    </tbody></table></div>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>Chapter 1's free-data list gave AVHRR as 8 km: that is a resampled global product built from it. The sensor itself sees 1.1 km under the satellite. Also, the slide dates NOAA-6 to 1978; AVHRR first flew on TIROS-N in 1978, and NOAA-6 followed in 1979.</p>
+  </div>
+  <div class="refs"><span class="ref">RS 2 · s.24–25</span></div>
+  </section>
+
+  <section class="sub" id="c2-landsat">
+  <h3>2.7 Landsat: four generations of sensors</h3>
+  <figure class="fig lg"><span class="frame"><img src="assets/rs/s2-landsat-timeline.webp" width="1200" height="787" loading="lazy" alt="Landsat Missions: Imaging the Earth Since 1972. Five round Landsat images above a timeline of bars for Landsat 1 to 9 from 1972 onwards, with Landsat Next in the 2030s"></span><figcaption><span class="ref">RS 2 · s.26</span>Landsat missions since 1972.</figcaption></figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Satellite</th><th>In orbit</th><th>Sensor</th></tr></thead>
+    <tbody>
+      <tr><td>Landsat 1, 2, 3</td><td>1972–1983</td><td>MSS</td></tr>
+      <tr><td>Landsat 4, 5</td><td>1982–1993 and 1984–2013</td><td>MSS and TM</td></tr>
+      <tr><td>Landsat 6</td><td>Lost at launch, October 1993</td><td>(ETM)</td></tr>
+      <tr><td>Landsat 7</td><td>1999–2025</td><td>ETM+</td></tr>
+      <tr><td>Landsat 8, 9</td><td>Since 2013 and since 2021</td><td>OLI and TIRS</td></tr>
+      <tr><td>Landsat Next</td><td>2030s</td><td></td></tr>
+    </tbody></table></div>
+  <div class="call real"><span class="tag">Real world</span>
+    <p>Landsat 5 was designed for three years and worked for almost 29, which is why it holds the record as the longest-operating Earth observation satellite.</p>
+  </div>
+  <p>Each new sensor kept the old bands roughly in place and added more, so a time series from 1972 to today is possible:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Sensor</th><th>Bands</th><th>Pixel</th><th>What's new</th></tr></thead>
+    <tbody>
+      <tr><td><b>MSS</b>, Multispectral Scanner</td><td>4: green, red and two NIR (0.5–1.1 µm)</td><td>60 m (originally 79 × 57 m)</td><td>The first. Bands 4–7 on Landsat 1–3, renumbered 1–4 on Landsat 4–5</td></tr>
+      <tr><td><b>TM</b>, Thematic Mapper</td><td>7: blue, green, red, NIR, two SWIR, thermal</td><td>30 m; thermal 120 m (delivered at 30 m)</td><td>Blue, SWIR and a thermal band</td></tr>
+      <tr><td><b>ETM+</b>, Enhanced Thematic Mapper Plus</td><td>8: TM's 7 plus a panchromatic band (0.52–0.90 µm)</td><td>30 m; thermal 60 m; <b>pan 15 m</b></td><td>The sharp pan band</td></tr>
+      <tr><td><b>OLI and TIRS</b></td><td>11, listed in 1.6</td><td>30 m; pan 15 m; thermal 100 m</td><td>Coastal and cirrus bands, two thermal bands, 12-bit data</td></tr>
+    </tbody></table></div>
+  <p>A Landsat scene is about <b>170 km north–south by 183 km east–west</b>.</p>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>The same colour has different band numbers on different sensors. On MSS for Landsat 1–3, green is band 4; on TM it is band 2; on OLI it is band 3. Always check the table for that sensor.</p>
+  </div>
+  <div class="refs"><span class="ref">RS 2 · s.26–30</span></div>
+  </section>
+
+  <section class="sub" id="c2-sentinel">
+  <h3>2.8 Sentinel-1 and Sentinel-2</h3>
+  <p>The Sentinels are launched and run by the <b>European Space Agency</b> (ESA) for the EU's Copernicus programme. Each number is a different kind of mission: 1 radar, 2 optical land imaging, 3 ocean and land colour and temperature, 5P the atmosphere, 6 sea level.</p>
+  <figure class="fig md"><span class="frame"><img src="assets/rs/sentinels.webp" width="1200" height="568" loading="lazy" alt="Line drawings of the Sentinel family on a black background: Sentinel-1, 2, 3, 4, 5, 5P and 6"></span><figcaption><span class="ref">RS 2 · s.31</span>The Sentinel family.</figcaption></figure>
+  <div class="grid2">
+    <div>
+      <h4>Sentinel-1: radar</h4>
+      <ul>
+        <li>Images <b>day and night</b>, and <b>through cloud</b>, rain and smoke.</li>
+        <li>Sensor: <b>C-band synthetic aperture radar</b> at 5.405 GHz (a wavelength of about 5.55 cm).</li>
+        <li>Pixels about 9–40 m depending on the mode; 12-day repeat for one satellite.</li>
+        <li>Height: 693 km.</li>
+        <li>Launched: 1A on 3 April 2014, 1B on 25 April 2016, 1C on 5 December 2024.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Sentinel-2: optical</h4>
+      <ul>
+        <li>Height: 786 km.</li>
+        <li><b>13 bands</b>, pixels of <b>10, 20 or 60 m</b> (the band list is in 1.9).</li>
+        <li>A <b>290 km</b> swath, delivered in tiles of 100 × 100 km.</li>
+        <li><b>5-day revisit</b> with two satellites.</li>
+        <li>Launched: 2A on 23 June 2015, 2B on 7 March 2017, 2C on 5 September 2024.</li>
+      </ul>
+    </div>
+  </div>
+  <figure class="fig sm"><span class="frame"><img src="assets/rs/s1-sar.webp" width="1200" height="1963" loading="lazy" alt="Top: the Sentinel-1 satellite with its long flat radar antenna above the Earth. Bottom: a grey radar image of a city and river, the water black and the buildings bright"></span><figcaption><span class="ref">RS 2 · s.32</span>Sentinel-1 and one of its radar images: water dark, buildings bright.</figcaption></figure>
+  <figure class="fig md"><span class="frame"><img src="assets/rs/s2.webp" width="1200" height="388" loading="lazy" alt="Sentinel-2 in four numbers: 10 m resolution, 13 spectral bands, 290 km swath, 5-day revisit time; beside a world map divided into 100 by 100 km tiles"></span><figcaption><span class="ref">RS 2 · s.33</span>Sentinel-2 in four numbers, and its 100 km tiles.</figcaption></figure>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>Sentinel-1B broke down in December 2021 and its mission was ended in 2022, so for almost three years Sentinel-1A flew alone (12-day repeat) until 1C arrived. Sentinel-2C took over from 2A in early 2025.</p>
+  </div>
+  <div class="refs"><span class="ref">RS 2 · s.31–34</span></div>
+  </section>
+
+  <section class="sub" id="c2-modis">
+  <h3>2.9 MODIS</h3>
+  <figure class="fig xs"><span class="frame"><img src="assets/rs/modis.webp" width="1200" height="1539" loading="lazy" alt="The Terra or Aqua satellite with the MODIS sensor imaging a wide swath of about 2,330 km, with visible bands at 250 m, NIR bands at 500 m and thermal bands at 1,000 m"></span><figcaption><span class="ref">RS 2 · s.35</span>MODIS: a very wide swath, coarse pixels.</figcaption></figure>
+  <div class="tbl"><table>
+    <tbody>
+      <tr><td><b>Name</b></td><td>Moderate Resolution Imaging Spectroradiometer, from NASA</td></tr>
+      <tr><td><b>Satellites</b></td><td>Terra (EOS AM-1), launched 1999; Aqua (EOS PM-1), launched 2002</td></tr>
+      <tr><td><b>Type</b></td><td>Optical and thermal multispectral scanner</td></tr>
+      <tr><td><b>Bands</b></td><td>36, from 0.4 to 14.4 µm</td></tr>
+      <tr><td><b>Pixels</b></td><td>250 m (2 bands: red and NIR), 500 m (5 bands), 1,000 m (29 bands)</td></tr>
+      <tr><td><b>Swath and revisit</b></td><td>About 2,330 km: nearly the whole Earth every 1–2 days</td></tr>
+      <tr><td><b>Orbit</b></td><td>Sun-synchronous, about 705 km. Terra crosses the equator at about 10:30 am going south; Aqua at about 1:30 pm going north</td></tr>
+    </tbody></table></div>
+  <figure class="fig sm"><span class="frame"><img src="assets/rs/fires.webp" width="1200" height="959" loading="lazy" alt="A true-colour MODIS image of desert and mountains with two long plumes of smoke streaming from wildfires"></span><figcaption><span class="ref">RS 2 · s.36</span>MODIS on Aqua, 28 July 2025: smoke from two large wildfires in Utah and Arizona.</figcaption></figure>
+  <p>Two satellites, morning and afternoon, so a fast-changing event like a fire or a flood is seen twice a day.</p>
+  <div class="refs"><span class="ref">RS 2 · s.35–36</span></div>
+  </section>
+
+  <section class="sub" id="c2-comm">
+  <h3>2.10 Commercial satellites and pan-sharpening</h3>
+  <p>Companies sell images far sharper than the free ones:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Satellite</th><th>Operator</th><th>Sensor</th><th>Pan</th><th>Multispectral</th><th>Swath</th><th>Revisit</th></tr></thead>
+    <tbody>
+      <tr><td>WorldView-4</td><td>Maxar</td><td>Optical</td><td>0.31 m</td><td>1.24 m</td><td>~13 km</td><td>&lt;1 day</td></tr>
+      <tr><td>WorldView-3</td><td>Maxar</td><td>Optical</td><td>0.31 m</td><td>1.24 m</td><td>~13 km</td><td>&lt;1 day</td></tr>
+      <tr><td>GeoEye-1</td><td>Maxar</td><td>Optical</td><td>0.41 m</td><td>1.65 m</td><td>~15 km</td><td>&lt;3 days</td></tr>
+      <tr><td>Pléiades-1A/1B</td><td>Airbus</td><td>Optical</td><td>0.5 m</td><td>2.0 m</td><td>~20 km</td><td>Daily</td></tr>
+      <tr><td>SPOT 6/7</td><td>Airbus</td><td>Optical</td><td>1.5 m</td><td>6.0 m</td><td>~60 km</td><td>1 day</td></tr>
+      <tr><td>KOMPSAT-3A</td><td>KARI</td><td>Optical</td><td>0.5 m</td><td>2.0 m</td><td>~16 km</td><td>1 day</td></tr>
+      <tr><td>KOMPSAT-3</td><td>KARI</td><td>Optical</td><td>0.7 m</td><td>2.8 m</td><td>~15 km</td><td>1 day</td></tr>
+      <tr><td>RapidEye</td><td>Planet</td><td>Optical</td><td>–</td><td>5.0 m</td><td>~77 km</td><td>Daily (5 satellites)</td></tr>
+      <tr><td>SkySat</td><td>Planet</td><td>Optical</td><td>0.5 m</td><td>–</td><td>~7 km</td><td>Several a day</td></tr>
+      <tr><td>PlanetScope (Dove)</td><td>Planet</td><td>Optical</td><td>–</td><td>3–5 m</td><td>~24 km</td><td>Daily (200+ satellites)</td></tr>
+      <tr><td>TerraSAR-X</td><td>Airbus</td><td>Radar (SAR)</td><td>Up to 1 m</td><td>–</td><td>5–100 km</td><td>2.5 days</td></tr>
+      <tr><td>RADARSAT-2</td><td>MDA</td><td>Radar (SAR)</td><td>Up to 3 m</td><td>–</td><td>20–500 km</td><td>4 days</td></tr>
+    </tbody></table></div>
+  <p class="small muted"><b>Pan</b> = panchromatic: one black-and-white band, sharper. <b>MS</b> = multispectral: colour, less sharp.</p>
+  <p>Look at the swaths: 7 to 20 km for the sharpest ones, against 185 km for Landsat. How do they come back in under a day? They <b>tilt</b> to look sideways at a target instead of waiting to pass straight over it.</p>
+  <div class="call warn"><span class="tag">Careful</span>
+    <p>Two satellites in the slide's table no longer work: <b>WorldView-4</b> lost its attitude control in January 2019, and Planet retired <b>RapidEye</b> in 2020. Their old images are still sold.</p>
+  </div>
+  <h4>Pan-sharpening</h4>
+  <figure class="fig sm"><span class="frame"><img src="assets/rs/pansharp.webp" width="1200" height="1448" loading="lazy" alt="A 240 cm colour image and a 60 cm black-and-white panchromatic image of the same town combine into a 60 cm pan-sharpened colour image"></span><figcaption><span class="ref">RS 2 · s.38</span>240 cm colour + 60 cm pan = 60 cm colour.</figcaption></figure>
+  <p>Notice that every optical satellite in the table has a pan band 4 times sharper than its colour bands. <b>Pan-sharpening</b> merges the two: it takes the colour from the multispectral image and the detail from the panchromatic one, giving a colour image almost as sharp as the pan. Landsat 7, 8 and 9 do the same with their 15 m pan band and 30 m colour bands.</p>
+  <div class="lab" id="lab-pan">
+    <div class="lab-head"><span class="tag">Try it</span><h4>Sharpen it</h4></div>
+    <div class="lab-body">
+      <p class="small">Chapter 1's made-up scene. The colour image has bigger pixels than the pan image; the result takes the colour of one and the detail of the other (the simple Brovey method).</p>
+      <div class="row" id="pn-k"></div>
+      <div class="pn-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;max-width:680px">
+        <figure style="margin:0"><canvas id="pn-ms" width="48" height="48" style="width:100%;aspect-ratio:1;image-rendering:pixelated;border:var(--bw15,1.5px) solid var(--box,var(--ink))" aria-label="The colour image with big pixels"></canvas><figcaption class="small">Colour (multispectral)</figcaption></figure>
+        <figure style="margin:0"><canvas id="pn-pan" width="48" height="48" style="width:100%;aspect-ratio:1;image-rendering:pixelated;border:var(--bw15,1.5px) solid var(--box,var(--ink))" aria-label="The sharp black and white panchromatic image"></canvas><figcaption class="small">Panchromatic</figcaption></figure>
+        <figure style="margin:0"><canvas id="pn-out" width="48" height="48" style="width:100%;aspect-ratio:1;image-rendering:pixelated;border:var(--bw15,1.5px) solid var(--box,var(--ink))" aria-label="The pan-sharpened colour image"></canvas><figcaption class="small">Pan-sharpened</figcaption></figure>
+        <figure style="margin:0"><canvas id="pn-true" width="48" height="48" style="width:100%;aspect-ratio:1;image-rendering:pixelated;border:var(--bw15,1.5px) solid var(--box,var(--ink))" aria-label="The real colour at full resolution, for comparison"></canvas><figcaption class="small">The truth, for comparison</figcaption></figure>
+      </div>
+      <div class="kpis" id="pn-kpis"></div>
+      <div class="msg" id="pn-msg" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="call use"><span class="tag">Read more</span>
+    <p>The slides end with four GIS Geography articles: the 50 most influential remote sensing satellites, how to download free Sentinel data, how to download free Landsat imagery from USGS EarthExplorer, and combining spectral bands with ArcGIS's Composite Bands tool (in QGIS: <i>Raster → Miscellaneous → Merge</i>, or the Build Virtual Raster tool).</p>
+  </div>
+  <div class="refs"><span class="ref">RS 2 · s.37–39</span></div>
+  </section>
+
+  <div class="recap">
+    <h3>Chapter 2 recap</h3>
+    <ul>
+      <li>A remote sensing satellite carries sensors that image the Earth and send the data to ground stations. Sensors also ride on aircraft, drones and ground platforms.</li>
+      <li>Orbits: LEO 160–1,500 km, SSO 600–800 km (~100 min), MEO for navigation (12 h), GTO on the way to GEO, GEO at 35,786 km (1,436 min, fixed over the equator: weather and communications).</li>
+      <li>Near-polar orbits (200–1,000 km) cover almost the whole Earth; Sun-synchronous ones pass each place at the same local time (Landsat 8: about 10:00 in Cambodia).</li>
+      <li>Reflected-light sensors image only on the sunlit pass; radar and thermal sensors can also use the night pass.</li>
+      <li>Swath: the strip imaged (Landsat 8: 185 km). Landsat 8 makes 14–15 laps a day and repeats every 16 days. Revisit depends on orbit, latitude and swath width.</li>
+      <li>Scanning: whiskbroom (rotating mirror, Landsat 7 ETM+), pushbroom (detector line, Sentinel-2, WorldView-3), frame (PlanetScope).</li>
+      <li>Four resolutions: spatial (detail), spectral (bands), radiometric (bits: \(2^n\) levels), temporal (revisit).</li>
+      <li>GOES: geostationary weather, since 1975, 1–4 km. NOAA AVHRR: polar, 1.1 km, daily.</li>
+      <li>Landsat since 1972: MSS (60 m), TM (30 m, thermal), ETM+ (adds 15 m pan), OLI/TIRS (11 bands). A scene is about 170 × 183 km.</li>
+      <li>Sentinel-1: C-band SAR, day and night, through cloud. Sentinel-2: 13 bands, 10–60 m, 290 km swath, 5-day revisit.</li>
+      <li>MODIS on Terra and Aqua: 36 bands, 250–1,000 m, 2,330 km swath, near-daily.</li>
+      <li>Commercial satellites reach 0.3–0.5 m pan by pointing at targets. Pan-sharpening merges sharp pan with coarser colour.</li>
+    </ul>
+  </div>
+
+  <h3 id="quiz2">Check yourself: Chapter 2</h3>
+  <div data-xq="2"></div>
+</section>
+
 <!-- ======================================================= EXAM -->
 <section class="chapter" id="exam">
   <div class="chapter-head">
@@ -1308,7 +1664,7 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
     <h2>Final Exam</h2>
   </div>
   <p class="lede">A long paper on its own page, covering everything so far. No feedback until you hand it in, then a score per section and a full review. It grows as new chapters are added.</p>
-  <div class="kpis" style="max-width:32rem;margin:1rem 0"><div class="kpi"><b>24</b><span>Questions</span></div><div class="kpi"><b>50</b><span>Marks</span></div><div class="kpi"><b>60</b><span>Minutes</span></div></div>
+  <div class="kpis" style="max-width:32rem;margin:1rem 0"><div class="kpi"><b>36</b><span>Questions</span></div><div class="kpi"><b>74</b><span>Marks</span></div><div class="kpi"><b>75</b><span>Minutes</span></div></div>
   <p><a class="btn primary" href="exam-rs.html" style="display:inline-block;text-decoration:none;font-size:15px;padding:10px 20px">Open the final exam</a></p>
 </section>
 
@@ -1327,6 +1683,8 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
       <tr><td>\(\text{levels} = 2^n\)</td><td>Brightness levels for an n-bit sensor; DN runs 0 to \(2^n-1\)</td></tr>
       <tr><td>Pixel area = size × size</td><td>A 30 m pixel covers 900 m²; a 10 m pixel covers 100 m²</td></tr>
       <tr><td>Values = rows × columns × bands</td><td>Size of a data cube. × bytes per value for the uncompressed file size</td></tr>
+      <tr><td>\(T = 2\pi\sqrt{r^3/\mu}\), \(r = 6{,}371 + h\) km</td><td>Orbit period. \(\mu = 398{,}600\) km³/s². At 705 km: about 99 min, so 14–15 laps a day</td></tr>
+      <tr><td>Revisit ≈ track gap ÷ swath</td><td>Track gap at the equator ≈ 40,075 km ÷ laps per day. Landsat 8: 2,750 ÷ 185 ≈ 15, so 16 days</td></tr>
       <tr><td>Reflectance = DN × 0.0000275 − 0.2</td><td>Landsat Collection 2 Level-2 surface reflectance</td></tr>
     </tbody></table></div>
   <div class="tbl"><table>
@@ -1355,14 +1713,29 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
       <tr><td><b>IFOV</b></td><td>Instantaneous field of view: the cone a sensor sees at one moment.</td></tr>
       <tr><td><b>Spatial / spectral / radiometric / temporal resolution</b></td><td>Pixel size / number and width of bands / bits per value / revisit time.</td></tr>
       <tr><td><b>Multi- / super- / hyperspectral</b></td><td>3–10 / 10–30 / 100+ bands.</td></tr>
+      <tr><td><b>Sensor / platform</b></td><td>The instrument that records the image / what carries it: a satellite, aircraft, drone or ground mount.</td></tr>
+      <tr><td><b>LEO / MEO / GEO / GTO</b></td><td>Low (160–1,500 km), medium (5,000–20,000 km), geostationary (35,786 km) Earth orbit / the transfer orbit up to GEO.</td></tr>
+      <tr><td><b>Geostationary orbit</b></td><td>An equatorial orbit at 35,786 km that takes one sidereal day, so the satellite stays over one spot.</td></tr>
+      <tr><td><b>Near-polar / Sun-synchronous orbit</b></td><td>A north–south orbit that covers almost all the Earth / one that passes each place at the same local time.</td></tr>
+      <tr><td><b>Ascending / descending pass</b></td><td>The half of an orbit heading north / south.</td></tr>
+      <tr><td><b>Swath</b></td><td>The strip of ground imaged in one pass. Landsat 185 km, Sentinel-2 290 km, MODIS 2,330 km.</td></tr>
+      <tr><td><b>Orbit cycle / revisit period</b></td><td>Time to fly the same track again / time to image the same place again.</td></tr>
+      <tr><td><b>Whiskbroom / pushbroom / frame</b></td><td>Across-track scanning with a mirror / along-track with a line of detectors / a whole 2-D picture at once.</td></tr>
+      <tr><td><b>GOES</b></td><td>Geostationary Operational Environmental Satellites: NOAA's weather satellites over the Americas.</td></tr>
+      <tr><td><b>POES / AVHRR</b></td><td>NOAA's Polar Operational Environmental Satellites / their 5-band, 1.1 km radiometer.</td></tr>
+      <tr><td><b>MSS / TM / ETM+ / OLI / TIRS</b></td><td>Landsat's sensors, oldest to newest: Multispectral Scanner, Thematic Mapper, Enhanced Thematic Mapper Plus, Operational Land Imager, Thermal Infrared Sensor.</td></tr>
+      <tr><td><b>MODIS</b></td><td>Moderate Resolution Imaging Spectroradiometer on Terra and Aqua: 36 bands, 250–1,000 m, near-daily.</td></tr>
+      <tr><td><b>Panchromatic / multispectral</b></td><td>One broad black-and-white band, sharper / several colour bands, coarser.</td></tr>
+      <tr><td><b>Pan-sharpening</b></td><td>Merging a sharp panchromatic image with a coarser multispectral one to get sharp colour.</td></tr>
     </tbody></table></div>
   <h3 id="materials">Course materials</h3>
   <p>The original files this page was built from. Tap one to download it.</p>
   <ul class="dl">
     <li><a href="materials/rs/1-Introduction_to_Remote_Sensing.pdf" download="1-Introduction to Remote Sensing.pdf" data-dl>Sessions 1–2 · Introduction to Remote Sensing</a> <span class="small muted">PDF · 11 MB</span> <span class="dl-st small" aria-live="polite"></span></li>
+    <li><a href="materials/rs/2-Satellites_and_Sensors.pdf" download="2-Satellites and Sensors.pdf" data-dl>Session 3 · Satellites and Sensors</a> <span class="small muted">PDF · 2.6 MB</span> <span class="dl-st small" aria-live="polite"></span></li>
     <li><a href="materials/rs/How_to_Install_QGIS_3.44.pdf" download="How to Install QGIS 3.44.pdf" data-dl>Practical · How to install QGIS 3.44</a> <span class="small muted">PDF · 1.4 MB</span> <span class="dl-st small" aria-live="polite"></span></li>
   </ul>
-  <p class="foot">Built from the Introduction to Remote Sensing deck, the course outline and the QGIS install guide for Fundamentals of Remote Sensing and GIS (Pok Sophak, CADT Fast Track). Figures are cropped from the deck, as credited under each one. The demos use a made-up scene and typical reflectance curves, not real measurements. Facts in the "Real world" and "Careful" boxes are from general knowledge of the missions, not from the slides.</p>
+  <p class="foot">Built from the Introduction to Remote Sensing and Satellites and Sensors decks, the course outline and the QGIS install guide for Fundamentals of Remote Sensing and GIS (Pok Sophak, CADT Fast Track). Figures are cropped from the decks, as credited under each one. The demos use a made-up scene and typical reflectance curves, not real measurements. Facts in the "Real world" and "Careful" boxes are from general knowledge of the missions, not from the slides.</p>
 </section>
 </main>
 </div>
@@ -1630,6 +2003,77 @@ function paint(cv,rgb,blk,bits){
     $("rs-msg").innerHTML=s;
   }
   $("rs-s").addEventListener("input",draw);$("rs-q").addEventListener("input",draw);draw();
+})();
+
+/* ---------- 2.3 Swath and revisit ---------- */
+(function(){
+  if(!$("rv-h"))return;
+  var MU=398600,RE=6371,EQ=40075,W0=5,W1=3000;
+  /* name, height km, swath km, satellites, real revisit text */
+  var PRE=[["Landsat 8",705,185,1,"16 days"],["Landsat 8 + 9",705,185,2,"8 days"],["Sentinel-2A + 2B",786,290,2,"5 days"],["Sentinel-1 (one)",693,250,1,"12 days"],["MODIS (Terra)",705,2330,1,"1–2 days"],["WorldView-3",617,13,1,"under a day, by tilting"]];
+  var nsat=1,F=null,real=null;
+  function wOf(t){return W0*Math.pow(W1/W0,t/1000);}
+  function tOf(w){return Math.round(Math.log(w/W0)/Math.log(W1/W0)*1000);}
+  function cur(){return F!==null?F:wOf(+$("rv-w").value);}
+  function days(d){return d<1?"under a day":d<10?d.toFixed(1)+" days":fmtN(Math.round(d))+" days";}
+  function draw(){
+    var h=+$("rv-h").value,w=cur(),r=RE+h,T=2*Math.PI*Math.sqrt(r*r*r/MU)/60,laps=1440/T,gap=EQ/laps,D=gap/w/nsat;
+    $("rv-hv").textContent=h+" km";$("rv-h").setAttribute("aria-valuetext",h+" km");
+    var wt=fmtN(Math.round(w))+" km";$("rv-wv").textContent=wt;$("rv-w").setAttribute("aria-valuetext",wt+" wide");
+    /* one day of equator crossings: the gap between tracks and how much the swaths fill */
+    var Wd=640,Hd=74,X=function(km){return 10+km/EQ*(Wd-20);},g='<svg class="chart" viewBox="0 0 '+Wd+' '+Hd+'" role="img" aria-label="The equator as a line, with the satellite\'s swaths after one day marked along it">';
+    g+='<line x1="10" x2="'+(Wd-10)+'" y1="36" y2="36" stroke="var(--muted)" stroke-width="1"/>';
+    for(var s=0;s<nsat;s++)for(var i=0;i<Math.ceil(laps);i++){var c=(i+s/nsat)*gap;if(c>EQ)continue;var a=X(Math.max(0,c-w/2)),b=X(Math.min(EQ,c+w/2));
+      g+='<rect x="'+a.toFixed(1)+'" y="24" width="'+Math.max(1,b-a).toFixed(1)+'" height="24" fill="var(--ink)" opacity="'+(s?0.45:0.85)+'"/>';}
+    g+='<text x="10" y="16" font-size="10.5" fill="var(--muted)">The equator, 40,075 km, after one day: each block is one swath</text>';
+    g+='<text x="10" y="66" font-size="10.5" fill="var(--muted)">'+(D<=1?"Covered in a day":"About "+(100/D).toFixed(D>20?1:0)+"% covered after one day")+'</text></svg>';
+    $("rv-svg").innerHTML=g;
+    kpis($("rv-kpis"),[[Math.round(T)+" min","One lap"],[laps.toFixed(1),"Laps per day"],[fmtN(Math.round(gap))+" km","Gap between tracks at the equator"],[(D<1?"Under a day":days(D)),"To see everywhere on the equator"]]);
+    var m="Each day the tracks cross the equator about <b>"+fmtN(Math.round(gap))+" km</b> apart. With a "+wt+" swath"+(nsat>1?" and "+nsat+" satellites":"")+", it takes about <b>"+days(D)+"</b> to fill the gaps.";
+    if(real)m+=" The real figure: <b>"+real+"</b>.";
+    if(real&&real.indexOf("16")===0)m+=" The orbit is tuned to repeat exactly after 233 laps, a little longer than the bare minimum, so the swaths overlap slightly.";
+    if(w<40)m+=" A swath this narrow would take months to cover the equator looking straight down, so sharp commercial satellites <b>tilt</b> to look sideways at their targets instead.";
+    else if(D<=1.5)m+=" A very wide swath sees nearly everywhere every day, but its pixels are coarse: the trade-off from 1.11.";
+    m+=" Away from the equator the tracks crowd together, so places at higher latitudes are seen more often.";
+    $("rv-msg").innerHTML=m;
+  }
+  function setN(n){nsat=n;$("rv-n").querySelectorAll("button").forEach(function(b){b.classList.toggle("on",+b.dataset.n===n);});}
+  $("rv-pre").innerHTML=PRE.map(function(p,i){return'<button class="btn sm" type="button" data-i="'+i+'">'+p[0]+'</button>';}).join("");
+  $("rv-n").innerHTML='<label class="ctl">Satellites</label>'+[1,2,3,4].map(function(n){return'<button class="btn sm'+(n===1?' on':'')+'" type="button" data-n="'+n+'">'+n+'</button>';}).join("");
+  group($("rv-pre"),function(b){var p=PRE[+b.dataset.i];$("rv-h").value=p[1];F=p[2];$("rv-w").value=tOf(p[2]);setN(p[3]);real=p[4];draw();});
+  $("rv-n").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;setN(+b.dataset.n);real=null;$("rv-pre").querySelectorAll("button").forEach(function(x){x.classList.remove("on");});draw();});
+  function manual(){F=null;real=null;$("rv-pre").querySelectorAll("button").forEach(function(x){x.classList.remove("on");});draw();}
+  $("rv-h").addEventListener("input",manual);$("rv-w").addEventListener("input",manual);
+  $("rv-pre").querySelector("button").click();
+})();
+
+/* ---------- 2.10 Pan-sharpening ---------- */
+(function(){
+  if(!$("pn-ms"))return;
+  var N=SCENE.N,K=[2,4,8],k=4;
+  function rgb(p){return[SCENE.v8(4,p),SCENE.v8(3,p),SCENE.v8(2,p)];}
+  function put(cv,f){var ctx=cv.getContext("2d"),img=ctx.createImageData(N,N);for(var p=0;p<N*N;p++){var c=f(p);img.data[p*4]=c[0];img.data[p*4+1]=c[1];img.data[p*4+2]=c[2];img.data[p*4+3]=255;}ctx.putImageData(img,0,0);}
+  function draw(){
+    var ms=new Array(N*N),pan=new Float32Array(N*N);
+    for(var p=0;p<N*N;p++){var c=rgb(p);pan[p]=(c[0]+c[1]+c[2])/3;}
+    for(var y=0;y<N;y+=k)for(var x=0;x<N;x+=k){var a=[0,0,0],n=0;
+      for(var j=y;j<y+k;j++)for(var i=x;i<x+k;i++){var c=rgb(j*N+i);a[0]+=c[0];a[1]+=c[1];a[2]+=c[2];n++;}
+      a=[a[0]/n,a[1]/n,a[2]/n];for(var j=y;j<y+k;j++)for(var i=x;i<x+k;i++)ms[j*N+i]=a;}
+    var err=0,err0=0;
+    put($("pn-ms"),function(p){return ms[p];});
+    put($("pn-pan"),function(p){var v=Math.round(pan[p]);return[v,v,v];});
+    put($("pn-out"),function(p){var c=ms[p],I=(c[0]+c[1]+c[2])/3||1,r=pan[p]/I,o=c.map(function(v){return Math.max(0,Math.min(255,Math.round(v*r)));}),t=rgb(p);
+      for(var q=0;q<3;q++){err+=Math.abs(o[q]-t[q]);err0+=Math.abs(c[q]-t[q]);}return o;});
+    put($("pn-true"),rgb);
+    var pm=0.5,cm=pm*k;
+    kpis($("pn-kpis"),[[k+"×","Colour pixels wider"],[cm+" m","Colour pixel (if pan is 0.5 m)"],[pm+" m","Pan and result pixel"],[Math.round(100-err/err0*100)+"%","Less colour error than the blocky image"]]);
+    var m=k===2?"<b>2×, like Landsat</b> (15 m pan, 30 m colour). The result is hard to tell from the truth.":k===4?"<b>4×, like WorldView, Pléiades and SPOT.</b> Edges, the road and field borders come from the pan; the colours come from the blocks.":"<b>8×.</b> The detail is still there, but colours start to bleed across edges: inside each big block there is only one colour to share out, so a small red roof next to green fields can come out wrong.";
+    m+=" Pan-sharpening can't invent colour the multispectral image never measured; it only places it more precisely.";
+    $("pn-msg").innerHTML=m;
+  }
+  $("pn-k").innerHTML='<label class="ctl">Pan is sharper by</label>'+K.map(function(x){return'<button class="btn sm'+(x===k?' on':'')+'" type="button" data-k="'+x+'">'+x+'×</button>';}).join("");
+  group($("pn-k"),function(b){k=+b.dataset.k;draw();});
+  draw();
 })();
 
 /* ---------- Theme ---------- */
