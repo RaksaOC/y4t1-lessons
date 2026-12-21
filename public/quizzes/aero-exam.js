@@ -2,8 +2,8 @@
 window.QUIZ_BANK = {
   subject: 'aero', page: 'aero.html', course: 'Introduction to Aerospace Engineering',
   exam: {
-    minutes: 35, pass: 60,
-    intro: 'Covers Lecture 1, Introduction to Spaceflight: what space is, aeronautics versus astronautics, why we go to space, the five stages of spaceflight history, and today\'s spacecraft, satellites and orbits. New sections are added as new lectures arrive.',
+    minutes: 60, pass: 60,
+    intro: 'Covers Lecture 1, Introduction to Spaceflight (what space is, aeronautics versus astronautics, why we go to space, the five stages of spaceflight history, and today\'s spacecraft, satellites and orbits) and Lecture 2, Space Environment (the Sun and space weather, radiation, plasma and charging, drag and atomic oxygen, microgravity, vacuum, heat, and debris). New sections are added as new lectures arrive.',
     sections: [
       { ch: 1, name: 'Space and flight', q: [
         { t: 'mc', q: 'A pilot reaches 85 km. Who counts that as space?',
@@ -77,6 +77,63 @@ window.QUIZ_BANK = {
         { t: 'tf', q: 'True or false?',
           s: [['In the FAA classes, a 5 kg CubeSat is a nanosatellite.', true], ['In the FAA classes, a 900 kg satellite counts as a smallsat.', false], ['In 2012 SpaceX\'s Dragon became the first privately operated vehicle to dock with the ISS.', true]],
           why: 'Nano is 1.1–10 kg. Smallsats go up to 600 kg (mini), so 900 kg is a "small" satellite, not a smallsat. Different agencies draw the lines differently.' }
+      ] },
+      { ch: 2, name: 'The Sun, radiation and plasma', q: [
+        { t: 'mc', q: 'Telescopes see a large halo CME leave the Sun towards Earth. Roughly how long do satellite operators have before it arrives?',
+          o: ['About 1 to 3 days', 'About 8 minutes', 'About 8 hours', 'About 2 weeks'], a: 0,
+          why: 'A CME is a cloud of plasma and takes 1 to 3 days. The 8 minutes is for the light and X-rays of a flare.' },
+        { t: 'mc', q: 'A satellite\'s antenna suddenly turns away from Earth after a solar particle event, but the hardware is undamaged. What most likely happened?',
+          o: ['A single-event upset flipped a bit that controls the antenna', 'Total ionising dose wore out the antenna motor', 'Atomic oxygen eroded the antenna', 'Cold welding locked the antenna'], a: 0,
+          why: 'One energetic particle can change a stored bit. Operators need a way to restore the right state, and software can catch some upsets.' },
+        { t: 'tf', q: 'True or false?',
+          s: [['Galactic cosmic rays are easy to stop with a thin aluminium wall.', false], ['Spot shielding uses dense metals such as tantalum or tungsten around sensitive parts.', true], ['Solar arrays are often made larger than needed because radiation degrades them.', true]],
+          why: 'Cosmic rays are very hard to stop and can make secondary radiation in shielding. Oversizing arrays is a form of redundancy.' },
+        { t: 'match', q: 'Match each defence to the charging problem it addresses.',
+          pairs: [['Grounding and bonding', 'Big voltage differences between parts'], ['Conductive surface materials', 'Charge that can\'t drain away from the surface'], ['Shielding', 'Energetic electrons burying charge inside insulators'], ['Filtering', 'Disturbances from discharges reaching electronics']],
+          why: 'The fifth defence on the slides is operational: delay sensitive activities during charging events.' },
+        { t: 'mc', q: 'Why can severe ionospheric scintillation make a GPS receiver lose a satellite?',
+          o: ['Patchy electron density makes the signal\'s strength and phase flicker quickly', 'The ionosphere blocks all radio signals during the day', 'Scintillation moves the GPS satellite out of its orbit', 'It heats the receiver\'s antenna'], a: 0,
+          why: 'Irregularities in electron density cause rapid changes in strength and phase; severe ones break the receiver\'s lock.' }
+      ] },
+      { ch: 2, name: 'Drag, gravity and vacuum', q: [
+        { t: 'fill', q: 'Drag is \\(F_D = \\tfrac12\\rho v^2 C_D A\\).',
+          text: 'Turning a satellite so its area facing the flow drops from 4 m² to 1 m² cuts its drag to {0} of what it was (as a fraction, e.g. 0.5).',
+          blanks: [{ num: 0.25, tol: 0.01 }],
+          why: 'Drag is proportional to A, so a quarter of the area gives a quarter of the drag. That is why GOCE was slim.' },
+        { t: 'mc', q: 'The ISS\'s height graph looks like a saw: slow slides down, then sudden jumps up. What are the jumps?',
+          o: ['Reboosts, engine burns that put back the energy drag removed', 'Geomagnetic storms pushing the station up', 'Solar radiation pressure on the arrays', 'Measurement errors'], a: 0,
+          why: 'Drag slowly lowers the orbit; reboosts raise it again. Without them it would re-enter.' },
+        { t: 'tf', q: 'True or false?',
+          s: [['Astronauts on the ISS float because there is no gravity at 400 km.', false], ['Atomic oxygen damages polymers mainly by chemical reaction, not by sputtering.', true], ['Drag is negligible above about 1,000 km.', true]],
+          why: 'Gravity at 400 km is still about 89% of the surface value; floating is free fall. A 5 eV oxygen atom erodes polymers chemically.' },
+        { t: 'ms', q: 'Which design choices fight vacuum problems? Choose all that apply.',
+          o: ['Low-outgassing materials', 'Vacuum-rated lubricants on moving contacts', 'Vents pointed away from optics', 'A bake-out before flight', 'Relying on air cooling outside the spacecraft'], a: [0, 1, 2, 3],
+          why: 'There is no air outside to cool anything; heat must be radiated away.' },
+        { t: 'mc', q: 'An astronaut feels faint standing up right after landing. What is this called, and what helps before landing?',
+          o: ['Orthostatic intolerance; lower-body negative pressure', 'Space motion sickness; more exercise', 'Decompression sickness; pure oxygen', 'Bone loss; calcium tablets'], a: 0,
+          why: 'In orbit the circulation adapts to fluid shifted upwards. Lowering the pressure around the legs pulls fluid back before landing.' }
+      ] },
+      { ch: 2, name: 'Heat and debris', q: [
+        { t: 'mc', q: 'Why are spacecraft radiators usually painted white rather than left as polished metal?',
+          o: ['White paint absorbs little sunlight but gives off infrared well (low α, high ε)', 'White paint conducts heat better than metal', 'Polished metal absorbs too much infrared from Earth', 'White paint stops atomic oxygen'], a: 0,
+          why: 'A radiator must emit well (high ε) without soaking up sunlight (low α). Polished metal has a very low ε, so it runs hot.' },
+        { t: 'fill', q: 'Use \\(\\dot Q = \\varepsilon\\sigma A T^4\\) with σ = 5.67 × 10⁻⁸ W/m²K⁴.',
+          text: 'A 1 m² radiator with ε = 0.9 at 300 K gives off about {0} W.',
+          blanks: [{ num: 413, tol: 8 }],
+          why: '300⁴ = 8.1 × 10⁹. 0.9 × 5.67 × 10⁻⁸ × 1 × 8.1 × 10⁹ ≈ 413 W.' },
+        { t: 'ms', q: 'Which of these are part of thermal control? Choose all that apply.',
+          o: ['Multi-layer insulation blankets', 'Heat pipes', 'Heaters', 'Whipple shields', 'Surface coatings chosen for α and ε'], a: [0, 1, 2, 4],
+          why: 'Whipple shields protect against debris, not heat.' },
+        { t: 'bucket', q: 'How is this debris handled?',
+          buckets: ['Tracked and avoided', 'Shielded against'],
+          items: [['A dead satellite', 0], ['A 0.5 mm paint flake', 1], ['An old rocket body', 0], ['A grain-sized micrometeoroid', 1]],
+          why: 'Objects over about 10 cm are tracked and dodged with collision-avoidance manoeuvres. Only very small particles can be shielded affordably.' },
+        { t: 'mc', q: 'What does "passivating" a satellite at the end of its life mean?',
+          o: ['Emptying its tanks and batteries so it can\'t explode and make debris', 'Painting it so it reflects radar', 'Switching it to a slower orbit around the Moon', 'Covering it with a Whipple shield'], a: 0,
+          why: 'Stored energy is what makes old satellites and rocket stages explode. Then it is de-orbited (LEO) or moved to a graveyard orbit (GEO).' },
+        { t: 'tf', q: 'True or false?',
+          s: [['NASA\'s LDEF came back after about 5.8 years with over 20,000 documented impacts.', true], ['Most meteoroids near Earth come from Jupiter-family comets.', true], ['The particle in space is called a meteor; the light it makes is a meteoroid.', false]],
+          why: 'It is the other way round: the particle is a meteoroid, the streak of light is the meteor.' }
       ] }
     ]
   }
