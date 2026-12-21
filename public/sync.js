@@ -159,23 +159,21 @@
   var box, btn, menu;
   var G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  function ago() {
-    var t = +(rd(WHEN) || 0); if (!t) return "Not synced yet";
-    var s = (Date.now() - t) / 1000;
-    return "Synced " + (s < 50 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : new Date(t).toLocaleDateString());
-  }
   function build() {
     if (box) return;
     var tb = document.getElementById("theme-btn"); if (!tb) return;
     var st = document.createElement("style");
     st.textContent =
-      ".acct{position:relative;display:inline-flex}.toc-top .acct{grid-column:1 / -1;display:flex}" +
-      ".acct-btn{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.toc-top .acct-btn{width:100%;justify-content:flex-start}" +
+      ".acct{position:relative;display:inline-flex}" +
+      ".acct-btn{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}" +
+      /* lesson pages: pinned to the bottom of the sidebar, the menu opens upwards */
+      ".toc>.acct{position:sticky;bottom:0;z-index:3;display:flex;margin-top:18px;padding:12px 0 calc(env(safe-area-inset-bottom,0px) + 6px);background:var(--bg,#fff);border-top:var(--bw2,2px) solid var(--box,var(--ink,#000))}" +
+      ".toc>.acct .acct-btn{width:100%;justify-content:flex-start}" +
+      ".toc .acct-menu{top:auto;bottom:calc(100% + 6px);left:0;right:0;min-width:0;max-width:none}" +
       ".acct-btn svg{width:16px;height:16px;flex:none}" +
       ".acct-av{width:22px;height:22px;border-radius:50%;flex:none;object-fit:cover;background:var(--ink,#000);color:var(--bg,#fff);display:inline-grid;place-items:center;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0}" +
       ".acct-nm{overflow:hidden;text-overflow:ellipsis;max-width:14ch}" +
       ".acct-menu{position:absolute;z-index:60;top:calc(100% + 6px);right:0;min-width:250px;max-width:min(320px,90vw);padding:14px;display:grid;gap:10px;background:var(--bg,#fff);color:var(--ink,#000);border:var(--bw2,2px) solid var(--box,var(--ink,#000));border-radius:var(--r-in,0);box-shadow:var(--sh-pop,0 12px 32px rgba(0,0,0,.28));text-transform:none;letter-spacing:normal;font-weight:400}" +
-      ".toc-top .acct-menu{left:0;right:0;min-width:0;max-width:none}" +
       ".acct-menu a,.acct-menu a:link{display:inline;padding:0;margin:0;border:0;background:none;font:inherit;color:inherit;text-decoration:underline}" +
       ".acct-menu[hidden]{display:none}.acct-who{display:grid;gap:2px;font-size:14px}.acct-who b{font-size:15px}.acct-who small,.acct-st{font-size:12.5px;color:var(--muted,#666)}" +
       ".acct-menu .btn{justify-content:center}.acct-menu a{color:inherit}" +
@@ -187,9 +185,15 @@
     menu = document.createElement("div"); menu.className = "acct-menu"; menu.hidden = true; menu.id = "acct-menu";
     btn.setAttribute("aria-controls", "acct-menu");
     box.appendChild(btn); box.appendChild(menu);
-    /* just before the theme picker (themes.js may already have wrapped the theme button in it) */
-    var at = tb.closest(".look") || tb;
-    at.parentNode.insertBefore(box, at);
+    /* lesson pages: the foot of the sidebar; elsewhere just before the theme picker
+       (themes.js may already have wrapped the theme button in it) */
+    var toc = tb.closest(".toc"), at = tb.closest(".look") || tb;
+    if (toc) {
+      toc.appendChild(box);
+      /* sit flush on the sidebar's bottom edge, over its bottom padding (the phone drawer has some) */
+      var flush = function () { var pb = parseFloat(getComputedStyle(toc).paddingBottom) || 0; box.style.bottom = -pb + "px"; box.style.marginBottom = -pb + "px"; box.style.paddingBottom = "calc(env(safe-area-inset-bottom,0px) + " + (6 + pb) + "px)"; };
+      flush(); addEventListener("resize", flush);
+    } else at.parentNode.insertBefore(box, at);
     btn.addEventListener("click", function () { if (!user) return signIn(); open(menu.hidden); });
     menu.addEventListener("click", function (e) {
       var a = e.target.closest("[data-acct]"); if (!a) return;
@@ -198,7 +202,6 @@
         if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Click again to delete everything"; return; }
         a.disabled = true; a.textContent = "Deleting…"; signOut(true);
       }
-      if (a.dataset.acct === "now") { a.disabled = true; pull().then(function () { a.disabled = false; paint(); }); }
     });
     document.addEventListener("click", function (e) { if (!menu.hidden && !box.contains(e.target)) open(false); });
     box.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { open(false); btn.focus(); } });
@@ -216,10 +219,7 @@
     btn.setAttribute("aria-label", "Account: " + (user.name || user.email));
     btn.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
     menu.innerHTML = '<div class="acct-who"><b>' + esc(user.name) + "</b><small>" + esc(user.email) + "</small></div>" +
-      '<p class="acct-st" style="margin:0">' + ago() + ". Progress, notes, quiz answers and saved results follow you to any device you sign in on.</p>" +
-      '<button type="button" class="btn" data-acct="now">Sync now</button>' +
       '<button type="button" class="btn" data-acct="out">Sign out</button>' +
-      '<p class="acct-st" style="margin:0">Signing out clears this device. Everything stays in your account.</p>' +
       '<p class="acct-st" style="margin:0"><a href="privacy.html">Privacy</a> · <button type="button" class="acct-del" data-acct="del">Delete account</button></p>';
   }
   function toast(t) {
