@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="quiz.css">
 <script src="quizzes/sit.js" defer></script>
 <script src="quiz.js" defer></script>
+<script src="lab3d/boot.js" defer></script>
 <title>Satellite Integration Theory: From Mission to Machine · Study Hub</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -845,6 +846,14 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
   <div class="call real"><span class="tag">Real world</span>
     <p>A <b>reaction wheel</b> turns a satellite without fuel: spin the wheel one way and the satellite turns the other way. Over time the wheels spin up to their limit. Then magnetorquers (electromagnets that push against Earth's magnetic field) or thrusters slow them down again.</p>
   </div>
+  <div class="lab" id="lab-bus3d">
+    <div class="lab-head"><span class="tag">Try it · 3D</span><h4>Take a satellite apart</h4></div>
+    <div class="lab-body">
+      <p class="small">All eight bus subsystems from 2.2 and 2.3, plus the payload, on two very different satellites. Pick a subsystem to light up its hardware, or click any part. Slide to pull the satellite apart and see what's inside.</p>
+      <div class="lab3d" data-scene="bus"></div>
+      <p class="small muted">Generic designs for teaching, not exact models of a real satellite. Things to try: find the reaction wheels, then compare the power subsystem on the two satellites.</p>
+    </div>
+  </div>
   <div class="refs"><span class="ref">Topic 1 · s.15</span></div>
   </section>
 
@@ -895,6 +904,7 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
       <tr><td><b>Attitude</b></td><td>Fine 3-axis control</td><td>Often magnetorquers, sometimes wheels</td></tr>
       <tr><td><b>Data</b></td><td>High-rate X-band downlink</td><td>UHF/VHF or S-band</td></tr>
     </tbody></table></div>
+  <p class="small muted">Both are in the <a href="#lab-bus3d">3D model in section 2.3</a>: switch between them and compare each subsystem.</p>
   <p>Both have the same functions: power, pointing, talking, keeping warm. The <b>payload</b> decides how far each one goes. A sharp imager needs fine pointing and a fast radio. A simple student experiment can drift a little and send a trickle of data.</p>
   <div class="call real"><span class="tag">Real world</span>
     <p>The flow-down in section 1.7 looks a lot like Sentinel-2. Its sharpest bands have 10 m pixels, and two satellites working together pass over the same place about every 5 days. <b>Sun-synchronous</b> means it crosses each place at about the same local time, so shadows look alike from one picture to the next.</p>

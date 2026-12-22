@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="quiz.css">
 <script src="quizzes/rs.js" defer></script>
 <script src="quiz.js" defer></script>
+<script src="lab3d/boot.js" defer></script>
 <title>Remote Sensing and GIS: From Sunlight to Pixels · Study Hub</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1392,6 +1393,14 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
   <div class="call warn"><span class="tag">Careful</span>
     <p>Which half is the day side depends on the orbit. MODIS on <b>Aqua</b> crosses the equator at about 1:30 pm going <b>north</b>, so its daytime pass is ascending (section 2.9).</p>
   </div>
+  <div class="lab" id="lab-orb3d">
+    <div class="lab-head"><span class="tag">Try it · 3D</span><h4>Watch the Earth turn under the orbit</h4></div>
+    <div class="lab-body">
+      <p class="small">The slides draw these orbits flat. Here they are in 3D, with the real Earth turning underneath and the Sun on the right. Pick a satellite and watch where it can take pictures: the coloured strip is everything it has imaged so far. Speed it up to see the strips fill in the gaps.</p>
+      <div class="lab3d" data-scene="orbit-rs"></div>
+      <p class="small muted">Things to try: Landsat 8 at "1 day in 12 s", then turn off "Pictures only in daylight" to see what a radar would also get on the night side. Switch to Aqua and compare which way its daytime pass goes. Himawari never moves across the map.</p>
+    </div>
+  </div>
   <div class="refs"><span class="ref">RS 2 · s.6–10</span></div>
   </section>
 
@@ -1447,6 +1456,13 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
   <p>A pushbroom has no moving mirror, and each detector stares at its spot longer, which gives a cleaner signal. The price is thousands of detectors that must all be calibrated to match, or faint stripes appear along the image.</p>
   <div class="call real"><span class="tag">Real world</span>
     <p>Moving parts can break. In May 2003 the <b>scan line corrector</b> of Landsat 7's whiskbroom failed. Every image since has diagonal wedge-shaped gaps of missing data, about 22% of each scene. Users fill them from other dates.</p>
+  </div>
+  <div class="lab" id="lab-scan3d">
+    <div class="lab-head"><span class="tag">Try it · 3D</span><h4>Watch a sensor build an image</h4></div>
+    <div class="lab-body">
+      <p class="small">A satellite flies over farmland. The orange beam is what its detectors see at this moment, and the strip under the 3D view is the image it has recorded so far. Compare how each method fills in the picture, then switch on Landsat 7's 2003 failure.</p>
+      <div class="lab3d" data-scene="scan"></div>
+    </div>
   </div>
   <div class="refs"><span class="ref">RS 2 · s.14–17</span></div>
   </section>

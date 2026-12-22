@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="quiz.css">
 <script src="quizzes/aero.js" defer></script>
 <script src="quiz.js" defer></script>
+<script src="lab3d/boot.js" defer></script>
 <title>Introduction to Aerospace Engineering: From Fireworks to Orbit · Study Hub</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -847,6 +848,14 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
       <tr><td><b>SSO</b> · Sun-synchronous</td><td>A near-polar LEO whose plane turns with the Sun</td><td>Imaging every place at the same local time, so the light is the same each pass</td></tr>
       <tr><td><b>HEO</b> · highly eccentric</td><td>A very long ellipse, low at one end and very high at the other</td><td>Lingering for hours over high latitudes that GEO can't see well</td></tr>
     </tbody></table></div>
+  <div class="lab" id="lab-orb3d">
+    <div class="lab-head"><span class="tag">Try it · 3D</span><h4>Every orbit in the table, in 3D</h4></div>
+    <div class="lab-body">
+      <p class="small">All seven orbit types around the Earth, to scale, moving at their real relative speeds (a day passes in 40 seconds). Pick one to see its numbers. Drag to turn the view: the tilts and shapes only make sense from the side.</p>
+      <div class="lab3d" data-scene="orbits"></div>
+      <p class="small muted">Things to try: watch the Molniya satellite crawl at the top of its ellipse and race through the bottom. Then turn on Earth's shadow with GEO picked, and switch the season (section 2.8 explains why this matters).</p>
+    </div>
+  </div>
   <div class="lab" id="lab-alt">
     <div class="lab-head"><span class="tag">Try it</span><h4>Pick an orbit height</h4></div>
     <div class="lab-body">
@@ -1002,6 +1011,14 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
   <p>Their radiation is a problem for <b>crews</b> and for <b>satellites</b>, whose electronics "age" faster inside them. Particle energies are given in electronvolts: \(1\ \text{MeV} = 10^6\ \text{eV} \approx 1.602\times10^{-13}\ \text{J}\).</p>
   <div class="call real"><span class="tag">Real world</span>
     <p>The belts were the first discovery of the space age: James Van Allen's Geiger counter on Explorer 1, the first US satellite, found them in 1958.</p>
+  </div>
+  <div class="lab" id="lab-belts3d">
+    <div class="lab-head"><span class="tag">Try it · 3D</span><h4>Fly through the radiation belts</h4></div>
+    <div class="lab-body">
+      <p class="small">Each dot is a trapped particle, bouncing along a field line and drifting around the Earth: protons in the inner belt (orange), electrons in the outer belt (blue). Pick an orbit to see how long it spends in each belt per lap. The orange patch on the globe is where the field is weakest at ISS height.</p>
+      <div class="lab3d" data-scene="belts"></div>
+      <p class="small muted">Things to try: watch the inner belt sag towards South America, then centre the magnet and see the patch disappear. Section 2.3 comes back to this patch, the South Atlantic Anomaly.</p>
+    </div>
   </div>
   <h4>Three places compared</h4>
   <div class="tbl"><table>
@@ -1291,6 +1308,7 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
   <h4>Eclipses</h4>
   <figure class="fig md"><span class="frame"><img src="assets/aero/eclipse.webp" width="1200" height="701" loading="lazy" alt="Sunlight from the left lights half the Earth; a satellite orbit circles it, and the part of the orbit inside Earth's shadow on the right is marked as eclipsed"></span><figcaption><span class="ref">AE 2 · s.74</span>Part of every LEO lap is in Earth's shadow.</figcaption></figure>
   <p>When the satellite enters Earth's shadow the direct sunlight is gone, but it keeps radiating. It cools if it loses more than it gets, though not instantly, because it stores heat. Repeated heating and cooling strain joints as materials expand and contract, and cold batteries deliver less power. In LEO a satellite can go through up to about <b>16 eclipses a day</b>.</p>
+  <p class="small muted">See it in 3D: in the <a href="#lab-orb3d">orbit lab in section 1.11</a>, turn on Earth's shadow and compare LEO with GEO at the equinox and the solstice.</p>
   <h4>Thermal control</h4>
   <ul>
     <li><b>Insulation blankets</b> (multi-layer insulation, MLI) cut radiative heat exchange with the surroundings.</li>
@@ -1335,6 +1353,13 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
       <tr><td>1 to 10 cm</td><td>1,500,000</td></tr>
       <tr><td>1 mm to 1 cm</td><td>230,000,000</td></tr>
     </tbody></table></div>
+  <div class="lab" id="lab-debris3d">
+    <div class="lab-head"><span class="tag">Try it · 3D</span><h4>See where it all is, and watch one collision spread</h4></div>
+    <div class="lab-body">
+      <p class="small">"Everything up there" shows about one dot for every two or three catalogued objects, spread the way the real catalogue is (an illustration, not live data). "One collision" breaks up a satellite at 865 km and follows every fragment's orbit for five years.</p>
+      <div class="lab3d" data-scene="debris"></div>
+    </div>
+  </div>
   <h4>Why tiny things are dangerous</h4>
   <p>At around 10 km/s even a small object carries a lot of energy, \(E = \tfrac12 mv^2\). A 1 cm aluminium sphere (about 1.4 g):</p>
   <div class="math">\[ E \approx \tfrac12 \times 0.0014\ \text{kg} \times (10{,}000\ \text{m/s})^2 \approx 70{,}000\ \text{J} \]</div>

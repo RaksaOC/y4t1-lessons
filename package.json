@@ -5,7 +5,8 @@
     "dev": "next dev -p 3100",
     "build": "next build",
     "start": "next start -p ${PORT:-3100}",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lab3d": "rm -rf public/lab3d && esbuild lab3d/scenes/*.js --bundle --splitting --format=esm --minify --target=es2020 --outdir=public/lab3d/scenes --chunk-names=chunks/[name]-[hash] && esbuild lab3d/boot.js --minify --target=es2017 --outfile=public/lab3d/boot.js"
   },
   "dependencies": {
     "next": "^16.4.6",
@@ -15,6 +16,8 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0",
     "typescript": "^7.0.2"
   }
 }
