@@ -1,4 +1,5 @@
-/* Theme picker. A look is a full design (colour, type, shape); light or dark stays on the existing switch. */
+/* Theme picker. A look is a full design (colour, type, shape); light or dark is the switch at the bottom of the list.
+   The button where light/dark used to be opens the notes app (notes.html). */
 (function(){
   var LOOKS=[{"id":"","name":"Lecture Slides","note":"Black ink, hard edges, condensed capitals","sw":{"l":["#ffffff","#000000","#9b9b9b"],"d":["#0e0e0e","#f2f2f2","#7d7d7d"]}},{"id":"reading-room","name":"Reading Room","note":"Warm paper, clay and serif headlines","fonts":"family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700","sw":{"l":["#faf9f5","#cc785c","#141413"],"d":["#181715","#cc785c","#faf9f5"]}},{"id":"gallery","name":"Quiet Gallery","note":"Calm space, soft greys and one blue","fonts":"family=Inter:wght@400;500;600;700","sw":{"l":["#ffffff","#0066cc","#1d1d1f"],"d":["#000000","#2997ff","#ffffff"]}},{"id":"open-house","name":"Open House","note":"Friendly, rounded and a rosy welcome","fonts":"family=Inter:wght@400;500;600;700","sw":{"l":["#ffffff","#ff385c","#222222"],"d":["#181818","#ff385c","#f7f7f7"]}},{"id":"machined","name":"Machined","note":"Square edges, heavy heads, thin body","fonts":"family=Inter:wght@300;400;700","sw":{"l":["#ffffff","#1c69d4","#262626"],"d":["#1a2129","#5a96ea","#ffffff"]}},{"id":"deep-lab","name":"Deep Lab","note":"Austere research, forest bands, mono labels","fonts":"family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600;700","sw":{"l":["#ffffff","#ff7759","#000000"],"d":["#00211c","#ff7759","#ffffff"]}},{"id":"neon-poster","name":"Neon Poster","note":"Huge tight type and glowing colour cards","fonts":"family=Geist:wght@500;700&family=Inter:wght@400;500;600;700","sw":{"l":["#ffffff","#0088e6","#090909"],"d":["#090909","#0099ff","#ffffff"]}},{"id":"orbit","name":"Orbit","note":"Warm stone, big curves and orange arcs","fonts":"family=Sofia+Sans:wght@400;450;500;700","sw":{"l":["#f3f0ee","#cf4500","#141413"],"d":["#141413","#f37338","#f3f0ee"]}},{"id":"night-session","name":"Night Session","note":"Dark room, green glow and pill buttons","fonts":"family=Figtree:wght@400;600;700","sw":{"l":["#ffffff","#1db954","#121212"],"d":["#121212","#1ed760","#ffffff"]}},{"id":"frosted","name":"Frosted Glass","note":"Soft gradients, frosted cards and glossy buttons","fonts":"family=Inter:wght@400;500;600;700;800","sw":{"l":["#f2f2f7","#0071e3","#000000"],"d":["#000000","#0a84ff","#ffffff"]}},{"id":"clay","name":"Clay Play","note":"Pastel, puffy and soft like modelling clay","fonts":"family=Inter:wght@400;500;600;700","sw":{"l":["#f1edfb","#d9796c","#2e2a3a"],"d":["#1f1b2a","#ffb4a9","#f6f2ff"]}},{"id":"pop-block","name":"Pop Block","note":"Thick outlines, candy colours and hard shadows","fonts":"family=Inter:wght@400;500;700;800","sw":{"l":["#fffbea","#ff5252","#111111"],"d":["#121214","#ff6b6b","#f7f7f7"]}},{"id":"neon-terminal","name":"Neon Terminal","note":"Monospace, neon green and a scanline glow","fonts":"family=JetBrains+Mono:wght@400;500;700","sw":{"l":["#f2f4ef","#c2189b","#0d1a0d"],"d":["#0d0d0d","#ff3bd4","#e6ffe6"]}},{"id":"heads-up","name":"Heads-Up","note":"Cyan hairlines, corner brackets and a grid","fonts":"family=IBM+Plex+Mono:wght@400;500;600","sw":{"l":["#eef5f8","#007c99","#06202b"],"d":["#05090d","#00e5ff","#e0fbff"]}},{"id":"brass-works","name":"Brass Works","note":"Parchment, brass rivets and gaslight glow","fonts":"family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC","sw":{"l":["#f3e2bd","#a85f22","#2b1a0e"],"d":["#1a100a","#d4893f","#f5deb3"]}}];
   var KEY="hub-look",root=document.documentElement;
@@ -15,30 +16,40 @@
   var cur=find(saved);set(cur);
 
   function isDark(){var a=root.getAttribute("data-theme");if(a)return a==="dark";return !!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);}
-  var SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
   var MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.4 14.5A8.5 8.5 0 0 1 9.5 3.6a8.5 8.5 0 1 0 10.9 10.9z"/></svg>';
-  /* The page's own script still switches light and dark and writes "Dark mode" or "Light mode". Keep that text for screen readers and show an icon instead. */
-  function modeIcon(tb){
-    tb.classList.add("mode-btn");
-    var ic=document.createElement("span");ic.className="mode-ico";ic.setAttribute("aria-hidden","true");
+  var NOTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V7.5z"/><path d="M14.5 3v4.5H19"/><path d="M8.5 12.5h7M8.5 16h4.5"/></svg>';
+  /* Light or dark: a switch pinned to the bottom of the theme list. The page's own script still handles the click on
+     #theme-btn and writes "Dark mode" or "Light mode" into it; keep the switch drawn whatever it writes. */
+  function modeSwitch(tb){
+    tb.className="mode-sw";tb.setAttribute("role","switch");tb.removeAttribute("aria-label");
     var lbl=document.getElementById("theme-lbl"),ob;
+    var ic=document.createElement("span");ic.className="mode-ic";ic.setAttribute("aria-hidden","true");ic.innerHTML=MOON;
+    var tx=document.createElement("span");tx.className="mode-tx";tx.textContent="Dark mode";
+    var tr=document.createElement("span");tr.className="mode-tr";tr.setAttribute("aria-hidden","true");tr.appendChild(document.createElement("i"));
     function setup(){
-      var text=(lbl&&tb.contains(lbl)?lbl.textContent:tb.textContent).trim()||"Dark mode";
-      if(!lbl||!tb.contains(lbl)){lbl=document.createElement("span");lbl.textContent=text;}
+      if(!lbl||!tb.contains(lbl)){lbl=document.createElement("span");lbl.id="theme-lbl";}
       lbl.className="sr";
       while(tb.firstChild)tb.removeChild(tb.firstChild);
-      tb.appendChild(ic);tb.appendChild(lbl);
+      tb.appendChild(ic);tb.appendChild(tx);tb.appendChild(tr);tb.appendChild(lbl);
     }
     function paint(){
       if(ob)ob.disconnect();
-      if(!tb.contains(ic)||!tb.contains(lbl))setup();
-      var d=isDark(),next=d?"light":"dark";
-      ic.innerHTML=d?SUN:MOON;
-      tb.setAttribute("aria-label","Switch to "+next+" mode");tb.title="Switch to "+next+" mode";
+      if(!tb.contains(tr)||!tb.contains(lbl))setup();
+      var d=isDark();
+      tb.setAttribute("aria-checked",d?"true":"false");tb.title=d?"Dark mode is on":"Dark mode is off";
       if(window.MutationObserver){ob=ob||new MutationObserver(paint);ob.observe(tb,{childList:true,subtree:true,characterData:true});}
     }
     setup();paint();
     tb.addEventListener("click",function(){setTimeout(paint,0);});
+    return paint;
+  }
+  /* the notes app: its own page, one tab for all of them, opened on this subject's notes */
+  function notesBtn(){
+    var page=(location.pathname.split("/").pop()||"").replace(/\.html?$/,"").replace(/^exam-/,"")||"index";
+    var a=document.createElement("a");a.className="btn notes-btn";a.innerHTML=NOTE;
+    a.href="notes.html"+(page&&page!=="index"?"?subject="+encodeURIComponent(page):"");
+    a.target="studyhub-notes";a.setAttribute("aria-label","Notes");a.title="Notes";
+    return a;
   }
   function build(){
     var tb=document.getElementById("theme-btn");if(!tb||document.getElementById("look-btn"))return;
@@ -55,17 +66,19 @@
       o.addEventListener("click",function(){choose(l);});
       return o;
     });
-    var inHub=tb.parentNode.className==="hub-ctl";
+    var inHub=tb.parentNode.className==="hub-ctl",onNotes=root.getAttribute("data-app")==="notes";
     var bar=document.createElement("div");bar.className="look-bar";bar.appendChild(btn);
-    tb.parentNode.insertBefore(box,tb);bar.appendChild(tb);box.appendChild(bar);box.appendChild(ul);
-    modeIcon(tb);
+    tb.parentNode.insertBefore(box,tb);box.appendChild(bar);box.appendChild(ul);
+    var mli=document.createElement("li");mli.className="look-mode";mli.appendChild(tb);ul.appendChild(mli);
+    var paintMode=modeSwitch(tb);
+    if(!onNotes){if(inHub)box.parentNode.appendChild(notesBtn());else bar.appendChild(notesBtn());}
     function swatches(){var k=isDark()?"d":"l";opts.forEach(function(o,n){var c=LOOKS[n].sw[k],d=o.querySelectorAll(".look-sw i");for(var i=0;i<3;i++)d[i].style.background=c[i];});}
     function paint(){now.innerHTML="";var pre=document.createElement("span");pre.className="look-pre";pre.textContent="Theme: ";now.appendChild(pre);now.appendChild(document.createTextNode(cur.name));btn.setAttribute("aria-label","Theme: "+cur.name+". Choose a theme");opts.forEach(function(o){o.setAttribute("aria-pressed",o.getAttribute("data-id")===cur.id?"true":"false");});}
-    function open(v){ul.hidden=!v;btn.setAttribute("aria-expanded",v?"true":"false");ico.textContent=v?"▴":"▾";if(v)swatches();}
+    function open(v){ul.hidden=!v;btn.setAttribute("aria-expanded",v?"true":"false");ico.textContent=v?"▴":"▾";if(v){swatches();paintMode();}}
     function choose(l){cur=l;set(l);try{if(l.id)localStorage.setItem(KEY,l.id);else localStorage.removeItem(KEY);}catch(e){}paint();window.dispatchEvent(new Event("qc-theme"));}
     btn.addEventListener("click",function(){open(ul.hidden);});
     box.addEventListener("keydown",function(e){if(e.key==="Escape"&&!ul.hidden){open(false);btn.focus();e.stopPropagation();}});
-    document.addEventListener("click",function(e){if(!ul.hidden&&inHub&&!box.contains(e.target))open(false);});
+    document.addEventListener("click",function(e){if(!ul.hidden&&(inHub||onNotes)&&!box.contains(e.target))open(false);});
     tb.addEventListener("click",swatches);
     paint();
   }

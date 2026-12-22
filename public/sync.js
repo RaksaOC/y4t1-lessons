@@ -203,7 +203,8 @@
         a.disabled = true; a.textContent = "Deleting…"; signOut(true);
       }
     });
-    document.addEventListener("click", function (e) { if (!menu.hidden && !box.contains(e.target)) open(false); });
+    /* composedPath: opening redraws the button, so the clicked element may no longer be inside it */
+    document.addEventListener("click", function (e) { if (!menu.hidden && (e.composedPath ? e.composedPath().indexOf(box) < 0 : !box.contains(e.target))) open(false); });
     box.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { open(false); btn.focus(); } });
     paint();
     if (flash) { toast(flash); flash = ""; if (/signin=failed/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); }

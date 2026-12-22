@@ -436,9 +436,9 @@
 
   function openDlg() { S.picked = null; S.tab = null; S.touchedN = false; setup(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
 
-  /* the button: right of the light/dark button, after a divider (themes.js builds that bar) */
+  /* the button: right of the theme picker, after a divider (themes.js builds that bar); the notes button follows it */
   function mount() {
-    var mode = $(".slidebar .look-bar #theme-btn"), look = mode && mode.closest(".look");
+    var look = $(".slidebar .look");
     if (!look || $(".rq-btn")) return !!look;
     var sep = document.createElement("span"); sep.className = "rq-sep"; sep.textContent = "|"; sep.setAttribute("aria-hidden", "true");
     var b = document.createElement("button"); b.type = "button"; b.className = "btn rq-btn"; b.innerHTML = ICON;

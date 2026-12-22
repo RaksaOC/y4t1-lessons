@@ -236,7 +236,7 @@
     { k: "b", el: function () { return $(".toc .hub-back"); }, label: "All subjects" },
     { k: "c", el: function () { return null; }, run: function () { var pp = $("#pp"); if (matchMedia("(max-width:960px)").matches && pp) pp.click(); else { var d = $("#toc-d"); if (d) { d.open = true; var a = d.querySelector("a.active") || d.querySelector("a"); if (a) a.focus(); } } } },
     { k: "t", el: function () { return $("#look-btn"); }, label: "Theme" },
-    { k: "d", el: function () { return $("#theme-btn"); }, label: null },
+    { k: "d", el: function () { return null; }, run: function () { var t = $("#theme-btn"); if (t) t.click(); } },
     { k: "s", el: function () { return $(".dl-btn"); }, label: "Download" },
     { k: "f", el: function () { var d = exportBox(); return (d && $(".dl-fs", d)) || $(".dl-fs-only .dl-fs"); }, label: "Full screen" },
     { k: "l", el: function () { return $(".tts-go"); }, label: null },

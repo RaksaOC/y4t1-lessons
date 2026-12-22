@@ -1247,7 +1247,7 @@
       });
     }catch(e){
       if(my!==ask.gen||(e&&e.name==="AbortError"))return;
-      setAsk("answer");ui.askA.textContent=e&&e.status===429?"Gemini is busy right now (rate limit). Try again in a minute.":errText(e);ask.a="";return;
+      setAsk("answer");ui.askA.textContent=e&&e.status===429?"The AI is busy right now. Try again in a minute.":errText(e);ask.a="";return;
     }
     if(my!==ask.gen)return;
     var qa=parseQA(full),question=q.text||qa.q.replace(/\n[\s\S]*$/,"")||"(your question)",answer=qa.a||full.trim();
