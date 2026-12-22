@@ -217,15 +217,16 @@
   /* ---------- "All subjects" gets the buttons' look, and a search button beside it ---------- */
   function setupRow() {
     var back = $(".toc .hub-back");
-    if (!back || back.closest(".hub-row")) return;
-    var wrap = document.createElement("div"); wrap.className = "dl hub-row";
-    var row = document.createElement("div"); row.className = "dl-row";
-    back.parentNode.insertBefore(wrap, back);
-    back.classList.add("btn");
+    if (back) back.classList.add("btn");
+    if ($(".srch-btn")) return;
+    /* themes.js builds the theme bar when the page finishes parsing, which may be after this runs */
+    var bar = $(".toc .look-bar");
+    if (!bar && document.readyState !== "complete" && !setupRow.wait) { setupRow.wait = 1; document.addEventListener("DOMContentLoaded", setupRow); addEventListener("load", setupRow); return; }
+    if (!bar && !back) return;
     var b = document.createElement("button");
-    b.type = "button"; b.className = "btn dl-fs srch-btn"; b.setAttribute("aria-label", "Search this lesson"); b.innerHTML = ICON;
+    b.type = "button"; b.className = "btn srch-btn"; b.setAttribute("aria-label", "Search this lesson"); b.innerHTML = ICON;
     b.addEventListener("click", open);
-    row.appendChild(back); row.appendChild(b); wrap.appendChild(row);
+    if (bar) bar.appendChild(b); else back.after(b);
   }
 
   /* ---------- shortcuts and their tooltips ---------- */
@@ -242,25 +243,37 @@
     { k: "l", el: function () { return $(".tts-go"); }, label: null },
     { k: "v", el: function () { return $(".tts-vbtn"); }, label: "Voice" },
     { k: "a", el: function () { return $(".ann-go"); }, label: "Annotate" },
-    { k: "n", el: function () { return $(".ann-listbtn"); }, label: "My notes" }
+    { k: "n", el: function () { return $(".ann-listbtn"); }, label: "My notes" },
+    { k: "w", el: function () { var w = $(".toc .notes-btn"); return w && w.offsetParent ? w : null; }, label: "Workspace" }
   ];
+  /* the button you last clicked: Space shouldn't press it again (moving with Tab hands Space back to buttons) */
+  var clicked = null;
+  document.addEventListener("pointerdown", function (e) { clicked = e.target.closest ? e.target.closest("button,summary,[role=button],a.btn") : null; }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Tab" || /^Arrow/.test(e.key)) clicked = null; }, true);
   var typing = function (t) { return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); };
   var annOpen = function () { var d = $(".ann-dock"); return !!d && !d.hidden; };
   document.addEventListener("keydown", function (e) {
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    if (!box.hidden || typing(e.target) || annOpen() || $("dialog[open]")) return;
-    var key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    var key = e.key.length === 1 ? e.key.toLowerCase() : e.key, find = key === " " || key === "/" || e.code === "Slash";
+    if (find && key !== " ") key = "/";
+    if (e.defaultPrevented && !find) return;
+    /* Space and / open search even while Annotate is open (its keys are letters) */
+    if (!box.hidden || typing(e.target) || (annOpen() && !find) || $("dialog[open]")) return;
     if (e.shiftKey && key !== "/") return;
+    if (key === " " && e.target.closest) {
+      var fb = e.target.closest("button,summary,[role=button],a.btn");
+      /* Space presses a button you moved to with the keyboard; a button that only has focus because you clicked it doesn't keep Space */
+      if (fb) { if (fb !== clicked) return; fb.blur(); }
+    }
     for (var i = 0; i < KEYS.length; i++) {
       var s = KEYS[i];
       if (s.k !== key) continue;
-      if (key === " " && e.target.closest && e.target.closest("button,summary,[role=button],a.btn")) return; /* Space presses a focused button */
       var el = s.el();
       if (s.run) { e.preventDefault(); s.run(); return; }
       if (el && !el.disabled && el.offsetParent !== null) { e.preventDefault(); el.click(); }
       return;
     }
-  });
+  }, true);
 
   var tip = document.createElement("div"); tip.className = "hub-tip"; tip.setAttribute("aria-hidden", "true"); document.body.appendChild(tip);
   var tipFor = null;

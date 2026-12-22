@@ -11,6 +11,12 @@
   if(window.top!==window.self)return;
   var main=document.querySelector("main");if(!main)return;
 
+  /* Ctrl/Cmd A selects the lesson text, not the menus and buttons around it */
+  document.addEventListener("keydown",function(e){
+    if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey||(e.key!=="a"&&e.key!=="A"))return;
+    var t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
+    e.preventDefault();var r=document.createRange();r.selectNodeContents(main);var sl=getSelection();sl.removeAllRanges();sl.addRange(r);
+  },true);
   var PAGE=(location.pathname.split("/").pop()||"").replace(/\.html?$/,"")||"index";
   var KEY="hub-ann-"+PAGE,UKEY="hub-ann-ui";
   var HL=[{id:"yellow",v:"#ffd43b",n:"Yellow"},{id:"green",v:"#69db7c",n:"Green"},{id:"blue",v:"#74c0fc",n:"Blue"},{id:"pink",v:"#f783ac",n:"Pink"},{id:"orange",v:"#ffa94d",n:"Orange"},{id:"purple",v:"#b197fc",n:"Purple"}];
@@ -242,6 +248,7 @@
     comment:'<path d="M4 5h16v11H9.5L5 20v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>',
     pin:'<path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',
     min:'<path d="M6 12h12"/>',
+    dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     grip:'<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/>',
     annot:'<path d="M4 20l1.2-4.8L15 5.4a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L8.8 18.8z"/><path d="M13 20h7"/>'
   };
@@ -355,7 +362,7 @@
         if(!moved)return;
         var nx=l+ev.pageX-sx,ny=t+ev.pageY-sy;
         box.style.visibility="hidden";var p=pin(nx+4,ny+4);box.style.visibility="";
-        snap();n.a=p.a;n._el=p.el;n.x=nx-p.x;n.y=ny-p.y;save();relayout();
+        snap();n.a=p.a;n._el=p.el;n.x=nx-p.x;n.y=ny-p.y;save();relayout();if(picked)placePick();
       }
       handle.addEventListener("pointermove",mv);handle.addEventListener("pointerup",up);handle.addEventListener("pointercancel",up);
     });
@@ -370,6 +377,7 @@
   function relayoutSoon(){if(!relT)relT=requestAnimationFrame(relayout);}
 
   function renderAll(){
+    if(typeof unpick==="function")unpick();
     applyHighlights();
     [].slice.call(svg.querySelectorAll(".ann-ink")).forEach(function(g){g.remove();});
     [].slice.call(layer.querySelectorAll(".ann-note,.ann-text")).forEach(function(b){b.remove();});
@@ -447,6 +455,117 @@
     D.ink=D.ink.filter(function(it){return hit.indexOf(it)<0;});
     hit.forEach(function(it){if(it._g)it._g.remove();});
   }
+
+  /* ================================================================ select tool: pick, drag and delete drawings, labels and notes */
+  var picked=null,pickBar=el("div","ann-pick ann-ui");pickBar.hidden=true;
+  var pickDel=btn("ann-ib","trash","Delete","",["Del"]),pickDup=btn("ann-ib","dup","Duplicate","",["Ctrl","D"]);
+  pickBar.appendChild(pickDup);pickBar.appendChild(pickDel);
+  pickDel.addEventListener("click",function(){delPicked();});
+  pickDup.addEventListener("click",function(){dupPicked();});
+  pickBar.addEventListener("pointerdown",function(e){e.preventDefault();e.stopPropagation();});
+  function selecting(){return U.open&&U.tool==="select"&&!U.off;}
+  function inkAt(px,py){for(var i=D.ink.length-1;i>=0;i--)if(D.ink[i]._g&&D.ink[i]._g.style.display!=="none"&&near(D.ink[i],px,py))return D.ink[i];return null;}
+  function unpick(){
+    if(!picked)return;
+    if(picked._g){var b=picked._g.querySelector(".ann-selbox");if(b)b.remove();}
+    if(picked._box)picked._box.classList.remove("ann-picked");
+    picked=null;pickBar.hidden=true;
+  }
+  function pick(it){
+    if(picked===it){placePick();return;}
+    unpick();picked=it;
+    if(it._g){var bb=it._g.getBBox(),pad=6+(it.k==="marker"?it.w*1.6:it.w/2);it._g.insertBefore(sv("rect",{"class":"ann-selbox",x:bb.x-pad,y:bb.y-pad,width:bb.width+pad*2,height:bb.height+pad*2,rx:4}),it._g.firstChild);}
+    if(it._box)it._box.classList.add("ann-picked");
+    placePick();
+  }
+  function placePick(){
+    if(!picked)return;var t=picked._g?(picked._g.querySelector(".ann-selbox")||picked._g):picked._box;if(!t||!t.isConnected){unpick();return;}
+    var r=t.getBoundingClientRect();pickBar.hidden=false;
+    var w=pickBar.offsetWidth,h=pickBar.offsetHeight,y=r.top-h-8;if(y<8)y=r.bottom+8;
+    pickBar.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8))+"px";pickBar.style.top=y+"px";
+  }
+  addEventListener("scroll",function(){if(picked)placePick();},{passive:true,capture:true});
+  function delPicked(){
+    var it=picked;if(!it)return;unpick();
+    if(it._box){removeNote(it);return;}
+    snap();D.ink=D.ink.filter(function(x){return x!==it;});if(it._g)it._g.remove();save();paintPanel();
+  }
+  function shiftItem(it,dx,dy){
+    if(it.pts)it.pts=it.pts.map(function(p){return [Math.round((p[0]+dx)*10)/10,Math.round((p[1]+dy)*10)/10];});
+    else if(it.x1!=null){it.x1+=dx;it.y1+=dy;it.x2+=dx;it.y2+=dy;}
+    else{it.x+=dx;it.y+=dy;}
+  }
+  function dupPicked(){
+    var it=picked;if(!it)return;
+    var c=JSON.parse(JSON.stringify(it,strip));c.id=uid();c.t=Date.now();c._el=it._el;shiftItem(c,18,18);
+    snap();unpick();
+    if(it._box){D.notes.push(c);drawNote(c);}else{D.ink.push(c);drawInk(c);}
+    relayout();save();paintPanel();pick(c);
+  }
+  function nudge(dx,dy){
+    var it=picked;if(!it)return;
+    if(!it._nudge){snap();it._nudge=1;}clearTimeout(it._nt);it._nt=setTimeout(function(){it._nudge=0;},800);
+    shiftItem(it,dx,dy);if(it._g){it._g.remove();drawInk(it);var p=it;picked=null;pick(p);}relayout();placePick();save();
+  }
+  /* drag a drawing, or a label or note by its body (a plain click on a label still puts the caret in it) */
+  function dragItem(e,it,onClick){
+    var sx=e.pageX,sy=e.pageY,moved=false,o=origin(it),bx=it._box?parseFloat(it._box.style.left)||0:0,by=it._box?parseFloat(it._box.style.top)||0:0;
+    var tgt=e.target;try{tgt.setPointerCapture(e.pointerId);}catch(x){}
+    document.documentElement.classList.add("ann-dragging");
+    function mv(ev){
+      var dx=ev.pageX-sx,dy=ev.pageY-sy;if(!moved&&Math.abs(dx)+Math.abs(dy)<4)return;
+      if(!moved){moved=true;pickBar.hidden=true;}
+      if(it._g&&o)it._g.setAttribute("transform","translate("+(o.x+dx).toFixed(1)+" "+(o.y+dy).toFixed(1)+")");
+      if(it._box){it._box.style.left=(bx+dx)+"px";it._box.style.top=(by+dy)+"px";}
+    }
+    function up(ev){
+      document.removeEventListener("pointermove",mv,true);document.removeEventListener("pointerup",up,true);document.removeEventListener("pointercancel",up,true);
+      document.documentElement.classList.remove("ann-dragging");
+      if(!moved){if(onClick)onClick(ev);else pick(it);return;}
+      var dx=ev.pageX-sx,dy=ev.pageY-sy;snap();
+      if(it._box){
+        var nx=bx+dx,ny=by+dy;it._box.style.visibility="hidden";var p=pin(nx+4,ny+4);it._box.style.visibility="";
+        it.a=p.a;it._el=p.el;it.x=nx-p.x;it.y=ny-p.y;
+      }else shiftItem(it,dx,dy);
+      if(it._g){it._g.remove();drawInk(it);}
+      save();relayout();picked=null;pick(it);
+    }
+    document.addEventListener("pointermove",mv,true);document.addEventListener("pointerup",up,true);document.addEventListener("pointercancel",up,true);
+  }
+  function caretAt(x,y){
+    var r=null;
+    if(document.caretRangeFromPoint)r=document.caretRangeFromPoint(x,y);
+    else if(document.caretPositionFromPoint){var cp=document.caretPositionFromPoint(x,y);if(cp){r=document.createRange();r.setStart(cp.offsetNode,cp.offset);}}
+    if(r){var s2=getSelection();s2.removeAllRanges();s2.addRange(r);}
+  }
+  document.addEventListener("pointerdown",function(e){
+    if(e.button!==0||!selecting())return;
+    if(e.target.closest(".ann-pick"))return;
+    var box=e.target.closest(".ann-text,.ann-note");
+    if(box&&layer.contains(box)){
+      var n=null;for(var i=0;i<D.notes.length;i++)if(D.notes[i]._box===box)n=D.notes[i];if(!n)return;
+      if(e.target.closest("button,.ann-drag"))return pick(n);
+      if(n.k==="text"){
+        var body=n._focus;if(document.activeElement===body)return; /* editing: select text as normal */
+        e.preventDefault();pick(n);
+        dragItem(e,n,function(ev){unpick();body.focus({preventScroll:true});caretAt(ev.clientX,ev.clientY);});
+        return;
+      }
+      if(!e.target.closest("textarea"))pick(n);
+      if(e.target.closest(".ann-note-bar")&&!e.target.closest("button")){e.preventDefault();dragItem(e,n);}
+      else if(e.target.closest("textarea"))unpick();
+      return;
+    }
+    if(e.target.closest(".ann-ui,.tts-ui,input,textarea,select,[contenteditable]"))return;
+    var it=inkAt(e.pageX,e.pageY);
+    if(it){e.preventDefault();try{getSelection().removeAllRanges();}catch(x){}pick(it);dragItem(e,it);return;}
+    unpick();
+  },true);
+  document.addEventListener("pointermove",function(e){
+    if(e.buttons||!selecting()||e.pointerType!=="mouse")return;
+    if(e.target.closest(".ann-ui,.tts-ui"))return;
+    var hit=!!inkAt(e.pageX,e.pageY);document.documentElement.classList.toggle("ann-over-ink",hit);
+  },{passive:true});
 
   /* ================================================================ selection toolbar and highlight popover */
   var pop=el("div","ann-pop ann-ui");pop.hidden=true;pop.setAttribute("role","toolbar");
@@ -605,14 +724,14 @@
     document.documentElement.setAttribute("data-ann-tool",U.open?U.tool:"");
     paintDock();
   }
-  function setTool(t){U.tool=t;saveU();closePops();refresh();}
+  function setTool(t){U.tool=t;saveU();closePops();if(t!=="select")unpick();refresh();}
   function setOff(v){
     U.off=v;saveU();document.documentElement.classList.toggle("ann-off",v);
     if(v&&DRAW[U.tool])U.tool="select";
     closePops();refresh();if(v)toast("Your notes and drawings are hidden. They're still saved.");
   }
   function openDock(v){
-    U.open=v;saveU();dock.hidden=!v;
+    U.open=v;saveU();dock.hidden=!v;if(!v)unpick();
     if(flyout)flyout.hidden=true;closePops();refresh();
   }
 
@@ -737,9 +856,9 @@
     "html[data-ann-tool=\"eraser\"] .ann-capture{cursor:cell}html[data-ann-tool=\"text\"] .ann-capture{cursor:text}html[data-ann-tool=\"note\"] .ann-capture{cursor:copy}"+
     "html[data-ann-tool=\"highlight\"] main{cursor:text}"+
     /* sticky notes */
-    ".ann-note{position:absolute;pointer-events:auto;width:220px;min-width:140px;max-width:min(520px,90vw);background:color-mix(in srgb,var(--ann-c) 32%,var(--bg));color:var(--ink);border:1.5px solid color-mix(in srgb,var(--ann-c) 70%,var(--ink));border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.18);font-family:var(--f-body);font-size:14px;line-height:1.45}"+
+    ".ann-note{position:absolute;pointer-events:auto;resize:horizontal;overflow:hidden;width:220px;min-width:140px;max-width:min(520px,90vw);background:color-mix(in srgb,var(--ann-c) 32%,var(--bg));color:var(--ink);border:1.5px solid color-mix(in srgb,var(--ann-c) 70%,var(--ink));border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.18);font-family:var(--f-body);font-size:14px;line-height:1.45}"+
     ".ann-note-bar{display:flex;align-items:center;gap:2px;padding:2px 4px;border-bottom:1px solid color-mix(in srgb,var(--ann-c) 70%,var(--ink))}.ann-note-grip{flex:1;display:flex;align-items:center;min-height:26px;cursor:grab;color:var(--muted);touch-action:none}.ann-note-grip svg{width:16px;height:16px}"+
-    ".ann-note-text{display:block;width:100%;box-sizing:border-box;min-height:56px;resize:both;border:0;background:transparent;color:inherit;font:inherit;padding:8px 10px;outline:none}"+
+    ".ann-note-text{display:block;width:100%!important;max-width:100%;box-sizing:border-box;min-height:56px;resize:vertical;border:0;background:transparent;color:inherit;font:inherit;padding:8px 10px;outline:none}"+
     ".ann-note.ann-min .ann-note-text{display:none}.ann-note.ann-min{width:auto!important;min-width:0}"+
     ".ann-mini{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--ink);cursor:pointer}.ann-mini:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}.ann-mini svg{width:15px;height:15px}"+
     ".ann-dot svg{color:color-mix(in srgb,var(--ann-c) 60%,var(--ink))}"+
@@ -796,7 +915,12 @@
     /* launcher in the contents panel */
     ".ann-launch .ann-go{flex:1 1 auto;width:auto;min-width:0;min-height:40px;margin:0;display:flex;align-items:center;gap:10px;text-align:left}.ann-launch .ann-go svg{width:18px;height:18px;flex:none}"+
     "@media (max-width:960px){.toc-top .ann-launch{grid-column:1 / -1;margin:0}}"+
-    "@media print{.ann-tip,.ann-dock,.ann-pop,.ann-fly,.ann-panel,.ann-toast,.ann-capture,.ann-launch,.ann-text-bar,.ann-note-bar{display:none!important}}"+
+    ".ann-pick{position:fixed;z-index:2147483000;display:flex;gap:2px;padding:3px;background:var(--bg);color:var(--ink);border:1px solid var(--line,#ccc);border-radius:min(var(--r-btn,0px),10px);box-shadow:0 8px 24px rgba(0,0,0,.18)}.ann-pick[hidden]{display:none}.ann-pick .ann-ib:hover{background:var(--surface-2,rgba(128,128,128,.15))}"+
+    ".ann-selbox{fill:none;stroke:var(--hi,#1c7ed6);stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}"+
+    ".ann-picked{outline:2px solid var(--hi,#1c7ed6);outline-offset:3px;border-radius:4px}"+
+    "html[data-ann-tool=select] .ann-text:not(:focus-within) .ann-text-body{cursor:move}html[data-ann-tool=select] .ann-note-bar{cursor:move}"+
+    "html.ann-over-ink[data-ann-tool=select] body,html.ann-over-ink[data-ann-tool=select] main *{cursor:move!important}html.ann-dragging,html.ann-dragging *{cursor:grabbing!important;user-select:none!important}"+
+    "@media print{.ann-pick,.ann-tip,.ann-dock,.ann-pop,.ann-fly,.ann-panel,.ann-toast,.ann-capture,.ann-launch,.ann-text-bar,.ann-note-bar{display:none!important}}"+
     "@media (prefers-reduced-motion: reduce){.ann-flash{animation:none;outline:3px solid var(--hi,#f4c430)}.ann-text-bar{transition:none}.ann-tip{animation:none}}";
 
   /* ================================================================ start */
@@ -814,7 +938,7 @@
   }
   function start(){
     var st=document.createElement("style");st.textContent=CSS;document.head.appendChild(st);
-    [layer,cap,dock,pop,panelEl,toastEl,tipEl].forEach(function(x){document.body.appendChild(x);});
+    [layer,cap,dock,pop,panelEl,toastEl,tipEl,pickBar].forEach(function(x){document.body.appendChild(x);});
     launcher();
     document.documentElement.classList.toggle("ann-off",!!U.off);
     /* a drawing tool left on would block the page on the next visit; the highlighter is fine */
@@ -828,6 +952,13 @@
     addEventListener("load",relayoutSoon);
     document.addEventListener("keydown",function(e){
       var t=e.target,typing=t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+      if(picked&&!typing&&U.open){
+        if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();delPicked();return;}
+        if(e.key==="Escape"){unpick();return;}
+        if((e.metaKey||e.ctrlKey)&&(e.key==="d"||e.key==="D")){e.preventDefault();dupPicked();return;}
+        var nd={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+        if(nd&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();var st=e.shiftKey?10:1;nudge(nd[0]*st,nd[1]*st);return;}
+      }
       if(e.key==="Escape"){if(!pop.hidden||(flyout&&!flyout.hidden)){closePops();return;}if(!panelEl.hidden){panel(false);return;}if(U.open&&U.tool!=="select"&&!typing){setTool("select");return;}}
       if(typing||!U.open||e.altKey)return;
       var mod=e.metaKey||e.ctrlKey;

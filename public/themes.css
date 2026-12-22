@@ -113,8 +113,8 @@
 :root[data-look] .btn.primary:hover,:root[data-look] .btn.on:hover{background:var(--fill);filter:brightness(1.08)}
 :root[data-look] .flipnav .btn,:root[data-look] .qnav .btn{padding-inline:16px}
 :root[data-look] select,:root[data-look] input[type=number],:root[data-look] input[type=text]{border-radius:var(--r-in);background:var(--card)}
-:root[data-look] textarea{border-radius:min(var(--r-in),14px)}
-:root[data-look] textarea{background:var(--code-bg)!important;color:var(--code-ink)!important;border-color:var(--ctl)!important}
+:root[data-look] textarea:not(.cv-ta):not(.ann-note-text):not(.ta-plain){border-radius:min(var(--r-in),14px)}
+:root[data-look] textarea:not(.cv-ta):not(.ann-note-text):not(.ta-plain){background:var(--code-bg)!important;color:var(--code-ink)!important;border-color:var(--ctl)!important}
 :root[data-look] .q button.opt{border-radius:min(var(--r-in),14px);background:var(--card);padding:9px 13px}
 :root[data-look] .q button.opt:hover{background:var(--surface-2)}
 :root[data-look] .q button.opt.right{background:color-mix(in srgb,var(--ok) 20%,var(--card));color:var(--ink);border-color:var(--ok)}
@@ -313,6 +313,11 @@
 .look-bar .look-btn{flex:1 1 auto;min-width:0}
 .look-bar .notes-btn{flex:none;width:auto;min-width:40px;aspect-ratio:1;margin:0;padding:0!important;display:inline-grid;place-items:center;text-decoration:none;color:var(--ink)}
 .notes-btn svg{width:19px;height:19px;display:block}
+.look-bar .srch-btn{flex:none;width:auto;min-width:40px;aspect-ratio:1;margin:0;padding:0!important;display:inline-grid;place-items:center;color:var(--ink)}
+.look-bar .srch-btn svg{width:18px;height:18px;display:block}
+/* home bar: every control the same height */
+.hub-ctl .btn,.hub-ctl .acct-btn,.hub-ctl .look-btn{height:40px;min-height:40px;box-sizing:border-box;padding-top:0;padding-bottom:0}
+.hub-ctl .look-btn{min-width:160px}
 .slidebar .notes-btn{flex:none;width:auto;min-width:40px;aspect-ratio:1;padding:0!important;margin:0;display:inline-grid;place-items:center;border-radius:50%!important;text-decoration:none;color:var(--ink)}
 .slidebar .notes-btn svg{width:20px;height:20px}
 /* light/dark: a switch pinned to the bottom of the theme list */

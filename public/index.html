@@ -23,7 +23,12 @@
 <meta name="twitter:image" content="https://studyhub.chanraksa.com/assets/og/hub.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Study Hub", "url": "https://studyhub.chanraksa.com/", "description": "Study notes for Year 4 (Quantum Computing, Information Retrieval, Machine Learning, DevOps) and the Fast Track (Remote Sensing and GIS, Aerospace Engineering, Programming for Space Science and more), with live demos, chapter quizzes and final exams.", "inLanguage": "en"}</script>
 <!-- /seo -->
-<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* the bar's title: Study Hub with the theme's own icon; the notes button sits next to the quiz button */
+.sb-brand{display:inline-flex;align-items:center;gap:10px;font-size:clamp(20px,2.4vw,26px);line-height:1.1;letter-spacing:-.01em;text-transform:none;font-family:var(--f-head,inherit)}
+.sb-ico{width:30px;height:30px;flex:none;border-radius:8px;display:block}
+.slidebar .hub-ctl>.notes-btn{flex:none;width:auto;min-width:40px;aspect-ratio:1;padding:0!important;margin:0;display:inline-grid;place-items:center;text-decoration:none;color:var(--ink,#000);border-radius:50%!important}
+.slidebar .hub-ctl>.notes-btn svg{width:19px;height:19px;display:block}
+</style></head><body>
 <link rel="stylesheet" href="themes.css">
 <script src="sync.js"></script>
 <script src="themes.js"></script>
@@ -113,16 +118,58 @@ h1{font-size:clamp(2.8rem,8vw,5.6rem);letter-spacing:calc(.005em * var(--lk,1))}
 .subj.blank .go{color:var(--muted)}
 @media (max-width:760px){.soon{gap:12px}.subjects .subj.blank .head h2{font-size:clamp(1.1rem,4vw,1.5rem)}}
 @media (max-width:480px){.soon{gap:8px}.subjects .subj.blank .head h2{font-size:1rem}}
+/* ---------- card styles (home.js): Cards (default), Wide, Compact, Tiles, List ---------- */
+.subjects>.subj{transition:scale .2s ease,box-shadow .2s ease;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.subjects>.subj.subj-lift{position:relative;z-index:30;scale:1.03;box-shadow:0 28px 70px rgba(0,0,0,.38),0 4px 14px rgba(0,0,0,.18)!important;cursor:grabbing}
+html.subj-dragging,html.subj-dragging *{cursor:grabbing!important}
+html.subj-dragging .subjects>.subj *{pointer-events:none}
+@media (prefers-reduced-motion: reduce){.subjects>.subj{transition:none}}
+.cards-tabs{display:flex;gap:2px;margin-top:4px;padding:3px;border-radius:min(var(--r-in,0px),10px);background:var(--surface-2)}
+.cards-tabs button{flex:1;display:grid;place-items:center;height:32px;padding:0;margin:0;border:0;border-radius:min(var(--r-in,0px),8px);background:transparent;color:var(--muted);cursor:pointer;min-height:0;box-shadow:none;transition:background .15s,color .15s}
+.cards-tabs button:hover{color:var(--ink)}
+.cards-tabs button[aria-checked="true"]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18),inset 0 0 0 1px var(--line)}
+.cards-tabs button:focus-visible{outline:2px solid var(--hi,var(--ink));outline-offset:1px}
+.cards-tabs svg{width:18px;height:18px}
+/* wide: one per row, the summary on the left and the chapters on the right */
+:root[data-cards="wide"] .subjects{grid-template-columns:minmax(0,1fr)}
+:root[data-cards="wide"] .subj{grid-template-rows:none;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+:root[data-cards="wide"] .subj .head{border-bottom:0;border-right:var(--bw2,2px) solid var(--box,var(--ink))}
+:root[data-look="frosted"][data-cards="wide"] .subj .head{border-right-color:var(--glass-edge)}
+@media (max-width:760px){:root[data-cards="wide"] .subj{grid-template-columns:minmax(0,1fr)}:root[data-cards="wide"] .subj .head{border-right:0;border-bottom:var(--bw2,2px) solid var(--box,var(--ink))}}
+/* compact: two per row, title and a two-line summary */
+:root[data-cards="compact"] .subj{grid-template-rows:1fr}
+:root[data-cards="compact"] .subj .motif,:root[data-cards="compact"] .subj .body{display:none}
+:root[data-cards="compact"] .subjects .subj .head{border-bottom:0;gap:8px;padding:16px 18px;align-content:start}
+:root[data-cards="compact"] .subjects .subj .head h2{font-size:clamp(1.3rem,2.2vw,1.85rem)}
+:root[data-cards="compact"] .subjects .subj .head p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.92rem}
+/* tiles: three per row, the picture and the title */
+:root[data-cards="tiles"] .subjects{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+:root[data-cards="tiles"] .subj{grid-template-rows:1fr}
+:root[data-cards="tiles"] .subj .body,:root[data-cards="tiles"] .subj .head p,:root[data-cards="tiles"] .subj .go{display:none}
+:root[data-cards="tiles"] .subjects .subj .head{border-bottom:0;gap:10px;padding:14px 16px 16px;align-content:start}
+:root[data-cards="tiles"] .subjects .subj .head h2{font-size:clamp(1.1rem,1.7vw,1.45rem)}
+:root[data-cards="tiles"] .subj .motif{order:-1;max-width:100%;margin-bottom:4px}
+@media (max-width:760px){:root[data-cards="tiles"] .subjects{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+/* list: one slim row each */
+:root[data-cards="list"] .subjects{grid-template-columns:minmax(0,1fr);gap:8px}
+:root[data-cards="list"] .subj{grid-template-rows:auto}
+:root[data-cards="list"] .subj .body,:root[data-cards="list"] .subj .motif{display:none}
+:root[data-cards="list"] .subjects .subj .head{border-bottom:0;grid-template-columns:minmax(0,17rem) minmax(0,1fr) auto;align-items:center;gap:2px 22px;padding:12px 18px}
+:root[data-cards="list"] .subj .eyebrow{grid-column:1;grid-row:1}
+:root[data-cards="list"] .subjects .subj .head h2{grid-column:1;grid-row:2;font-size:clamp(1.1rem,1.6vw,1.35rem)}
+:root[data-cards="list"] .subjects .subj .head p{grid-column:2;grid-row:1/3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.9rem;color:inherit;opacity:.8}
+:root[data-cards="list"] .subj .go{grid-column:3;grid-row:1/3;white-space:nowrap}
+@media (max-width:760px){:root[data-cards="list"] .subjects .subj .head{grid-template-columns:minmax(0,1fr)}:root[data-cards="list"] .subjects .subj .head p,:root[data-cards="list"] .subj .go{display:none}}
 .foot{font-size:13px;color:var(--muted);border-top:var(--bw15,1.5px) solid var(--box,var(--ink));padding-top:10px;margin:0}
 </style>
 <script>
-try{var t=localStorage.getItem("qc-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}
+try{var t=localStorage.getItem("qc-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);var cs=localStorage.getItem("hub-cards");if(/^(wide|compact|tiles|list)$/.test(cs||""))document.documentElement.setAttribute("data-cards",cs);}catch(e){}
 /* Older links to the IR explainer point at this address with a section hash, so send them on to that page. */
 if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace("ir.html"+location.hash);
 </script>
 
 <div class="wrap">
-  <div class="slidebar"><span>Year 4 · Fast Track</span><span class="hub-ctl"><button class="btn" id="theme-btn" type="button">Dark mode</button></span></div>
+  <div class="slidebar"><span class="sb-brand"><img class="sb-ico" alt="" width="30" height="30" src="favicon.svg">Study Hub</span><span class="hub-ctl"><button class="btn" id="theme-btn" type="button">Dark mode</button></span></div>
 
   <main class="groups">
   <details class="group" id="y4" open>
@@ -411,6 +458,7 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
   </div>
   </details>
   </main>
+<script src="home.js"></script>
 <script>
 /* Year 4 and Fast Track: remember which sections are collapsed */
 document.querySelectorAll("details.group").forEach(function(d){

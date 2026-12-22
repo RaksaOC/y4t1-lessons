@@ -1,0 +1,161 @@
+/* Lesson AI assistant: the workspace's AI panel with the same look. The rules below the first block are copied
+   from notes.html (scoped to #lai / .lai-pop) so both stay identical. */
+#lai,.lai-pop{--nb:var(--line);--acc:var(--hi,var(--ink));--on-acc:var(--on-hi,var(--bg));--rad:min(var(--r-btn,0px),10px);--rad-in:min(var(--r-in,0px),8px);--pop-bg:var(--bg);--sh:0 12px 36px rgba(0,0,0,.2),0 2px 6px rgba(0,0,0,.08);font-family:var(--f-body,system-ui)}
+#lai .ib{width:34px;height:34px;display:inline-grid;place-items:center;border:0;background:transparent;border-radius:var(--rad);cursor:pointer;color:var(--ink);padding:0}
+#lai .ib:hover,#lai .ib[aria-pressed="true"],#lai .ib[aria-expanded="true"]{background:var(--surface-2)}
+#lai .ib svg{width:18px;height:18px}
+#lai .pane-h{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 8px 16px;font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+#lai{width:380px;border-left:1px solid var(--nb);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+#lai .pane-h{padding-bottom:4px}
+#lai .pane-h span{display:inline-flex;align-items:center;gap:7px}
+#lai .pane-h svg{width:15px;height:15px;color:var(--acc)}
+#lai .ph-r{display:inline-flex;align-items:center;gap:2px}
+#lai .ai-tools{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);gap:6px;padding:4px 12px 10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;border-bottom:1px solid var(--nb);flex:none;mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+#lai .ai-tools::-webkit-scrollbar{height:6px}
+#lai .ai-tools::-webkit-scrollbar-thumb{background:var(--nb);border-radius:3px}
+#lai .ai-a{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 11px 6px 9px;border:1px solid var(--nb);border-radius:999px;background:var(--card-bg);cursor:pointer;font-size:12.5px;font-weight:650;color:var(--ink);line-height:1.2;scroll-snap-align:start;transition:border-color .12s,background .12s,transform .12s}
+#lai .ai-a:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--bg))}
+#lai .ai-a:active{transform:scale(.97)}
+#lai .ai-a svg{width:14px;height:14px;color:var(--acc);flex:none}
+#lai .ai-trc{display:inline-flex;align-items:center;gap:4px}
+#lai .ai-trc .dd{min-height:30px;border-radius:999px;font-size:12.5px;padding:4px 10px}
+#lai .ai-chat{flex:1;min-height:0;overflow-y:auto;padding:14px 12px 10px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+#lai .ai-hello{margin:auto 8px;display:grid;justify-items:center;gap:6px;text-align:center;color:var(--muted);font-size:13px}
+#lai .ai-hello svg{width:30px;height:30px;color:var(--acc)}
+#lai .ai-hello b{color:var(--ink);font-size:15px}
+#lai .msg-u{display:flex;justify-content:flex-end}
+#lai .bub-u{max-width:85%;background:var(--acc);color:var(--on-acc,#fff);padding:8px 12px;border-radius:16px 16px 4px 16px;font-size:13.5px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap}
+#lai .bu-sc{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,currentColor 18%,transparent);font-size:11px;font-weight:700;vertical-align:1px}
+#lai .msg-a{display:flex;gap:8px;align-items:flex-start}
+#lai .msg-a .av{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 15%,var(--bg));color:var(--acc)}
+#lai .msg-a .av svg{width:14px;height:14px}
+#lai .ai-out{padding:10px 13px 4px;font-size:14px;overflow-x:auto}
+#lai .ai-out.ed{min-height:0;font-size:14px;line-height:1.6;font-family:var(--f-body)}
+#lai .ai-out ins{background:color-mix(in srgb,#2f9e44 25%,transparent);text-decoration:none;border-radius:2px}
+#lai .ai-out del{background:color-mix(in srgb,#e03131 20%,transparent);color:var(--muted);border-radius:2px}
+#lai .ai-err{color:var(--bad,#c92a2a);font-size:13px;padding-bottom:8px}
+#lai .ai-acts{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:6px 9px 9px}
+#lai .ai-rb{border:1px solid var(--nb);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:650;cursor:pointer;line-height:1.3}
+#lai .ai-rb:hover{border-color:var(--acc)}
+#lai .ai-rb.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
+#lai .ai-dl{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);cursor:pointer;margin-left:2px}
+#lai .ai-x{margin-left:auto;border:0;background:none;color:var(--muted);cursor:pointer;width:24px;height:24px;border-radius:50%;display:grid;place-items:center}
+#lai .ai-x:hover{background:var(--bg);color:var(--ink)}
+#lai .ai-x svg{width:13px;height:13px}
+#lai .ai-done{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--ok,#2f9e44);margin-right:4px}
+#lai .ai-done svg{width:14px;height:14px}
+#lai .typing{display:inline-flex;gap:4px;padding:6px 0}
+#lai .typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:typing 1s infinite ease-in-out}
+#lai .typing i:nth-child(2){animation-delay:.15s}
+#lai .typing i:nth-child(3){animation-delay:.3s}
+#lai .ai-comp{flex:none;padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 12px);border-top:1px solid var(--nb);display:grid;gap:6px}
+#lai .sc-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 9px;border-radius:999px;background:color-mix(in srgb,var(--acc) 12%,var(--bg));font-size:12px;font-weight:700}
+#lai .sc-chip svg{width:13px;height:13px;color:var(--acc)}
+#lai .sc-chip button{border:0;background:none;cursor:pointer;color:var(--muted);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;padding:0}
+#lai .sc-chip button:hover{background:var(--bg);color:var(--ink)}
+#lai .ai-inp{display:flex;align-items:flex-end;gap:6px;border:1.5px solid var(--nb);border-radius:20px;padding:5px 5px 5px 14px;background:var(--bg);transition:border-color .12s,box-shadow .12s}
+#lai .ai-inp:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+#lai .ai-inp textarea{flex:1;border:0!important;outline:none;resize:none;background:transparent!important;font-size:14px;line-height:1.45;padding:5px 0;max-height:160px;min-height:22px;box-shadow:none!important}
+#lai .ai-send{width:34px;height:34px;flex:none;border-radius:50%;border:0;background:var(--acc);color:var(--on-acc,#fff);cursor:pointer;display:grid;place-items:center}
+#lai .ai-send svg{width:16px;height:16px}
+#lai .ai-send:hover{filter:brightness(1.08)}
+#lai{position:relative}
+#lai .ai-comp .ai-tools{padding:2px 0 6px;margin:0 -12px;padding-left:12px;padding-right:12px;border-bottom:0}
+#lai.tools-off .ai-comp .ai-tools{display:none}
+#lai .ai-tg{width:30px;height:30px;flex:none;align-self:flex-end;margin:0 2px 2px -8px;border-radius:50%;border:0;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;transition:background .12s,color .12s}
+#lai .ai-tg svg{width:16px;height:16px}
+#lai .ai-tg:hover{background:var(--hov,color-mix(in srgb,var(--ink) 8%,transparent));color:var(--ink)}
+#lai .ai-tg[aria-pressed="true"]{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+#lai .ai-tools{scrollbar-width:none}
+#lai .ai-tools::-webkit-scrollbar{display:none}
+#lai .ai-comp .ai-tools{padding:8px 14px 10px;gap:7px;scroll-padding-inline:14px;mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent)}
+#lai .ai-box{display:grid;gap:6px;border-radius:24px;transition:background .18s,padding .18s,box-shadow .18s}
+#lai .ai-box:has(.ai-scope:not([hidden])){padding:7px;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 18%,transparent),color-mix(in srgb,var(--acc) 6%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent)}
+#lai .ai-box .ai-scope{padding:0 4px}
+#lai .ai-box:has(.ai-scope:not([hidden])) .sc-chip{background:var(--bg)}
+#lai .msg-a{display:block;padding:0 2px}
+#lai .msg-a .ai-out{background:none;padding:0;font-size:14px;line-height:1.6}
+#lai .ai-acts{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px 0 2px;border:0}
+#lai .ai-acts .sp{flex:1}
+#lai .ai-rb{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:12.5px;font-weight:650;cursor:pointer;transition:background .12s,color .12s}
+#lai .ai-rb svg{width:14px;height:14px}
+#lai .ai-rb:hover{background:var(--hov,color-mix(in srgb,var(--ink) 8%,transparent));color:var(--ink);border:0}
+#lai .ai-rb.pri{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);border:0}
+#lai .ai-rb.pri:hover{background:color-mix(in srgb,var(--acc) 26%,transparent);color:var(--acc)}
+#lai .ai-ib{width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;opacity:.75;transition:opacity .12s,background .12s,color .12s}
+#lai .ai-ib svg{width:15px;height:15px}
+#lai .ai-ib:hover,#lai .ai-ib.on{opacity:1;background:var(--hov,color-mix(in srgb,var(--ink) 8%,transparent));color:var(--ink)}
+#lai .ai-ib.on{color:var(--acc)}
+#lai .ai-done{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:650;color:var(--muted)}
+#lai .ai-done svg{width:14px;height:14px;color:#2f9e44}
+#lai .ai-chat .msg-a + .msg-u{margin-top:14px}
+#lai .ai-hist{display:grid;gap:4px}
+#lai .ah-top{display:flex;align-items:center;gap:6px;padding:0 0 6px;font-size:13px}
+#lai .ah-it{position:relative;padding:9px 36px 9px 11px;border-radius:10px;cursor:pointer}
+#lai .ah-it:hover{background:var(--hov,color-mix(in srgb,var(--ink) 7%,transparent))}
+#lai .ah-t{font-size:13.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lai .ah-m{font-size:11.5px;color:var(--muted);margin-top:2px}
+#lai .ah-x{position:absolute;right:6px;top:50%;translate:0 -50%;width:26px;height:26px;border:0;border-radius:7px;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;opacity:0}
+#lai .ah-it:hover .ah-x{opacity:1}
+#lai .ah-x:hover{color:var(--ink);background:var(--bg)}
+#lai .ah-x svg{width:13px;height:13px}
+#lai .ah-none{font-size:13px;color:var(--muted);padding:20px 8px;text-align:center}
+@keyframes typing{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.lai-pop{position:fixed;z-index:70;background:var(--pop-bg);color:var(--ink);border:1px solid var(--nb);border-radius:min(var(--r-in,0px),10px);box-shadow:var(--sh);padding:4px}
+.lai-pop .menu{min-width:200px;max-height:min(60vh,420px);overflow-y:auto;display:grid;gap:1px}
+.lai-pop .mi{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border:0;background:transparent;border-radius:6px;cursor:pointer;text-align:left;font-size:13.5px;color:var(--ink)}
+.lai-pop .mi:hover,.lai-pop .mi.act{background:var(--surface-2)}
+.lai-pop .mi svg{width:16px;height:16px;opacity:.8}
+.lai-pop .mi .k{margin-left:auto;font-size:11.5px;color:var(--muted);font-family:var(--f-mono)}
+.lai-pop .mi small{display:block;font-size:11.5px;color:var(--muted)}
+.lai-pop .mi .ic{width:28px;height:28px;border:1px solid var(--nb);border-radius:6px;display:grid;place-items:center;flex:none;font-weight:800;font-size:12px;background:var(--bg)}
+.lai-pop .mi .ic svg{width:15px;height:15px}
+.lai-pop .msep{height:1px;background:var(--nb);margin:4px 6px}
+.lai-pop .mh{padding:6px 10px 2px;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+/* ---- lesson-only: where the panel sits, the button in the sidebar, answers, folders ---- */
+#lai{position:fixed;top:0;right:0;bottom:0;z-index:90;height:100vh;height:100dvh;box-shadow:-8px 0 30px rgba(0,0,0,.12);color:var(--ink);font-size:14px;line-height:1.5;text-transform:none;letter-spacing:normal}
+#lai[hidden]{display:none}
+#lai *{box-sizing:border-box}
+#lai button{font-family:inherit}
+html.lai-on body{padding-right:380px}
+@media (max-width:960px){html.lai-on body{padding-right:0}#lai{width:100vw;top:auto;height:min(82vh,680px);border-radius:18px 18px 0 0;border-left:0;box-shadow:0 -10px 40px rgba(0,0,0,.3)}}
+.lai-bar{display:flex;gap:8px;align-items:stretch;min-width:0;margin:0 0 10px}
+nav.toc .lai-bar a.hub-back{flex:1 1 auto;min-width:0;margin:0}
+.lai-bar .lai-open{flex:none;width:auto;min-width:40px;aspect-ratio:1;margin:0;padding:0!important;display:inline-grid;place-items:center;color:var(--ink)}
+.lai-bar .lai-open svg{width:18px;height:18px;display:block}
+.lai-bar .lai-open{color:var(--hi,var(--ink))}
+.lai-bar .lai-open[aria-pressed="true"]{background:var(--surface-2);color:var(--hi,var(--ink))}
+#lai .ai-out{color:var(--ink)}
+#lai .ai-out p{margin:0 0 .6em}#lai .ai-out p:last-child{margin-bottom:0}
+#lai .ai-out ul,#lai .ai-out ol{margin:.2em 0 .7em;padding-left:1.3em}#lai .ai-out li{margin:.15em 0}
+#lai .ai-out h4{margin:.8em 0 .3em;font-size:14px}
+#lai .ai-out code{font-family:var(--f-mono,monospace);font-size:.92em;background:var(--surface-2);padding:1px 4px;border-radius:4px}
+#lai .ai-out table{border-collapse:collapse;margin:.4em 0;font-size:13px}#lai .ai-out th,#lai .ai-out td{border:1px solid var(--line);padding:4px 8px;text-align:left}
+#lai .ai-err{color:#c92a2a}
+#lai .bub-u{white-space:pre-wrap}
+#lai .ah-fold{display:flex;align-items:center;gap:7px;width:100%;border:0;background:none;color:var(--ink);cursor:pointer;padding:8px 8px;border-radius:9px;font-size:13px;font-weight:700;text-align:left}
+#lai .ah-fold:hover{background:var(--surface-2)}
+#lai .ah-fold svg{width:15px;height:15px;flex:none}
+#lai .ah-fold .chev{width:12px;height:12px;transition:transform .15s;color:var(--muted)}
+#lai .ah-fold[aria-expanded="true"] .chev{transform:rotate(90deg)}
+#lai .ah-fold .fo{color:var(--acc)}
+#lai .ah-fold .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lai .ah-fold .n{font-size:11.5px;color:var(--muted);font-weight:600}
+#lai .ah-fold.cur .nm::after{content:" \00b7 this lesson";color:var(--muted);font-weight:500}
+#lai .ah-in{padding-left:18px;display:grid;gap:2px;margin-bottom:4px}
+#lai .ah-tag{display:inline-block;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:999px;background:var(--surface-2);margin-right:5px;vertical-align:1px}
+
+/* views: side panel (over the lesson) and floating */
+#lai.lai-side{box-shadow:-12px 0 40px rgba(0,0,0,.28)}
+#lai.lai-float{top:auto;right:auto;bottom:auto;border:1px solid var(--line);border-radius:14px;overflow:hidden;resize:both;min-width:300px;min-height:280px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#lai.lai-float .pane-h{cursor:grab}
+/* history: no sideways scroll, long titles cut short */
+#lai .ai-chat{overflow-x:hidden;overscroll-behavior:contain}
+#lai{overscroll-behavior:contain}
+#lai .ai-hist,#lai .ah-in{grid-template-columns:minmax(0,1fr)}
+#lai .ah-it{min-width:0}
+#lai .ah-m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lai .ph-back{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;padding:4px 8px 4px 2px;margin-left:-4px;border-radius:8px}
+#lai .ph-back:hover{background:var(--surface-2)}
+#lai .ph-back svg{width:15px;height:15px}
+.lai-pop .mi .k{margin-left:auto}

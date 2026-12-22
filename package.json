@@ -6,7 +6,8 @@
     "build": "next build",
     "start": "next start -p ${PORT:-3100}",
     "typecheck": "tsc --noEmit",
-    "lab3d": "rm -rf public/lab3d && esbuild lab3d/scenes/*.js --bundle --splitting --format=esm --minify --target=es2020 --outdir=public/lab3d/scenes --chunk-names=chunks/[name]-[hash] && esbuild lab3d/boot.js --minify --target=es2017 --outfile=public/lab3d/boot.js"
+    "lab3d": "rm -rf public/lab3d && esbuild lab3d/scenes/*.js --bundle --splitting --format=esm --minify --target=es2020 --outdir=public/lab3d/scenes --chunk-names=chunks/[name]-[hash] && esbuild lab3d/boot.js --minify --target=es2017 --outfile=public/lab3d/boot.js",
+    "viewers": "rm -rf public/viewers && esbuild viewers/model.js viewers/office.js --bundle --splitting --format=esm --minify --target=es2020 --outdir=public/viewers --chunk-names=chunks/[name]-[hash]"
   },
   "dependencies": {
     "next": "^16.4.6",
@@ -17,7 +18,10 @@
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "esbuild": "^0.28.2",
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.1",
     "three": "^0.188.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }

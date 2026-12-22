@@ -29,6 +29,7 @@ const ACTIONS: Record<string, string> = {
   quiz: "Write 5 to 8 practice questions that test this note: <h3>Practice questions</h3> then a numbered list; each <li> holds the question, then <br><em>Answer: ...</em>.",
   flashcards: "Make flashcards from this note: <h3>Flashcards</h3> then a two-column table with <th>Front</th><th>Back</th>, one card per row, 6 to 15 cards, short and precise.",
   continue: "Continue writing this note from where it ends, in the same style and format, for one or two more paragraphs or list items. Answer with only the new part.",
+  outline: "Write an outline of this note: <h3>Outline</h3> then a nested bullet list of its main topics, each with its key points underneath, a few words per item.",
   table: "Turn the information in this note into one clear HTML table with a header row. Keep every fact.",
   translate: "Translate this note into {lang}. Keep the formatting, the technical terms in English in brackets after the translated term the first time, and every number and formula exactly.",
   custom: "Do this to the note: {ask}",

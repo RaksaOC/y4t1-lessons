@@ -125,6 +125,13 @@
     if (document.readyState === "loading") addEventListener("DOMContentLoaded", go); else go();
   }
   function signedOut() { user = null; [USER, SINCE, DIRTY, WHEN].forEach(function (k) { raw.rem.call(LS, k); }); paint(); }
+  /* the workspace (notes.html) is for signed-in people: <html data-signed-in> shows its buttons, and the page itself sends anyone else home */
+  var onWs = document.documentElement.getAttribute("data-app") === "notes";
+  function mark() {
+    document.documentElement.toggleAttribute("data-signed-in", !!user);
+    if (onWs && !user) location.replace("index.html");
+  }
+  mark();
 
   addEventListener("pagehide", function () { push(true); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") push(true); else if (user) pull(); });
@@ -171,6 +178,9 @@
       ".toc>.acct .acct-btn{width:100%;justify-content:flex-start}" +
       ".toc .acct-menu{top:auto;bottom:calc(100% + 6px);left:0;right:0;min-width:0;max-width:none}" +
       ".acct-btn svg{width:16px;height:16px;flex:none}" +
+      ".acct{gap:8px;align-items:stretch}.acct .notes-btn{flex:none;width:auto;min-width:40px;aspect-ratio:1;padding:0!important;margin:0;display:inline-grid;place-items:center;text-decoration:none;color:var(--ink,#000)}.acct .notes-btn svg{width:19px;height:19px;display:block}" +
+      ".slidebar .acct .notes-btn{border-radius:50%!important}:root:not([data-signed-in]) .notes-btn{display:none!important}" +
+      ".toc>.acct .acct-btn{flex:1 1 auto;min-width:0}" +
       ".acct-av{width:22px;height:22px;border-radius:50%;flex:none;object-fit:cover;background:var(--ink,#000);color:var(--bg,#fff);display:inline-grid;place-items:center;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0}" +
       ".acct-nm{overflow:hidden;text-overflow:ellipsis;max-width:14ch}" +
       ".acct-menu{position:absolute;z-index:60;top:calc(100% + 6px);right:0;min-width:250px;max-width:min(320px,90vw);padding:14px;display:grid;gap:10px;background:var(--bg,#fff);color:var(--ink,#000);border:var(--bw2,2px) solid var(--box,var(--ink,#000));border-radius:var(--r-in,0);box-shadow:var(--sh-pop,0 12px 32px rgba(0,0,0,.28));text-transform:none;letter-spacing:normal;font-weight:400}" +
@@ -184,7 +194,18 @@
     btn = document.createElement("button"); btn.type = "button"; btn.className = "btn acct-btn";
     menu = document.createElement("div"); menu.className = "acct-menu"; menu.hidden = true; menu.id = "acct-menu";
     btn.setAttribute("aria-controls", "acct-menu");
-    box.appendChild(btn); box.appendChild(menu);
+    box.appendChild(btn);
+    /* the Workspace button sits right of the account button (not on the workspace itself) */
+    if (!onWs) {
+      var ws = document.createElement("a"); ws.className = "btn notes-btn"; ws.target = "studyhub-notes";
+      var pg = (location.pathname.split("/").pop() || "").replace(/\.html?$/, "").replace(/^exam-/, "");
+      ws.href = "notes.html" + (pg && pg !== "index" ? "?subject=" + encodeURIComponent(pg) : "");
+      ws.setAttribute("aria-label", "Workspace");
+      if (!tb.closest(".toc")) ws.title = "Workspace";
+      ws.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
+      box.appendChild(ws);
+    }
+    box.appendChild(menu);
     /* lesson pages: the foot of the sidebar; elsewhere just before the theme picker
        (themes.js may already have wrapped the theme button in it) */
     var toc = tb.closest(".toc"), at = tb.closest(".look") || tb;
@@ -211,6 +232,7 @@
   }
   function open(v) { menu.hidden = !v; btn.setAttribute("aria-expanded", v ? "true" : "false"); if (v) paint(); }
   function paint() {
+    mark();
     if (!box) return;
     box.hidden = !enabled && !user;
     if (!user) { btn.innerHTML = G + "<span>Sign in</span>"; btn.setAttribute("aria-label", "Sign in with Google to save your progress"); btn.removeAttribute("aria-expanded"); menu.hidden = true; return; }

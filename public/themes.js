@@ -15,9 +15,35 @@
   var saved="";try{saved=localStorage.getItem(KEY)||"";}catch(e){}
   var cur=find(saved);set(cur);
 
+  /* the tab icon: a planet with a ring and a moon on a tile in the theme's accent, redrawn when the theme or light/dark changes */
+  function hex(c){c=c.replace("#","");if(c.length===3)c=c.replace(/./g,"$&$&");return [0,2,4].map(function(i){return parseInt(c.substr(i,2),16);});}
+  function mix(a,b,t){var x=hex(a),y=hex(b);return "#"+x.map(function(v,i){return ("0"+Math.round(v+(y[i]-v)*t).toString(16)).slice(-2);}).join("");}
+  function lum(c){var x=hex(c);return (0.2126*x[0]+0.7152*x[1]+0.0722*x[2])/255;}
+  var lastIcon="";
+  function favicon(){
+    var c=cur.sw[isDark()?"d":"l"],a=c[1];
+    if(lum(a)>.72||lum(a)<.08)a=lum(a)>.72?"#3b3b44":"#26262c";
+    var b=mix(a,"#000000",.5),p=mix(a,"#ffffff",.62);
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs>'+
+      '<linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+mix(a,"#ffffff",.12)+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>'+
+      '<radialGradient id="p" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="'+p+'"/><stop offset="1" stop-color="'+mix(a,"#ffffff",.3)+'"/></radialGradient></defs>'+
+      '<rect width="64" height="64" rx="15" fill="url(#t)"/>'+
+      '<g transform="rotate(-24 32 35)"><ellipse cx="32" cy="35" rx="25" ry="8.2" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.6"/></g>'+
+      '<circle cx="32" cy="35" r="12.5" fill="url(#p)"/>'+
+      '<g transform="rotate(-24 32 35)"><path d="M7 35A25 8.2 0 0 0 57 35" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><circle cx="57" cy="35" r="3.6" fill="#fff"/></g>'+
+      '<path d="M15 8.5l1.7 4.3 4.3 1.7-4.3 1.7L15 20.5l-1.7-4.3-4.3-1.7 4.3-1.7z" fill="#fff"/><circle cx="49" cy="13" r="1.6" fill="#fff" fill-opacity=".8"/></svg>';
+    if(svg===lastIcon)return;lastIcon=svg;
+    var url="data:image/svg+xml,"+encodeURIComponent(svg);
+    [].slice.call(document.querySelectorAll('link[rel~="icon"]')).forEach(function(l){if(!l.hasAttribute("data-live"))l.remove();});
+    var ln=document.querySelector("link[data-live]");
+    if(!ln){ln=document.createElement("link");ln.rel="icon";ln.type="image/svg+xml";ln.setAttribute("data-live","");document.head.appendChild(ln);}
+    ln.href=url;
+  }
+  if(window.MutationObserver)new MutationObserver(favicon).observe(root,{attributes:true,attributeFilter:["data-theme","data-look"]});
+  if(window.matchMedia){var mq=matchMedia("(prefers-color-scheme: dark)");if(mq.addEventListener)mq.addEventListener("change",favicon);}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",favicon);
   function isDark(){var a=root.getAttribute("data-theme");if(a)return a==="dark";return !!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);}
   var MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.4 14.5A8.5 8.5 0 0 1 9.5 3.6a8.5 8.5 0 1 0 10.9 10.9z"/></svg>';
-  var NOTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V7.5z"/><path d="M14.5 3v4.5H19"/><path d="M8.5 12.5h7M8.5 16h4.5"/></svg>';
   /* Light or dark: a switch pinned to the bottom of the theme list. The page's own script still handles the click on
      #theme-btn and writes "Dark mode" or "Light mode" into it; keep the switch drawn whatever it writes. */
   function modeSwitch(tb){
@@ -43,14 +69,6 @@
     tb.addEventListener("click",function(){setTimeout(paint,0);});
     return paint;
   }
-  /* the notes app: its own page, one tab for all of them, opened on this subject's notes */
-  function notesBtn(){
-    var page=(location.pathname.split("/").pop()||"").replace(/\.html?$/,"").replace(/^exam-/,"")||"index";
-    var a=document.createElement("a");a.className="btn notes-btn";a.innerHTML=NOTE;
-    a.href="notes.html"+(page&&page!=="index"?"?subject="+encodeURIComponent(page):"");
-    a.target="studyhub-notes";a.setAttribute("aria-label","Notes");a.title="Notes";
-    return a;
-  }
   function build(){
     var tb=document.getElementById("theme-btn");if(!tb||document.getElementById("look-btn"))return;
     var box=document.createElement("div");box.className="look";
@@ -71,9 +89,8 @@
     tb.parentNode.insertBefore(box,tb);box.appendChild(bar);box.appendChild(ul);
     var mli=document.createElement("li");mli.className="look-mode";mli.appendChild(tb);ul.appendChild(mli);
     var paintMode=modeSwitch(tb);
-    if(!onNotes){if(inHub)box.parentNode.appendChild(notesBtn());else bar.appendChild(notesBtn());}
     function swatches(){var k=isDark()?"d":"l";opts.forEach(function(o,n){var c=LOOKS[n].sw[k],d=o.querySelectorAll(".look-sw i");for(var i=0;i<3;i++)d[i].style.background=c[i];});}
-    function paint(){now.innerHTML="";var pre=document.createElement("span");pre.className="look-pre";pre.textContent="Theme: ";now.appendChild(pre);now.appendChild(document.createTextNode(cur.name));btn.setAttribute("aria-label","Theme: "+cur.name+". Choose a theme");opts.forEach(function(o){o.setAttribute("aria-pressed",o.getAttribute("data-id")===cur.id?"true":"false");});}
+    function paint(){now.textContent=cur.name;btn.setAttribute("aria-label","Theme: "+cur.name+". Choose a theme");opts.forEach(function(o){o.setAttribute("aria-pressed",o.getAttribute("data-id")===cur.id?"true":"false");});}
     function open(v){ul.hidden=!v;btn.setAttribute("aria-expanded",v?"true":"false");ico.textContent=v?"▴":"▾";if(v){swatches();paintMode();}}
     function choose(l){cur=l;set(l);try{if(l.id)localStorage.setItem(KEY,l.id);else localStorage.removeItem(KEY);}catch(e){}paint();window.dispatchEvent(new Event("qc-theme"));}
     btn.addEventListener("click",function(){open(ul.hidden);});
@@ -82,5 +99,6 @@
     tb.addEventListener("click",swatches);
     paint();
   }
+  favicon();
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
 })();

@@ -331,6 +331,19 @@
     var look=root.getAttribute("data-look")||(lookEl?lookEl.textContent.replace(/^Theme:\s*/,""):"lecture-slides");
     return slug(subject)+"-"+slug(look)+"-"+(isDark()?"dark":"light");
   }
+  /* Copy: the lesson's words (headings, lists, tables), as rich text and plain text, without buttons, quizzes or demos */
+  function copyLesson(){
+    var main=document.querySelector("main");if(!main)return;
+    var c=main.cloneNode(true);
+    [].forEach.call(c.querySelectorAll("script,style,button,canvas,iframe,svg,input,select,textarea,.quiz,.lab3d,.tts-ui,.ann-ui,.no-print,[aria-hidden=true]"),function(x){x.remove();});
+    [].forEach.call(c.querySelectorAll("mark.ann-hl"),function(m){m.replaceWith.apply(m,[].slice.call(m.childNodes));});
+    var host=document.createElement("div");host.style.cssText="position:fixed;left:-99999px;top:0;width:800px";host.appendChild(c);document.body.appendChild(host);
+    var text=(c.innerText||c.textContent||"").replace(/\n{3,}/g,"\n\n").trim(),html=c.innerHTML;host.remove();
+    var done=function(){status("Copied the lesson. Paste it anywhere.");setTimeout(function(){status("");},2600);};
+    var fail=function(){status("Your browser wouldn't copy. Try again.");setTimeout(function(){status("");},2600);};
+    if(navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([text],{type:"text/plain"})})]).then(done,function(){navigator.clipboard.writeText(text).then(done,fail);});}
+    else if(navigator.clipboard)navigator.clipboard.writeText(text).then(done,fail);else fail();
+  }
   async function run(kind){
     if(running)return;running=true;cancelled=false;setBusy(true);status("Preparing the pages. This can take a minute.");
     var frame=null,started=Date.now();
@@ -397,11 +410,11 @@
     var ico=document.createElement("span");ico.className="ico";ico.setAttribute("aria-hidden","true");ico.textContent="▾";
     btn.appendChild(label);btn.appendChild(ico);
     var menu=document.createElement("ul");menu.className="look-list dl-menu";menu.hidden=true;
-    [["pdf","PDF","A4 pages in this theme, ready to print or annotate"],["png","PNG","One image per A4 page, in a zip"]].forEach(function(o){
+    [["copy","Copy","The whole lesson as text, to paste anywhere"],["pdf","PDF","A4 pages in this theme, ready to print or annotate"],["png","PNG","One image per A4 page, in a zip"]].forEach(function(o){
       var li=document.createElement("li"),b=document.createElement("button");b.type="button";b.className="look-opt dl-opt";b.setAttribute("data-kind",o[0]);
       var t=document.createElement("b");t.textContent=o[1];var s=document.createElement("small");s.textContent=o[2];
       b.appendChild(t);b.appendChild(s);li.appendChild(b);menu.appendChild(li);
-      b.addEventListener("click",function(){run(o[0]);});
+      b.addEventListener("click",function(){if(o[0]==="copy"){copyLesson();open(false);}else run(o[0]);});
     });
     var st=document.createElement("p");st.className="dl-status";st.setAttribute("role","status");st.hidden=true;
     var row=document.createElement("div");row.className="dl-row";row.appendChild(btn);
