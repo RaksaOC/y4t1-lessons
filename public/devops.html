@@ -1,27 +1,28 @@
 <!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- seo -->
-<meta name="description" content="DevOps from commit to container: the lifecycle, Git and CI/CD, testing, a GitHub Actions pipeline, virtual machines, containers and Docker, microservices and deployment strategies, with quizzes and an exam.">
-<link rel="canonical" href="https://studyhub.chanraksa.com/devops.html">
+<title>DevOps Notes: From Commit to Container · Spacebar</title>
+<meta name="description" content="DevOps step by step: Git, CI/CD, testing, GitHub Actions, virtual machines, Docker, microservices and deployment strategies, with quizzes and an exam.">
+<link rel="canonical" href="https://spacebar.chanraksa.com/devops.html">
+<meta name="robots" content="max-image-preview:large">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
+<meta name="application-name" content="Spacebar">
+<meta name="apple-mobile-web-app-title" content="Spacebar">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="Study Hub">
-<meta property="og:title" content="DevOps: From Commit to Container · Study Hub">
-<meta property="og:description" content="DevOps from commit to container: the lifecycle, Git and CI/CD, testing, a GitHub Actions pipeline, virtual machines, containers and Docker, microservices and deployment strategies, with quizzes and an exam.">
-<meta property="og:url" content="https://studyhub.chanraksa.com/devops.html">
-<meta property="og:image" content="https://studyhub.chanraksa.com/assets/og/devops.png">
+<meta property="og:site_name" content="Spacebar">
+<meta property="og:title" content="DevOps Notes: From Commit to Container · Spacebar">
+<meta property="og:description" content="DevOps step by step: Git, CI/CD, testing, GitHub Actions, virtual machines, Docker, microservices and deployment strategies, with quizzes and an exam.">
+<meta property="og:url" content="https://spacebar.chanraksa.com/devops.html">
+<meta property="og:image" content="https://spacebar.chanraksa.com/assets/og/devops.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="DevOps: From Commit to Container">
+<meta property="og:image:alt" content="DevOps Notes: From Commit to Container · Spacebar">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="DevOps: From Commit to Container · Study Hub">
-<meta name="twitter:description" content="DevOps from commit to container: the lifecycle, Git and CI/CD, testing, a GitHub Actions pipeline, virtual machines, containers and Docker, microservices and deployment strategies, with quizzes and an exam.">
-<meta name="twitter:image" content="https://studyhub.chanraksa.com/assets/og/devops.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "DevOps: From Commit to Container", "url": "https://studyhub.chanraksa.com/devops.html", "description": "DevOps from commit to container: the lifecycle, Git and CI/CD, testing, a GitHub Actions pipeline, virtual machines, containers and Docker, microservices and deployment strategies, with quizzes and an exam.", "inLanguage": "en", "educationalLevel": "Undergraduate, year 4", "learningResourceType": "Lesson notes", "about": "DevOps", "isAccessibleForFree": true, "isPartOf": {"@type": "WebSite", "name": "Study Hub", "url": "https://studyhub.chanraksa.com/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","name":"DevOps Notes: From Commit to Container","url":"https://spacebar.chanraksa.com/devops.html","description":"DevOps step by step: Git, CI/CD, testing, GitHub Actions, virtual machines, Docker, microservices and deployment strategies, with quizzes and an exam.","image":"https://spacebar.chanraksa.com/assets/og/devops.png","inLanguage":"en","educationalLevel":"Undergraduate, year 4","learningResourceType":"Lesson","about":"DevOps","isAccessibleForFree":true,"hasPart":{"@type":"LearningResource","learningResourceType":"Quiz","name":"DevOps final exam","url":"https://spacebar.chanraksa.com/exam-devops.html"},"isPartOf":{"@id":"https://spacebar.chanraksa.com/#site"}},{"@type":"WebSite","@id":"https://spacebar.chanraksa.com/#site","name":"Spacebar","alternateName":"Study Hub","url":"https://spacebar.chanraksa.com/"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Spacebar","item":"https://spacebar.chanraksa.com/"},{"@type":"ListItem","position":2,"name":"DevOps Notes: From Commit to Container","item":"https://spacebar.chanraksa.com/devops.html"}]}]}</script>
 <!-- /seo -->
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 
@@ -33,6 +34,8 @@
 <script src="annotate.js" defer></script>
 <script src="search.js" defer></script>
 <script src="mindmap.js" defer></script>
+<script src="float-resize.js" defer></script>
+<script src="music.js" defer></script>
 <script src="lesson-ai.js" defer></script>
 <script src="side-menus.js" defer></script>
 <script src="focus-timer.js" defer></script>
@@ -40,7 +43,6 @@
 <link rel="stylesheet" href="quiz.css">
 <script src="quizzes/devops.js" defer></script>
 <script src="quiz.js" defer></script>
-<title>DevOps: From Commit to Container · Study Hub</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -435,7 +437,7 @@ tr.rowcur td{background:var(--surface-2);font-weight:700}
 <style>
 /* Phones and tablets: the progress bar stays on screen and opens the menu */
 .progress-pill{font:inherit;text-align:left;border-radius:0}
-.pp-menu,.toc-close,.toc-scrim{display:none}
+.pp-menu,.toc-scrim{display:none}
 .legend .chip{margin:0}
 @media (max-width:960px){
   .shell{padding-top:calc(env(safe-area-inset-top,0px) + 66px)}
@@ -455,7 +457,6 @@ tr.rowcur td{background:var(--surface-2);font-weight:700}
   .toc-scrim{display:block;position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .22s ease}
   .nav-open .toc-scrim{opacity:1;pointer-events:auto}
   body.nav-open{overflow:hidden}
-  .toc-close{display:block}
   .toc-top{position:sticky;top:0;z-index:1;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 14px) 0 12px;border-bottom:var(--bw2,2px) solid var(--box,var(--ink));margin-bottom:12px}
   .toc .toc-top a.hub-back{margin:0;align-self:stretch;display:flex;align-items:center}
   .toc-top .theme-btn{margin:0;grid-column:1 / -1}
@@ -483,7 +484,6 @@ pre,code,textarea,.mono,.readout{font-variant-ligatures:none;font-feature-settin
 <nav class="toc" id="toc-nav" aria-label="Contents">
   <div class="toc-top">
   <a class="hub-back" href="index.html">← All subjects</a>
-  <button class="btn toc-close" id="toc-close" type="button" aria-label="Close menu">Close</button>
   <button class="btn theme-btn" id="theme-btn" type="button" aria-label="Switch colour theme"><span id="theme-lbl">Dark mode</span><span class="ico" aria-hidden="true">◐</span></button>
   </div>
   <details id="toc-d" open>
@@ -2256,14 +2256,14 @@ addEventListener("scroll",function(){if(!t)t=setTimeout(save,500);},{passive:tru
 <script>
 /* ---------- Phones and tablets: tap the progress bar for the menu ---------- */
 (function(){
-  var mq=matchMedia("(max-width:960px)"),body=document.body,pill=document.getElementById("pp"),nav=document.getElementById("toc-nav"),scrim=document.getElementById("toc-scrim"),closeBtn=document.getElementById("toc-close"),d=document.getElementById("toc-d");
+  var mq=matchMedia("(max-width:960px)"),body=document.body,pill=document.getElementById("pp"),nav=document.getElementById("toc-nav"),scrim=document.getElementById("toc-scrim"),d=document.getElementById("toc-d");
   function isOpen(){return body.classList.contains("nav-open");}
   function setOpen(o,refocus){
     body.classList.toggle("nav-open",o);pill.setAttribute("aria-expanded",o?"true":"false");
     if(o){
       var a=nav.querySelector("a.active");
       if(a){var r=a.getBoundingClientRect(),n=nav.getBoundingClientRect();nav.scrollTop+=r.top-n.top-(n.height+110)/2;}else nav.scrollTop=0;
-      closeBtn.focus({preventScroll:true});
+      nav.tabIndex=-1;nav.style.outline="none";nav.focus({preventScroll:true});
     }else if(refocus)pill.focus({preventScroll:true});
   }
   function sync(){
@@ -2271,7 +2271,6 @@ addEventListener("scroll",function(){if(!t)t=setTimeout(save,500);},{passive:tru
     else{pill.tabIndex=-1;pill.setAttribute("aria-hidden","true");pill.removeAttribute("aria-label");setOpen(false);}
   }
   pill.addEventListener("click",function(){if(mq.matches)setOpen(!isOpen());});
-  closeBtn.addEventListener("click",function(){setOpen(false,true);});
   scrim.addEventListener("click",function(){setOpen(false,true);});
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&isOpen())setOpen(false,true);});
   nav.addEventListener("click",function(e){if(!mq.matches)return;if(e.target.closest("summary"))e.preventDefault();else if(e.target.closest("a"))setOpen(false);});

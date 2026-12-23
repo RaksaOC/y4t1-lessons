@@ -1,0 +1,11 @@
+import { currentAdmin } from "@/lib/admin";
+import { adminView } from "@/lib/admin-data";
+import { json } from "@/lib/guard";
+
+/* GET ?view=overview|users|user|notes|ai|requests|storage|log &days=7|30|90 &tz=<minutes ahead of UTC>: the numbers for one page of the admin panel. */
+export const dynamic = "force-dynamic";
+export function GET(req: Request): Response {
+  if (!currentAdmin(req)) return json({ error: "signed out" }, 401);
+  const q = new URL(req.url).searchParams, d = adminView(q.get("view") ?? "", q);
+  return d ? json(d) : json({ error: "not found" }, 404);
+}

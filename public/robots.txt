@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /api/
 
-Sitemap: https://studyhub.chanraksa.com/sitemap.xml
+Sitemap: https://spacebar.chanraksa.com/sitemap.xml

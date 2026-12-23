@@ -285,7 +285,7 @@
     var outl=first+jpegs.length*3;
     open(1);put("<< /Type /Catalog /Pages 2 0 R"+(marks.length?" /Outlines 4 0 R /PageMode /UseNone":"")+" >>\nendobj\n");
     open(2);put("<< /Type /Pages /Count "+jpegs.length+" /Kids ["+ids.map(function(i){return i+" 0 R";}).join(" ")+"] >>\nendobj\n");
-    open(3);put("<< /Title "+pdfText(title)+" /Producer (Year 4 Study Hub) >>\nendobj\n");
+    open(3);put("<< /Title "+pdfText(title)+" /Producer (Spacebar) >>\nendobj\n");
     open(4);put("<< /Type /Outlines /Count "+marks.length+(marks.length?" /First "+outl+" 0 R /Last "+(outl+marks.length-1)+" 0 R":"")+" >>\nendobj\n");
     jpegs.forEach(function(j,i){
       var pg=ids[i],ct=pg+1,im=pg+2,draw="q "+PDF_W+" 0 0 "+PDF_H+" 0 0 cm /I Do Q";

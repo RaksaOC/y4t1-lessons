@@ -237,6 +237,8 @@
     undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
     eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    music:'<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+    grip:'<path d="M8 9h.01M12 9h.01M16 9h.01M8 14h.01M12 14h.01M16 14h.01" stroke-width="2.8"/>',
     timer:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5M12 3v3"/>',
     eyeoff:'<path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6"/><path d="M4 4l16 16"/>',
     list:'<path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>',
@@ -293,11 +295,13 @@
   }
   function placeTip(b){
     var r=b.getBoundingClientRect(),w=tipEl.offsetWidth,h=tipEl.offsetHeight,vw=document.documentElement.clientWidth,vh=innerHeight,side,x,y;
-    if(b.closest(".ann-dock")&&getComputedStyle(dock).flexDirection==="column"){side="left";x=r.left-w-12;y=r.top+r.height/2-h/2;}
+    var ds=b.closest(".ann-dock")?dock.dataset.side:"";if(ds==="right"){side="left";x=r.left-w-12;y=r.top+r.height/2-h/2;}
+    else if(ds==="left"){side="right";x=r.right+12;y=r.top+r.height/2-h/2;}
+    else if(ds==="top"){side="bottom";x=r.left+r.width/2-w/2;y=r.bottom+10;}
     else{side="top";x=r.left+r.width/2-w/2;y=r.top-h-10;if(y<8){side="bottom";y=r.bottom+10;}}
     x=Math.max(8,Math.min(vw-w-8,x));y=Math.max(8,Math.min(vh-h-8,y));
     tipEl.dataset.side=side;tipEl.style.left=x+"px";tipEl.style.top=y+"px";
-    if(side==="left")tipEl.style.setProperty("--ay",Math.max(10,Math.min(h-10,r.top+r.height/2-y))+"px");
+    if(side==="left"||side==="right")tipEl.style.setProperty("--ay",Math.max(10,Math.min(h-10,r.top+r.height/2-y))+"px");
     else tipEl.style.setProperty("--ax",Math.max(10,Math.min(w-10,r.left+r.width/2-x))+"px");
   }
   function tipTarget(node){
@@ -672,6 +676,7 @@
   ];
   var dock=el("div","ann-dock ann-ui");dock.setAttribute("role","toolbar");dock.setAttribute("aria-label","Annotate");dock.hidden=true;
   var tb={},flyout=null,ui={};
+  ui.grip=btn("ann-db ann-grip","grip","Move","Drag it to any side. The arrow keys move it too");dock.appendChild(ui.grip);
   TOOLS.forEach(function(t){var b=btn("ann-db",t.id,t.n,t.d,t.k);b.addEventListener("click",function(){setTool(t.id);});tb[t.id]=b;dock.appendChild(b);});
   dock.appendChild(el("span","ann-dsep"));
   ui.style=el("button","ann-db ann-style");ui.style.type="button";ui.style.setAttribute("aria-haspopup","true");tip(ui.style,"Colour and size");
@@ -679,21 +684,68 @@
   ui.style.addEventListener("click",function(){toggleFly();});
   dock.appendChild(ui.style);
   ui.undo=btn("ann-db","undo","Undo","",[MOD,"Z"]);ui.redo=btn("ann-db","redo","Redo","",[SHIFT,MOD,"Z"]);
-  ui.eye=btn("ann-db","eye","Hide");ui.list=btn("ann-db","list","My notes","List, search and export everything on this page");ui.timer=btn("ann-db","timer","Focus timer","Study in short blocks. It counts your time per subject");ui.timer.addEventListener("click",function(){if(window.HubFocus)HubFocus.open(ui.timer);});ui.close=btn("ann-db","close","Close the toolbar","Your notes and drawings stay on the page");
+  ui.eye=btn("ann-db","eye","Hide");ui.list=btn("ann-db","list","My notes","List, search and export everything on this page");ui.timer=btn("ann-db","timer","Focus timer","Study in short blocks. It counts your time per subject");ui.timer.addEventListener("click",function(){if(window.HubFocus)HubFocus.open(ui.timer);});ui.music=btn("ann-db","music","Music and sounds");ui.music.hidden=!document.querySelector('script[src*="music.js"]');ui.music.addEventListener("click",function(){if(window.HubMusic)HubMusic.open(ui.music);});ui.close=btn("ann-db","close","Close the toolbar","Your notes and drawings stay on the page");
   ui.undo.addEventListener("click",undo);ui.redo.addEventListener("click",redo);
   ui.eye.addEventListener("click",function(){setOff(!U.off);});
   ui.list.addEventListener("click",function(){panel(panelEl.hidden);});
   ui.close.addEventListener("click",function(){openDock(false);});
   dock.appendChild(el("span","ann-dsep"));
-  [ui.undo,ui.redo,ui.eye,ui.list,ui.timer,ui.close].forEach(function(b){dock.appendChild(b);});
+  [ui.undo,ui.redo,ui.eye,ui.list,ui.timer,ui.music,ui.close].forEach(function(b){dock.appendChild(b);});
 
+  /* where the toolbar sits: against one of the four sides, at the place along it where it was let go. U.side, U.at (0 to 1 along the side).
+     It keeps clear of a docked AI panel, the reading player and, on a small screen, the bar at the top */
+  function dockArea(){
+    var h=document.documentElement,a={l:0,t:0,r:h.clientWidth,b:innerHeight},ai=h.classList.contains("lai-on")&&document.getElementById("lai"),pp=document.getElementById("pp"),tts=h.classList.contains("tts-open")&&document.querySelector(".tts-bar"),q;
+    if(ai&&!ai.hidden)a.r=ai.getBoundingClientRect().left;
+    if(pp&&innerWidth<=960){q=pp.getBoundingClientRect();if(q.height&&q.top<=0)a.t=q.bottom;}
+    if(tts&&!tts.hidden){q=tts.getBoundingClientRect();if(q.height)a.pb=q.top;}
+    return a;
+  }
+  function dockSide(){return U.side||(innerWidth<=640?"bottom":"right");}
+  function dockSpot(side,at,w,h){
+    var a=dockArea(),g=10,b=side==="bottom"&&a.pb?a.pb:a.b,flat=side==="top"||side==="bottom";
+    return flat?{x:a.l+8+Math.max(0,a.r-a.l-16-w)*at,y:side==="top"?a.t+g:b-g-h}:{x:side==="left"?a.l+g:a.r-g-w,y:a.t+12+Math.max(0,a.b-a.t-24-h)*at};
+  }
+  function placeDock(){
+    if(dock.hidden||dock.classList.contains("drag"))return;
+    var side=dockSide(),a=dockArea(),flat=side==="top"||side==="bottom";dock.dataset.side=side;dock.classList.toggle("flat",flat);
+    dock.style.maxWidth=flat?a.r-a.l-16+"px":"";dock.style.maxHeight=flat?"":a.b-a.t-24+"px";
+    var p=dockSpot(side,U.at==null?.5:U.at,dock.offsetWidth,dock.offsetHeight);dock.style.left=p.x+"px";dock.style.top=p.y+"px";
+    if(flyout&&!flyout.hidden)placeFly();
+  }
+  /* how big it is standing up and lying down: the two aren't the same length */
+  function dockSizes(){
+    var was=dock.classList.contains("flat"),mw=dock.style.maxWidth,mh=dock.style.maxHeight,out=[];dock.style.maxWidth=dock.style.maxHeight="none";
+    [false,true].forEach(function(f){dock.classList.toggle("flat",f);out.push([dock.offsetWidth,dock.offsetHeight]);});
+    dock.classList.toggle("flat",was);dock.style.maxWidth=mw;dock.style.maxHeight=mh;return out;
+  }
+  function moveDock(side,at){U.side=side;U.at=at;saveU();placeDock();}
+  ui.grip.addEventListener("keydown",function(e){var s={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"top",ArrowDown:"bottom"}[e.key];if(s){e.preventDefault();e.stopPropagation();moveDock(s,U.at==null?.5:U.at);}});
+  ui.grip.addEventListener("pointerdown",function(e){
+    if(e.button)return;e.preventDefault();var r=dock.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top,x0=e.clientX,y0=e.clientY,ghost=null,to=null,go=false,size=null,grab=dock.classList.contains("flat")?dx:dy;
+    ui.grip.setPointerCapture(e.pointerId);hideTip();
+    var mv=function(ev){
+      if(!go){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<8)return;go=true;hideTip();size=dockSizes();if(flyout)flyout.hidden=true;closePops();dock.classList.add("drag");ghost=el("div","ann-ghost");document.body.appendChild(ghost);}
+      dock.style.left=ev.clientX-dx+"px";dock.style.top=ev.clientY-dy+"px";
+      var a=dockArea(),d={left:ev.clientX-a.l,right:a.r-ev.clientX,top:ev.clientY-a.t,bottom:a.b-ev.clientY},s=Object.keys(d).sort(function(p,q){return d[p]-d[q];})[0],flat=s==="top"||s==="bottom",z=size[flat?1:0],w=flat?Math.min(z[0],a.r-a.l-16):z[0],h=flat?z[1]:Math.min(z[1],a.b-a.t-24);
+      /* the dots stay under the pointer: they are at the start of the toolbar, whichever way it lies. With no room to slide, the old place is kept */
+      var room=flat?a.r-a.l-16-w:a.b-a.t-24-h,start=flat?ev.clientX-grab-a.l-8:ev.clientY-grab-a.t-12,at=room>8?Math.max(0,Math.min(1,start/room)):U.at==null?.5:U.at;if(room>8&&Math.abs(at-.5)*room<14)at=.5;
+      var p=dockSpot(s,at,w,h);to=[s,at];ghost.style.cssText="left:"+p.x+"px;top:"+p.y+"px;width:"+w+"px;height:"+h+"px";
+    };
+    var up=function(ev){ui.grip.removeEventListener("pointermove",mv);ui.grip.removeEventListener("pointerup",up);ui.grip.removeEventListener("pointercancel",up);if(ghost)ghost.remove();dock.classList.remove("drag");if(go&&to&&ev.type==="pointerup")moveDock(to[0],to[1]);else placeDock();};
+    ui.grip.addEventListener("pointermove",mv);ui.grip.addEventListener("pointerup",up);ui.grip.addEventListener("pointercancel",up);
+  });
+  addEventListener("resize",placeDock);
+  new MutationObserver(function(){requestAnimationFrame(placeDock);}).observe(document.documentElement,{attributes:true,attributeFilter:["class","data-look"]});
+  function placeFly(){
+    var r=ui.style.getBoundingClientRect(),w=flyout.offsetWidth,h=flyout.offsetHeight,s=dock.dataset.side,x=s==="left"?r.right+12:s==="right"?r.left-w-12:r.left+r.width/2-w/2,y=s==="top"?r.bottom+12:s==="bottom"?r.top-h-12:r.top+r.height/2-h/2;
+    flyout.style.left=Math.max(8,Math.min(innerWidth-w-8,x))+"px";flyout.style.top=Math.max(8,Math.min(innerHeight-h-8,y))+"px";
+  }
   function toggleFly(){
     if(!flyout){flyout=el("div","ann-fly ann-ui");flyout.hidden=true;document.body.appendChild(flyout);}
     if(!flyout.hidden){flyout.hidden=true;return;}
     paintFly();flyout.hidden=false;
-    var r=ui.style.getBoundingClientRect(),w=flyout.offsetWidth,h=flyout.offsetHeight,narrow=innerWidth<=640;
-    flyout.style.left=Math.max(8,narrow?Math.min(innerWidth-w-8,r.left+r.width/2-w/2):r.left-w-10)+"px";
-    flyout.style.top=Math.max(8,Math.min(innerHeight-h-8,narrow?r.top-h-10:r.top+r.height/2-h/2))+"px";
+    placeFly();
   }
   function paintFly(){
     flyout.innerHTML="";
@@ -732,7 +784,7 @@
     closePops();refresh();if(v)toast("Your notes and drawings are hidden. They're still saved.");
   }
   function openDock(v){
-    U.open=v;saveU();dock.hidden=!v;if(!v)unpick();
+    U.open=v;saveU();dock.hidden=!v;if(!v)unpick();placeDock();
     if(flyout)flyout.hidden=true;closePops();refresh();
   }
 
@@ -883,7 +935,7 @@
     ".ann-fly-g{display:grid;gap:5px}.ann-fly-g b{font-size:11px;font-weight:var(--w-lbl,800);text-transform:var(--lbl-tt,uppercase);letter-spacing:calc(.05em * var(--lk,1));color:var(--muted)}"+
     ".ann-size{display:grid;align-items:center;width:44px;height:30px;padding:0 8px;border:1.5px solid transparent;border-radius:6px;background:transparent;cursor:pointer}.ann-size i{display:block;border-radius:4px;background:var(--ink)}.ann-size.on,.ann-size:hover{border-color:var(--ink)}"+
     /* dock */
-    ".ann-dock{position:fixed;z-index:58;right:calc(max(10px,env(safe-area-inset-right,0px)));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;"+
+    ".ann-dock{position:fixed;z-index:58;left:0;top:0;display:flex;flex-direction:column;box-sizing:border-box;align-items:center;gap:2px;padding:5px;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;"+
       "background:var(--bg);color:var(--ink);border:var(--bw15,1.5px) solid var(--box,var(--ink));border-radius:min(var(--r-card,0px),14px);box-shadow:0 12px 32px rgba(0,0,0,.22)}"+
     ".ann-dock[hidden]{display:none}:root[data-look=\"frosted\"] .ann-dock,:root[data-look=\"frosted\"] .ann-pop,:root[data-look=\"frosted\"] .ann-panel{background:var(--glass-strong,var(--bg));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}"+
     ".ann-db{display:inline-grid;place-items:center;width:36px;height:34px;flex:none;padding:0;border:0;border-radius:min(var(--r-btn,0px),8px);background:transparent;color:var(--ink);cursor:pointer}"+
@@ -891,7 +943,7 @@
     ".ann-db:focus-visible,.ann-ib:focus-visible,.ann-sw:focus-visible,.ann-mini:focus-visible{outline:3px solid var(--hi,var(--ink));outline-offset:1px}"+
     ".ann-cur{display:block;width:20px;height:20px;border-radius:50%;background:var(--ann-cur,var(--ink));box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}"+
     ".ann-dsep{flex:none;width:22px;height:1px;margin:3px 0;background:var(--line,#ccc)}"+
-    "@media (max-width:640px){.ann-dock{top:auto;transform:none;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);flex-direction:row;overflow-x:auto;overflow-y:hidden;max-height:none}.ann-dsep{width:1px;height:22px;margin:0 3px}html.tts-open .ann-dock{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}}"+
+    ".ann-dock.flat{flex-direction:row;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain}.ann-dock.flat .ann-dsep{width:1px;height:22px;margin:0 3px}.ann-dock.drag{opacity:.9;box-shadow:0 22px 60px rgba(0,0,0,.4)}.ann-grip{cursor:grab;touch-action:none;opacity:.55}.ann-dock:not(.flat) .ann-grip{height:22px}.ann-dock.flat .ann-grip{width:24px}.ann-dock.flat .ann-grip svg{transform:rotate(90deg)}.ann-grip:hover{opacity:1}.ann-dock.drag .ann-grip{cursor:grabbing}.ann-ghost{position:fixed;z-index:57;box-sizing:border-box;border:2px dashed var(--hi,var(--ink));border-radius:14px;background:color-mix(in srgb,var(--hi,var(--ink)) 12%,transparent);pointer-events:none}"+
     /* notes panel */
     ".ann-panel{position:fixed;z-index:59;top:0;right:0;bottom:0;width:min(400px,100vw);display:flex;flex-direction:column;gap:10px;padding:16px 16px 12px;box-sizing:border-box;background:var(--bg);color:var(--ink);border-left:var(--bw2,2px) solid var(--box,var(--ink));box-shadow:-12px 0 40px rgba(0,0,0,.2);font-family:var(--f-body);font-size:14px;letter-spacing:normal;text-transform:none}"+
     ".ann-panel[hidden]{display:none}.ann-p-head{display:flex;justify-content:space-between;align-items:center}.ann-p-head h4{margin:0;font-family:var(--f-display);font-size:22px;text-transform:var(--h-tt,none)}"+
@@ -911,7 +963,7 @@
     ".ann-tip kbd{font:600 11px/1 var(--f-mono,ui-monospace,monospace);min-width:12px;padding:3px 5px;text-align:center;border-radius:4px;color:var(--bg);background:color-mix(in srgb,var(--bg) 16%,transparent);border:1px solid color-mix(in srgb,var(--bg) 38%,transparent)}"+
     ".ann-tip-sub{font-size:12px;opacity:.8;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}"+
     ".ann-tip::after{content:\"\";position:absolute;width:8px;height:8px;background:inherit;transform:rotate(45deg)}"+
-    ".ann-tip[data-side=\"left\"]::after{right:-4px;top:calc(var(--ay,50%) - 4px)}.ann-tip[data-side=\"top\"]::after{bottom:-4px;left:calc(var(--ax,50%) - 4px)}.ann-tip[data-side=\"bottom\"]::after{top:-4px;left:calc(var(--ax,50%) - 4px)}"+
+    ".ann-tip[data-side=\"right\"]::after{left:-4px;top:calc(var(--ay,50%) - 4px)}.ann-tip[data-side=\"left\"]::after{right:-4px;top:calc(var(--ay,50%) - 4px)}.ann-tip[data-side=\"top\"]::after{bottom:-4px;left:calc(var(--ax,50%) - 4px)}.ann-tip[data-side=\"bottom\"]::after{top:-4px;left:calc(var(--ax,50%) - 4px)}"+
     ".ann-toast{position:fixed;z-index:61;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);max-width:min(440px,calc(100vw - 32px));padding:9px 14px;background:var(--ink);color:var(--bg);border-radius:min(var(--r-btn,0px),10px);font:600 13px/1.4 var(--f-body);box-shadow:0 10px 30px rgba(0,0,0,.25)}.ann-toast[hidden]{display:none}"+
     /* launcher in the contents panel */
     ".ann-launch .ann-go{flex:1 1 auto;width:auto;min-width:0;min-height:40px;margin:0;display:flex;align-items:center;gap:10px;text-align:left}.ann-launch .ann-go svg{width:18px;height:18px;flex:none}"+
@@ -944,7 +996,7 @@
     document.documentElement.classList.toggle("ann-off",!!U.off);
     /* a drawing tool left on would block the page on the next visit; the highlighter is fine */
     if(DRAW[U.tool])U.tool="select";
-    dock.hidden=!U.open;refresh();
+    dock.hidden=!U.open;refresh();placeDock();requestAnimationFrame(placeDock);addEventListener("load",placeDock);
     renderAll();
     if(window.ResizeObserver)new ResizeObserver(relayoutSoon).observe(main);
     addEventListener("resize",relayoutSoon);

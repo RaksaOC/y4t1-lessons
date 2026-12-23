@@ -1,6 +1,10 @@
-# Study Hub: source
+# Spacebar: source
 
-Live at https://studyhub.chanraksa.com, self-hosted.
+Live at https://spacebar.chanraksa.com, self-hosted.
+
+It used to be called Study Hub at studyhub.chanraksa.com. That address still answers: `next.config.ts` sends its links on, and `public/carry.*` moves what a browser had saved there to the new one. Names that only code sees (`hub-…` keys, the `study-hub` container and audio folder) stayed the same, so nothing saved is lost.
+
+Titles, descriptions, share tags and the sitemap all come from `scripts/seo.mjs`: edit it, then run `node scripts/seo.mjs`.
 
 The site itself is still plain HTML, JS and CSS. It all lives in `public/` and is served as-is. A small Next.js (TypeScript) server around it holds the Gemini key for Ask first, so it never reaches the browser. The read-aloud voices are recorded ahead of time and played from object storage.
 
@@ -61,9 +65,9 @@ PORT=3100 npm start
 
 Keep it running with `pm2 start npm --name study-hub -- start` or a systemd service. Port 3000 is already used by the PhumiYerng API.
 
-In `.env.local`, set `ALLOWED_ORIGINS` to the addresses people use, comma-separated, for example `https://studyhub.chanraksa.com,http://localhost:3100`.
+In `.env.local`, set `ALLOWED_ORIGINS` to the addresses people use, comma-separated, for example `https://spacebar.chanraksa.com,http://localhost:3100`.
 
-Put HTTPS in front with Caddy (`studyhub.chanraksa.com { reverse_proxy localhost:3100 }`), nginx, or a Cloudflare Tunnel, and point the domain's DNS at that server. Ask first needs the microphone, and browsers only allow the microphone on `https://` or `localhost`.
+Put HTTPS in front with Caddy (`spacebar.chanraksa.com { reverse_proxy localhost:3100 }`), nginx, or a Cloudflare Tunnel, and point the domain's DNS at that server. Ask first needs the microphone, and browsers only allow the microphone on `https://` or `localhost`.
 
 `CNAME` was for GitHub Pages and is no longer used.
 

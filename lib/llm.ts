@@ -6,9 +6,11 @@
    Users never see which one answered: every stream is rebuilt to plain text events, errors are our own
    words, and the assistant doesn't name a model or company. */
 
+import { aiDone, type AiUse } from "./usage";
+
 export type Part = { text?: string; inlineData?: { mimeType: string; data: string } };
 export type Content = { role: "user" | "model"; parts: Part[] };
-type Opts = { system: string; contents: Content[]; maxTokens: number; temperature: number; geminiModel: string };
+type Opts = { system: string; contents: Content[]; maxTokens: number; temperature: number; geminiModel: string; use?: AiUse };
 type Msg = { role: string; content: string };
 type Rich = { role: string; content: string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[] };
 
@@ -25,7 +27,7 @@ const TPM = () => Number(process.env.GROQ_TPM) || 8000;
 const tokens = (chars: number) => Math.ceil(chars / 3.2); // on the safe side for English and HTML
 const MIN_ANSWER = 1200;
 
-const IDENTITY = "If asked what AI or model you are, say you are the Study Hub assistant. Never name an AI model, company or service.";
+const IDENTITY = "If asked what AI or model you are, say you are the Spacebar assistant. Never name an AI model, company or service.";
 const MSG = {
   busy: "The AI is busy right now. Try again in a minute.",
   long: "This is too long for the AI right now. Select a smaller part and try again.",
@@ -47,18 +49,20 @@ export async function streamAI(o: Opts): Promise<Response> {
 
   const images = o.contents.flatMap((c) => c.parts).filter((p) => p.inlineData?.mimeType.startsWith("image/")).map((p) => p.inlineData!);
 
-  const steps: (() => Promise<Response>)[] = [];
-  if (gem) steps.push(() => gemini(o, gem));
-  if (grq && !images.length) steps.push(async () => groq(o, await messages(), grq)); // its text model can't see pictures
-  if (opr) steps.push(async () => openrouter(o, await messages(), opr, images));
+  const steps: (() => Promise<Response>)[] = [], tried: string[] = [];
+  if (gem) { tried.push("Gemini"); steps.push(() => gemini(o, gem)); }
+  if (grq && !images.length) { tried.push("Groq"); steps.push(async () => groq(o, await messages(), grq)); } // its text model can't see pictures
+  if (opr) { tried.push("OpenRouter"); steps.push(async () => openrouter(o, await messages(), opr, images)); }
 
   let last: Response = errJson(MSG.down, 502);
-  for (const step of steps) {
+  for (const [i, step] of steps.entries()) {
     let r: Response;
     try { r = await step(); } catch { r = errJson(MSG.down, 502); }
-    if (r.ok) return r;
+    if (r.ok) return r; // relay() writes it down when the answer ends
+    o.use?.fails.push(`${tried[i]} ${r.headers.get("x-was") ?? r.status}`); r.headers.delete("x-was");
     last = r;
   }
+  aiDone(o.use, { status: 0 });
   return last;
 }
 
@@ -73,7 +77,7 @@ async function gemini(o: Opts, key: string): Promise<Response> {
       generationConfig: { maxOutputTokens: o.maxTokens, temperature: o.temperature },
     }),
   });
-  return r.ok && r.body ? relay(r.body, geminiText) : failure(r, "Gemini");
+  return r.ok && r.body ? relay(r.body, geminiText, o, "Gemini", o.geminiModel) : failure(r, "Gemini");
 }
 
 /* ------------------------------------------------------------------ text for the backups */
@@ -90,7 +94,7 @@ async function transcribe(b64: string, key: string): Promise<string> {
 
 /* A part of a voice note as text. Khmer goes to the model that hears it best; everything else to the cheap one first.
    null: nobody could do it. "": nothing was said. */
-export async function speechToText(audio: Uint8Array<ArrayBuffer>, mime: string, lang: string, before: string): Promise<string | null> {
+export async function speechToText(audio: Uint8Array<ArrayBuffer>, mime: string, lang: string, before: string, use?: AiUse): Promise<string | null> {
   const gem = process.env.GEMINI_API_KEY, grq = process.env.GROQ_API_KEY;
   const whisper = async (): Promise<string | null> => {
     if (!grq) return null;
@@ -119,9 +123,11 @@ export async function speechToText(audio: Uint8Array<ArrayBuffer>, mime: string,
     return geminiText((await r.json()) as Chunk).replace(/\[silence\]/gi, "").trim();
   };
   for (const step of lang === "Khmer" ? [gemini, whisper] : [whisper, gemini]) {
-    const t = await step().catch(() => null);
-    if (t !== null) return t;
+    const t = await step().catch(() => null), who = step === whisper ? "Groq" : "Gemini";
+    if (t !== null) { aiDone(use, { status: 1, provider: who, model: step === whisper ? GROQ_STT : "gemini-3.5-flash-lite", tout: tokens(t.length) }); return t; }
+    if (step === whisper ? grq : gem) use?.fails.push(who);
   }
+  aiDone(use, { status: 0 });
   return null;
 }
 
@@ -175,7 +181,7 @@ async function groq(o: Opts, messages: Msg[], key: string): Promise<Response> {
       max_completion_tokens: want, reasoning_effort: "low", include_reasoning: false,
     }),
   });
-  return r.ok && r.body ? relay(r.body, openaiText) : failure(r, "Groq");
+  return r.ok && r.body ? relay(r.body, openaiText, o, "Groq", GROQ_TEXT) : failure(r, "Groq");
 }
 
 /* ------------------------------------------------------------------ OpenRouter */
@@ -185,13 +191,13 @@ async function openrouter(o: Opts, plain: Msg[], key: string, images: { mimeType
   if (images.length && last) last.content = [{ type: "text", text: String(last.content) }, ...images.map((i) => ({ type: "image_url" as const, image_url: { url: `data:${i.mimeType};base64,${i.data}` } }))];
   const r = await fetch(`${OPENROUTER}/chat/completions`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${key}`, "x-title": "Study Hub" },
+    headers: { "content-type": "application/json", authorization: `Bearer ${key}`, "x-title": "Spacebar" },
     body: JSON.stringify({
       models: OPENROUTER_MODELS, messages, stream: true, temperature: o.temperature,
       max_tokens: o.maxTokens + OR_REASONING_ROOM, reasoning: { effort: "low", exclude: true },
     }),
   });
-  return r.ok && r.body ? relay(r.body, openaiText) : failure(r, "OpenRouter");
+  return r.ok && r.body ? relay(r.body, openaiText, o, "OpenRouter", OPENROUTER_MODELS[0]) : failure(r, "OpenRouter");
 }
 
 /* ------------------------------------------------------------------ shared */
@@ -200,18 +206,34 @@ async function failure(r: Response, who: string): Promise<Response> {
   let detail = "";
   try { detail = (await r.text()).slice(0, 300); } catch { /* no body */ }
   console.warn(`[ai] ${who} failed: ${r.status} ${detail.replace(/\s+/g, " ")}`);
-  if (r.status === 413) return errJson(MSG.long, 413);
-  if (r.status === 429) return errJson(MSG.busy, 429);
-  return errJson(MSG.down, 502);
+  const out = r.status === 413 ? errJson(MSG.long, 413) : r.status === 429 ? errJson(MSG.busy, 429) : errJson(MSG.down, 502);
+  out.headers.set("x-was", String(r.status)); // for our own log; taken off before anything is sent
+  return out;
 }
 
-type Chunk = { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[]; choices?: { delta?: { content?: string } }[] };
+type Chunk = { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[]; choices?: { delta?: { content?: string } }[];
+  model?: string; modelVersion?: string; usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+  usage?: Usage | null; x_groq?: { usage?: Usage } };
+type Usage = { prompt_tokens?: number; completion_tokens?: number };
 const geminiText = (j: Chunk) => (j.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("");
 const openaiText = (j: Chunk) => j.choices?.[0]?.delta?.content ?? "";
 
 /* Any provider's stream in, the same bare events out: data: {"candidates":[{"content":{"parts":[{"text":…}]}}]}
-   (the shape the pages already read), with no model name, ids or token counts. */
-function relay(body: ReadableStream<Uint8Array>, textOf: (j: Chunk) => string): Response {
+   (the shape the pages already read), with no model name, ids or token counts. Those go in our own log. */
+function relay(body: ReadableStream<Uint8Array>, textOf: (j: Chunk) => string, o: Opts, provider: string, model: string): Response {
+  let tin = 0, tout = 0, chars = 0, ended = false;
+  const count = (j: Chunk) => {
+    const g = j.usageMetadata, u = j.usage ?? j.x_groq?.usage;
+    if (g) { tin = g.promptTokenCount ?? tin; tout = (g.candidatesTokenCount ?? 0) + (g.thoughtsTokenCount ?? 0) || tout; }
+    if (u) { tin = u.prompt_tokens ?? tin; tout = u.completion_tokens ?? tout; }
+    model = j.modelVersion ?? j.model ?? model;
+  };
+  const end = (status: 0 | 1 | 2) => {
+    if (ended) return; ended = true;
+    // a provider that didn't say (or an answer stopped half way) is counted by length
+    const asked = o.system.length + o.contents.reduce((n, c) => n + c.parts.reduce((m, p) => m + (p.text?.length ?? 0), 0), 0);
+    aiDone(o.use, { status, provider, model, tin: tin || tokens(asked), tout: tout || tokens(chars) });
+  };
   const enc = new TextEncoder(), dec = new TextDecoder();
   const reader = body.getReader();
   let buf = "";
@@ -219,8 +241,8 @@ function relay(body: ReadableStream<Uint8Array>, textOf: (j: Chunk) => string): 
     /* keep reading until there is text to pass on: a pull that enqueues nothing is never called again */
     async pull(ctrl) {
       for (;;) {
-        const { done, value } = await reader.read();
-        if (done && !buf) { ctrl.close(); return; }
+        const { done, value } = await reader.read().catch((e) => { end(0); throw e; });
+        if (done && !buf) { end(chars ? 1 : 0); ctrl.close(); return; }
         buf += done ? "" : dec.decode(value, { stream: true });
         const lines = buf.split("\n");
         buf = done ? "" : lines.pop() ?? ""; // at the end, the last line counts even without a line break
@@ -230,14 +252,15 @@ function relay(body: ReadableStream<Uint8Array>, textOf: (j: Chunk) => string): 
           const data = line.slice(5).trim();
           if (data === "[DONE]") continue;
           try {
-            const t = textOf(JSON.parse(data) as Chunk).replace(/[\u2010\u2011]/g, "-");
+            const j = JSON.parse(data) as Chunk, t = textOf(j).replace(/[\u2010\u2011]/g, "-");
+            count(j); chars += t.length;
             if (t) { ctrl.enqueue(enc.encode(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: t }] } }] })}\n\n`)); sent = true; }
           } catch { /* skip a broken line */ }
         }
         if (sent) return;
       }
     },
-    cancel() { reader.cancel().catch(() => {}); },
+    cancel() { end(2); reader.cancel().catch(() => {}); },
   });
   return new Response(out, { status: 200, headers: { "content-type": "text/event-stream", "cache-control": "no-store" } });
 }

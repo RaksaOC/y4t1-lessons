@@ -9,7 +9,7 @@ const SESSION_DAYS = 180;
 
 export type User = { id: string; email: string; name: string; picture: string };
 
-/** The site's own address: APP_URL on the server (https://studyhub.chanraksa.com), else the request's. */
+/** The site's own address: APP_URL on the server (https://spacebar.chanraksa.com), else the request's. */
 export function appUrl(req: Request): string {
   if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, "");
   const u = new URL(req.url);

@@ -1,0 +1,26 @@
+<!doctype html><html lang="en" data-app="admin"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Admin · Spacebar</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/share-theme.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Khmer:wght@400;700&display=swap">
+<link rel="stylesheet" href="/app-ui.css">
+<link rel="stylesheet" href="/themes.css">
+<link rel="stylesheet" href="/admin.css">
+<script src="/admin-charts.js" defer></script>
+<script src="/admin.js" defer></script>
+</head><body>
+<main class="gate" id="gate" hidden><form id="login" autocomplete="on"><h1>Admin</h1>
+  <label>Email<input class="ta-plain" type="email" name="email" autocomplete="username" required></label>
+  <label>Password<input class="ta-plain" type="password" name="password" autocomplete="current-password" required></label>
+  <p id="gate-msg" role="alert"></p><button class="btn primary" type="submit">Sign in</button></form></main>
+<div class="app" id="app" hidden>
+  <aside class="side" id="side"><a class="logo" href="#overview" aria-label="Admin, overview"><img src="/favicon.svg" alt="" width="56" height="56"></a>
+    <nav class="side-scroll" id="nav" aria-label="Admin pages"></nav>
+    <div class="side-foot"><div class="hub-ctl"><button type="button" class="btn" id="theme-btn">Dark mode</button></div></div>
+  </aside>
+  <section class="main"><header class="top"><button type="button" class="ib" id="menu" aria-label="Menu"></button><h1>Admin</h1><div class="acc"><button type="button" id="acc" aria-haspopup="menu" aria-expanded="false"></button><div class="pop menu" id="acc-menu" role="menu" hidden><button type="button" class="mi" role="menuitem" id="out"></button></div></div></header>
+    <div class="ad" id="ad"><div class="ph"><h2 id="ttl"></h2><div class="seg" id="days" role="radiogroup" aria-label="How far back"></div></div><div id="view" tabindex="-1" aria-live="polite"></div></div></section>
+</div>
+<script src="/themes.js"></script>
+</body></html>

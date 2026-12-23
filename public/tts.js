@@ -839,7 +839,7 @@
   function media(u){
     if(!("mediaSession" in navigator)||!window.MediaMetadata)return;
     try{
-      navigator.mediaSession.metadata=new MediaMetadata({title:u.sec||document.title,artist:"Year 4 Study Hub",album:document.title.split("·")[0].trim()});
+      navigator.mediaSession.metadata=new MediaMetadata({title:u.sec||document.title,artist:"Spacebar",album:document.title.split("·")[0].trim()});
       navigator.mediaSession.setActionHandler("play",resume);navigator.mediaSession.setActionHandler("pause",pause);
       navigator.mediaSession.setActionHandler("nexttrack",next);navigator.mediaSession.setActionHandler("previoustrack",prev);
     }catch(e){}

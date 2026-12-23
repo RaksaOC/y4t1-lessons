@@ -161,25 +161,17 @@
   }
 })();
 
-/* The bar: the title shows the theme's live icon (themes.js keeps link[data-live] in step with the theme),
-   and the notes button sits just left of the random-quiz button. */
+/* The bar: the notes button sits just left of the random-quiz button. (themes.js keeps the logo in the theme's colour.) */
 (function () {
-  function syncIcon() {
-    var ln = document.querySelector('link[rel~="icon"][data-live]') || document.querySelector('link[rel~="icon"]');
-    var im = document.querySelector(".sb-ico");
-    if (ln && im && im.getAttribute("src") !== ln.href) im.setAttribute("src", ln.href);
-  }
   function placeNotes() {
     var n = document.querySelector(".slidebar .notes-btn"), q = document.querySelector(".slidebar .rq-btn");
     if (n && q && n.nextElementSibling !== q) q.before(n);
   }
-  function tick() { syncIcon(); placeNotes(); }
-  tick();
+  placeNotes();
   if (window.MutationObserver) {
-    new MutationObserver(tick).observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["href"] });
     var bar = document.querySelector(".slidebar");
     if (bar) new MutationObserver(placeNotes).observe(bar, { childList: true, subtree: true });
   }
-  document.addEventListener("DOMContentLoaded", tick);
-  window.addEventListener("load", tick);
+  document.addEventListener("DOMContentLoaded", placeNotes);
+  window.addEventListener("load", placeNotes);
 })();

@@ -1,5 +1,6 @@
 import { json, refuse } from "@/lib/guard";
 import { aiReady, speechToText } from "@/lib/llm";
+import { aiUse } from "@/lib/usage";
 
 /* Voice notes: the workspace records in parts of about a minute and sends each one here; the answer is its text.
    The sound is passed on to be transcribed and never stored. */
@@ -22,7 +23,7 @@ export async function POST(req: Request): Promise<Response> {
   if (file.size > MAX_AUDIO) return json({ error: { message: "That recording is too long." } }, 413);
   const lang = String(form.get("lang") ?? "Auto");
 
-  const text = await speechToText(new Uint8Array(await file.arrayBuffer()), file.type.split(";")[0], LANGS.has(lang) ? lang : "Auto", String(form.get("before") ?? ""));
+  const text = await speechToText(new Uint8Array(await file.arrayBuffer()), file.type.split(";")[0], LANGS.has(lang) ? lang : "Auto", String(form.get("before") ?? ""), aiUse(req, "voice", LANGS.has(lang) ? lang : "Auto"));
   if (text === null) return json({ error: { message: "The recording couldn't be turned into text right now." } }, 502);
   return json({ text });
 }

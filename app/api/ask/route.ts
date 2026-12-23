@@ -1,5 +1,6 @@
 import { json, refuse } from "@/lib/guard";
 import { aiReady, streamAI, type Content } from "@/lib/llm";
+import { aiUse } from "@/lib/usage";
 
 /* "Ask first": streams the AI's answer back as server-sent events (Gemini, or Groq when Gemini fails).
    The page sends the same body it would send to Gemini; the server fixes the model and caps the size. */
@@ -31,5 +32,5 @@ export async function POST(req: Request): Promise<Response> {
   if (!contents.length) return json({ error: { message: "Empty question" } }, 400);
 
   const system = clean(body.systemInstruction?.parts).map((p) => p.text ?? "").join("\n");
-  return streamAI({ system, contents, maxTokens: 300, temperature: 0.4, geminiModel: ASK_MODEL });
+  return streamAI({ use: aiUse(req, "ask", contents.some((c) => c.parts.some((p) => p.inlineData)) ? "spoken" : "typed"), system, contents, maxTokens: 300, temperature: 0.4, geminiModel: ASK_MODEL });
 }

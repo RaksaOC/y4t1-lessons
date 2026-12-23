@@ -1,5 +1,6 @@
 import { json, refuse } from "@/lib/guard";
 import { aiReady, streamAI } from "@/lib/llm";
+import { aiUse } from "@/lib/usage";
 
 /* Photo to text: a whiteboard, a page of handwriting or a slide becomes editable note HTML. The picture is read and dropped, never stored. */
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export async function POST(req: Request): Promise<Response> {
   if (data.length > MAX_B64) return json({ error: { message: "That picture is too big." } }, 413);
 
   return streamAI({
+    use: aiUse(req, "photo"),
     geminiModel: "gemini-3.5-flash-lite",
     system:
       "You turn a photo of a whiteboard, handwriting, a book page or a slide into text for a student's notes. Write down everything that is written, in reading order and in its own language, and nothing else: no comments about the photo, no summary, no added facts. " +

@@ -1,4 +1,4 @@
-/* Study Hub Notes: a full note-taking page (notes.html).
+/* Studio: a full note-taking page (notes.html).
    - Each note is one localStorage entry, "hub-note-<id>", so sync.js carries notes to every device when you sign in
      and two devices editing different notes never clash. Old versions: "hub-notehist-<id>" (up to 20 snapshots).
    - The editor is a contenteditable page using the browser's own editing commands, so Ctrl+Z works for everything.
@@ -52,6 +52,11 @@
     trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
     restore: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/>',
     cut: '<circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.2 15.8L19 4M15.8 15.8L5 4"/>',
+    pet: '<ellipse cx="7" cy="9" rx="2" ry="2.6"/><ellipse cx="12" cy="6.500" rx="2" ry="2.600"/><ellipse cx="17" cy="9" rx="2" ry="2.600"/><path d="M12 11.500c-3 0-5.500 3-5.500 5.300 0 1.700 1.300 2.700 2.800 2.700 1.100 0 1.700-.5 2.700-.5s1.600.5 2.700.5c1.500 0 2.800-1 2.800-2.700 0-2.300-2.500-5.300-5.500-5.300z"/>'.replace(/\.(\d)00/g, ".$1"), scene: '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><circle cx="15.500" cy="9.500" r="1.800"/><path d="M4 16.500l5-5 4 4 2.500-2 4.500 4"/>'.replace(/\.(\d)00/g, ".$1"), present: '<rect x="3.500" y="4" width="17" height="11.500" rx="1.800"/><path d="M12 15.500V20M8 20.500h8M10.500 7.500l4 2.300-4 2.300z"/>'.replace(/\.(\d)00/g, ".$1"), phone: '<rect x="6.500" y="3" width="11" height="18" rx="2.500"/><path d="M11 18h2"/>'.replace(/\.(\d)00/g, ".$1"), wrap: '<path d="M12 3l1.900 4.900L19 9.500l-4.200 3 .7 5.500L12 15l-3.500 3 .7-5.500L5 9.500l5.100-1.600z"/><path d="M4 20.500h16"/>'.replace(/\.(\d)00/g, ".$1"),
+    calc: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>',
+    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/>',
+    left: '<path d="M19 12H5M11 6l-6 6 6 6"/>', right: '<path d="M5 12h14M13 6l6 6-6 6"/>', music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>', yt: '<rect x="3" y="5.5" width="18" height="13" rx="3.5"/><path d="M10.500 9.500l4.500 2.500-4.500 2.500z" fill="currentColor"/>'.replace(/\.500/g, ".5"), crop: '<path d="M7 2.5V17h14.5M2.5 7H17v14.5"/>',
     sigma: '<path d="M17.5 7.5V5H6l6.5 7L6 19h11.5v-2.5"/>', diagram: '<rect x="8.5" y="3.5" width="7" height="5" rx="1.2"/><rect x="3" y="15.5" width="7" height="5" rx="1.2"/><rect x="14" y="15.5" width="7" height="5" rx="1.2"/><path d="M12 8.5V12M6.5 15.5V12h11v3.5"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>', camera: '<path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.6"/>',
     map: '<circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="6" r="2"/><circle cx="19.5" cy="6" r="2"/><circle cx="4.5" cy="18" r="2"/><circle cx="19.5" cy="18" r="2"/><path d="M6.2 7.2l3.5 2.8M17.8 7.2L14.3 10M6.2 16.8l3.5-2.8M17.8 16.8L14.3 14"/>',
@@ -298,6 +303,7 @@
       if (c.nodeType === 3) { inl += c.nodeValue; continue; }
       if (c.nodeType !== 1) continue;
       var t = c.tagName;
+      if (t === "DIV" && c.getAttribute("data-kind") === "yt") { flushInl(); s += "https://www.youtube.com/watch?v=" + c.getAttribute("data-id") + "\n\n"; continue; }
       if (t === "DIV" && c.getAttribute("data-kind") === "diagram") { flushInl(); s += "```mermaid\n" + c.getAttribute("data-src") + "\n```\n\n"; continue; }
       if (/^H[1-3]$/.test(t)) { flushInl(); s += "#".repeat(+t[1]) + " " + mdInl(c).trim() + "\n\n"; }
       else if (t === "P") { flushInl(); var p = mdInl(c).trim(); if (p) s += p + "\n\n"; }
@@ -397,7 +403,7 @@
   function saveU() { var o = uiObj(); if (!layoutMine) { var old = jget(UIK, {}); LAYOUT.forEach(function (k) { o[k] = old[k]; }); } jset(UIK, o); }
   function uiObj() { return ({ folder: U.folder, sort: U.sort, sel: U.sel, side: U.side, wide: U.wide, hLine: U.hLine || undefined, font: U.font, size: U.size, ai: U.ai, open: U.open, cwd: U.cwd, pinOnly: U.pinOnly, sideW: U.sideW, aiW: U.aiW,
     zoom: U.zoom, recent: U.recent, recentOpen: U.recentOpen, aiView: U.aiView, aiFloat: U.aiFloat, ls: U.ls, lh: U.lh,
-    split: U.split, splitW: U.splitW, panes: Array.isArray(U.panes) ? U.panes.map(function (p) { return { k: p.k, t: p.t, id: p.id, url: p.url, c: p.c || undefined, text: p.t === "text" ? String(p.text || "").slice(0, 200000) : undefined, name: p.name || undefined }; }) : undefined }); }
+    split: U.split, sideTab: U.sideTab, pinH: U.pinH, splitW: U.splitW, panes: Array.isArray(U.panes) ? U.panes.map(function (p) { return { k: p.k, t: p.t, id: p.id, url: p.url, c: p.c || undefined, p: p.p || undefined, z: p.z || undefined, h: p.h || undefined, text: p.t === "text" ? String(p.text || "").slice(0, 200000) : undefined, name: p.name || undefined, y: p.y || undefined }; }) : undefined }); }
   U.outline = false; if (U.folder !== "trash") U.folder = "all";
   var cur = null, dirty = false, firstEdit = true;
   function small() { return matchMedia("(max-width:900px)").matches; }
@@ -469,18 +475,18 @@
   }
   function noteIcon(board) {
     return board
-      ? '<svg class="ni ni-b" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" class="ni-pg"/><circle cx="9" cy="9.5" r="3" fill="#fff"/><path d="M13 17.5l3.2-6 3.3 6z" fill="#fff" fill-opacity=".85"/><path d="M5.5 17.5c1.6-2.6 3.4-2.6 5 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>'
+      ? '<svg class="ni ni-cv" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" class="ni-pg"/><circle cx="9" cy="9.5" r="3" fill="#fff"/><path d="M13 17.5l3.2-6 3.3 6z" fill="#fff" fill-opacity=".85"/><path d="M5.5 17.5c1.6-2.6 3.4-2.6 5 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>'
       : '<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="15.5" height="19" rx="3.4" class="ni-pg"/><path d="M9.5 8h7M9.5 11.5h7M9.5 15h4.2" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><path d="M3.2 7h3.6M3.2 12h3.6M3.2 17h3.6" class="ni-ring" stroke-width="1.9" stroke-linecap="round"/></svg>';
   }
   function noteRow(n, d, q, withPath) {
     var title = n.title.trim(), acts = n.trashed
       ? '<button type="button" data-act="restore" data-tip="Restore">' + ic("restore") + '</button><button type="button" data-act="purge" data-tip="Delete forever">' + ic("x") + "</button>"
-      : '<button type="button" data-act="pin" data-tip="' + (n.pinned ? "Unpin" : "Pin") + '">' + ic("pin") + '</button><button type="button" data-act="trash" data-tip="Move to trash">' + ic("trash") + "</button>";
+      : '<button type="button" data-act="nmenu" aria-label="More" aria-haspopup="menu">' + ic("more") + "</button>";
     var path = withPath && n.folder ? pathText(n.folder) : "";
     return '<div class="tr-row tr-note' + (cur && cur.id === n.id ? " on" : "") + '" role="treeitem" tabindex="-1" data-k="note" data-id="' + n.id + '" style="--d:' + d + '"' + (n.trashed ? "" : ' draggable="true"') + ">" +
       (n.pinned && !n.trashed ? ic("pin", ' class="pin"') : "") +
       '<div class="t' + (title ? "" : " untitled") + '">' + noteIcon(/class="emb" data-kind="board"/.test(n.html)) + (title ? esc(title) : "Untitled") + "</div>" +
-      '<div class="s">' + (snippet(n, q) || (/class="emb"/.test(n.html) ? "<i>" + (/data-kind="board"/.test(n.html) ? "Canvas" : "Files") + "</i>" : "<i>Empty</i>")) + "</div>" +
+      (q && snippet(n, q) ? '<div class="s">' + snippet(n, q) + "</div>" : "") + /* only while searching: the words that match */
       (path ? '<div class="m"><span>' + ic("folder", ' width="11" height="11"') + " " + esc(path) + "</span></div>" : "") +
       '<div class="acts">' + acts + "</div></div>";
   }
@@ -534,12 +540,12 @@
   function renderTreeHead() {
     var th = $("#tree-head");
     if (U.folder === "trash") {
-      th.innerHTML = '<span class="th-l"><button type="button" class="th-back" data-th="back">' + ic("chevL", ' width="14" height="14"') + "Workspace</button><span>· Trash</span></span>" +
+      th.innerHTML = '<span class="th-l"><button type="button" class="th-back" data-th="back">' + ic("chevL", ' width="14" height="14"') + "Studio</button><span>· Trash</span></span>" +
         (trashCount() ? '<button type="button" class="ib" data-th="empty" data-tip="Empty the trash" data-hint="Deletes everything in it for good">' + ic("trash") + "</button>" : "");
       return;
     }
-    th.innerHTML = '<span class="th-l">' + (qEl.value.trim() ? "Results" : "Files") + '</span>' +
-      '<button type="button" class="ib" data-th="newfile" aria-label="New file" data-tip="New file" data-hint="A code or text file, like main.py or notes.txt. Drag files from your computer onto the list to add them">' + ic("fileplus") + "</button>" +
+    th.innerHTML = '<span class="th-l">' + (qEl.value.trim() ? "Results" : "Browser") + '</span>' +
+      '<button type="button" class="ib" data-th="new" aria-haspopup="menu" aria-label="New note" data-tip="New note" data-hint="Blank or from a template, inside the folder you have open. Drag files from your computer onto the list to add them">' + ic("fileplus") + "</button>" +
       '<button type="button" class="ib" data-th="folder" aria-label="New folder" data-tip="New folder" data-hint="Inside the folder you have open">' + ic("folderPlus") + "</button>" +
       '<span id="sort"></span>';
     mountSort();
@@ -555,6 +561,7 @@
     if (fEdit && treeEl.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return; /* don't wipe a name being typed */
     renderTreeHead(); renderPinRow();
     var q = qEl.value.trim(), h = "";
+    treeEl.classList.toggle("lv", U.folder !== "trash" && !q && !U.pinOnly); /* folders with arrows, not a flat list of results */
     if (U.folder === "trash") {
       var tn = filtered(), tf = Object.keys(FILES).map(function (k) { return FILES[k]; }).filter(function (f) { return f.trashed && !f.att; });
       h = tn.map(function (n) { return noteRow(n, 0, q); }).join("") + tf.map(function (f) { return fileRow(f, 0); }).join("");
@@ -613,6 +620,7 @@
     menuAt(anchor, [f.n,
       ["plus", "New note here", function () { newNote("blank", { folder: id }); }],
       ["folderPlus", "New folder inside", function () { newFolder(id); }],
+      ["fcode", "New file here", function () { newFolder(id, "newfile"); }],
       ["upload", "Add files here", function () { pickFiles(id); }],
       null,
       ["edit", "Rename", function () { renameFolder(id); }, "F2"],
@@ -660,7 +668,7 @@
     var anchor = { getBoundingClientRect: function () { return { left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 }; } };
     if (k === "folder") folderMenu(r, id);
     else if (k === "file" && !FILES[id].trashed) fileMenu(r, id);
-    else if (k === "note" && N[id] && !N[id].trashed) menuAt(r, [N[id].title || "Untitled", ["notes", "Open", function () { openNote(id); }], ["pin", N[id].pinned ? "Unpin" : "Pin", function () { N[id].pinned = !N[id].pinned; persist(N[id]); renderSide(); }], ["copy", "Duplicate", function () { openNote(id); duplicate(); }], ["upload", "Move to the top level", function () { moveNode("note", id, ""); }], null, ["trash", "Move to trash", function () { trashNote(id); }]], { right: true });
+    else if (k === "note" && N[id] && !N[id].trashed) menuAt(r, noteMenuItems(id, r));
     void anchor;
   });
   treeEl.addEventListener("click", function (e) {
@@ -671,8 +679,7 @@
     if (act) {
       e.stopPropagation();
       var a = act.getAttribute("data-act");
-      if (a === "pin") { N[id].pinned = !N[id].pinned; persist(N[id]); renderSide(); }
-      if (a === "trash") trashNote(id);
+      if (a === "nmenu") menuAt(act, noteMenuItems(id, act), { right: true });
       if (a === "restore") { N[id].trashed = 0; persist(N[id]); renderSide(); toast("Note restored"); if (cur && cur.id === id) openNote(id); }
       if (a === "purge") purgeNote(id, act);
       if (a === "fnote") newNote("blank", { folder: id });
@@ -697,12 +704,11 @@
     if (a === "folder") newFolder();
     if (a === "newnote") newNote("blank");
     if (a === "upload") pickFiles(U.cwd);
-    if (a === "newfile") newFolder(U.cwd, "newfile");
     if (a === "collapse") { U.open = {}; saveU(); renderSide(); }
     if (a === "back") { U.folder = "all"; saveU(); renderSide(); }
     if (a === "empty") emptyTrash();
   }
-  $("#tree-head").addEventListener("click", function (e) { var b = e.target.closest("[data-th]"); if (b) headAct(b.getAttribute("data-th")); });
+  $("#tree-head").addEventListener("click", function (e) { var b = e.target.closest("[data-th]"); if (!b) return; if (b.getAttribute("data-th") === "new") return newMenu(b); headAct(b.getAttribute("data-th")); });
   $("#pin-row").addEventListener("click", function (e) { if (e.target.closest(".pin-tg")) { U.pinOnly = !U.pinOnly; saveU(); renderSide(); } });
   /* dragging: notes, files and folders onto folders (or the empty space for the top level); files from the computer too */
   var dragNode = null;
@@ -757,7 +763,6 @@
       null,
       ["upload", "Add files", function () { pickFiles(U.cwd); }],
       ["upload", "Import Markdown or text as notes", function () { $("#file-imp").click(); }],
-      U.split ? ["split", "Close split view", function () { setSplit(false); }] : ["split", "Open split view", function () { setSplit(true); }],
       null,
       ["download", "Back up all notes", function () { $("#backup-btn").click(); }, "", "Notes and folders in one file. Files stay on this device"],
       ["restore", "Restore a backup", function () { $("#restore-btn").click(); }],
@@ -926,8 +931,8 @@
       var blob = r.blob, url = URL.createObjectURL(blob); kills.push(function () { URL.revokeObjectURL(url); });
       var fail = function () { if (dead) return; fvCard(host, K, m, url, "This " + KIND_NAME[K].toLowerCase() + " couldn\u2019t be opened here", "It may be damaged, or made by an app this browser can\u2019t read. You can still download it and open it on your computer."); };
       if (K === "image") host.innerHTML = '<img class="fv-media" src="' + url + '" alt="' + esc(m.name) + '">';
-      else if (K === "video") host.innerHTML = '<video class="fv-media" controls playsinline preload="metadata" src="' + url + '"></video>';
-      else if (K === "audio") host.innerHTML = '<audio controls preload="metadata" src="' + url + '"></audio>';
+      else if (K === "video") kills.push(HubPlayer.mount(host, { url: url, kind: "video", title: m.name, onError: fail }));
+      else if (K === "audio") kills.push(HubPlayer.mount(host, { url: url, kind: "audio", title: m.name, onError: fail }));
       else if (K === "pdf") host.innerHTML = '<iframe class="fv-pdf" title="' + esc(m.name) + '" src="' + url + '"></iframe>';
       else if (K === "model") {
         host.innerHTML = '<div class="fv-model"><span class="fv-hint">' + (compact ? "Drag to turn · right-drag to move · open full size to zoom" : "Drag to turn · scroll to zoom · right-drag to move") + "</span></div>";
@@ -1006,6 +1011,15 @@
     return monacoP;
   }
   function darkUi() { var a = document.documentElement.getAttribute("data-theme"); return a ? a === "dark" : !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); }
+  /* the code editor wears the page's theme: same background, text and code colours as the notes */
+  function hubTheme(M) {
+    var p = el("i"); p.style.display = "none"; document.body.appendChild(p); var cv = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    var hex = function (v) { p.style.color = ""; p.style.color = v; cv.clearRect(0, 0, 1, 1); cv.fillStyle = getComputedStyle(p).color; cv.fillRect(0, 0, 1, 1); var d = cv.getImageData(0, 0, 1, 1).data; return "#" + [d[0], d[1], d[2]].map(function (x) { return x.toString(16).padStart(2, "0"); }).join(""); };
+    var c = function (n) { return hex("var(--" + n + ")").slice(1); }, mix = function (a, n, b) { return hex("color-mix(in srgb," + a + " " + n + "%," + b + ")"); }, bg = hex("var(--bg)"), ink = hex("var(--ink)"), acc = "var(--acc)", R = [];
+    [["keyword", "hl-kw"], ["tag", "hl-kw"], ["type", "hl-typ"], ["string", "hl-str"], ["attribute.value", "hl-str"], ["number", "hl-num"], ["constant", "hl-num"], ["comment", "hl-com"], ["attribute.name", "hl-fn"], ["key", "hl-fn"], ["function", "hl-fn"], ["predefined", "hl-fn"], ["delimiter", "hl-op"], ["operator", "hl-op"], ["variable", "ink"], ["identifier", "ink"], ["", "ink"]].forEach(function (x) { R.push({ token: x[0], foreground: c(x[1]) }); }); R.push({ token: "comment", foreground: c("hl-com"), fontStyle: "italic" });
+    M.editor.defineTheme("hub", { base: darkUi() ? "vs-dark" : "vs", inherit: true, rules: R, colors: { "editor.background": bg, "editor.foreground": ink, "editorLineNumber.foreground": mix("var(--ink)", 34, "var(--bg)"), "editorLineNumber.activeForeground": ink, "editor.lineHighlightBackground": mix("var(--ink)", 5, "var(--bg)"), "editor.lineHighlightBorder": mix("var(--ink)", 5, "var(--bg)"), "editorCursor.foreground": hex(acc), "editor.selectionBackground": mix(acc, 32, "var(--bg)"), "editor.inactiveSelectionBackground": mix(acc, 18, "var(--bg)"), "editorIndentGuide.background1": mix("var(--ink)", 12, "var(--bg)"), "editorIndentGuide.activeBackground1": mix("var(--ink)", 30, "var(--bg)"), "editorGutter.background": bg, "minimap.background": bg, "editorWidget.background": hex("var(--surface-2)"), "editorWidget.border": hex("var(--nb)"), "editorSuggestWidget.background": hex("var(--surface-2)"), "editorSuggestWidget.selectedBackground": mix(acc, 30, "var(--surface-2)"), "editorHoverWidget.background": hex("var(--surface-2)"), "input.background": bg, "input.foreground": ink, "focusBorder": hex(acc), "scrollbarSlider.background": mix("var(--ink)", 20, "var(--bg)") + "99", "scrollbarSlider.hoverBackground": mix("var(--ink)", 34, "var(--bg)") + "aa", "editorOverviewRuler.border": bg, "editorBracketMatch.background": mix(acc, 26, "var(--bg)"), "editorBracketMatch.border": hex(acc), "editorBracketHighlight.foreground1": mix(acc, 70, "var(--ink)"), "editorBracketHighlight.foreground2": hex("var(--hl-typ)"), "editorBracketHighlight.foreground3": hex("var(--hl-num)") } });
+    p.remove(); M.editor.setTheme("hub");
+  }
   function editFile(host, m, K) {
     var dead = false, mon = null, edr = null, model = null, t0 = 0, pending = null, ob = null;
     host.classList.add("fv-edit");
@@ -1029,13 +1043,13 @@
       if (dead) return;
       loadMonaco().then(function (M) {
         if (dead) return;
-        mon = M; host.innerHTML = '<div class="fv-mon"></div>';
+        mon = M; hubTheme(M); host.innerHTML = '<div class="fv-mon"></div>';
         model = M.editor.createModel(text, undefined, M.Uri.parse("file:///" + m.id + "/" + encodeURIComponent(m.name)));
-        edr = M.editor.create(host.firstChild, { model: model, theme: darkUi() ? "vs-dark" : "vs", automaticLayout: true, fontSize: 13.5, fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace', minimap: { enabled: true }, scrollBeyondLastLine: false, wordWrap: K === "md" ? "on" : "off", tabSize: 4, padding: { top: 12 }, smoothScrolling: true });
+        edr = M.editor.create(host.firstChild, { model: model, theme: "hub", automaticLayout: true, fontSize: 13.5, fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace', minimap: { enabled: true }, scrollBeyondLastLine: false, wordWrap: K === "md" ? "on" : "off", tabSize: 4, padding: { top: 12 }, smoothScrolling: true });
         edr.onDidChangeModelContent(function () { changed(function () { return model.getValue(); }); });
         edr.addCommand(M.KeyMod.CtrlCmd | M.KeyCode.KeyS, function () { flush(); state("Saved"); });
-        ob = new MutationObserver(function () { M.editor.setTheme(darkUi() ? "vs-dark" : "vs"); });
-        ob.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+        ob = new MutationObserver(function () { requestAnimationFrame(function () { if (!dead) hubTheme(M); }); });
+        ob.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-look"] });
         edr.focus();
       }).catch(function () {
         if (dead) return;
@@ -1049,14 +1063,16 @@
   }
 
   /* a file opened from the tree fills the page */
-  var viewerKill = null;
+  var viewerKill = null, backNote = null;
+  function leaveFile() { var b = backNote; closeViewer(); if (b && N[b] && !N[b].trashed) openNote(b); else pickNext(); }
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && app.classList.contains("file-mode") && !pops.length && !document.fullscreenElement && !document.querySelector("dialog[open],.hp.fs") && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !e.target.closest(".fv-edit")) { e.preventDefault(); leaveFile(); } });
   function closeViewer() {
     if (viewerKill) { viewerKill(); viewerKill = null; }
     var v = $("#viewer"); if (!v.hidden) { v.hidden = true; v.innerHTML = ""; }
     app.classList.remove("file-mode");
   }
   function openFile(id) {
-    var m = FILES[id]; if (!m) return;
+    var m = FILES[id]; if (!m) return; if (cur) backNote = cur.id;
     if (cur) leaveCurrent();
     cur = null; teardownEmbeds(); closeViewer(); closeFind && closeFind();
     addRecent("file:" + id); U.sel = "file:" + id; U.cwd = liveFolder(m.folder); folderPath(m.folder).forEach(function (f) { U.open[f.id] = true; }); saveU();
@@ -1065,7 +1081,7 @@
     v.hidden = false;
     v.innerHTML = '<div class="fv-head">' + fileIcon(K, "fi") + "<h2>" + esc(m.name) + "</h2><small>" + esc(KIND_NAME[K]) + " · " + bytes(m.size) + (m.folder ? " · " + esc(pathText(m.folder)) : "") + '</small><span class="sp"></span>' +
             '<button type="button" class="ib" data-fv="download" aria-label="Download" data-tip="Download">' + ic("download") + "</button>" +
-      '<button type="button" class="ib" data-fv="more" aria-label="More" data-tip="More">' + ic("more") + '</button></div><div class="fv-body"></div>';
+      '<button type="button" class="ib" data-fv="more" aria-label="More" data-tip="More">' + ic("more") + '</button><button type="button" class="ib" data-fv="close" aria-label="Close" data-tip="Close (Esc)">' + ic("x") + '</button></div><div class="fv-body"></div>';
     var editable = (K === "code" || K === "md") && m.size < 5e6;
     if (editable) {
       $(".fv-head .sp", v).insertAdjacentHTML("afterend", '<span class="fv-state"></span>' + (K === "md" ? '<button type="button" class="btn" data-fv="mdview" data-tip="Preview">' + ic("notes") + "Preview</button>" : ""));
@@ -1077,6 +1093,7 @@
   $("#viewer").addEventListener("click", function (e) {
     var b = e.target.closest("[data-fv]"); if (!b) return;
     var id = String(U.sel || "").replace(/^file:/, ""), a = b.getAttribute("data-fv");
+    if (a === "close") return leaveFile();
     if (a === "download") downloadFile(id);
     if (a === "more") fileMenu(b, id);
     if (a === "mdview") {
@@ -1146,6 +1163,9 @@
       el._kill = function () { inst.destroy(); };
       el._inst = inst; sizeBoard(el);
       $(".emb-body", el).addEventListener("click", function () { if (!el.classList.contains("full")) toggleFull(el); });
+    } else if (kind === "yt") {
+      var yid = el.getAttribute("data-id"); el.innerHTML = '<div class="emb-bar">' + ic("yt", ' class="fi"') + "<b>YouTube</b>" + bar + '<button type="button" data-emb="ytopen" aria-label="Open on YouTube" data-tip="Open on YouTube">' + ic("ext") + "</button>" + (cur && cur.trashed ? "" : del) + '</div><div class="emb-body"></div>';
+      $(".emb-body", el).appendChild(HubPlayer.ytFrame(yid, el.getAttribute("data-t")));
     } else if (kind === "diagram") {
       el.innerHTML = '<div class="emb-bar">' + ic("diagram", ' class="fi"') + "<b>Diagram</b>" + bar + (cur && cur.trashed ? "" : '<button type="button" data-emb="dgedit" aria-label="Edit the diagram" data-tip="Edit">' + ic("edit") + "</button>") + del + '</div><div class="emb-body dg"></div>';
       HubDiagram.draw($(".dg", el), el.getAttribute("data-src") || "");
@@ -1172,14 +1192,16 @@
     }
   }
   /* show a file in the files list: open its folders and flash its row, without opening it */
-  function revealFile(id) {
-    var m = FILES[id]; if (!m) return;
-    folderPath(m.folder).forEach(function (f) { U.open[f.id] = true; });
+  function revealFile(id) { reveal("file", id); }
+  /* shows a folder, note or file in the list on the left and lights it up */
+  function reveal(k, id) {
+    var x = k === "folder" ? folderById(id) : k === "note" ? N[id] : FILES[id]; if (!x) return;
+    folderPath(k === "folder" ? x.parent : x.folder).forEach(function (f) { U.open[f.id] = true; });
     U.folder = "all"; qEl.value = ""; U.pinOnly = false; saveU();
     if (small()) app.classList.add("side-open"); else if (!U.side) toggleSide();
     renderSide();
-    var r = $('.tr-file[data-id="' + id + '"]', treeEl);
-    if (r) { r.scrollIntoView({ block: "nearest", behavior: "smooth" }); r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash"); setTimeout(function () { r.classList.remove("flash"); }, 1800); }
+    var r = $$(".tr-" + (k === "folder" ? "fold" : k), treeEl).filter(function (e) { return e.getAttribute("data-id") === id; })[0];
+    if (r) { $$(".flash", treeEl).forEach(function (e) { e.classList.remove("flash"); }); r.scrollIntoView({ block: "nearest", behavior: "smooth" }); void r.offsetWidth; r.classList.add("flash"); setTimeout(function () { r.classList.remove("flash"); }, 1800); }
   }
   /* in the note a canvas is just its drawing, as tall as the drawing needs */
   function sizeBoard(el) {
@@ -1202,7 +1224,7 @@
   function watchEmbeds() {
     if (embObs) embObs.disconnect();
     embObs = new MutationObserver(function (ms) {
-      code.refresh();
+      code.refresh(); if (IMG) { IMG.place(); TBL.refresh(); }
       ms.forEach(function (m) {
         [].forEach.call(m.addedNodes, function (n) { if (n.nodeType !== 1 || (m.target.closest && m.target.closest(".math"))) return; (n.classList.contains("math") ? [n] : $$(".math", n)).forEach(function (x) { HubMath.draw(x); HubMath.pad(x); }); });
         [].forEach.call(m.addedNodes, function (n) { if (n.nodeType !== 1) return; if (n.classList.contains("emb")) hydrate(n); else $$(".emb", n).forEach(hydrate); });
@@ -1218,6 +1240,7 @@
     var a = b.getAttribute("data-emb");
     if (a === "full") toggleFull(el);
     if (a === "dgedit") editDiagram(el);
+    if (a === "ytopen") window.open("https://www.youtube.com/watch?v=" + el.getAttribute("data-id"), "_blank", "noopener");
     if (a === "open") openFile(el.getAttribute("data-file"));
     if (a === "reveal") revealFile(el.getAttribute("data-file"));
     if (a === "download") downloadFile(el.getAttribute("data-file"));
@@ -1291,7 +1314,7 @@
     if (isBlank(cur) && N[cur.id]) dropNote(cur.id);
   }
   function openNote(id, fresh) {
-    sugClose(); lastSpot = null;
+    sugClose(); lastSpot = null; if (!cur || cur.id !== id) { DOM.u = []; DOM.r = []; } if (IMG) IMG.pick(null); if (TBL) TBL.clear();
     if (cur && cur.id !== id) leaveCurrent();
     var n = N[id]; if (!n) return showBlank();
     cur = n; U.sel = id; saveU(); dirty = false; firstEdit = true;
@@ -1302,7 +1325,7 @@
     titleEl.value = n.title; sizeTitle();
     var fr = ed.cloneNode(false); ed.replaceWith(fr); ed = fr; /* a fresh editor: the undo history starts with this note */
     ed.innerHTML = clean(n.html, true) || "<p><br></p>";
-    HubMath.close(); HubMath.drawAll(ed, !n.trashed); hydrateEmbeds(); watchEmbeds(); code.clear();
+    HubMath.close(); HubMath.drawAll(ed, !n.trashed); hydrateEmbeds(); watchEmbeds(); code.clear(); if (IMG) { IMG.refresh(); TBL.refresh(); }
     $$("[data-font]", ed).forEach(function (x) { loadFont(fontOf(x.getAttribute("data-font"))); });
     ed.contentEditable = n.trashed ? "false" : "true";
     titleEl.readOnly = !!n.trashed;
@@ -1311,7 +1334,7 @@
     scroller.scrollTop = 0;
     if (fresh) { if (n.title) placeCaret(ed, true); else titleEl.focus(); }
     if (AI.note !== id) { if (AI.ctrl) AI.ctrl.abort(); AI.ctrl = null; AI.busy = false; AI.msgs = []; AI.note = id; renderChat(); }
-    if (U.ai) paintScope();
+    if (U.ai) paintScope(); if (window.HubPhone && HubPhone.on() && !HubPresent.on()) HubPhone.state();
   }
   function showBlank() {
     if (cur) leaveCurrent();
@@ -1334,6 +1357,8 @@
     $$(".cur", c).forEach(function (x) { x.classList.remove("cur"); if (!x.className) x.removeAttribute("class"); });
     $$(".emb", c).forEach(function (x) { x.innerHTML = ""; x.removeAttribute("contenteditable"); x.classList.remove("full", "on", "picked", "emb-img"); if (!x.className) x.className = "emb"; });
     $$("[data-ph]", c).forEach(function (x) { x.removeAttribute("data-ph"); x.classList.remove("ph"); if (!x.className) x.removeAttribute("class"); });
+    $$("colgroup", c).forEach(function (x) { x.remove(); }); $$(".nt-sel,.ni-out", c).forEach(function (x) { x.classList.remove("nt-sel", "ni-out"); if (!x.className) x.removeAttribute("class"); });
+    $$(".pics", c).forEach(function (x) { x.removeAttribute("contenteditable"); x.removeAttribute("style"); [].forEach.call(x.children, function (y) { y.style.removeProperty("--ar"); if (!y.getAttribute("style")) y.removeAttribute("style"); }); });
     HubMath.undraw(c); $$("pre[style]", c).forEach(function (x) { x.removeAttribute("style"); }); /* the space a code block keeps for its output */
     var h = c.innerHTML.replace(/\u200b/g, "");
     if (/^(<p>(<br>)?<\/p>|<br>)?$/.test(h.trim())) h = "";
@@ -1352,9 +1377,17 @@
     renderSide(); paintMeta();
   }
   var saveSoon = debounce(save, 600);
+  /* tables and pictures have their own tools (note-table.js, note-image.js); they change the note through change(), so each step can be undone */
+  var IMG = null, TBL = null;
+  setTimeout(function () {
+    var base = { ed: function () { return ed; }, paper: $("#paper"), scroller: scroller, esc: esc, toast: toast, change: change, before: serialize, done: done, bare: bare, locked: function () { return !cur || !!cur.trashed; } };
+    IMG = NoteImage.attach(Object.assign({}, base, { align: imgAlign, setAlign: setImgAlign, wrap: setImgWrap, width: imgWidth, blob: function (id) { return fileGet(id).then(function (r) { return r && r.blob; }); }, cropped: imgCropped, open: openFile, onPick: function (im) { selImg = im; setTimeout(paintImgTools, 0); } }));
+    TBL = NoteTable.attach(Object.assign({}, base, { cell: function () { var r = rangeIn(); return r ? cellOf(r.startContainer) : null; }, caret: placeCaret, bar: tableBar, closeBar: barOff, hush: hideBubble, pop: function (a, n, k) { popAt(a, n, { keep: k }); }, menu: function (a, i, k) { menuAt(a, i, { keep: k }); } }));
+    IMG.refresh(); TBL.refresh();
+  }, 0);
   /* code blocks: a bar with Run on each one, output underneath (coderun.js) */
   var code = HubCode.attach({ ed: function () { return ed; }, paper: $("#paper"), toast: toast, onLang: function () { onEdit(); } });
-  function onEdit() { if (!cur || cur.trashed) return; wholeUndo = null; liftImages(); dirty = true; paintStatus(); saveSoon(); paintEmpty(); paintFootSoon(); outlineSoon(); }
+  function onEdit() { if (!cur || cur.trashed) return; if (!DOM.on) { DOM.u = []; DOM.r = []; } liftLists(); liftImages(); dirty = true; paintStatus(); saveSoon(); paintEmpty(); paintFootSoon(); outlineSoon(); }
   function paintStatus() { var s = $("#status"); s.classList.toggle("dirty", dirty); s.querySelector("span").textContent = !cur ? "" : dirty ? "Saving…" : "Saved"; s.hidden = !cur; }
   function trashNote(id) {
     var n = N[id]; if (!n) return;
@@ -1384,7 +1417,7 @@
   });
   function paintCrumb() {
     var c = $("#crumb");
-    if (!cur) { var fl = U.folder === "trash" ? "Trash" : U.folder && U.folder !== "all" && folderById(U.folder) ? folderById(U.folder).n : "Workspace"; c.innerHTML = "<span>" + esc(fl) + "</span>"; return; }
+    if (!cur) { var fl = U.folder === "trash" ? "Trash" : U.folder && U.folder !== "all" && folderById(U.folder) ? folderById(U.folder).n : "Studio"; c.innerHTML = "<span>" + esc(fl) + "</span>"; return; }
     var fo = cur.folder ? folderById(cur.folder) : null;
     c.innerHTML = (fo ? '<button type="button" class="crumb-b" data-crumb="f:' + fo.id + '" data-tip="' + esc(fo.n) + '" data-hint="Show every note in this folder">' + ic("folder", ' width="14" height="14" style="color:' + fo.c + '"') + esc(fo.n) + '</button><span aria-hidden="true">/</span>' : "") +
       '<span class="crumb-t">' + esc(cur.title || "Untitled") + "</span>";
@@ -1568,18 +1601,17 @@
     box.addEventListener("click", function (e) {
       var b = e.target.closest("[data-ty]"); if (!b) return;
       var a = b.getAttribute("data-ty");
-      if (a === "smaller") U.size = Math.max(6, Math.round(U.size) - 1);
-      if (a === "bigger") U.size = Math.min(144, Math.round(U.size) + 1);
+      if (a === "smaller" || a === "bigger") { textSize(sizeNow() + (a === "bigger" ? 1 : -1)); return; }
       if (a === "wide") U.wide = !U.wide;
       saveU(); applyEdPrefs();
     });
     var sz = $("#ft-size");
-    var setSize = function (v) { v = parseInt(v, 10); if (v >= 6 && v <= 144) { U.size = v; saveU(); applyEdPrefs(); } sz.value = Math.round(U.size); };
+    var setSize = function (v, stay) { v = parseInt(v, 10); if (v >= 6 && v <= 144) textSize(v, stay); sz.value = v >= 6 && v <= 144 ? v : sizeNow(); };
     sz.addEventListener("focus", function () { sz.select(); });
     sz.addEventListener("click", function () {
       if (isOpenFor(sz)) return;
       /* like Canva: the usual sizes, the current one highlighted with a tick on the right and scrolled into view */
-      var now = Math.round(U.size), list = [6, 8, 10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 48, 56, 64, 72, 80, 96, 120, 144];
+      var now = sizeNow(), list = [6, 8, 10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 48, 56, 64, 72, 80, 96, 120, 144];
       if (list.indexOf(now) < 0) { list.push(now); list.sort(function (a, b) { return a - b; }); }
       var p = menuAt(sz, list.map(function (v) { return ["", String(v), function () { setSize(v); }]; }), { cls: "sz-menu" });
       if (p) $$(".mi", p).forEach(function (b) {
@@ -1590,16 +1622,16 @@
     });
     sz.addEventListener("input", function () { sz.value = sz.value.replace(/\D/g, ""); });
     sz.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") { e.preventDefault(); setSize(sz.value); closePops(); sz.blur(); }
+      if (e.key === "Enter") { e.preventDefault(); closePops(); setSize(sz.value); }
       else if (e.key === "Escape") { paintType(); closePops(); sz.blur(); }
-      else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); setSize(Math.round(U.size) + (e.key === "ArrowUp" ? 1 : -1)); sz.select(); }
+      else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); setSize(sizeNow() + (e.key === "ArrowUp" ? 1 : -1), true); sz.select(); }
     });
-    sz.addEventListener("blur", function () { setTimeout(function () { if (document.activeElement !== sz) setSize(sz.value); }, 150); });
+    sz.addEventListener("blur", function () { setTimeout(paintType, 0); }); /* only Enter, the arrows or the list change the size */
     paintType();
   }
   function paintType() {
     if (!fontDD) return;
-    var szi = $("#ft-size"); if (document.activeElement !== szi) szi.value = Math.round(U.size);
+    var szi = $("#ft-size"); if (document.activeElement !== szi) szi.value = sizeNow();
     fontDD.set(fontOf(U.font).v);
   }
   function buildFoot() {
@@ -1615,7 +1647,7 @@
     paintZoom();
   }
   var footBuilt = false;
-  function notePath(n) { return ic("folder") + folderPath(n.folder).map(function (f) { return esc(f.n) + " <i>/</i> "; }).join("") + "<b>" + esc(n.title || "Untitled") + "</b>"; }
+  function notePath(n) { return ic("folder") + folderPath(n.folder).map(function (f) { return '<button type="button" data-path="folder" data-id="' + esc(f.id) + '">' + esc(f.n) + "</button><i>/</i>"; }).join("") + '<button type="button" data-path="note" data-id="' + esc(n.id) + '"><b>' + esc(n.title || "Untitled") + "</b></button>"; }
   function paintFoot() {
     var f = $("#foot");
     if (!cur) { f.hidden = true; return; }
@@ -1628,6 +1660,7 @@
   }
   var paintFootSoon = debounce(paintFoot, 250);
   $("#foot").addEventListener("click", function (e) {
+    var p = e.target.closest("[data-path]"); if (p) return reveal(p.getAttribute("data-path"), p.getAttribute("data-id"));
     var b = e.target.closest("[data-foot]"); if (!b) return;
     var a = b.getAttribute("data-foot");
     if (a === "keys") return showKeys();
@@ -1723,6 +1756,29 @@
     if (prop === "bg" && val) lastHl = val;
     onEdit();
   }
+  /* text size: the selected words, or what you type next where the cursor is. The rest of the note keeps its size */
+  var nextFs = 0;
+  function sizeSpot() { var r = rangeIn(); if (r) return r; return lastSpot && ed.contains(lastSpot.startContainer) ? lastSpot : null; }
+  function sizeNow() { if (nextFs) return nextFs; var r = sizeSpot(), n = r && r.startContainer; if (n && !r.collapsed && n.nodeType === 3 && r.startOffset === n.length) { var w = document.createTreeWalker(ed, 4); w.currentNode = n; n = w.nextNode() || n; } n = n && nodeEl(n); return Math.round(n && ed.contains(n) ? parseFloat(getComputedStyle(n).fontSize) : U.size); }
+  function setFs(x, v) { x.removeAttribute("size"); x.setAttribute("data-fs", v); x.style.fontSize = v + "px"; $$("[data-fs]", x).forEach(function (y) { y.removeAttribute("data-fs"); y.style.fontSize = ""; if (!y.getAttribute("style")) y.removeAttribute("style"); }); }
+  function textSize(v, stay) {
+    v = clamp(Math.round(v), 6, 144); if (!cur || cur.trashed) return; var r = sizeSpot(), inBox = stay && document.activeElement === $("#ft-size"); if (!r) { placeCaret(ed, false); r = rangeIn(); }
+    r = r.cloneRange(); ed.focus({ preventScroll: true }); sel().removeAllRanges(); sel().addRange(r); try { document.execCommand("styleWithCSS", false, false); } catch (e) {}
+    document.execCommand("fontSize", false, "7"); var made = $$('font[size="7"]', ed);
+    if (r.collapsed || !made.length) nextFs = v; else { nextFs = 0; made.forEach(function (x) { setFs(x, v); }); var q = document.createRange(); q.setStartBefore(made[0]); q.setEndAfter(made[made.length - 1]); sel().removeAllRanges(); sel().addRange(q); lastSpot = q.cloneRange(); onEdit(); }
+    $("#ft-size").value = v; if (inBox) $("#ft-size").focus();
+  }
+  /* the words typed after picking a size */
+  function sizeTyped() { var f = $$('font[size="7"]', ed); if (f.length) f.forEach(function (x) { setFs(x, nextFs || U.size); }); if (f.length) nextFs = 0; }
+  /* two or three columns for the selected blocks; 1 puts them back */
+  function colsNow() { var r = sizeSpot(), c = r && closestIn(".cols", r.startContainer); return c ? +c.getAttribute("data-n") || 2 : 1; }
+  function setCols(n) {
+    var r = sizeSpot(); if (!r || !cur || cur.trashed) return; var c = closestIn(".cols", r.startContainer);
+    if (c) return change(function () { if (n > 1) c.setAttribute("data-n", n); else { var f = c.firstChild; while (c.firstChild) c.before(c.firstChild); c.remove(); if (f && f.nodeType === 1) placeCaret(f, true); } });
+    if (n < 2) return; if (r.collapsed) return toast("Select the text you want in columns first.");
+    var a = topBlock(r.startContainer) || ed.children[r.startOffset], b = topBlock(r.endContainer) || ed.children[r.endOffset - 1] || a; if (!a) return;
+    change(function () { var w = el("div", "cols"); w.setAttribute("data-n", n); a.before(w); for (var x = a; x;) { var nx = x.nextElementSibling; if (x.classList.contains("cols")) { while (x.firstChild) w.appendChild(x.firstChild); x.remove(); } else w.appendChild(x); if (x === b) break; x = nx; } if (!w.nextElementSibling) w.after(el("p", "", "<br>")); placeCaret(w.lastElementChild, false); lastSpot = rangeIn() && rangeIn().cloneRange(); });
+  }
   function inlineCode() {
     var r = rangeIn(); if (!r) return;
     var c = closestIn("code", r.startContainer);
@@ -1758,12 +1814,12 @@
   /* put block HTML after the current top-level block (or replace it when it's empty) and keep a paragraph after it */
   function insertBlockHTML(h) {
     var r = rangeIn(); if (!r) { placeCaret(ed, false); r = rangeIn(); }
-    var tb = r && topBlock(r.startContainer);
+    var tb = r && topBlock(r.startContainer); if (tb && tb.classList.contains("cols")) { var inn = nodeEl(r.startContainer); while (inn && inn.parentNode !== tb && inn !== tb) inn = inn.parentNode; if (inn && inn !== tb) tb = inn; }
     var empty = tb && tb.tagName === "P" && !tb.textContent.trim() && !tb.querySelector("img");
     var hold = document.createElement("div"); hold.innerHTML = h + "<p><br></p>";
     var nodes = [].slice.call(hold.childNodes);
     if (tb && empty) { tb.replaceWith.apply(tb, nodes); }
-    else if (tb) { var after = tb.nextSibling; nodes.forEach(function (n) { ed.insertBefore(n, after); }); }
+    else if (tb) { var after = tb.nextSibling; nodes.forEach(function (n) { tb.parentNode.insertBefore(n, after); }); }
     else nodes.forEach(function (n) { ed.appendChild(n); });
     var last = nodes[nodes.length - 1]; if (last && last.nextSibling && last.tagName === "P" && !last.textContent.trim() && last.nextSibling.tagName === "P") { /* keep it */ }
     placeCaret(nodes[nodes.length - 1], true);
@@ -1797,6 +1853,12 @@
       onDelete: function () { m.remove(); onEdit(); ed.focus(); } });
     m.scrollIntoView({ block: "center", behavior: "smooth" });
   }
+  function insertYt(v) { if (!cur || cur.trashed) return; change(function () { insertBlockHTML('<div class="emb" data-kind="yt" data-id="' + v.id + '"' + (v.t ? ' data-t="' + v.t + '"' : "") + "></div>"); }); }
+  function askYt() {
+    var r = rangeIn() && rangeIn().cloneRange(), box = el("div", "linkp"), inp = el("input"), ok = el("button", "btn primary", "Add"); inp.type = "url"; inp.placeholder = "Paste a YouTube link"; ok.type = "button"; box.append(inp, ok);
+    var go = function () { var v = HubPlayer.yt(inp.value); if (!v) { toast("That isn't a link to a YouTube video."); return inp.focus(); } closePops(); ed.focus(); if (r) { sel().removeAllRanges(); sel().addRange(r); } insertYt(v); };
+    ok.addEventListener("click", go); inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go(); } if (e.key === "Escape") closePops(); }); var p = popAt(r ? rangeRect(r) : ed, box); p.dataset.float = 1; setTimeout(function () { inp.focus(); }, 0);
+  }
   function insertDiagram() {
     if (!cur || cur.trashed) return;
     if (!rangeIn()) placeCaret(ed, false); var r = rangeIn().cloneRange();
@@ -1810,7 +1872,7 @@
   /* ================================================================ toolbar */
   var TB = [
     "type", "|",
-    ["bold", "bold", "Bold", MOD + "B"], ["italic", "italic", "Italic", MOD + "I"], ["underline", "underline", "Underline", MOD + "U"], ["strike", "strike", "Strike through", MOD + "⇧X"], ["code", "code", "Inline code", MOD + "E"], "|",
+    ["bold", "bold", "Bold", MOD + "B"], ["italic", "italic", "Italic", MOD + "I"], ["underline", "underline", "Underline", MOD + "U"], ["strike", "strike", "Strike through", MOD + "⇧X"], "|",
     ["color", "color", "Text colour", ""], ["hl", "hl", "Highlight", MOD + "⇧H"], "|",
     ["list", "ul", "List", ""], ["align", "alignL", "Align", ""], ["spacing", "spacing", "Spacing", ""], "|",
     ["table", "table", "Table", ""], ["callout", "callout", "Callout box", ""], ["codeblock", "codeblock", "Code block", ""], ["math", "sigma", "Equation", MAC ? "⌥=" : "Alt+="], ["diagram", "diagram", "Diagram", ""], ["hr", "hr", "Divider", ""], "|",
@@ -1834,7 +1896,7 @@
   function fitToolbar() {
     var tb = $("#toolbar"); if (!tb || !tb.offsetParent) return;
     var gs = $$(".tb-g", tb); gs.forEach(function (x) { x.hidden = false; });
-    for (var i = gs.length - 1; i >= 1 && tb.scrollWidth > tb.clientWidth + 1; i--) gs[i].hidden = true;
+    if (!small()) for (var i = gs.length - 1; i >= 1 && tb.scrollWidth > tb.clientWidth + 1; i--) gs[i].hidden = true;
     $("#more-btn").classList.toggle("has-ovf", gs.some(function (x) { return x.hidden; }));
   }
   if (window.ResizeObserver) { var tbRO = new ResizeObserver(function () { fitToolbar(); }); tbRO.observe($("#toolbar")); if ($("#tb-type")) tbRO.observe($("#tb-type")); }
@@ -1904,7 +1966,7 @@
     if (h !== im) { if (a === "left") h.removeAttribute("data-al"); else h.setAttribute("data-al", a); }
     else { var b = im.parentNode; if (b && b !== ed && /^(P|DIV|H1|H2|H3|LI|TD|TH)$/.test(b.tagName)) b.style.textAlign = a === "left" ? "" : a; }
     h.removeAttribute("data-wrap");
-    onEdit(); if (selImg) imgHandle(selImg); paintImgTools();
+    paintImgTools();
   }
   function setImgWrap(im, side) {
     var h = imgHost(im);
@@ -1913,7 +1975,7 @@
       var pw = parseInt(h.getAttribute("data-pw"), 10) || (h === im ? Math.round(im.getBoundingClientRect().width / ed.getBoundingClientRect().width * 100) : 78);
       if (pw > 60) { pw = 45; if (h !== im) { im.parentNode.style.width = pw + "%"; h.setAttribute("data-pw", pw); h.style.setProperty("--pw", pw + "%"); } else { im.style.width = pw + "%"; im.setAttribute("data-pw", pw); im.removeAttribute("data-w"); } }
     } else h.removeAttribute("data-wrap");
-    onEdit(); if (selImg) setTimeout(function () { if (selImg) imgHandle(selImg); }, 30); paintImgTools();
+    paintImgTools();
   }
   function paintImgTools() {
     var ab = $('#toolbar [data-cmd="align"]'); if (!ab || !selImg) return;
@@ -1932,6 +1994,9 @@
     wrap.innerHTML = row("ls", "Letter spacing", -100, 400, 10, 0) + row("lh", "Line spacing", 0.8, 2.6, 0.05, 1.72) +
       '<div class="spc-sep"></div><div class="spc-l">Text position</div><div class="seg" role="radiogroup" aria-label="Text position">' +
       [["none", "A2", "Normal"], ["sup", "A<sup>2</sup>", "Superscript"], ["sub", "A<sub>2</sub>", "Subscript"]].map(function (o) { return '<button type="button" role="radio" data-pos="' + o[0] + '" aria-label="' + o[2] + '" data-tip="' + o[2] + '">' + o[1] + "</button>"; }).join("") + "</div>";
+    wrap.insertAdjacentHTML("beforeend", '<div class="spc-sep"></div><div class="spc-l">Columns</div><div class="seg" role="radiogroup" aria-label="Columns for the selected text">' + [1, 2, 3].map(function (n) { return '<button type="button" role="radio" data-cl="' + n + '" aria-checked="' + (colsNow() === n) + '" aria-label="' + n + (n > 1 ? " columns" : " column") + '" data-tip="' + (n > 1 ? n + " columns" : "One column") + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' + ['<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>', '<path d="M4 6h6M4 10h6M4 14h6M4 18h6M14 6h6M14 10h6M14 14h6M14 18h6"/>', '<path d="M3 6h4M3 10h4M3 14h4M3 18h4M10 6h4M10 10h4M10 14h4M10 18h4M17 6h4M17 10h4M17 14h4M17 18h4"/>'][n - 1] + "</svg></button>"; }).join("") + "</div>");
+    wrap.addEventListener("mousedown", function (e) { if (e.target.closest("[data-cl]")) e.preventDefault(); });
+    wrap.addEventListener("click", function (e) { var b = e.target.closest("[data-cl]"); if (!b) return; setCols(+b.getAttribute("data-cl")); $$("[data-cl]", wrap).forEach(function (x) { x.setAttribute("aria-checked", colsNow() === +x.getAttribute("data-cl")); }); });
     var lim = { ls: [-100, 400, 0], lh: [0.8, 2.6, 1.72] };
     var set = function (key, v, from) {
       v = parseFloat(v); if (isNaN(v)) return;
@@ -2125,7 +2190,7 @@
     paint();
     return api;
   }
-  function swatchMenu(anchor, kind) {
+  function swatchMenu(anchor, kind, keepPop) {
     if (toggleOff(anchor)) return;
     var list = kind === "color" ? TEXT_COLORS : HL_COLORS, g = el("div", "sw-grid");
     var saved = rangeIn() && rangeIn().cloneRange();
@@ -2141,7 +2206,7 @@
       });
       g.appendChild(b);
     });
-    popAt(anchor, g);
+    popAt(anchor, g, { keep: keepPop });
   }
   function tableMenu(anchor) {
     if (toggleOff(anchor)) return;
@@ -2222,53 +2287,24 @@
       img.src = url;
     });
   }
-  function addImages(files, range) {
+  function addImages(files, range, done) {
     files = [].slice.call(files || []).filter(function (f) { return /^image\//.test(f.type); });
     if (!files.length || !cur || cur.trashed) return false;
     Promise.all(files.map(function (f) { return f.type === "image/gif" ? new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(f); }) : shrink(f); })).then(function (urls) { /* GIFs stay animated */
       ed.focus();
       if (range) { sel().removeAllRanges(); sel().addRange(range); } else if (!rangeIn()) placeCaret(ed, false);
-      insertHTML(urls.map(function (u) { return '<img src="' + u + '" alt="" data-w="l">'; }).join(""));
+      if (urls.length > 1) { /* several at once: side by side, three to a row */
+        var h = ""; for (var i = 0; i < urls.length; i += 3) { var g = urls.slice(i, i + 3); h += g.length > 1 ? '<div class="pics">' + g.map(function (u) { return '<img src="' + u + '" alt="">'; }).join("") + "</div>" : '<p><img src="' + g[0] + '" alt="" data-w="l"></p>'; }
+        change(function () { insertBlockHTML(h); }); return IMG.refresh();
+      }
+      insertHTML('<img src="' + urls[0] + '" alt="" data-w="l">'); if (done) done(urls[0]);
     }).catch(function () { toast("That image couldn't be read."); });
     return true;
   }
   $("#file-img").addEventListener("change", function (e) { addImages(e.target.files); e.target.value = ""; });
   var selImg = null;
-  /* a picked picture: an outline and a corner handle (no toolbar). Delete or Backspace removes it */
-  function pickImg(img) {
-    setTimeout(paintImgTools, 0);
-    if (selImg) { selImg.classList.remove("sel"); var oe = selImg.closest(".emb"); if (oe) oe.classList.remove("picked"); }
-    selImg = img; if (!img) { placeHandle(); return; }
-    img.classList.add("sel"); var pe = img.closest(".emb"); if (pe) pe.classList.add("picked");
-    closePops(); imgHandle(img);
-  }
-  /* a round handle on the picked picture's corner: drag it to any width */
-  var rzEl = null;
-  function imgHandle(img) {
-    if (!rzEl) {
-      rzEl = el("div", "img-rz"); rzEl.setAttribute("aria-hidden", "true"); document.body.appendChild(rzEl);
-      rzEl.addEventListener("pointerdown", function (e) {
-        var im = selImg; if (!im) return;
-        e.preventDefault(); rzEl.setPointerCapture(e.pointerId);
-        var x0 = e.clientX, w0 = im.getBoundingClientRect().width, full = ed.getBoundingClientRect().width;
-        closePops(); document.body.classList.add("resizing");
-        var host = im.closest(".emb");
-        var both = imgAlign(im) === "center" && !imgWrap(im) ? 2 : 1;
-        var mv = function (ev) { var pw = Math.max(8, Math.min(100, Math.round((w0 + both * (ev.clientX - x0)) / full * 100))); if (host) { im.parentNode.style.width = pw + "%"; host.setAttribute("data-pw", pw); host.style.setProperty("--pw", pw + "%"); } else { im.style.width = pw + "%"; im.setAttribute("data-pw", pw); im.removeAttribute("data-w"); } placeHandle(); };
-        var up = function () { rzEl.removeEventListener("pointermove", mv); rzEl.removeEventListener("pointerup", up); document.body.classList.remove("resizing"); onEdit(); if (selImg) imgHandle(selImg); };
-        rzEl.addEventListener("pointermove", mv); rzEl.addEventListener("pointerup", up);
-      });
-    }
-    placeHandle();
-  }
-  function placeHandle() {
-    if (!rzEl) return;
-    if (!selImg || !selImg.isConnected) { rzEl.hidden = true; return; }
-    var r = selImg.getBoundingClientRect(); rzEl.hidden = false;
-    rzEl.style.left = (r.right - 8) + "px"; rzEl.style.top = (r.bottom - 8) + "px";
-  }
-  addEventListener("scroll", function () { placeHandle(); }, true);
-  addEventListener("resize", function () { placeHandle(); });
+  /* a picked picture: note-image.js draws its bar and corners. Delete or Backspace removes it */
+  function pickImg(img) { if (img) closePops(); IMG.pick(img); }
   /* drag a picture to move it: drop it where the caret lands. On the scroller: opening a note swaps in a fresh editor */
   var dragImg = null;
   var dropLine = null;
@@ -2294,10 +2330,6 @@
       if (!dropLine) { dropLine = el("div", "img-drop"); document.body.appendChild(dropLine); }
       return;
     }
-    if (e.target.tagName !== "IMG" || !ed.contains(e.target)) return;
-    dragImg = e.target; pickImg(null); closePops();
-    e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/x-img", "1");
-    if (!dropLine) { dropLine = el("div", "img-drop"); document.body.appendChild(dropLine); }
   });
   scroller.addEventListener("dragend", function () { if (dragImg && dragImg.classList) dragImg.classList.remove("emb-moving"); dragImg = null; if (dropLine) dropLine.hidden = true; });
   scroller.addEventListener("dragover", function (e) {
@@ -2321,6 +2353,25 @@
     if (im.tagName === "IMG") pickImg(im); else if (im._inst && typeof sizeBoard === "function") sizeBoard(im);
     onEdit();
   }, true);
+  /* browsers put a new list inside the paragraph it was made in; saved like that it comes back with empty lines around it. It goes next to the paragraph */
+  function liftLists() {
+    var bad = $$("p>ul,p>ol", ed); if (!bad.length) return; var q = sel(), keep = q.rangeCount && ed.contains(q.anchorNode) ? [q.anchorNode, q.anchorOffset, q.focusNode, q.focusOffset] : null;
+    bad.forEach(function (l) { var p = l.parentNode, tail = el("p"); while (l.nextSibling) tail.appendChild(l.nextSibling); p.after(l); if (tail.textContent.trim() || tail.querySelector("img,.math")) l.after(tail); if (!p.textContent.replace(/\u200b/g, "").trim() && !p.querySelector("img,.math,.emb")) p.remove(); });
+    if (keep && keep[0].isConnected && keep[2].isConnected) try { q.setBaseAndExtent(keep[0], keep[1], keep[2], keep[3]); } catch (e) {}
+  }
+  function imgDo(fn, im, v) { change(function () { fn(im, v); }); IMG.refresh(); }
+  function imgWidth(im, pw) { var h = im.closest(".emb"); if (h) { im.parentNode.style.width = pw + "%"; h.setAttribute("data-pw", pw); h.style.setProperty("--pw", pw + "%"); } else { im.style.width = pw + "%"; im.setAttribute("data-pw", pw); im.removeAttribute("data-w"); } }
+  /* a crop: the note gets the cut-out part, the whole picture stays on this device */
+  function imgCropped(im, u, o) {
+    var file = u !== im, keep = o.orig || !o.blob ? Promise.resolve(o.orig) : saveBlob(new File([o.blob], "picture", { type: o.blob.type }), { att: true, note: cur.id }).then(function (m) { return m.id; });
+    return keep.then(function (oid) {
+      var mark = function () { if (o.whole) { u.removeAttribute("data-orig"); u.removeAttribute("data-crop"); } else { u.setAttribute("data-orig", oid); u.setAttribute("data-crop", o.crop); } };
+      if (!file) return (o.whole ? shrink(new File([o.blob], "p", { type: o.blob.type })) : Promise.resolve((function () { var q = 0.86, d = o.canvas.toDataURL("image/webp", q); while (d.length > 700e3 && q > 0.4) { q -= 0.12; d = o.canvas.toDataURL("image/webp", q); } return d; })())).then(function (src) { change(function () { im.src = src; mark(); }); return im; });
+      return (o.whole ? Promise.resolve({ id: oid }) : new Promise(function (ok, no) { o.canvas.toBlob(function (b) { if (b) ok(b); else no(); }, "image/webp", 0.93); }).then(function (b) { return saveBlob(new File([b], u.getAttribute("data-name") || "picture", { type: "image/webp" }), { att: true, note: cur.id }); })).then(function (m) {
+        change(function () { u.setAttribute("data-file", m.id); mark(); unhydrate(u); hydrate(u); }); return new Promise(function (ok) { setTimeout(function () { ok(u.querySelector("img")); }, 250); });
+      });
+    });
+  }
   /* a picture never sits inside a line of text: it moves to its own line, in front of the text */
   function liftImages() {
     $$("img", ed).forEach(function (im) {
@@ -2335,20 +2386,14 @@
   function cellOf(n) { return closestIn("td,th", n); }
   function tableTools(cell) {
     $$(".cur", ed).forEach(function (x) { x.classList.remove("cur"); });
-    if (!cell) return;
-    cell.classList.add("cur");
-    var t = cell.closest("table"), box = el("div", "tbl-tools");
-    var act = function (lbl, fn, title) { var b = el("button", "tb-b", lbl); b.type = "button"; if (title) b.title = title; b.addEventListener("mousedown", function (e) { e.preventDefault(); }); b.addEventListener("click", function () { fn(); onEdit(); var c2 = cellOf(sel().anchorNode) || t.querySelector("td,th"); if (t.isConnected) tableTools(c2); else closePops(); }); box.appendChild(b); };
-    var idx = function () { return [].indexOf.call(cell.parentNode.cells, cell); };
-    act("+ Row", function () { var tr = cell.parentNode, nr = document.createElement("tr"); for (var i = 0; i < tr.cells.length; i++) nr.appendChild(el("td", "", "<br>")); if (tr.parentNode.tagName === "THEAD") { var tb = t.tBodies[0] || t.appendChild(document.createElement("tbody")); tb.insertBefore(nr, tb.firstChild); } else tr.after(nr); placeCaret(nr.cells[idx()] || nr.cells[0], true); }, "Add a row below");
-    act("+ Column", function () { var i = idx(); [].forEach.call(t.rows, function (r) { var c = el(r.parentNode.tagName === "THEAD" ? "th" : "td", "", "<br>"); var ref = r.cells[i]; if (ref) ref.after(c); else r.appendChild(c); }); }, "Add a column to the right");
-    act("− Row", function () { var tr = cell.parentNode; if (t.rows.length <= 1) { t.remove(); return; } var nxt = tr.nextElementSibling || tr.previousElementSibling; tr.remove(); if (nxt && nxt.cells) placeCaret(nxt.cells[0], true); }, "Delete this row");
-    act("− Column", function () { var i = idx(); if (t.rows[0].cells.length <= 1) { t.remove(); return; } [].forEach.call(t.rows, function (r) { if (r.cells[i]) r.deleteCell(i); }); var c0 = t.querySelector("td,th"); if (c0) placeCaret(c0, true); }, "Delete this column");
-    act("Header", function () { var th = t.tHead; if (th) { var tb = t.tBodies[0] || t.appendChild(document.createElement("tbody")); [].slice.call(th.rows).forEach(function (r) { [].slice.call(r.cells).forEach(function (c) { var d = el("td", "", c.innerHTML); c.replaceWith(d); }); tb.insertBefore(r, tb.firstChild); }); th.remove(); } else { var first = t.rows[0]; var nh = t.createTHead(); [].slice.call(first.cells).forEach(function (c) { var h = el("th", "", c.innerHTML); c.replaceWith(h); }); nh.appendChild(first); } }, "Turn the header row on or off");
-    act(ic("trash"), function () { var nx = t.nextElementSibling; t.remove(); if (nx) placeCaret(nx, true); }, "Delete table");
-    var p = popAt(t.getBoundingClientRect(), box, { above: true, keep: null }); p.dataset.float = 1; p.dataset.table = 1;
-    var tr0 = t.getBoundingClientRect(); p.style.left = Math.max(8, Math.min(tr0.right - p.offsetWidth, innerWidth - p.offsetWidth - 8)) + "px"; p.style.top = Math.max(8, tr0.top - p.offsetHeight - 6) + "px";
+    if (!cell || !TBL) return;
+    cell.classList.add("cur"); TBL.at(cell);
   }
+  function tableBar(t, box) {
+    hideTip(); var p = popAt(t.getBoundingClientRect(), box, { above: true, keep: null }); p.dataset.float = 1; p.dataset.table = 1;
+    var r = t.getBoundingClientRect(), s = scroller.getBoundingClientRect(); p.style.left = Math.max(s.left + 6, Math.min(r.left + r.width / 2 - p.offsetWidth / 2, s.right - p.offsetWidth - 6)) + "px"; p.style.top = Math.max(s.top + 6, r.top - p.offsetHeight - 24) + "px"; return p;
+  }
+  var barOff = function () { pops = pops.filter(function (p) { if (p.dataset.table) { p.remove(); return false; } return true; }); };
   function moveCell(cell, back) {
     var cells = $$("td,th", cell.closest("table")), i = cells.indexOf(cell) + (back ? -1 : 1);
     if (i >= cells.length) { var tr = cell.parentNode, nr = document.createElement("tr"); for (var k = 0; k < tr.cells.length; k++) nr.appendChild(el("td", "", "<br>")); (cell.closest("table").tBodies[0] || tr.parentNode).appendChild(nr); onEdit(); placeCaret(nr.cells[0], true); return; }
@@ -2374,12 +2419,13 @@
     ["table", "Table", "table", "3 × 3 table", function () { insertTable(3, 3); }, "grid"],
     ["math", "Equation", "sigma", "Maths, with its own keyboard", insertMath, "math formula latex equation"],
     ["diagram", "Diagram", "diagram", "Flowchart, timeline and more, from text", insertDiagram, "mermaid flowchart chart"],
+    ["yt", "YouTube video", "yt", "Or just paste its link", askYt, "video embed"],
+    ["cols2", "2 columns", "wide", "For the selected text", function () { ed.focus(); setCols(2); }, "columns split"],
     ["hr", "Divider", "hr", "A line across", function () { insertBlockHTML("<hr>"); }, "line rule separator"],
     ["image", "Image", "image", "Upload a picture", function () { $("#file-img").click(); }, "picture photo"],
     ["link", "Link", "link", "Add a web link", function () { openLink(); }, "url"],
     ["date", "Today's date", "date", "Insert the date", insertDate, "time now"],
-    ["ai-cont", "AI: continue writing", "spark", "Write the next part", function () { aiRun("continue"); }, "ai"],
-    ["ai-sum", "AI: summary", "spark", "Summarise this note", function () { aiRun("summary"); }, "ai"],
+    ["ai-sum", "AI: create summary", "spark", "A summary section at the bottom", function () { aiRun("summary"); }, "ai"],
     ["ai-fmt", "AI: tidy into study notes", "spark", "Headings, lists, terms", function () { aiRun("format"); }, "ai format"],
     ["ai-dg", "AI: create a diagram", "spark", "A picture of what the note says", function () { aiRun("diagram"); }, "ai mermaid flowchart chart"],
     ["ai-map", "AI: concept map", "spark", "The note as a mind map", function () { aiRun("conceptmap"); }, "ai mind map"],
@@ -2441,8 +2487,7 @@
     B("italic", "italic", "Italic", function () { exec("italic"); showBubble(); }).classList.toggle("on", q("italic"));
     B("underline", "underline", "Underline", function () { exec("underline"); showBubble(); }).classList.toggle("on", q("underline"));
     B("strike", "strike", "Strike through", function () { exec("strikeThrough"); showBubble(); }).classList.toggle("on", q("strikeThrough"));
-    B("code", "code", "Inline code", function () { inlineCode(); hideBubble(); });
-    B("hl", "hl", "Highlight", function () { colorSel("bg", lastHl); hideBubble(); });
+    var cb = B("color", "color", "Text colour", function () { swatchMenu(cb, "color", bubble); }), hb = B("hl", "hl", "Highlight", function () { swatchMenu(hb, "hl", bubble); });
     B("link", "link", "Link", function () { hideBubble(); openLink(); });
     var mb = B("more", "more", "More", function () {
       var blk = function (t) { return function () { exec("formatBlock", "<" + t + ">"); hideBubble(); }; };
@@ -2462,7 +2507,7 @@
     ai.addEventListener("mousedown", function (e) { e.preventDefault(); });
     ai.addEventListener("click", function () {
       captureAiRange();
-      menuAt(ai, ["Selected text", ["spell", "Fix spelling and grammar", function () { aiRun("fix"); }], ["spark", "Improve writing", function () { aiRun("improve"); }], ["smile", "Explain simply", function () { aiRun("simplify"); }], ["shorter", "Make shorter", function () { aiRun("shorter"); }], ["longer", "Make longer", function () { aiRun("longer"); }], ["wand", "Tidy into notes", function () { aiRun("format"); }], ["translate", "Translate to Khmer", function () { aiRun("translate", { lang: "Khmer" }); }], null, ["send", "Ask AI to…", function () { openAi(); setTimeout(function () { var t = $("#ai-ask"); if (t) t.focus(); }, 30); }]], { keep: bubble });
+      menuAt(ai, ["Selected text"].concat(aiMenu(), [null, ["send", "Ask AI to\u2026", function () { openAi(); setTimeout(function () { var t = $("#ai-ask"); if (t) t.focus(); }, 30); }]]), { keep: bubble });
     });
     bar.appendChild(ai);
     var old = bubble; bubble = popAt(rangeRect(r), bar, { above: true, keep: null }); bubble.dataset.float = 1;
@@ -2493,7 +2538,8 @@
   paper.addEventListener("input", function (e) {
     if (!ed.contains(e.target) && e.target !== ed) return;
     if (!ed.firstChild) ed.innerHTML = "<p><br></p>";
-    if (e.inputType === "insertText" && e.data) mdShortcuts(e.data);
+    sizeTyped();
+    if (/^insert(Text|CompositionText|ReplacementText)$/.test(e.inputType || "") && !e.isComposing) { var q = sel(), qn = q.anchorNode, last = qn && qn.nodeType === 3 && q.anchorOffset ? qn.nodeValue.charAt(q.anchorOffset - 1) : e.data; if (last) mdShortcuts(last === "\u00a0" ? " " : last); }
     onEdit(); slashCheck();
   });
   paper.addEventListener("keydown", function (e) {
@@ -2505,11 +2551,10 @@
       if (k === "Enter" || k === "Tab") { e.preventDefault(); slashApply(); return; }
       if (k === "Escape") { slashClose(); e.preventDefault(); return; }
     }
-    if (selImg && (k === "Backspace" || k === "Delete")) { (selImg.closest(".emb") || selImg).remove(); selImg = null; placeHandle(); closePops(); onEdit(); e.preventDefault(); return; }
+    if (selImg && (k === "Backspace" || k === "Delete")) { IMG.remove(selImg); closePops(); e.preventDefault(); return; }
     if (mod && !e.altKey) {
       var lk = k.toLowerCase();
       if (lk === "k") { e.preventDefault(); openLink(); return; }
-      if (lk === "e") { e.preventDefault(); inlineCode(); return; }
       if (e.shiftKey && lk === "x") { e.preventDefault(); exec("strikeThrough"); return; }
       if (e.shiftKey && lk === "h") { e.preventDefault(); colorSel("bg", lastHl); return; }
       if (e.shiftKey && e.code === "Digit7") { e.preventDefault(); exec("insertOrderedList"); return; }
@@ -2544,7 +2589,7 @@
       }
       if (b.tagName === "P" && /^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(b.textContent)) { e.preventDefault(); var hr = document.createElement("hr"), np = el("p", "", "<br>"); b.replaceWith(hr); hr.after(np); placeCaret(np, true); onEdit(); return; }
       if (/^H[1-3]$/.test(b.tagName) && r.collapsed && caretAtEnd(b, r)) { e.preventDefault(); var np2 = el("p", "", "<br>"); b.after(np2); placeCaret(np2, true); onEdit(); return; }
-      var cl = b.closest(".callout");
+      var cl = b.closest(".callout,.cols");
       if (cl && b.tagName === "P" && !b.textContent.trim() && b === cl.lastElementChild && cl.children.length > 1) { e.preventDefault(); b.remove(); var np3 = el("p", "", "<br>"); cl.after(np3); placeCaret(np3, true); onEdit(); return; }
       var li = b.closest("li");
       if (li && li.parentElement.classList.contains("checklist")) setTimeout(function () { var nb = curBlock(), nl = nb && nb.closest("li"); if (nl && nl !== li && nl.parentElement.classList.contains("checklist")) nl.setAttribute("data-checked", "false"); }, 0);
@@ -2552,7 +2597,7 @@
     if (k === "Backspace" && b && r.collapsed && caretAtStart(b, r)) {
       if (/^H[1-3]$|^PRE$/.test(b.tagName)) { e.preventDefault(); exec("formatBlock", "<p>"); return; }
       if (closestIn("blockquote", b) && b.tagName !== "LI") { e.preventDefault(); setBlock("blockquote"); return; }
-      var cl2 = b.closest(".callout");
+      var cl2 = b.closest(".callout,.cols");
       if (cl2 && b === cl2.firstElementChild) { e.preventDefault(); while (cl2.firstChild) cl2.parentNode.insertBefore(cl2.firstChild, cl2); cl2.remove(); placeCaret(b, true); onEdit(); return; }
     }
     if (k === "Escape") { hideBubble(); closePops(); }
@@ -2567,20 +2612,25 @@
     var b = curBlock(); if (!b || closestIn("pre,code", n)) return;
     var pre = document.createRange(); pre.selectNodeContents(b); pre.setEnd(n, off);
     var head = pre.toString();
-    var top = (b.tagName === "P" || (b.tagName === "DIV" && !b.querySelector("div,p,ul,ol,table"))) && (b.parentNode === ed || b.parentNode.classList.contains("callout"));
+    var top = (b.tagName === "P" || (b.tagName === "DIV" && !b.querySelector("div,p,ul,ol,table"))) && (b.parentNode === ed || b.parentNode.matches(".callout,.cols"));
     var strip = function () { var r = document.createRange(); r.selectNodeContents(b); r.setEnd(n, off); s.removeAllRanges(); s.addRange(r); document.execCommand("delete", false, null); };
-    var li0 = b.tagName === "LI" ? b : null;
-    if (ch === " " && li0 && li0.parentNode && !li0.parentNode.classList.contains("checklist")) {
-      var lm = head.match(/^(\d{1,3}[.)]|[-*+])\s$/), want = lm ? (/\d/.test(lm[1]) ? "OL" : "UL") : "";
-      if (want && li0.parentNode.tagName !== want) { strip(); exec(want === "OL" ? "insertOrderedList" : "insertUnorderedList"); return; }
-    }
-    if (ch === " " && top) {
-      var m;
-      if ((m = head.match(/^(#{1,3})\s$/))) { strip(); exec("formatBlock", "<h" + m[1].length + ">"); return; }
-      if (/^[-*+]\s$/.test(head)) { strip(); exec("insertUnorderedList"); return; }
-      if ((m = head.match(/^(\d{1,3})[.)]\s$/))) { strip(); exec("insertOrderedList"); var st0 = +m[1], ol0 = curBlock() && curBlock().closest("ol"); if (ol0 && st0 > 1) ol0.setAttribute("start", st0); return; }
-      if ((m = head.match(/^\[( |x|X)?\]\s$/))) { strip(); toggleChecklist(); if (m[1] && m[1] !== " ") { var li = curBlock() && curBlock().closest("li"); if (li) li.setAttribute("data-checked", "true"); } return; }
-      if (/^>\s$/.test(head)) { strip(); exec("formatBlock", "<blockquote>"); return; }
+    /* "# ", "- ", "1. ", "[] " and "> " at the start of any line: paragraphs, headings, boxes, columns, table cells, after a soft line break */
+    if (/^\s$/.test(ch)) {
+      var brs = $$("br", b).filter(function (x) { return x.compareDocumentPosition(n) & 4; }), lastBr = brs.pop(), ln = document.createRange(); if (lastBr) ln.setStartAfter(lastBr); else ln.setStart(b, 0); ln.setEnd(n, off);
+      var h2 = ln.toString().replace(/[\u200b\ufeff]/g, "").replace(/\u00a0/g, " "), m = h2.match(/^\s*(#{1,6}|[-*+\u2022\u2013]|\d{1,3}[.)]|\[(?: |x|X)?\]|>)\s$/), tn = b.tagName, li0 = tn === "LI" ? b : null;
+      if (m && !(li0 && li0.closest(".checklist")) && !(li0 && /^[#>[]/.test(m[1]))) {
+        var k = m[1], num = /^\d/.test(k), want = num ? "OL" : "UL";
+        if (li0 && (li0.parentNode.tagName === want)) { /* already that kind of list: leave the text alone */ }
+        else {
+          s.removeAllRanges(); s.addRange(ln); document.execCommand("delete", false, null);
+          if (lastBr) { document.execCommand("delete", false, null); document.execCommand("insertParagraph", false, null); }
+          if (k[0] === "#") { exec("formatBlock", "<h" + Math.min(3, k.length) + ">"); return; }
+          if (k === ">") { exec("formatBlock", "<blockquote>"); return; }
+          if (/^H[1-3]$/.test(tn)) exec("formatBlock", "<p>");
+          if (k[0] === "[") { toggleChecklist(); if (/x/i.test(k)) { var cl0 = curBlock() && curBlock().closest("li"); if (cl0) cl0.setAttribute("data-checked", "true"); } return; }
+          exec(num ? "insertOrderedList" : "insertUnorderedList"); var st0 = parseInt(k, 10), ol0 = num && curBlock() && curBlock().closest("ol"); if (ol0 && st0 > 1 && ol0.children.length === 1) ol0.setAttribute("start", st0); return;
+        }
+      }
     }
     if (ch === "`" && top && /^```$/.test(head)) { strip(); exec("formatBlock", "<pre>"); return; }
     if (ch === " ") {
@@ -2614,12 +2664,23 @@
     var cd = e.clipboardData; if (!cd) return;
     if (cd.files && cd.files.length) { e.preventDefault(); attachFiles(cd.files); return; }
     var r = rangeIn(), inPre = r && closestIn("pre", r.startContainer);
-    var html = cd.getData("text/html"), text = cd.getData("text/plain");
+    var html = cd.getData("text/html"), text = cd.getData("text/plain"), vid = !inPre && (!r || r.collapsed) && HubPlayer.yt(text), cell0 = r && cellOf(r.startContainer);
     e.preventDefault();
+    if (vid) return insertYt(vid);
+    if (!inPre && TBL) { /* a table, from a spreadsheet, a PDF, Markdown or plain columns */
+      var hasT = /<table[\s>]/i.test(html), rich = /<(p|li|h[1-6]|pre|code)[\s>]/i.test(html), rows = hasT || (rich && text.indexOf("\t") < 0) ? null : TBL.rowsOf(text);
+      if (hasT && cell0) { var td = document.createElement("div"); td.innerHTML = clean(html); var tt = td.querySelector("table"); rows = tt && [].map.call(tt.rows, function (x) { return [].map.call(x.cells, function (y) { return y.textContent.replace(/\s+/g, " ").trim(); }); }); }
+      if (rows && cell0) return TBL.fill(rows);
+      if (rows) return change(function () { insertBlockHTML(TBL.html(rows)); });
+    }
     if (inPre || (!html && !text)) { document.execCommand("insertText", false, text || ""); onEdit(); return; }
     if (html && !/^\s*<meta[^>]*>\s*$/i.test(html)) {
       var own = /class="(callout|checklist)"/.test(html) && /data-(kind|checked)/.test(html);
       var c = clean(html.replace(/<!--[\s\S]*?-->/g, ""), own);
+      if (/<table/.test(c)) { /* first row of plain cells that reads like headings */
+        var hd = document.createElement("div"); hd.innerHTML = c; $$("table", hd).forEach(function (t) { if (t.tHead || t.querySelector("th") || t.querySelector("[rowspan],[colspan]")) return; if (NoteTable.headed([].map.call(t.rows, function (x) { return [].map.call(x.cells, function (y) { return y.textContent.trim(); }); }))) { var f = t.rows[0], h = t.createTHead(); [].slice.call(f.cells).forEach(function (y) { var n = document.createElement("th"); n.innerHTML = y.innerHTML; y.replaceWith(n); }); h.appendChild(f); } }); c = hd.innerHTML;
+        if (hd.children.length === 1 && hd.firstElementChild.tagName === "TABLE") return change(function () { insertBlockHTML(c); });
+      }
       if (c.trim()) { document.execCommand("insertHTML", false, c); onEdit(); return; }
     }
     var lines = text.split(/\r?\n/), mdish = lines.filter(function (l) { return /^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s|```|\|.*\|)/.test(l) || /\*\*[^*]+\*\*/.test(l); }).length;
@@ -2668,10 +2729,11 @@
     paintTools(); paintFootSoon();
     var r = rangeIn(); if (r && closestIn(".ai-sug", r.startContainer)) return; /* reading a suggestion doesn't move the spot it's for */
     if (r) {
+      if (!lastSpot || lastSpot.startContainer !== r.startContainer || lastSpot.startOffset !== r.startOffset) nextFs = 0;
       lastSpot = r.cloneRange(); captureAiRange(); if (U.ai) paintScope();
       var cell = cellOf(r.startContainer);
       if (cell && !cell.classList.contains("cur")) tableTools(cell);
-      if (!cell && $(".cur", ed)) { $$(".cur", ed).forEach(function (x) { x.classList.remove("cur"); }); pops = pops.filter(function (p) { if (p.dataset.table) { p.remove(); return false; } return true; }); }
+      if (!cell && TBL && !TBL.picked()) TBL.leave(); if (!cell && $(".cur", ed)) { $$(".cur", ed).forEach(function (x) { x.classList.remove("cur"); }); pops = pops.filter(function (p) { if (p.dataset.table) { p.remove(); return false; } return true; }); }
     }
     if (!mouseDown) { if (r && !r.collapsed && !(SUG && closestIn(".ai-old,.ai-dim", r.startContainer))) showBubble(); else hideBubble(); }
   }
@@ -2764,36 +2826,55 @@
   }, 80));
   function togglePane(which, v) {
     var pane = $("#" + which), btn = which === "ai" ? $("#ai-btn") : $("#ol-btn");
-    if (v == null) v = pane.hidden;
+    if (v == null) { if (which === "ai" && app.classList.contains("ai-tab") && U.sideTab !== "ai") return sideTab("ai"); v = pane.hidden; }
+    if (which === "ai" && v && ready) U.sideTab = "ai";
     if (v && small()) { var other = which === "ai" ? "outline" : "ai"; if (!$("#" + other).hidden) togglePane(other, false); }
     pane.hidden = !v; btn.setAttribute("aria-pressed", v ? "true" : "false");
     if (which === "ai") { U.ai = v; if (v) { buildAi(); aiResizer(); applyWidths(); applyAiView(); paintScope(); } } else { U.outline = v; if (v) renderOutline(); }
-    saveU();
+    saveU(); if (which === "ai") syncTabs();
   }
+  /* split view and a docked AI panel share one column, as two tabs. Only when both are open; the panels stay where they are in the page */
+  var ready = false; setTimeout(function () { ready = true; }, 0);
+  function syncTabs() {
+    var on = !!U.split && !!$("#split") && !$("#ai").hidden && (U.aiView || "dock") === "dock" && !small(), ai = on && U.sideTab === "ai"; app.classList.toggle("ai-tab", on); app.classList.toggle("tab-ai", ai);
+    $$("#split .sp-tabs button").forEach(function (b) { b.setAttribute("aria-selected", (b.getAttribute("data-sp") === "tab-ai") === ai); }); var x = $('#split .sp-top [data-sp="close"]'); if (x) { x.setAttribute("aria-label", ai ? "Close AI" : "Close split view"); x.setAttribute("data-tip", ai ? "Close AI" : "Close split view"); }
+  }
+  function sideTab(t) { U.sideTab = t; saveU(); syncTabs(); if (t === "ai") { paintScope(); var a = $("#ai-ask"); if (a) a.focus({ preventScroll: true }); } }
+  addEventListener("resize", syncTabs);
   $("#ol-btn").addEventListener("click", function () { togglePane("outline"); });
   document.addEventListener("click", function (e) { var c = e.target.closest("[data-close]"); if (c) togglePane(c.getAttribute("data-close"), false); });
 
   /* ================================================================ AI */
   var aiEl = $("#ai"), AI = { busy: false, ctrl: null, out: "", last: null };
   var AI_ACTS = [
-    ["voice", "mic", "Voice note"], ["photo", "camera", "Photo to text"], ["fix", "spell", "Fix spelling & grammar"], ["improve", "spark", "Improve writing"], ["format", "wand", "Tidy into study notes"], ["conceptmap", "map", "Concept map"], ["equations", "sigma", "Clean up equations"], ["simplify", "smile", "Explain simply"],
-    ["shorter", "shorter", "Make shorter"], ["longer", "longer", "Make longer"], ["summary", "summary", "Summarise"], ["keyterms", "book", "Key terms"],
-    ["quiz", "quiz", "Practice questions"], ["flashcards", "cards", "Flashcards"], ["table", "table", "Turn into a table"], ["diagram", "diagram", "Create diagram"], ["continue", "cont", "Continue writing"]
+    ["voice", "mic", "Voice note"], ["photo", "camera", "Photo to text"], ["fix", "spell", "Fix spelling & grammar"], ["layout", "spark", "Format"], ["format", "wand", "Tidy into study notes"], ["conceptmap", "map", "Concept map"], ["equations", "sigma", "Clean up equations"], ["simplify", "smile", "Explain simply"],
+    ["shorter", "shorter", "Make shorter"], ["longer", "longer", "Make longer"], ["summary", "summary", "Create summary"], ["keyterms", "book", "Key terms"],
+    ["quiz", "quiz", "Practice questions"], ["flashcards", "cards", "Flashcards"], ["table", "table", "Turn into a table"], ["diagram", "diagram", "Create diagram"]
   ];
-  var AI_HINT = { voice: "Record a lecture or a thought: you get the words and a summary", photo: "Reads a whiteboard, handwriting or a slide into the note", conceptmap: "The main ideas as a mind map you can put on a canvas", equations: "Finds maths typed as plain text and turns it into real equations", fix: "Corrects mistakes and changes nothing else", improve: "Clearer, smoother sentences, same points", format: "Headings, bullet lists and bold terms", simplify: "Plain words a first-year student gets",
-    shorter: "About half as long, keeps the key facts", longer: "More explanation and a short example", summary: "3 to 6 key points to add at the end", keyterms: "Each term with a one-line definition",
+  var AI_HINT = { voice: "Record a lecture or a thought: you get the words and a summary", photo: "Reads a whiteboard, handwriting or a slide into the note", conceptmap: "The main ideas as a mind map you can put on a canvas", equations: "Finds maths typed as plain text and turns it into real equations", fix: "Corrects mistakes and changes nothing else", layout: "Your exact words, laid out well: headings, bullets, tables, real equations, code blocks", format: "Headings, bullet lists and bold terms", simplify: "Plain words a first-year student gets",
+    shorter: "About half as long, keeps the key facts", longer: "More explanation and a short example", summary: "Reads the whole note and adds a summary section at the bottom", keyterms: "Each term with a one-line definition",
     quiz: "Questions with answers to test yourself", flashcards: "A front-and-back table to revise from", table: "Puts the facts in rows and columns", diagram: "A flowchart, timeline or other picture of it. Type what you want first, or it draws the note", continue: "Writes the next paragraph or two" };
-  var REWRITES = { fix: 1, improve: 1, format: 1, simplify: 1, shorter: 1, longer: 1, equations: 1, table: 1, translate: 1 }; /* the answer is a new version of the text; anything else is added at the cursor */
-  var AI_NAME = { voice: "Voice note", photo: "Text from the photo", conceptmap: "Concept map", equations: "Equations",  fix: "Fixed", improve: "Improved", format: "Tidied", simplify: "Simpler", shorter: "Shorter", longer: "Longer", summary: "Summary", keyterms: "Key terms", quiz: "Practice questions", flashcards: "Flashcards", table: "Table", diagram: "Diagram", outline: "Outline", continue: "Next part", translate: "Translation", custom: "Result" };
+  var REWRITES = { fix: 1, improve: 1, layout: 1, format: 1, simplify: 1, shorter: 1, longer: 1, equations: 1, table: 1, translate: 1 }; /* the answer is a new version of the text; anything else is added at the cursor */
+  var AI_NAME = { voice: "Voice note", photo: "Text from the photo", conceptmap: "Concept map", equations: "Equations",  fix: "Fixed", improve: "Improved", layout: "Formatted", format: "Tidied", simplify: "Simpler", shorter: "Shorter", longer: "Longer", summary: "Summary", keyterms: "Key terms", quiz: "Practice questions", flashcards: "Flashcards", table: "Table", diagram: "Diagram", outline: "Outline", continue: "Next part", translate: "Translation", code: "Code", custom: "Result" };
   var LANGS = ["Khmer", "English", "French", "Chinese", "Japanese", "Korean", "Thai", "Vietnamese", "Spanish"], lastLang = "Khmer";
   var LANG_NATIVE = { Khmer: "ភាសាខ្មែរ", English: "English", French: "Français", Chinese: "中文", Japanese: "日本語", Korean: "한국어", Thai: "ไทย", Vietnamese: "Tiếng Việt", Spanish: "Español" };
+  /* turn into code: the languages a code block knows. The first lets the AI choose from what the text is about */
+  var CODES = [["", "Best fit"], ["py", "Python"], ["js", "JavaScript"], ["ts", "TypeScript"], ["java", "Java"], ["c", "C"], ["cpp", "C++"], ["go", "Go"], ["rust", "Rust"], ["php", "PHP"], ["sql", "SQL"], ["sh", "Terminal"], ["html", "HTML"], ["css", "CSS"]], lastCode = "";
+  function codeName(k) { return k ? (CODES.filter(function (c) { return c[0] === k; })[0] || [])[1] || "" : ""; }
+  function codeMenu() { return ["Turn into code"].concat(CODES.map(function (c) { return [c[0] === lastCode ? "tick" : c[0] ? "" : "spark", c[1], function () { lastCode = c[0]; aiRun("code", { lang: c[0] }); }]; })); }
+  function atSelection() { var r = rangeIn(); return r ? rangeRect(r) : ed; }
   function actLabel(L) {
     if (L.label) return L.label;
     if (L.action === "custom") return L.ask;
-    if (L.action === "translate") return "Translate into " + L.lang;
+    if (L.action === "translate") return "Translate into " + L.lang; if (L.action === "code") return "Turn into " + (codeName(L.lang) || "code");
     if (L.action === "diagram" && L.ask) return "Diagram: " + L.ask;
     for (var i = 0; i < AI_ACTS.length; i++) if (AI_ACTS[i][0] === L.action) return AI_ACTS[i][2];
     return AI_NAME[L.action] || "Result";
+  }
+  /* every tool that works on a selection, for the bar over selected text and the right-click menu */
+  function aiMenu() {
+    return AI_ACTS.filter(function (a) { return !{ voice: 1, photo: 1, summary: 1 }[a[0]]; }).map(function (a) { return [a[1], a[2], function () { aiRun(a[0]); }]; })
+      .concat([["code", "Turn into code\u2026", function () { menuAt(atSelection(), codeMenu()); }], ["translate", "Translate into " + lastLang, function () { aiRun("translate", { lang: lastLang }); }], ["translate", "Another language\u2026", function () { var r = rangeIn(); menuAt(r ? rangeRect(r) : ed, ["Translate into"].concat(LANGS.map(function (l) { return ["", l, function () { aiRun("translate", { lang: l }); }, LANG_NATIVE[l] !== l ? LANG_NATIVE[l] : ""]; }))); }]]);
   }
   AI.msgs = []; AI.note = null;
   function buildAi() {
@@ -2804,7 +2885,7 @@
       '<div class="ai-chat" id="ai-chat" aria-live="polite"></div>' +
       '<div class="ai-comp">' +
       '<div class="ai-tools" role="toolbar" aria-label="AI tools">' + AI_ACTS.map(function (a) { return '<button type="button" class="ai-a" data-ai="' + a[0] + '" data-tip="' + esc(a[2]) + '" data-hint="' + esc(AI_HINT[a[0]]) + '">' + ic(a[1]) + "<span>" + esc(a[2]) + "</span></button>"; }).join("") +
-      '<button type="button" class="ai-a" data-lang-menu data-tip="Translate" data-hint="Pick a language. Keeps the formatting, numbers and technical terms">' + ic("translate") + "<span>Translate</span></button></div>" +
+      '<button type="button" class="ai-a" data-lang-menu data-tip="Translate" data-hint="Pick a language. Keeps the formatting, numbers and technical terms">' + ic("translate") + '<span>Translate</span></button><button type="button" class="ai-a" data-code-menu data-tip="Turn into code" data-hint="Steps, pseudocode or a description become working code. Pick a language, or let it choose">' + ic("code") + "<span>Turn into code</span></button></div>" +
       '<div class="ai-box"><div class="ai-scope" id="ai-scope" hidden></div><div class="ai-inp">' +
       '<button type="button" class="ai-tg" data-tools aria-label="AI tools" data-tip="AI tools" aria-pressed="' + (U.aiTools !== false) + '">' + ic("wand") + "</button>" +
       '<textarea id="ai-ask" class="ta-plain" rows="1" placeholder="Ask anything about this note…" maxlength="600" aria-label="Ask the AI"></textarea>' +
@@ -2819,6 +2900,7 @@
     aiEl.addEventListener("click", function (e) {
       var lm = e.target.closest("[data-lang-menu]");
       if (lm) return menuAt(lm, ["Translate into"].concat(LANGS.map(function (l) { return [l === lastLang ? "tick" : "", l, function () { aiRun("translate", { lang: l }); }, LANG_NATIVE[l] !== l ? LANG_NATIVE[l] : ""]; })), { focus: true });
+      var cdm = e.target.closest("[data-code-menu]"); if (cdm) return menuAt(cdm, codeMenu(), { focus: true });
       var mp = e.target.closest(".mm-box"); if (mp) return bigMap(mp.getAttribute("data-m"));
       var b = e.target.closest("[data-ai]"), ba = b && b.getAttribute("data-ai");
       if (ba === "voice") return recordVoice();
@@ -2827,9 +2909,7 @@
       var r = e.target.closest("[data-res]"); if (r) return aiResult(r.getAttribute("data-res"), r.getAttribute("data-m"));
       var cm = e.target.closest('[data-chat="menu"]');
       if (cm) {
-        var V = U.aiView || "dock", vi = function (v, icon, name) { return [icon, name, function () { setAiView(v); }, V === v ? "\u2713" : ""]; };
-        menuAt(cm, [["plus", "New chat", newChat], ["history", "History", function () { AI.showHist = true; renderChat(); }, aiHist().length ? String(aiHist().length) : ""], null, "View",
-          vi("dock", "vdock", "Docked"), vi("side", "vside", "Side panel"), vi("float", "vfloat", "Floating")], { right: true });
+        aiChatMenu(cm);
         return;
       }
       var hb = e.target.closest("[data-hist]");
@@ -2853,6 +2933,7 @@
       var up = function () { h.removeEventListener("pointermove", mv); h.removeEventListener("pointerup", up); document.body.classList.remove("resizing"); saveU(); };
       h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up);
     });
+    aiGrip = HubResize(aiEl, { on: function () { return U.aiView === "float" && !small(); }, min: [300, 280], change: function (b) { U.aiFloat = { x: b.x, y: b.y, w: b.w, h: b.h }; placeFloat(); }, done: saveU });
     if (window.ResizeObserver) new ResizeObserver(function () {
       if ((U.aiView || "dock") !== "float" || aiEl.hidden) return;
       var r = aiEl.getBoundingClientRect(); if (!r.width) return;
@@ -2867,14 +2948,22 @@
     if (on) s.innerHTML = '<span class="sc-chip">' + ic("cont") + "Selection · " + plural(words(aiRange.toString()), "word") + '<button type="button" data-scope="clear" aria-label="Use the whole note instead" data-tip="Use the whole note">' + ic("x") + "</button></span>";
     var a = $("#ai-ask"); if (a && (!cur || on)) a.placeholder = !cur ? "Open a note first" : "Ask about the selected text…";
   }
-  function openAi() { if ($("#ai").hidden) togglePane("ai", true); }
+  function aiChatMenu(cm) {
+    var V = U.aiView || "dock", vi = function (v, icon, name) { return [icon, name, function () { setAiView(v); }, V === v ? "\u2713" : ""]; };
+    menuAt(cm, [["plus", "New chat", newChat], ["history", "History", function () { AI.showHist = true; renderChat(); }, aiHist().length ? String(aiHist().length) : ""], null, "View",
+      vi("dock", "vdock", "Docked"), vi("side", "vside", "Side panel"), vi("float", "vfloat", "Floating")], { right: true });
+  }
+  function openAi() { if ($("#ai").hidden) togglePane("ai", true); else if (app.classList.contains("ai-tab") && U.sideTab !== "ai") { U.sideTab = "ai"; saveU(); syncTabs(); } }
   /* three ways to show the panel: docked (the note makes room), a side panel over the note, or a floating window */
   var saveUSoon = debounce(saveU, 400);
   function setAiView(v) { U.aiView = v; saveU(); applyAiView(); }
+  var aiGrip = null;
   function applyAiView() {
+    if (aiGrip) aiGrip();
     var v = U.aiView || "dock";
     app.classList.toggle("ai-side", v === "side"); app.classList.toggle("ai-float", v === "float");
     if (v === "float") placeFloat(); else { aiEl.style.left = aiEl.style.top = aiEl.style.height = ""; applyWidths(); }
+    syncTabs();
   }
   function placeFloat() {
     var f = U.aiFloat || {}, w = clamp(f.w || 400, 300, innerWidth - 16), h = clamp(f.h || Math.min(620, innerHeight - 100), 280, innerHeight - 16);
@@ -3002,7 +3091,7 @@
     S.olds.forEach(function (x) { x.classList.remove("ai-old", "ai-dim"); if (!x.className) x.removeAttribute("class"); }); S.el.remove(); code.refresh();
     if ($("#ai-chat") && !AI.showHist) repaintMsg(S.m);
   }
-  var isRewrite = function (m) { return !!REWRITES[m.last.action] || m.kind === "whole"; };
+  var isRewrite = function (m) { return !!REWRITES[m.last.action] || m.kind === "whole" || (m.last.action === "code" && !!m.last.part); }; /* code takes the place of selected text, but never of a whole note */
   function sugOpen(m) {
     if (!cur || cur.trashed) return; sugClose();
     var e = el("div", "ai-sug"); e.contentEditable = "false"; e.setAttribute("role", "group"); e.setAttribute("aria-label", "AI suggestion"); e.innerHTML = '<div class="sug-b"></div><div class="sug-bar"></div>';
@@ -3019,7 +3108,7 @@
       S.olds[S.olds.length - 1].after(S.el);
     } else if (S.rewrite) { S.olds = kids; ed.prepend(S.el); }
     else {
-      var spot = sel1 || (ok(lastSpot) ? lastSpot : null), at = null, before = false;
+      var spot = L.action === "summary" ? null : sel1 || (ok(lastSpot) ? lastSpot : null), at = null, before = false;
       if (spot) { at = topBlock(spot.endContainer) || ed.children[Math.max(0, spot.endOffset - 1)] || null; before = !sel1 && at && spot.collapsed && !!at.textContent.trim() && /^(P|H1|H2|H3)$/.test(at.tagName) && caretAtStart(at, spot); }
       if (!at) at = ed.lastElementChild;
       if (at && at.tagName === "P" && !at.textContent.replace(/\u200b/g, "").trim() && !at.querySelector("img,.math,.emb")) S.empty = at;
@@ -3062,7 +3151,7 @@
         var box = sugBuild(S), was = el("div"); answerInto(b, m, box.innerHTML);
         if (S.marks !== false) {
           S.olds.forEach(function (x) { was.append(x.cloneNode(true)); }); bare(was); var test = b.cloneNode(true); like = NoteDiff.mark(was, test);
-          if (S.marks == null) S.marks = like >= 0.35; /* a completely new text is easier to read without the old one mixed in */
+          if (S.marks == null) S.marks = like >= 0.35 && a !== "layout"; /* a completely new text is easier to read without the old one mixed in */
           if (S.marks && like >= 0) { b.replaceChildren.apply(b, [].slice.call(test.childNodes)); b.className = "sug-b"; }
         }
       } else answerInto(b, m);
@@ -3091,7 +3180,7 @@
     if (how === "ok" && S.rewrite) S.olds.forEach(function (x) { x.remove(); }); if (S.empty) S.empty.remove();
     SUG = null; S.olds.forEach(function (x) { x.classList.remove("ai-old", "ai-dim"); if (!x.className) x.removeAttribute("class"); }); S.el.remove();
     if (last && (last === ed.lastElementChild) && !/^(P|H1|H2|H3)$/.test(last.tagName)) last.after(el("p", "", "<br>"));
-    m.applied = S.rewrite && how === "ok" ? "Text replaced" : "Added to the note"; onEdit(); wholeUndo = { id: cur.id, html: was };
+    m.applied = S.rewrite && how === "ok" ? "Text replaced" : "Added to the note"; done(was);
     if (last) { placeCaret(/^(P|H1|H2|H3|UL|OL|BLOCKQUOTE)$/.test(last.tagName) ? last : last.nextElementSibling || last, false); lastSpot = rangeIn() && rangeIn().cloneRange(); }
     sugDone(m);
   }
@@ -3146,6 +3235,7 @@
     opt = opt || {}; buildAi();
     if (AI.showHist) AI.showHist = false; if (!AI.msgs.length) AI.note = cur.id;
     sugClose();
+    if (action === "summary") opt.part = false; /* always the whole note */
     var part = opt.part != null ? opt.part : !!(aiRange && ed.contains(aiRange.commonAncestorContainer) && action !== "continue");
     var range = opt.range || (part && aiRange ? aiRange.cloneRange() : null);
     if (part && (!range || !ed.contains(range.commonAncestorContainer))) part = false;
@@ -3155,17 +3245,31 @@
     if (!textOf(html) && !ask && action !== "continue") return toast("There's nothing to work on yet. Write something first.");
     /* the AI is told where the cursor is */
     if (!part && (action === "custom" || action === "continue") && lastSpot && ed.contains(lastSpot.startContainer)) { var sb = topBlock(lastSpot.startContainer), d = el("div", "", html), k = sb ? [].indexOf.call(ed.children, sb) : -1; if (k >= 0 && d.children[k]) { d.children[k].after(el("p", "", "[[cursor]]")); html = d.innerHTML; } }
-    var lang = action === "translate" ? (opt.lang || lastLang) : "";
-    if (lang) lastLang = lang;
+    var lang = action === "translate" ? (opt.lang || lastLang) : action === "code" ? opt.lang || "" : "";
+    if (lang && action === "translate") lastLang = lang;
     if (typed && opt.ask == null) { askEl.value = ""; askEl.style.height = "auto"; }
-    var q = aiMsg({ action: action, part: part, range: range, orig: textOf(html), ask: ask, lang: lang, opt: opt }), m = q.m, ctrl = q.ctrl;
+    var q = aiMsg({ action: action, part: part, range: range, orig: textOf(html), ask: ask, lang: lang, opt: opt }), m = q.m, ctrl = q.ctrl, L0 = html;
     var body = { action: action, html: forAi(html, m), ask: ask, lang: lang, title: titleEl.value, part: part, line: part && oneBlock(range) ? (blockOf(range.startContainer) || {}).tagName : "" };
     var get = function () { return aiFetch(m, ctrl, "/api/notes-ai", body); };
     get().then(function () { if (cutOff(m.out) && action !== "diagram") { m.out = ""; m.kind = ""; return get(); } }).then(function () {
+      if (action === "layout" && wordsKept(L0, m) < 0.9) { m.out = ""; body.strict = true; return get(); } /* it must not touch the words: once more, more firmly */
+    }).then(function () {
+      if (action === "code") m.out = oneCode(m.out, lang);
       if (action !== "diagram") return;
       /* a diagram with a mistake in it goes back once, with what was wrong */
       return HubDiagram.check(dgSrc(m)).then(function (bad) { if (!bad) return; body.bad = dgSrc(m).slice(0, 4000) + "\n\nERROR: " + bad; m.out = ""; return aiFetch(m, ctrl, "/api/notes-ai", body).then(function () { return HubDiagram.check(dgSrc(m)); }).then(function (b2) { if (b2) throw new Error("The diagram didn't come out right. Try again, or say what it should show."); }); });
     }).then(function () { aiEnd(m, ctrl); }, function (e) { aiEnd(m, ctrl, e); });
+  }
+  /* the answer as one code block in the right language, also when the AI forgot to write < as &lt; or added a fence */
+  function oneCode(t, lang) {
+    var m = t.match(/<pre\b([^>]*)>([\s\S]*?)(<\/pre>|$)/i), c = m ? m[2] : t, id = lang || (m && (m[1].match(/data-lang="(\w+)"/) || [])[1]) || "";
+    c = c.replace(/^\s*<code\b[^>]*>/i, "").replace(/<\/code>\s*$/i, "").replace(/^\s*```\w*\n/, "").replace(/\n```\s*$/, "").replace(/^\n+|\s+$/g, "").replace(/<br\s*\/?>/gi, "\n"); if (!/&lt;|&gt;/.test(c)) c = c.replace(/</g, "&lt;").replace(/>/g, "&gt;"); if (!c) throw new Error("There was nothing to turn into code.");
+    return '<pre' + (/^\w+$/.test(id) ? ' data-lang="' + id + '"' : "") + ">" + c + "</pre>";
+  }
+  /* how many of the note's words are still there, in order (marks like - and * don't count, nor does maths, which changes its spelling) */
+  function wordsKept(was, m) {
+    var w = function (h) { return textOf(h).toLowerCase().replace(/[^\p{L}\p{M}\s]+/gu, " ").split(/\s+/).filter(function (x) { return x.length > 2; }); }, d = document.createElement("div"); d.innerHTML = fromAi(m.out, m); $$(".math", d).forEach(function (x) { x.remove(); });
+    var a = w(HubMath.toAi(was).replace(/\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/g, " ")), b = w(d.innerHTML), have = {}, hit = 0; b.forEach(function (x) { have[x] = (have[x] || 0) + 1; }); a.forEach(function (x) { if (have[x] > 0) { have[x]--; hit++; } }); return a.length ? hit / a.length : 1;
   }
   /* the AI sometimes stops halfway: inside a tag, or with a list or table still open */
   function cutOff(t) {
@@ -3175,7 +3279,7 @@
   /* one streamed answer, added to m.out as it arrives */
   function aiFetch(m, ctrl, url, body) {
     return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl && ctrl.signal, body: JSON.stringify(body) }).then(function (r) {
-      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error((j.error && j.error.message) || (r.status === 404 ? "AI only works on the Study Hub site." : "AI didn't answer (" + r.status + ").")); });
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error((j.error && j.error.message) || (r.status === 404 ? "AI only works on the Spacebar site." : "AI didn't answer (" + r.status + ").")); });
       var rd = r.body.getReader(), dec = new TextDecoder(), buf = "";
       var pump = function () {
         return rd.read().then(function (x) {
@@ -3283,16 +3387,23 @@
       return;
     }
   }
-  /* swaps the whole note at once (typing it in would mix its first line with the old heading), and one undo brings the old one back */
-  var wholeUndo = null;
-  function wholeNote(html) {
-    save(); var was = cur.html, y = scroller.scrollTop;
-    cur.html = clean(html, true); cur.updated = Date.now(); persist(cur); openNote(cur.id); scroller.scrollTop = y; ed.focus({ preventScroll: true });
-    wholeUndo = { id: cur.id, html: was }; renderSide(); paintMeta(); if (SHARED && SHARED[cur.id]) shareSoon();
+  /* changes made without typing (tables, pictures, columns, AI answers): the browser can't undo those, so we keep what was there.
+     change(fn) is one step; Ctrl/Cmd+Z brings it back, with Shift it's done again. Typing starts a new history */
+  var DOM = { u: [], r: [], on: false };
+  function change(fn) { if (!cur || cur.trashed) return; var was = serialize(); DOM.on = true; try { fn(); } finally { DOM.on = false; } done(was); }
+  function done(was) { if (serialize() === was) return; DOM.on = true; try { onEdit(); } finally { DOM.on = false; } DOM.u.push(was); if (DOM.u.length > 60) DOM.u.shift(); DOM.r = []; }
+  /* puts another version of the note on screen, touching only the blocks that differ */
+  function morph(html) {
+    var d = document.createElement("div"); d.innerHTML = clean(html, true) || "<p><br></p>"; var key = function (x) { return x.outerHTML; }, A = [].slice.call(ed.children), B = [].slice.call(d.children), a = A.map(function (x) { var c = document.createElement("div"); c.appendChild(x.cloneNode(true)); bare(c); return clean(c.innerHTML, true); }), b = B.map(key), i = 0, j = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i++; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+    var ref = A[a.length - j] || null; A.slice(i, a.length - j).forEach(function (x) { x.remove(); }); B.slice(i, b.length - j).forEach(function (x) { ed.insertBefore(x, ref); }); [].slice.call(ed.childNodes).forEach(function (n) { if (n.nodeType === 3 && !n.nodeValue.trim()) n.remove(); });
+    HubMath.drawAll(ed, true); if (IMG) { IMG.pick(null); IMG.refresh(); } if (TBL) TBL.refresh(); var at = ed.children[Math.min(i, ed.children.length - 1)]; if (at && !at.matches(".emb,.pics,table,hr")) placeCaret(at, false); else ed.focus({ preventScroll: true });
   }
+  function wholeNote(html) { change(function () { morph(html); }); if (SHARED && SHARED[cur.id]) shareSoon(); }
   document.addEventListener("keydown", function (e) {
-    if (!wholeUndo || !(e.metaKey || e.ctrlKey) || e.shiftKey || (e.key || "").toLowerCase() !== "z" || !cur || cur.id !== wholeUndo.id || (e.target !== document.body && !ed.contains(e.target))) return;
-    e.preventDefault(); e.stopPropagation(); var h = wholeUndo.html; wholeNote(h); wholeUndo = null; toast("Undone");
+    var k = (e.key || "").toLowerCase(), redo = (k === "z" && e.shiftKey) || (k === "y" && !MAC); if (!(e.metaKey || e.ctrlKey) || e.altKey || (k !== "z" && !redo) || !cur || (e.target !== document.body && !ed.contains(e.target)) || (e.target.closest && e.target.closest(".cv,.emb.full"))) return;
+    var from = redo ? DOM.r : DOM.u; if (!from.length) return; e.preventDefault(); e.stopPropagation(); var now = serialize(), h = from.pop(); (redo ? DOM.u : DOM.r).push(now);
+    DOM.on = true; try { closePops(); if (TBL) TBL.clear(); morph(h); onEdit(); } finally { DOM.on = false; }
   }, true);
   /* the AI often wraps a phrase in <p> or a one-item list: going back into a line, keep just the words */
   function inlineOf(html) {
@@ -3322,21 +3433,18 @@
   }
   function showHistory() {
     if (!cur) return; save();
-    var h = jget(HPFX + cur.id, []);
-    var d = el("dialog", "dlg");
-    d.innerHTML = '<div class="dlg-h"><h3>Version history</h3><button class="ib" type="button" data-x aria-label="Close">' + ic("x") + '</button></div><div class="dlg-b">' +
-      (h.length ? '<div class="hist"><ul>' + h.map(function (v, i) { return '<li><button type="button" data-v="' + i + '"' + (i === 0 ? ' class="on"' : "") + "><b>" + esc(ago(v.t)) + "</b><small>" + esc(fullDate(v.t)) + " · " + plural(words(textOf(v.html)), "word") + (v.ai ? " · before AI" : "") + "</small></button></li>"; }).join("") +
-        '</ul><div><div class="pv" id="hv"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button type="button" class="btn primary" data-restore>Restore this version</button></div></div></div>'
-        : "<p>No older versions yet. A version is kept when you start editing a note, every 10 minutes while you write, and before AI changes it.</p>") + "</div>";
-    document.body.appendChild(d); d.showModal();
-    var pick = 0, show = function () { var v = h[pick]; $("#hv", d).innerHTML = '<h2 style="margin:0 0 12px;font-family:var(--f-display);font-weight:var(--dw,400)">' + esc(v.title || "Untitled") + '</h2><div class="ed">' + clean(v.html, true) + "</div>"; $$("[data-v]", d).forEach(function (b) { b.classList.toggle("on", +b.getAttribute("data-v") === pick); }); };
-    if (h.length) show();
+    /* newest first; the note as it is now comes on top */
+    var h = jget(HPFX + cur.id, []), me = cur; if (!Array.isArray(h)) h = []; if (!h.length || h[0].html !== cur.html || h[0].title !== cur.title) h = [{ t: Math.max(cur.updated, h.length ? h[0].t + 1000 : 0), title: cur.title, html: cur.html }].concat(h); h[0] = Object.assign({ now: 1 }, h[0]); h = h.filter(function (v, i) { return !i || textOf(v.html) || /<(img|table|div)/.test(v.html); });
+    var d = el("dialog", "dlg hist-dlg"), n = h.length, any = textOf(h[0].html) || h.length > 1;
+    d.innerHTML = '<div class="dlg-h"><h3>Version history</h3><button class="ib" type="button" data-x aria-label="Close">' + ic("x") + '</button></div><div class="dlg-b">' + (any ? '<div class="hist"><ul>' + h.map(function (v, i) { return '<li><button type="button" data-v="' + i + '"><b>' + (v.now ? "Now" : esc(ago(v.t))) + "</b><small>" + esc(fullDate(v.t)) + " \u00b7 " + plural(words(textOf(v.html)), "word") + (v.ai ? " \u00b7 before AI" : "") + "</small></button></li>"; }).join("") + '</ul><div class="hist-r"><div class="pv" id="hv"></div><div class="hist-t"></div><div class="hist-f"><button type="button" class="btn primary" data-restore>Restore this version</button></div></div></div>' : "<p>Nothing to look back on yet. Versions are kept as you write.</p>") + "</div>";
+    document.body.appendChild(d); d.showModal(); var pick = 0, tm = null, rb = $("[data-restore]", d);
+    if (any) tm = NoteTime.attach($("#hv", d), $(".hist-t", d), { versions: h.slice().reverse(), clean: function (x) { return clean(x, true); }, onAt: function (i, exact) { pick = n - 1 - i; $$("[data-v]", d).forEach(function (b) { var on = +b.getAttribute("data-v") === pick; if (on && !b.classList.contains("on")) { var ul = b.closest("ul"), y = b.parentNode.offsetTop - ul.offsetTop; if (y < ul.scrollTop || y + b.offsetHeight > ul.scrollTop + ul.clientHeight) ul.scrollTop = y - ul.clientHeight / 2; } b.classList.toggle("on", on); }); rb.disabled = !!h[pick].now; rb.textContent = h[pick].now ? "This is the note now" : exact ? "Restore this version" : "Restore the version from " + new Date(h[pick].t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); } });
     d.addEventListener("click", function (e) {
-      if (e.target === d || e.target.closest("[data-x]")) d.close();
-      var v = e.target.closest("[data-v]"); if (v) { pick = +v.getAttribute("data-v"); show(); }
-      if (e.target.closest("[data-restore]")) { snapshot(cur, true); var ver = h[pick]; cur.html = ver.html; cur.title = ver.title; cur.updated = Date.now(); persist(cur); d.close(); openNote(cur.id); toast("Version restored. The one you had is in the history."); }
+      if (e.target === d || e.target.closest("[data-x]")) return d.close();
+      var v = e.target.closest("[data-v]"); if (v) tm.to(n - 1 - +v.getAttribute("data-v"));
+      if (e.target.closest("[data-restore]") && !h[pick].now && cur === me) { snapshot(cur, true); var ver = h[pick]; cur.html = ver.html; cur.title = ver.title; cur.updated = Date.now(); persist(cur); d.close(); openNote(cur.id); toast("Version restored. The one you had is in the history."); }
     });
-    d.addEventListener("close", function () { d.remove(); });
+    d.addEventListener("close", function () { if (tm) tm.stop(); d.remove(); });
   }
 
   /* ================================================================ a read-only link to a note */
@@ -3379,6 +3487,26 @@
   }
 
   /* ================================================================ export, import, backup */
+  /* printing (and Save as PDF): the note alone, on a clean white page of its own, never the workspace around it */
+  function printNote() {
+    save(); var title = cur.title.trim() || "Untitled", f = fontOf(U.font), fr = document.createElement("iframe"), c = ed.cloneNode(true), live = $$(".emb", ed); fr.style.cssText = "position:fixed;left:-10000px;top:0;width:800px;height:1100px;border:0"; fr.setAttribute("aria-hidden", "true");
+    $$(".emb", c).forEach(function (x, i) {
+      var k = x.getAttribute("data-kind"), L = live[i], cv = L && L.querySelector("canvas"), g = L && L.querySelector(".dg svg"), im = L && L.querySelector(".ei-wrap img"), o = null;
+      if (k === "board" && cv) { o = new Image(); try { o.src = cv.toDataURL("image/png"); } catch (e) {} o.style.width = "100%"; } else if (k === "diagram" && g) { o = el("div", "emb dg"); o.appendChild(g.cloneNode(true)); }
+      else if (im) { o = new Image(); o.src = im.src; if (!x.closest(".pics")) { o.style.width = (x.getAttribute("data-pw") || 78) + "%"; if (x.getAttribute("data-wrap")) o.setAttribute("data-wrap", x.getAttribute("data-wrap")); } else o.style.setProperty("--ar", x.style.getPropertyValue("--ar")); }
+      else { o = el("p", "fc"); o.textContent = k === "yt" ? "Video: https://www.youtube.com/watch?v=" + x.getAttribute("data-id") : "File: " + (x.getAttribute("data-name") || "attachment"); } x.replaceWith(o);
+    });
+    $$(".ai-sug,colgroup._", c).forEach(function (x) { x.remove(); }); $$(".ai-old,.ai-dim,.nt-sel,.cur,.sel", c).forEach(function (x) { x.classList.remove("ai-old", "ai-dim", "nt-sel", "cur", "sel"); }); $$("pre", c).forEach(function (x) { x.style.marginBottom = ""; }); $$("[contenteditable]", c).forEach(function (x) { x.removeAttribute("contenteditable"); });
+    var base = location.href.replace(/[^/]*([?#].*)?$/, ""), fonts = [f].concat($$("[data-font]", c).map(function (x) { return fontOf(x.getAttribute("data-font")); })).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    fr.srcdoc = '<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><title>' + esc(title) + '</title><base href="' + esc(base) + '"><link rel="stylesheet" href="share.css"><link rel="stylesheet" href="note-extra.css"><link rel="stylesheet" href="viewers/katex/katex.min.css">' + fonts.map(function (x) { return '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' + esc(x.css) + '&display=swap">'; }).join("") +
+      "<style>@page{margin:18mm 16mm}html,body{background:#fff}main{max-width:none;padding:0}.ed{font-family:" + f.stack + ";font-size:" + U.size * 0.8 + "px;line-height:" + (U.lh || 1.6) + (U.ls ? ";letter-spacing:" + U.ls / 1000 + "em" : "") + "}h1#title{font-size:26px;margin-bottom:18px}.math{display:inline-block}.math[data-block]{display:block;text-align:center}.ed pre{white-space:pre-wrap;font-size:11.5px}.ed table{display:table;table-layout:fixed}.fc{padding:8px 12px}" + fonts.map(function (x) { return '[data-font="' + x.v + '"]{font-family:' + x.stack + "}"; }).join("") + (U.hLine ? ".ed h2{padding-bottom:.2em;border-bottom:1px solid #ddd}" : "") + '</style></head><body><main><h1 id="title">' + esc(title) + '</h1><article class="ed">' + c.innerHTML + "</article></main></body></html>";
+    var was = document.title, end = function () { document.title = was; setTimeout(function () { fr.remove(); }, 500); };
+    fr.addEventListener("load", function () {
+      var d = fr.contentDocument, w = fr.contentWindow, wait = $$("img", d).map(function (im) { return im.complete ? null : new Promise(function (ok) { im.onload = im.onerror = ok; }); }); if (d.fonts) wait.push(d.fonts.ready); if (window.HubHl) HubHl.paint($$("pre", d), HubCode.langOf, w);
+      Promise.race([Promise.all(wait), new Promise(function (ok) { setTimeout(ok, 6000); })]).then(function () { document.title = title; w.addEventListener("afterprint", end, { once: true }); w.focus(); if (window.__noPrint) { window.__noPrint(fr); return; } w.print(); setTimeout(end, 120000); });
+    }, { once: true });
+    document.body.appendChild(fr);
+  }
   /* a page that stands on its own: equations as MathML and diagrams as pictures, which browsers show without our scripts */
   function exportHtml() {
     var d = document.createElement("div"); d.innerHTML = serialize();
@@ -3392,7 +3520,7 @@
     if (kind === "md") download(name + ".md", "# " + title + "\n\n" + toMd(ed), "text/markdown");
     if (kind === "txt") download(name + ".txt", title + "\n\n" + (ed.innerText || ""), "text/plain");
     if (kind === "html") download(name + ".html", '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>body{max-width:760px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#111}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid #ddd;padding-bottom:.2em}pre{background:#f4f4f4;padding:12px 14px;border-radius:6px;overflow:auto}code{background:#f4f4f4;padding:.1em .3em;border-radius:4px}blockquote{border-left:3px solid #999;margin:1em 0;padding-left:1em;color:#555}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px 9px;text-align:left}th{background:#f4f4f4}img{max-width:100%}ul.checklist{list-style:none;padding-left:.2em}ul.checklist li::before{content:"☐ "}ul.checklist li[data-checked=true]::before{content:"☑ "}.callout{border:1px solid #cfd8e3;background:#f3f7fb;border-radius:6px;padding:10px 14px;margin:1em 0}</style></head><body><h1>' + esc(title) + "</h1>" + exportHtml() + "</body></html>", "text/html");
-    if (kind === "pdf") { setTimeout(function () { window.print(); }, 50); }
+    if (kind === "pdf") printNote();
     if (kind === "copy") { var md = "# " + title + "\n\n" + toMd(ed); (navigator.clipboard ? navigator.clipboard.writeText(md) : Promise.reject()).then(function () { toast("Copied as Markdown"); }, function () { toast("Couldn't copy"); }); }
   }
   function importFiles(files) {
@@ -3415,7 +3543,7 @@
   $("#backup-btn").addEventListener("click", function () {
     save();
     var all = Object.keys(N).map(function (k) { return N[k]; });
-    download("study-hub-notes-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ app: "study-hub-notes", v: 1, saved: Date.now(), notes: all }, null, 1), "application/json");
+    download("studio-notes-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ app: "spacebar-notes", v: 1, saved: Date.now(), notes: all }, null, 1), "application/json");
     toast("Backup downloaded: " + plural(all.length, "note"));
   });
   $("#restore-btn").addEventListener("click", function () { $("#file-bak").click(); });
@@ -3423,7 +3551,7 @@
     var f = e.target.files[0]; e.target.value = ""; if (!f) return;
     f.text().then(function (t) {
       var j; try { j = JSON.parse(t); } catch (x) { return toast("That isn't a notes backup file."); }
-      if (!j || j.app !== "study-hub-notes" || !Array.isArray(j.notes)) return toast("That isn't a notes backup file.");
+      if (!j || !/^(spacebar|study-hub)-notes$/.test(j.app) || !Array.isArray(j.notes)) return toast("That isn't a notes backup file.");
       var added = 0, kept = 0;
       j.notes.forEach(function (n) {
         if (!validNote(n) || !/^[\w-]{4,40}$/.test(n.id)) return;
@@ -3438,12 +3566,11 @@
   /* ================================================================ more menu, templates, shortcuts */
   $("#more-btn").addEventListener("click", function (e) {
     var b = e.currentTarget;
-    if (!cur) return menuAt(b, [["upload", "Import Markdown or text files", function () { $("#file-imp").click(); }], ["download", "Download a backup of all notes", function () { $("#backup-btn").click(); }], ["keys", "Keyboard shortcuts", showKeys]], { right: true });
+    if (!cur) { addHubTools(menuAt(b, [["upload", "Import Markdown or text files", function () { $("#file-imp").click(); }], ["download", "Download a backup of all notes", function () { $("#backup-btn").click(); }], ["keys", "Keyboard shortcuts", showKeys]], { right: true })); return; }
     var mp = menuAt(b, [
       ["pin", cur.pinned ? "Unpin" : "Pin to top", function () { cur.pinned = !cur.pinned; persist(cur); renderSide(); paintMeta(); }],
       ["copy", "Duplicate", duplicate],
       ["share", "Share a link", shareNote],
-      ["timer", "Focus timer", function () { HubFocus.open($("#more-btn")); }],
       ["history", "Version history", showHistory],
       ["search", "Find and replace", function () { openFind(true); }, MOD + "F"],
       null, "Export",
@@ -3461,10 +3588,62 @@
       null,
       ["trash", "Move to trash", function () { trashNote(cur.id); }]
     ], { right: true });
-    addToolOverflow(mp);
+    addHubTools(mp); addToolOverflow(mp);
   });
+  /* the tools, as tiles on top of the ... menu */
+  function addHubTools(p) {
+    var m = p && $(".menu", p); if (!m) return; var T = [["present", "Present", presentNote], ["phone", "Phone", openPhone], ["timer", "Timer", function () { HubFocus.open($("#more-btn")); }], ["music", "Music", function () { HubMusic.open(); }], ["pet", "Pets", function () { HubPet.open(); }], ["scene", "Background", function () { HubAmbience.open(); }], ["calc", "Calculator", openCalc, HubCalc.on()], ["split", "Split view", function () { setSplit(!U.split); }, U.split]].filter(function (t) { return cur || !{ Present: 1, Phone: 1 }[t[1]]; });
+    var box = el("div", "hub-tools", T.map(function (t, i) { return '<button type="button" role="menuitem" data-i="' + i + '"' + (t[3] ? ' class="on"' : "") + ">" + ic(t[0]) + "<span>" + t[1] + "</span></button>"; }).join("")); m.insertBefore(box, m.firstChild); box.after(el("div", "msep")); m.classList.add("has-tools");
+    box.addEventListener("mousedown", function (e) { e.preventDefault(); }); box.addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (!b) return; closePops(); T[+b.dataset.i][2](); });
+    var r = p.getBoundingClientRect(); p.style.left = Math.max(8, $("#more-btn").getBoundingClientRect().right - r.width) + "px";
+  }
+  /* a copy of the note that stands on its own: canvases, diagrams and pictures as they look now */
+  function stillCopy() {
+    var c = ed.cloneNode(true), live = $$(".emb", ed);
+    $$(".emb", c).forEach(function (x, i) {
+      var k = x.getAttribute("data-kind"), L = live[i], cv = L && L.querySelector("canvas"), g = L && L.querySelector(".dg svg"), im = L && L.querySelector(".ei-wrap img"), o = null;
+      if (k === "board" && cv) { o = new Image(); try { o.src = cv.toDataURL("image/png"); } catch (e) {} } else if (k === "diagram" && g) { o = el("div", "dg"); o.appendChild(g.cloneNode(true)); } else if (k === "yt") o = HubPlayer.ytFrame(x.getAttribute("data-id"), x.getAttribute("data-t")); else if (im) { o = new Image(); o.src = im.src; if (x.style.getPropertyValue("--ar")) o.style.setProperty("--ar", x.style.getPropertyValue("--ar")); }
+      else { o = el("p", "fc"); o.textContent = "File: " + (x.getAttribute("data-name") || "attachment"); } x.replaceWith(o);
+    });
+    $$(".ai-sug", c).forEach(function (x) { x.remove(); }); $$(".ai-old,.ai-dim,.nt-sel,.cur,.sel", c).forEach(function (x) { x.classList.remove("ai-old", "ai-dim", "nt-sel", "cur", "sel"); }); $$("pre", c).forEach(function (x) { x.style.marginBottom = ""; }); $$("[contenteditable]", c).forEach(function (x) { x.removeAttribute("contenteditable"); }); $$("img", c).forEach(function (x) { if (!x.closest(".pics")) x.style.width = ""; x.removeAttribute("data-w"); x.removeAttribute("data-wrap"); }); return c;
+  }
+  function presentNote() {
+    if (!cur) return; save(); closePops(); hideBubble(); var n = cur, me = {}; try { me = window.StudyHubSync && StudyHubSync.user() || {}; } catch (e) {}
+    HubPresent.start({ title: n.title.trim() || "Untitled", by: me.name || "", date: new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }), root: stillCopy(), pr: n.pr, savePr: function (q) { if (!N[n.id]) return; if (Object.keys(q).length) N[n.id].pr = q; else delete N[n.id].pr; persist(N[n.id]); }, notes: Object.assign({}, n.pn || {}), langOf: HubCode.langOf,
+      save: function (pn) { if (!N[n.id]) return; Object.keys(pn).forEach(function (k) { if (!pn[k]) delete pn[k]; }); N[n.id].pn = pn; persist(N[n.id]); }, onEnd: function () { HubPhone.state(); if (window.HubHl && cur) HubHl.paint($$("pre", ed), HubCode.langOf); } });
+  }
+  /* take a photo out again when the phone asks: from the open note (it can be undone), or from the note it went to */
+  var PHONED = {};
+  function phoneUndo(n) {
+    var p = PHONED[n], q = p && N[p.id]; if (!q || !p.src) return; delete PHONED[n];
+    var cutOut = function (root) { var im = $$("img", root).filter(function (x) { return x.getAttribute("src") === p.src; }).pop(); if (!im) return; var e = im.closest(".emb") || im, up = e.parentNode; e.remove(); if (up !== root && /^P$/.test(up.tagName) && !up.textContent.trim() && !up.querySelector("img,.emb,.math")) up.remove(); };
+    if (cur && cur.id === p.id) change(function () { cutOut(ed); }); else { var d = el("div"); d.innerHTML = clean(q.html, true); cutOut(d); q.html = d.innerHTML; q.updated = Date.now(); persist(q); } toast("Photo removed");
+  }
+  /* go to something the phone sent, in the note it went to */
+  function phoneShow(n) {
+    var p = PHONED[n]; if (!p || !N[p.id] || N[p.id].trashed) return toast("That note is gone."); var same = cur && cur.id === p.id; if (!same) openNote(p.id);
+    setTimeout(function () {
+      var x = p.src ? $$("img", ed).filter(function (i) { return i.getAttribute("src") === p.src; })[0] : p.text ? $$("p,li,h1,h2,h3,td,blockquote,div", ed).filter(function (b) { return b.textContent.indexOf(p.text.split("\n")[0]) >= 0; }).pop() : null; if (!x) return;
+      x.scrollIntoView({ block: "center", behavior: "smooth" }); if (x.animate) x.animate([{ outline: "3px solid var(--acc)", outlineOffset: "3px" }, { outline: "3px solid transparent", outlineOffset: "8px" }], { duration: 1500, easing: "ease-in" });
+    }, same ? 30 : 450);
+  }
+  /* where something from outside goes: the last place the cursor was, else the end of the note */
+  function noteSpot() { if (lastSpot && ed.contains(lastSpot.startContainer)) return lastSpot.cloneRange(); if (!ed.lastElementChild || !/^P$/.test(ed.lastElementChild.tagName) || ed.lastElementChild.textContent.trim()) ed.appendChild(el("p", "", "<br>")); var r = document.createRange(); r.selectNodeContents(ed.lastElementChild); r.collapse(true); return r; }
+  var calcLast = "";
+  function openCalc() {
+    HubCalc.open({ ready: function () { if (cur && !cur.trashed) return true; toast("Open a note first."); return false; }, picture: function (f) { addImages([f], noteSpot()); },
+      text: function (t) { var r = noteSpot(); ed.focus(); sel().removeAllRanges(); sel().addRange(r);
+        /* one result after another: each on its own line. In a sentence: just a space before it */
+        var b = r.cloneRange(), top = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement; top = top.closest("p,li,h1,h2,h3,td,th,blockquote,.ed") || ed; b.setStart(top, 0); var before = b.toString(); if (calcLast && before.slice(-calcLast.length) === calcLast) document.execCommand("insertParagraph"); else if (before && !/\s$/.test(before)) t = " " + t;
+        document.execCommand("insertText", false, t); calcLast = t; onEdit(); toast("Added to your note"); } });
+  }
+  function openPhone() {
+    HubPhone.open({ title: function () { return cur && !cur.trashed ? cur.title.trim() || "Untitled" : ""; }, undo: phoneUndo, toast: toast, cmd: function (c) { if (HubPresent.on()) HubPresent.act(c); },
+      photo: function (f, read, n) { if (!cur || cur.trashed) { toast("Open a note to put the photo in."); return false; } var id = cur.id; PHONED[n] = { id: id }; if (read) readPhoto(f); else { addImages([f], noteSpot(), function (src) { PHONED[n] = { id: id, src: src }; }); toast("Photo from your phone"); } return true; }, show: phoneShow,
+      text: function (t, n) { if (!cur || cur.trashed) { toast("Open a note to put the text in."); return false; } PHONED[n] = { id: cur.id, text: t.trim() }; var v = HubPlayer.yt(t), r = noteSpot(); ed.focus(); if (r) { sel().removeAllRanges(); sel().addRange(r); } else placeCaret(ed, false); if (v) insertYt(v); else if (/^https?:\/\/\S+$/.test(t.trim())) insertHTML('<a href="' + esc(t.trim()) + '">' + esc(t.trim()) + "</a>&nbsp;"); else document.execCommand("insertText", false, t); onEdit(); toast("Text from your phone"); return true; } });
+  }
   /* ================================================================ split view: a column of panels beside the note
-     (Study Hub pages and files), all in one scroll, with + at the bottom to add another */
+     (Spacebar pages and files), all in one scroll, with + at the bottom to add another */
   function panes() {
     if (!Array.isArray(U.panes)) U.panes = [];
     return U.panes;
@@ -3489,43 +3668,43 @@
     if (kind === "hub") hit = P.filter(function (x) { return x.t === "hub"; })[0];
     if (kind === "file") hit = P.filter(function (x) { return x.t === "file" && x.id === id; })[0];
     if (!hit) { hit = { k: uid(), t: kind }; if (id) hit.id = id; P.push(hit); }
-    setSplit(true);
+    U.sideTab = "split"; setSplit(true);
     var c = $('#split .sp-card[data-k="' + hit.k + '"]'); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function setSplit(on) {
-    U.split = !!on;
+    if (on && !U.split) U.sideTab = "split"; if (bigPanel) bigPanel(); U.split = !!on;
     if (on && !panes().length) panes().push({ k: uid(), t: "drop" });
     saveLayout();
     var pane = $("#split");
     if (on && !pane) {
       pane = el("section", "split"); pane.id = "split"; pane.setAttribute("aria-label", "Split view");
-      pane.innerHTML = '<div class="rz rz-split" aria-hidden="true"></div><header class="sp-top"><b>' + ic("split") + 'Split view</b><span class="sp"></span>' +
+      pane.innerHTML = '<div class="rz rz-split" aria-hidden="true"></div><header class="sp-top"><b>' + ic("split") + 'Split view</b><div class="sp-tabs" role="tablist"><button type="button" role="tab" data-sp="tab-split">' + ic("split") + 'Split view</button><button type="button" role="tab" data-sp="tab-ai">' + ic("spark") + 'AI</button></div><span class="sp"></span>' +
+        '<button type="button" class="ib" data-sp="aimenu" aria-label="Chat menu" data-tip="Chat">' + ic("more") + '</button>' +
         '<button type="button" class="ib" data-sp="addtop" aria-label="Add a panel" data-tip="Add a panel">' + ic("plus") + '</button>' +
         '<button type="button" class="ib" data-sp="close" aria-label="Close split view" data-tip="Close">' + ic("x") + '</button></header>' +
-        '<div class="sp-scroll"><div class="sp-list"></div><button type="button" class="sp-add" data-sp="add">' + ic("plus") + '<span>Add a panel</span></button></div>';
+        '<div class="sp-body"><div class="sp-pin" hidden></div><div class="rz-pin" hidden aria-hidden="true"></div><div class="sp-scroll"><div class="sp-list"></div><button type="button" class="sp-add" data-sp="add">' + ic("plus") + '<span>Add a panel</span></button></div></div>';
       $("#main").after(pane);
       pane.addEventListener("click", function (e) {
-        var hd = e.target.closest(".sp-ch"); if (hd && !e.target.closest("button")) { var fb0 = $(".sp-fold", hd); if (fb0) fb0.click(); return; }
+        if (Date.now() - sorted < 250) return; /* the click that ends a drag */
+        var hd = e.target.closest(".sp-ch"); if (hd && !e.target.closest("button")) { if (hd.closest(".sp-full")) return; var fb0 = $(".sp-fold", hd); if (fb0) fb0.click(); return; }
         var b = e.target.closest("[data-sp]"); if (!b) return;
         var a = b.getAttribute("data-sp"), card = b.closest(".sp-card"), P = panes(), it = card && P.filter(function (x) { return x.k === card.getAttribute("data-k"); })[0];
-        if (a === "close") return setSplit(false);
+        if (a === "tab-split" || a === "tab-ai") return sideTab(a.slice(4)); if (a === "aimenu") return aiChatMenu(b);
+        if (a === "close") return app.classList.contains("tab-ai") ? togglePane("ai", false) : setSplit(false);
         if (a === "add" || a === "addtop") return menuAt(b, [
-          ["split", "Study Hub page", function () { P.push({ k: uid(), t: "hub" }); saveLayout(); renderPanes(true); }],
+          ["split", "Spacebar page", function () { P.push({ k: uid(), t: "hub" }); saveLayout(); renderPanes(true); }],
+          ["globe", "Browser", function () { var w = { k: uid(), t: "web" }; P.push(w); saveLayout(); renderPanes(true); setTimeout(function () { var q = $('#split .sp-card[data-k="' + w.k + '"] .sp-url'); if (q) q.focus({ preventScroll: true }); }, 60); }],
           ["file", "A file (drop it in)", function () { P.push({ k: uid(), t: "drop" }); saveLayout(); renderPanes(true); }],
           ["upload", "Upload from this computer", function () { spPick(function (fl) { spSave(fl); }); }],
           ["notes", "Notepad", function () { P.push({ k: uid(), t: "text", text: "" }); saveLayout(); renderPanes(true); setTimeout(function () { var l = $("#split .sp-list"); var ta = l && l.lastElementChild && $("textarea", l.lastElementChild); if (ta) ta.focus(); }, 60); }],
           ["paste", "Paste", function () { spPasteClipboard(); }, MOD + "V"]
         ], a === "addtop" ? { right: true } : { above: true });
         if (!it) return;
-        if (a === "fold") { it.c = !it.c; saveLayout(); renderPanes(); return; }
-        if (a === "x") { P.splice(P.indexOf(it), 1); saveLayout(); if (!P.length) setSplit(false); else renderPanes(); }
-        if (a === "home") { it.url = ""; $("iframe", card).src = "index.html"; }
-        if (a === "tab") { var u = "index.html"; try { u = $("iframe", card).contentWindow.location.href; } catch (x) {} window.open(u, "_blank", "noopener"); }
-        if (a === "reveal") revealFile(it.id);
-        if (a === "full") openFile(it.id);
+        if (a === "fold") { it.c = !it.c; saveLayout(); renderPanes(); var ff = $("iframe.sp-frame", card); if (!it.c && ff && ff._go) setTimeout(ff._go, 60); return; }
+        if (a === "more") return menuAt(b, spMenu(it, card), { right: true });
+        if (a === "small") return bigPanel && bigPanel(); if (a === "pin") return spPin(it, false);
+        if (a === "x") { if (it.p) return; P.splice(P.indexOf(it), 1); saveLayout(); if (!P.length) setSplit(false); else renderPanes(); }
         if (a === "up") spPick(function (fl) { spSave(fl, it); });
-        if (a === "tcopy") { var tx = it.text || ""; if (navigator.clipboard) navigator.clipboard.writeText(tx).then(function () { toast("Copied"); }); }
-        if (a === "tnote") { var body = String(it.text || ""); var nn = newNote("blank"); setTimeout(function () { if (!cur) return; var lines = body.split("\n"); $("#title").value = (it.name || lines[0] || "Pasted text").slice(0, 80); $("#title").dispatchEvent(new Event("input", { bubbles: true })); ed.innerHTML = body.split(/\n{2,}/).map(function (p) { return "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>"; }).join("") || "<p><br></p>"; onEdit(); toast("Saved as a note"); }, 80); }
         if (a === "choose") {
           var fl = Object.keys(FILES).map(function (k) { return FILES[k]; }).filter(function (f) { return !f.trashed && !f.att; }).sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); }).slice(0, 14);
           if (!fl.length) return toast("No files yet. Drop one in, or upload it.");
@@ -3562,60 +3741,163 @@
         var up = function () { rz.removeEventListener("pointermove", mv); rz.removeEventListener("pointerup", up); rz.removeEventListener("pointercancel", up); rz.classList.remove("fold"); document.body.classList.remove("resizing"); pane.classList.remove("sp-drag"); saveLayout(); };
         rz.addEventListener("pointermove", mv); rz.addEventListener("pointerup", up); rz.addEventListener("pointercancel", up);
       });
+      pane.addEventListener("pointerdown", spSort); pane.addEventListener("pointerdown", spTall); pane.addEventListener("dblclick", function (e) { var c = e.target.closest(".rz-card"), it = c && spOf(c); if (!it) return; delete it.h; saveLayout(); spHeight(c.parentNode, it); });
+      /* the pinned panel: drag the bar under it to make it taller or shorter, double-click for half */
+      $(".rz-pin", pane).addEventListener("pointerdown", function (e) {
+        if (e.button !== 0) return; e.preventDefault(); var rz = e.currentTarget, body = $(".sp-body", pane), box = $(".sp-pin", pane); rz.setPointerCapture(e.pointerId); document.body.classList.add("resizing-y"); pane.classList.add("sp-drag"); rz.classList.add("on");
+        var dy = e.clientY - box.getBoundingClientRect().bottom, mv = function (ev) { var r = body.getBoundingClientRect(); U.pinH = Math.round(clamp((ev.clientY - dy - r.top) / r.height * 100, Math.min(60, 130 / r.height * 100), 100 - Math.min(40, 90 / r.height * 100)) * 10) / 10; box.style.flexBasis = U.pinH + "%"; };
+        var up = function () { rz.removeEventListener("pointermove", mv); rz.removeEventListener("pointerup", up); rz.removeEventListener("pointercancel", up); document.body.classList.remove("resizing-y"); pane.classList.remove("sp-drag"); rz.classList.remove("on"); saveLayout(); }; rz.addEventListener("pointermove", mv); rz.addEventListener("pointerup", up); rz.addEventListener("pointercancel", up);
+      });
+      $(".rz-pin", pane).addEventListener("dblclick", function () { delete U.pinH; $(".sp-pin", pane).style.flexBasis = "50%"; saveLayout(); });
       $(".rz-split", pane).addEventListener("dblclick", function () { U.splitW = 0; app.style.removeProperty("--split-w"); saveLayout(); });
     }
     if (U.splitW) app.style.setProperty("--split-w", U.splitW + "px");
     if (pane) { pane.hidden = !on; if (on) renderPanes(); }
-    app.classList.toggle("split-on", !!on);
+    app.classList.toggle("split-on", !!on); syncTabs();
   }
-  /* draw the panels, keeping the ones already there (a Study Hub page keeps its place) */
+  /* drag a panel by its title to put the panels in another order. They fold while you drag, so a long one is easy to move past; Esc leaves the order as it was */
+  var sorted = 0;
+  function spSort(e) {
+    var hd = e.target.closest(".sp-list .sp-ch"); if (!hd || bigPanel || e.button || e.pointerType === "touch" || e.target.closest("button")) return;
+    var pane = $("#split"), list = $(".sp-list", pane), card = hd.parentNode, y0 = e.clientY, rows = null, from = 0, to = 0, step = 0, base = 0, go = false;
+    var begin = function () {
+      go = true; pane.classList.add("sp-sort", "sp-drag"); document.body.classList.add("sorting"); card.classList.add("lift"); rows = $$(".sp-card", list); from = to = rows.indexOf(card); var a = card.getBoundingClientRect(), b = (rows[from + 1] || rows[from - 1] || card).getBoundingClientRect(); step = rows.length > 1 ? Math.abs(b.top - a.top) : a.height; base = a.top + a.height / 2;
+    };
+    var mv = function (ev) {
+      if (!go) { if (Math.abs(ev.clientY - y0) < 6) return; if ($$(".sp-card", list).length < 2) return end(); begin(); } ev.preventDefault();
+      var lo = -from * step, hi = (rows.length - 1 - from) * step, d = clamp(ev.clientY - base, lo - 14, hi + 14); to = clamp(from + Math.round(d / step), 0, rows.length - 1); card.style.transform = "translateY(" + d + "px)";
+      rows.forEach(function (c, i) { if (c !== card) c.style.transform = i > from && i <= to ? "translateY(" + -step + "px)" : i < from && i >= to ? "translateY(" + step + "px)" : ""; });
+    };
+    var end = function () { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", end); removeEventListener("keydown", key, true); if (!go) return; pane.classList.remove("sp-sort", "sp-drag"); document.body.classList.remove("sorting"); card.classList.remove("lift"); rows.forEach(function (c) { c.style.transform = ""; }); };
+    var up = function () { var did = go; end(); if (!did) return; sorted = Date.now(); spPlace(card.getAttribute("data-k"), to); };
+    var key = function (ev) { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); end(); } };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", end); addEventListener("keydown", key, true);
+  }
+  function spPlace(k, to) { if (bigPanel) bigPanel(); var P = panes(), pin = P.filter(function (x) { return x.p; }), L = P.filter(function (x) { return !x.p; }), it = L.filter(function (x) { return x.k === k; })[0]; if (!it || L.indexOf(it) === to) return; L.splice(L.indexOf(it), 1); L.splice(to, 0, it); [].splice.apply(P, [0, P.length].concat(pin, L)); saveLayout(); renderPanes(); var c = $('#split .sp-card[data-k="' + k + '"]'); if (c) c.scrollIntoView({ block: "nearest" }); }
+  /* a panel, large in the middle with the rest faded. It stays where it is in the page (only its style changes), so a site or a PDF doesn't load again */
+  var bigPanel = null;
+  function spFull(card, it) {
+    if (bigPanel) bigPanel(); if (it.c) { it.c = false; saveLayout(); renderPanes(); } var pane = $("#split"), sc = $(".sp-scroll", pane), y = sc.scrollTop, bd = el("div", "sp-fade"); pane.appendChild(bd); card.classList.add("sp-full"); card.setAttribute("role", "dialog"); hideBubble();
+    var key = function (e) { if (e.key !== "Escape" || pops.length) return; e.preventDefault(); e.stopPropagation(); shut(); };
+    var shut = function () { bigPanel = null; bd.remove(); card.classList.remove("sp-full"); card.removeAttribute("role"); document.removeEventListener("keydown", key, true); sc.scrollTop = y; };
+    bd.addEventListener("click", shut); document.addEventListener("keydown", key, true); bigPanel = shut; var f = $('[data-sp="small"]', card); if (f) f.focus({ preventScroll: true });
+  }
+  function spOf(x) { var k = x.closest(".sp-card").getAttribute("data-k"); return panes().filter(function (p) { return p.k === k; })[0]; }
+  /* how tall a panel is: its own size until you drag the edge under it; a double-click there gives that back */
+  function spHeight(card, it) { var b = $(".sp-cb", card); card.classList.toggle("sp-sized", !!it.h); b.style.height = it.h ? it.h + "px" : ""; b.style.minHeight = it.h ? "0" : ""; if (!it.h && card._fit) card._fit(); }
+  function spTall(e) {
+    var rz = e.target.closest(".rz-card"); if (!rz || e.button) return; e.preventDefault(); e.stopPropagation(); var pane = $("#split"), sc = $(".sp-scroll", pane), card = rz.parentNode, it = spOf(rz), y0 = e.clientY, s0 = sc.scrollTop, h0 = $(".sp-cb", card).offsetHeight; if (!it) return;
+    rz.setPointerCapture(e.pointerId); pane.classList.add("sp-drag", "sp-tall"); document.body.classList.add("resizing-y"); rz.classList.add("on"); var y = y0, roll = 0;
+    var set = function () { var h = Math.round(clamp(h0 + y - y0 + sc.scrollTop - s0, 90, 3000)); if (h !== h0 || it.h) { it.h = h; spHeight(card, it); } }, mv = function (ev) { y = ev.clientY; set(); };
+    /* held at the bottom of the window, it keeps growing */
+    roll = setInterval(function () { var b = sc.getBoundingClientRect().bottom; if (y > b - 26 && y !== y0) { it.h = (it.h || h0) + 10; spHeight(card, it); sc.scrollTop += 10; } }, 16);
+    var up = function () { clearInterval(roll); rz.removeEventListener("pointermove", mv); rz.removeEventListener("pointerup", up); rz.removeEventListener("pointercancel", up); pane.classList.remove("sp-drag", "sp-tall"); document.body.classList.remove("resizing-y"); rz.classList.remove("on"); saveLayout(); }; rz.addEventListener("pointermove", mv); rz.addEventListener("pointerup", up); rz.addEventListener("pointercancel", up);
+  }
+  /* the ... of a panel */
+  function spMenu(it, card) {
+    var pin = [it.p ? "x" : "pin", it.p ? "Unpin" : "Pin to the top", function () { spPin(it, !it.p); }], fr = $("iframe", card), L = panes().filter(function (x) { return !x.p; }), at = L.indexOf(it), full = card.classList.contains("sp-full") ? ["expand", "Leave full screen", function () { if (bigPanel) bigPanel(); }] : ["expand", "Full screen", function () { spFull(card, it); }];
+    pin = [pin]; if (at > 0) pin.push(["up", "Move up", function () { spPlace(it.k, at - 1); }]); if (at >= 0 && at < L.length - 1) pin.push(["down", "Move down", function () { spPlace(it.k, at + 1); }]);
+    if (it.t === "file") return pin.concat([null, full, ["folderOpen", "Show in files", function () { revealFile(it.id); }]]);
+    if (it.t === "hub") return pin.concat([null, full, ["reload", "Spacebar home", function () { it.url = ""; fr.src = "index.html"; }], ["ext", "Open in a new tab", function () { var u = "index.html"; try { u = fr.contentWindow.location.href; } catch (x) {} window.open(u, "_blank", "noopener"); }]]);
+    if (it.t === "web") return pin.concat([null, full], it.url ? [["grid", "Start page", function () { card._home(); }], ["ext", "Open in a new tab", function () { window.open(it.url, "_blank", "noopener"); }], ["copy", "Copy the link", function () { if (navigator.clipboard) navigator.clipboard.writeText(it.url).then(function () { toast("Copied"); }); }]] : []);
+    return pin.concat([null, full, ["copy", "Copy the text", function () { if (navigator.clipboard) navigator.clipboard.writeText(it.text || "").then(function () { toast("Copied"); }); }],
+      ["notes", "Save as a note", function () { var body = String(it.text || ""); newNote("blank"); setTimeout(function () { if (!cur) return; var lines = body.split("\n"); $("#title").value = (it.name || lines[0] || "Pasted text").slice(0, 80); $("#title").dispatchEvent(new Event("input", { bubbles: true })); ed.innerHTML = body.split(/\n{2,}/).map(function (p) { return "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>"; }).join("") || "<p><br></p>"; onEdit(); toast("Saved as a note"); }, 80); }]]);
+  }
+  /* one panel can be pinned: it stays on top (half the height, or as tall as you drag it), can fold but not close, and the rest scrolls under it */
+  function spPin(it, on) { if (bigPanel) bigPanel(); panes().forEach(function (x) { delete x.p; }); if (on) { it.p = 1; it.c = false; } saveLayout(); renderPanes(); }
+  /* moving a frame in the page makes it load again; newer browsers can move it without that */
+  function spMove(box, card, ref) { if (card.isConnected && box.moveBefore) try { box.moveBefore(card, ref); return; } catch (x) {} box.insertBefore(card, ref); }
+
+  /* ---------- a small browser in a panel. Some sites refuse to be shown inside another page: the server looks at that first (api/frame) */
+  var WEB = [["https://www.google.com/webhp?igu=1", "Google"], ["https://en.wikipedia.org/wiki/Main_Page", "Wikipedia"], ["https://www.desmos.com/calculator", "Desmos"], ["https://www.geogebra.org/calculator", "GeoGebra"], ["https://excalidraw.com/", "Excalidraw"], ["https://docs.python.org/3/", "Python docs"]];
+  function webAddr(t) {
+    t = String(t || "").trim(); if (!t) return ""; if (/^https?:\/\//i.test(t)) { try { return new URL(t).href; } catch (x) { return ""; } }
+    if (/^(localhost|127\.0\.0\.1)(:\d+)?([\/?#]|$)/i.test(t)) return "http://" + t; if (!/\s/.test(t) && /^[^\s\/?#@]+\.[a-z\u0080-\uffff]{2,}(:\d+)?([\/?#]|$)/i.test(t)) { try { return new URL("https://" + t).href; } catch (x) {} }
+    return "https://www.google.com/search?igu=1&q=" + encodeURIComponent(t);
+  }
+  function webSays(u) { try { var x = new URL(u), q = /(^|\.)google\./.test(x.hostname) && x.searchParams.get("q"); return { q: q || "", bar: q || (/igu=1/.test(x.search) ? "" : x.host.replace(/^www\./, "") + (x.pathname === "/" ? "" : x.pathname) + x.search), name: q || x.hostname.replace(/^www\./, "") }; } catch (e) { return { q: "", bar: "", name: "Browser" }; } }
+  function webPanel(card, it) {
+    var bar = $(".sp-url", card), box = $(".sp-page", card), nm = $(".sp-tn", card), bk = $('[data-web="back"]', card), past = [], turn = 0, loads = 0, ZS = [30, 40, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200];
+    /* a smaller page also gets more room, so a site can show its wide layout in a narrow panel */
+    var scale = function () { var z = (it.z || 100) / 100, f = $("iframe", box); $(".sp-zoom .z", card).textContent = Math.round(z * 100) + "%"; $(".sp-zoom", card).hidden = !it.url; if (f) { f.style.width = f.style.height = 100 / z + "%"; f.style.transform = z === 1 ? "" : "scale(" + z + ")"; } }, zoom = function (d) { var z = it.z || 100, n = d ? ZS.filter(function (x) { return d > 0 ? x > z : x < z; }) : [100]; if (!n.length) return; it.z = d < 0 ? n[n.length - 1] : n[0]; if (it.z === 100) delete it.z; scale(); saveLayout(); };
+    var head = function () { var s = webSays(it.url); if (document.activeElement !== bar) bar.value = s.bar; nm.textContent = it.url ? s.name : "Browser"; bk.disabled = !past.length && loads < 2; scale(); };
+    var say = function (h, b, u) { box.innerHTML = '<div class="sp-say">' + ic("globe") + "<b>" + esc(h) + "</b><span>" + esc(b) + "</span>" + (u ? '<button type="button" class="btn primary" data-web="out">Open in a new tab</button>' : "") + "</div>"; };
+    var show = function (src) { var f = document.createElement("iframe"); f.className = "sp-frame"; f.title = "Web page"; f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-presentation"); f.allow = "fullscreen; clipboard-write; encrypted-media; picture-in-picture"; f.src = src; loads = 0; f.addEventListener("load", function () { loads++; card.classList.remove("sp-busy"); head(); }); box.replaceChildren(f); scale(); };
+    var go = function (u, back) {
+      var my = ++turn; if (!u) { it.url = ""; loads = 0; card.classList.remove("sp-busy"); box.innerHTML = '<div class="sp-home">' + WEB.map(function (w) { return '<button type="button" data-url="' + esc(w[0]) + '"><i>' + esc(w[1][0]) + "</i><span>" + esc(w[1]) + "</span></button>"; }).join("") + "</div>"; saveLayout(); return head(); }
+      var x = new URL(u), local = /^(localhost|127\.0\.0\.1)$/.test(x.hostname); if (x.host === location.host) { it.t = "hub"; it.url = x.pathname.replace(/^\//, "") + x.search; saveLayout(); return renderPanes(); }
+      if (x.protocol === "http:" && !local && location.protocol === "https:") { x.protocol = "https:"; u = x.href; } if (!back && it.url && it.url !== u) past.push(it.url); it.url = u; loads = 0; saveLayout(); head(); card.classList.add("sp-busy");
+      var yt = window.HubPlayer && HubPlayer.yt(u); if (yt) return show("https://www.youtube-nocookie.com/embed/" + encodeURIComponent(yt.id) + (yt.t ? "?start=" + parseInt(yt.t, 10) : "")); if (local) return show(u);
+      box.replaceChildren(); fetch("/api/frame", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: u }) }).then(function (r) { return r.ok ? r.json() : { ok: true }; }, function () { return navigator.onLine ? { ok: true } : { ok: false, why: "off" }; }).then(function (r) {
+        if (my !== turn) return; if (r.ok) return show(u); card.classList.remove("sp-busy"); if (r.why === "off") say("You\u2019re offline", "Pages need the internet."); else if (r.why === "missing") say("That address can\u2019t be found", "Check the spelling."); else say(webSays(u).name + " can\u2019t be shown here", "The site doesn\u2019t allow being opened inside other pages.", 1);
+      });
+    };
+    card.addEventListener("click", function (e) { var t = e.target.closest("[data-url]"), b = e.target.closest("[data-web]"); if (t) return go(t.getAttribute("data-url")); if (!b) return; var w = b.getAttribute("data-web"); if (w === "back") { if (loads > 1) go(it.url, true); else go(past.pop() || "", true); } if (w === "again") go(it.url, true); if (w === "out-") zoom(-1); if (w === "in+") zoom(1); if (w === "z1") zoom(0); if (w === "out") window.open(it.url, "_blank", "noopener"); });
+    bar.addEventListener("focus", function () { bar.select(); }); bar.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); var u = webAddr(bar.value); bar.blur(); if (u) go(u); } if (e.key === "Escape") { bar.blur(); head(); } }); bar.addEventListener("blur", head);
+    card._home = function () { if (it.url) past.push(it.url); go(""); };
+    go(it.url || "", true);
+  }
+  /* draw the panels, keeping the ones already there (a Spacebar page keeps its place) */
   function renderPanes(scrollEnd) {
     var pane = $("#split"); if (!pane) return;
-    var list = $(".sp-list", pane), P = panes(), keep = {};
+    var list = $(".sp-list", pane), pinBox = $(".sp-pin", pane), P = panes(), keep = {}, at = 0;
+    $$(".sp-card", pane).forEach(function (c) { if (!P.some(function (x) { return x.k === c.getAttribute("data-k"); })) { if (c._kill) c._kill(); c.remove(); } });
     P.forEach(function (it) {
-      if (it.t === "file" && !FILES[it.id]) { if (!filesReady) return; it.t = "drop"; delete it.id; saveLayout(); }
-      var sig = it.t + ":" + (it.id || ""), card = $('.sp-card[data-k="' + it.k + '"]', list);
+      if (it.t === "file" && !FILES[it.id]) { if (!filesReady) return; it.t = "drop"; delete it.id; delete it.p; saveLayout(); }
+      var sig = it.t + ":" + (it.id || ""), card = $('.sp-card[data-k="' + it.k + '"]', pane);
       if (card && card.getAttribute("data-sig") !== sig) { if (card._kill) card._kill(); card.remove(); card = null; }
       if (!card) {
         card = el("div", "sp-card spt-" + it.t); card.setAttribute("data-k", it.k); card.setAttribute("data-sig", sig);
-        var tools = '<button type="button" class="ib" data-sp="x" aria-label="Close this panel" data-tip="Close">' + ic("x") + "</button>";
+        var tools = (it.t === "drop" ? "" : '<button type="button" class="ib" data-sp="more" aria-label="Panel menu" aria-haspopup="menu">' + ic("more") + "</button>") + '<button type="button" class="ib sp-unpin" data-sp="pin" aria-label="Unpin" data-tip="Unpin">' + ic("pin") + '</button><button type="button" class="ib sp-small" data-sp="small" aria-label="Close full screen" data-tip="Close full screen">' + ic("x") + '</button><button type="button" class="ib" data-sp="x" aria-label="Close this panel" data-tip="Close">' + ic("x") + "</button>";
         var chev = '<button type="button" class="ib sp-fold" data-sp="fold" aria-label="Collapse or expand" data-tip="Collapse">' + ic("chev") + "</button>";
         if (it.t === "hub") {
-          card.innerHTML = '<div class="sp-ch">' + chev + ic("split") + '<b>Study Hub</b><span class="sp"></span><button type="button" class="ib" data-sp="home" aria-label="Study Hub home" data-tip="Home">' + ic("reload") + '</button><button type="button" class="ib" data-sp="tab" aria-label="Open in a new tab" data-tip="Open in a new tab">' + ic("ext") + "</button>" + tools + '</div><div class="sp-cb"><iframe class="sp-frame" title="Study Hub" src="' + esc(it.url || "index.html") + '"></iframe></div>';
+          card.innerHTML = '<div class="sp-ch">' + chev + ic("split") + '<b>Spacebar</b><span class="sp"></span>' + tools + '</div><div class="sp-cb"><iframe class="sp-frame" title="Spacebar" src="' + esc(it.url || "index.html") + '"></iframe></div>';
           (function (it, fr) {
+            var t0 = 0, note = function () { try { if (!fr.offsetHeight) return; var w = fr.contentWindow, l = w.location; if (!/^https?:$/.test(l.protocol)) return; var u = l.pathname.replace(/^\//, "") + l.search, y = Math.round(w.scrollY); if (it.url === u && it.y === y) return; it.url = u; it.y = y; saveLayout(); } catch (x) {} };
+            var soon = function () { clearTimeout(t0); t0 = setTimeout(note, 400); };
             fr.addEventListener("load", function () {
               try {
-                var loc = fr.contentWindow.location;
+                var w = fr.contentWindow, loc = w.location, u = loc.pathname.replace(/^\//, "") + loc.search;
                 if (/notes\.html/.test(loc.pathname)) { fr.src = "index.html"; toast("Your notes are already open here"); return; }
-                it.url = loc.pathname.replace(/^\//, "") + loc.search + loc.hash; saveLayout();
+                /* back where you were: the page gets taller while pictures and formulas load, so keep at it for a moment, unless you scroll */
+                var y = it.url === u ? it.y || 0 : 0, tries = 0, mine = false, go = function () { if (mine || !y || !fr.isConnected || !fr.offsetHeight) return; w.scrollTo({ top: y, behavior: "instant" }); if (Math.abs(w.scrollY - y) > 4 || tries < 6) { if (tries++ < 30) return setTimeout(go, 200); } w.addEventListener("scroll", soon, { passive: true }); };
+                fr._go = function () { y = it.url === u ? it.y || 0 : 0; mine = false; tries = 0; go(); }; /* a folded panel is opened again */
+                ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (n) { w.addEventListener(n, function () { if (!mine) { mine = true; w.addEventListener("scroll", soon, { passive: true }); soon(); } }, { passive: true }); });
+                w.addEventListener("pagehide", note); if (y && !loc.hash) go(); else { it.url = u; it.y = 0; saveLayout(); w.addEventListener("scroll", soon, { passive: true }); }
               } catch (x) {}
             });
           })(it, $("iframe", card));
         } else if (it.t === "file") {
           var m = FILES[it.id], K = fileKind(m.name, m.type);
           card.classList.add("sp-k-" + K);
-          card.innerHTML = '<div class="sp-ch">' + chev + fileIcon(K, "fi") + "<b>" + esc(m.name) + '</b><span class="sp"></span><button type="button" class="ib" data-sp="reveal" aria-label="Show in files" data-tip="Show in files">' + ic("folderOpen") + '</button><button type="button" class="ib" data-sp="full" aria-label="Open full size" data-tip="Open full size">' + ic("expand") + "</button>" + tools + '</div><div class="sp-cb"></div>';
+          card.innerHTML = '<div class="sp-ch">' + chev + fileIcon(K, "fi") + "<b>" + esc(m.name) + '</b><span class="sp"></span>' + tools + '</div><div class="sp-cb"></div>';
           card._kill = renderFile($(".sp-cb", card), m, false);
+        } else if (it.t === "web") {
+          card.innerHTML = '<div class="sp-ch">' + chev + ic("globe") + '<b class="sp-tn">Browser</b><span class="sp"></span>' + tools + '</div><div class="sp-cb"><div class="sp-nav"><button type="button" class="ib" data-web="back" aria-label="Back" data-tip="Back">' + ic("left") + '</button><button type="button" class="ib" data-web="again" aria-label="Reload" data-tip="Reload">' + ic("reload") + '</button><input class="sp-url ta-plain" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search or type an address" aria-label="Search or type an address"><span class="sp-zoom" role="group" aria-label="Size of the page"><button type="button" data-web="out-" aria-label="Smaller" data-tip="Smaller">\u2212</button><button type="button" class="z" data-web="z1" data-tip="Back to 100%"></button><button type="button" data-web="in+" aria-label="Bigger" data-tip="Bigger">+</button></span></div><div class="sp-page"></div></div>';
+          webPanel(card, it);
         } else if (it.t === "text") {
           card.innerHTML = '<div class="sp-ch">' + chev + ic("notes") + '<b class="sp-tn"></b><span class="sp"></span>' +
-            '<button type="button" class="ib" data-sp="tcopy" aria-label="Copy the text" data-tip="Copy">' + ic("copy") + '</button>' +
-            '<button type="button" class="ib" data-sp="tnote" aria-label="Save as a note" data-tip="Save as a note">' + ic("plus") + '</button>' + tools + '</div>' +
+            tools + '</div>' +
             '<div class="sp-cb"><textarea class="sp-pad ta-plain" spellcheck="true" placeholder="Type or paste anything here. It stays in this panel." aria-label="Notepad"></textarea></div>';
           (function (it, ta, tn) {
             var name = function () { var l = String(it.text || "").split("\n").filter(function (x) { return x.trim(); })[0] || ""; tn.textContent = it.name || (l ? l.trim().slice(0, 48) : "Notepad"); };
             var fit = function () { ta.style.height = "auto"; ta.style.height = Math.max(220, Math.min(ta.scrollHeight + 4, innerHeight * 0.7)) + "px"; };
             var later = debounce(function () { saveLayout(); }, 500);
-            ta.value = it.text || ""; name(); requestAnimationFrame(fit);
+            ta.value = it.text || ""; name(); requestAnimationFrame(fit); ta.closest(".sp-card")._fit = fit;
             ta.addEventListener("input", function () { it.text = ta.value; name(); fit(); later(); });
           })(it, $("textarea", card), $(".sp-tn", card));
         } else {
-          card.innerHTML = '<div class="sp-ch">' + chev + ic("file") + '<b>Empty panel</b><span class="sp"></span>' + tools + '</div><div class="sp-cb"><div class="sp-drop" data-sp="up">' + ic("upload") + "<b>Drop a file here</b><span>PDF, pictures, slides, Word, spreadsheets, code and more</span></div></div>";
+          card.innerHTML = '<div class="sp-ch">' + chev + ic("file") + '<b>Empty panel</b><span class="sp"></span>' + tools + '</div><div class="sp-cb"><div class="sp-drop" data-sp="up">' + ic("upload") + "<b>" + (matchMedia("(hover:none)").matches ? "Choose a file" : "Drop a file here") + "</b><span>PDF, pictures, slides, Word, spreadsheets, code and more</span></div></div>";
         }
       }
+      if (!$(".rz-card", card)) card.appendChild(el("div", "rz-card")); spHeight(card, it);
       card.classList.toggle("sp-shut", !!it.c); var fb = $(".sp-fold", card); if (fb) fb.setAttribute("aria-expanded", it.c ? "false" : "true");
-      list.appendChild(card); keep[it.k] = 1;
+      /* a frame that is moved in the page loads again from its first address: leave a panel alone when it's already in its place */
+      if (it.p) { if (card.parentNode !== pinBox) spMove(pinBox, card, null); } else { if (list.children[at] !== card) spMove(list, card, list.children[at] || null); at++; } keep[it.k] = 1;
     });
-    $$(".sp-card", list).forEach(function (c) { if (!keep[c.getAttribute("data-k")]) { if (c._kill) c._kill(); c.remove(); } });
+    if (bigPanel && !$(".sp-full", pane)) bigPanel();
+    var pinned = P.filter(function (x) { return x.p; })[0]; pinBox.hidden = !pinned; pinBox.classList.toggle("shut", !!(pinned && pinned.c)); $(".rz-pin", pane).hidden = !pinned || !!pinned.c; pinBox.style.flexBasis = (U.pinH || 50) + "%";
+    $$(".sp-card", pane).forEach(function (c) { if (!keep[c.getAttribute("data-k")]) { if (c._kill) c._kill(); c.remove(); } });
     if (scrollEnd) { var last = list.lastElementChild; if (last) last.scrollIntoView({ behavior: "smooth", block: "start" }); }
   }
   var filesReady = false;
@@ -3681,15 +3963,25 @@
     }).catch(function () { toast("Use " + MOD + "V to paste here."); });
     else navigator.clipboard.readText().then(function (t) { go("", t); }).catch(function () { toast("Use " + MOD + "V to paste here."); });
   }
-  function noteMenuItems(id) {
+  function noteMenuItems(id, at) {
     var n = N[id]; if (!n) return [];
     if (n.trashed) return [n.title || "Untitled", ["restore", "Restore", function () { n.trashed = 0; persist(n); renderSide(); toast("Note restored"); }]];
+    /* most of these work on the open note: open it first, and give its pictures and canvases a moment to draw */
+    var on = function (fn) { return function () { var same = cur && cur.id === id; if (!same) openNote(id); setTimeout(function () { if (cur && cur.id === id) fn(); }, same ? 0 : 450); }; };
+    var r = at && at.getBoundingClientRect(), spot = { getBoundingClientRect: function () { return r; } }, next = function (items) { return function () { menuAt(at ? spot : $("#more-btn"), items, { focus: true }); }; };
+    var into = FOLDERS.filter(function (f) { return f.id !== n.folder; }).map(function (f) { return ["folder", folderPath(f.id).map(function (x) { return x.n; }).join(" / "), function () { moveNode("note", id, f.id); }]; }); if (n.folder) into.unshift(["upload", "Top level", function () { moveNode("note", id, ""); }]);
     return [n.title || "Untitled",
       ["notes", "Open", function () { openNote(id); }],
-      ["pin", n.pinned ? "Unpin" : "Pin to top", function () { n.pinned = !n.pinned; persist(n); renderSide(); }],
-      ["edit", "Rename", function () { openNote(id); setTimeout(function () { var t = $("#title"); t.focus(); t.select(); }, 30); }],
-      ["copy", "Duplicate", function () { openNote(id); duplicate(); }],
-      null, ["trash", "Move to trash", function () { trashNote(id); }]];
+      ["edit", "Rename", on(function () { var t = $("#title"); t.focus(); t.select(); })],
+      ["pin", n.pinned ? "Unpin" : "Pin to top", function () { n.pinned = !n.pinned; persist(n); renderSide(); if (cur === n) paintMeta(); }],
+      ["copy", "Duplicate", on(duplicate)],
+      into.length ? ["folder", "Move to\u2026", next(["Move to"].concat(into))] : 0,
+      null,
+      ["present", "Present", on(presentNote)],
+      ["share", "Share a link", on(shareNote)],
+      ["history", "Version history", on(showHistory)],
+      ["download", "Export\u2026", next(["Export", ["download", "Markdown (.md)", on(function () { exportAs("md"); })], ["download", "Web page (.html)", on(function () { exportAs("html"); })], ["download", "Plain text (.txt)", on(function () { exportAs("txt"); })], ["print", "Print or save as PDF", on(function () { exportAs("pdf"); })], ["copy", "Copy as Markdown", on(function () { exportAs("copy"); })]])],
+      null, ["trash", "Move to trash", function () { trashNote(id); }]].filter(function (x) { return x !== 0; });
   }
   document.addEventListener("contextmenu", function (e) {
     var t = e.target;
@@ -3722,26 +4014,27 @@
     if (img && !ro) {
       pickImg(img);
       var host = img.closest(".emb"), fidI = host && host.getAttribute("data-file");
-      var size = function (pw) { return function () { if (host) { img.parentNode.style.width = pw + "%"; host.setAttribute("data-pw", pw); host.style.setProperty("--pw", pw + "%"); } else { img.style.width = pw + "%"; img.setAttribute("data-pw", pw); img.removeAttribute("data-w"); } onEdit(); if (selImg) imgHandle(selImg); }; };
+      var size = function (pw) { return function () { imgDo(imgWidth, img, pw); IMG.pick(img); }; };
       return ctxAt(e, ["Picture",
         ["copy", "Copy picture", function () { fetch(img.src).then(function (x) { return x.blob(); }).then(function (b) { if (b.type !== "image/png") throw 0; return navigator.clipboard.write([new ClipboardItem({ "image/png": b })]); }).then(function () { toast("Picture copied"); }).catch(function () { toast("This picture can't be copied. Try dragging it instead."); }); }],
         fidI ? ["folderOpen", "Show in files", function () { revealFile(fidI); }] : null,
         null, "Text wrap",
-        [imgWrap(img) ? "" : "tick", "In line with text", function () { setImgWrap(img, ""); }],
-        [imgWrap(img) === "left" ? "tick" : "alignL", "Wrap text, picture on the left", function () { setImgWrap(img, "left"); }],
-        [imgWrap(img) === "right" ? "tick" : "alignR", "Wrap text, picture on the right", function () { setImgWrap(img, "right"); }],
+        [imgWrap(img) ? "" : "tick", "In line with text", function () { imgDo(setImgWrap, img, ""); }],
+        [imgWrap(img) === "left" ? "tick" : "alignL", "Wrap text, picture on the left", function () { imgDo(setImgWrap, img, "left"); }],
+        [imgWrap(img) === "right" ? "tick" : "alignR", "Wrap text, picture on the right", function () { imgDo(setImgWrap, img, "right"); }],
         imgWrap(img) ? null : "Align",
-        imgWrap(img) ? null : ["alignL", "Left", function () { setImgAlign(img, "left"); }],
-        imgWrap(img) ? null : ["alignC", "Centre", function () { setImgAlign(img, "center"); }],
-        imgWrap(img) ? null : ["alignR", "Right", function () { setImgAlign(img, "right"); }],
+        imgWrap(img) ? null : ["alignL", "Left", function () { imgDo(setImgAlign, img, "left"); }],
+        imgWrap(img) ? null : ["alignC", "Centre", function () { imgDo(setImgAlign, img, "center"); }],
+        imgWrap(img) ? null : ["alignR", "Right", function () { imgDo(setImgAlign, img, "right"); }],
         null, "Size",
         ["minus", "Small", size(33)], ["wide", "Medium", size(60)], ["expand", "Full width", size(100)],
-        null, ["trash", "Delete picture", function () { (host || img).remove(); selImg = null; placeHandle(); onEdit(); }]].filter(function (x, i, a) { return x !== null || (a[i - 1] !== null); }));
+        null, ["crop", "Crop", function () { IMG.crop(img); }], ["trash", "Delete picture", function () { IMG.remove(img); }]].filter(function (x, i, a) { return x !== null || (a[i - 1] !== null); }));
     }
     /* a file or canvas card in the note */
     if (embEl && inEd && !ro) {
-      var fidE = embEl.getAttribute("data-file"), isB = embEl.getAttribute("data-kind") === "board", isD = embEl.getAttribute("data-kind") === "diagram";
+      var fidE = embEl.getAttribute("data-file"), isB = embEl.getAttribute("data-kind") === "board", isD = embEl.getAttribute("data-kind") === "diagram", isY = embEl.getAttribute("data-kind") === "yt";
       var click = function (a) { return function () { var b = embEl.querySelector('[data-emb="' + a + '"]'); if (b) b.click(); }; };
+      if (isY) return ctxAt(e, ["YouTube", ["ext", "Open on YouTube", click("ytopen")], null, ["trash", "Remove from the note", click("del")]]);
       return ctxAt(e, isD ? ["Diagram", ["edit", "Edit", function () { editDiagram(embEl); }], ["copy", "Copy its text", function () { navigator.clipboard && navigator.clipboard.writeText(embEl.getAttribute("data-src")).then(function () { toast("Copied"); }); }], null, ["trash", "Remove from the note", click("del")]] : isB ? ["Canvas", ["expand", "Open to edit", click("full")], null, ["trash", "Remove from the note", click("del")]]
         : [FILES[fidE] ? FILES[fidE].name : "File", ["expand", "Open", function () { openFile(fidE); }], ["folderOpen", "Show in files", function () { revealFile(fidE); }], null, ["trash", "Remove from the note", click("del")]]);
     }
@@ -3761,15 +4054,11 @@
           ["hl", "Highlight", function () { colorSel("bg", lastHl); }], ["link", "Link", function () { openLink(); }, MOD + "K"],
           ["clear", "Clear formatting", clearFormat],
           null, "Ask AI",
-          ["spell", "Fix spelling & grammar", function () { captureAiRange(); aiRun("fix"); }],
-          ["spark", "Improve writing", function () { captureAiRange(); aiRun("improve"); }],
-          ["smile", "Explain simply", function () { captureAiRange(); aiRun("simplify"); }],
-          ["translate", "Translate", function () { captureAiRange(); var tb = $('[data-act="translate"], [data-ai="translate"]'); if (tb) tb.click(); else aiRun("custom", { ask: "Translate this into English" }); }]);
+          ["spark", "Choose a tool\u2026", function () { captureAiRange(); var r = rangeIn(); menuAt(r ? rangeRect(r) : ed, ["Selected text"].concat(aiMenu())); }]);
       }
       if (cell) {
         items.push(null, "Table");
-        var tt = function (lbl) { return function () { tableTools(cell); var b = [].filter.call(document.querySelectorAll(".tbl-tools .tb-b"), function (x) { return x.textContent.trim() === lbl || x.title === lbl; })[0]; if (b) b.click(); }; };
-        items.push(["plus", "Add row", tt("+ Row")], ["plus", "Add column", tt("+ Column")], ["minus", "Delete row", tt("\u2212 Row")], ["minus", "Delete column", tt("\u2212 Column")]);
+        items = items.concat(TBL.menu(cell));
       } else if (!has) {
         items.push(null, "Turn into");
         ["text", "h1", "h2", "ul", "check"].forEach(function (id) { var it = slashItem(id); if (it) items.push(it); });
@@ -3788,9 +4077,10 @@
       ["keys", "Keyboard shortcuts", showKeys, MOD + "/"]].filter(Boolean));
   }, true); /* capture: embedded blocks stop right-clicks from bubbling */
   function toggleFocus() { app.classList.toggle("focus"); toast(app.classList.contains("focus") ? "Focus mode. Press Esc to leave." : "Focus mode off"); }
-  $("#new-btn").addEventListener("click", function (e) { menuAt(e.currentTarget, TPL.reduce(function (acc, t, i) { if (!i || TPL[i - 1].g !== t.g) acc.push(t.g === "Start" ? "New" : t.g); acc.push([t.icon, t.n, function () { newNote(t.id); }, t.id === "blank" ? (MAC ? "⌥N" : "Alt+N") : ""]); return acc; }, []).concat([null, ["fileplus", "Code or text file", function () { newFolder(U.cwd, "newfile"); }]]), { right: true }); });
+  /* what a new note can be: a canvas, a blank one or a template */
+  function newMenu(at) { menuAt(at, TPL.reduce(function (acc, t, i) { if (!i || TPL[i - 1].g !== t.g) acc.push(t.g === "Start" ? "New" : t.g); acc.push([t.icon, t.n, function () { newNote(t.id); }, t.id === "blank" ? (MAC ? "⌥N" : "Alt+N") : ""]); return acc; }, [])); }
   function showKeys() {
-    var K = [["Bold", MOD + "B"], ["Italic", MOD + "I"], ["Underline", MOD + "U"], ["Strike through", MOD + "Shift+X"], ["Inline code", MOD + "E"], ["Link", MOD + "K"], ["Highlight", MOD + "Shift+H"],
+    var K = [["Bold", MOD + "B"], ["Italic", MOD + "I"], ["Underline", MOD + "U"], ["Strike through", MOD + "Shift+X"], ["Link", MOD + "K"], ["Highlight", MOD + "Shift+H"],
       ["Heading 1, 2, 3", MOD + (MAC ? "⌥" : "Alt+") + "1 / 2 / 3"], ["Text", MOD + (MAC ? "⌥" : "Alt+") + "0"], ["Bullet list", MOD + "Shift+8"], ["Numbered list", MOD + "Shift+7"], ["Checklist", MOD + "Shift+9"],
       ["Indent / outdent in lists", "Tab / Shift+Tab"], ["Next table cell", "Tab"], ["Undo / redo", MOD + "Z / " + (MAC ? "⇧⌘Z" : "Ctrl+Y")], ["Find and replace", MOD + "F"], ["AI assistant", MOD + "J"], ["New note", "Alt+N"],
       ["Show or hide the list", MOD + "\\"], ["Focus mode", MOD + "Shift+."], ["Blocks menu", "/"], ["Heading", "# then space"], ["Bullet list", "- then space"], ["Numbered list", "1. then space"], ["Checklist", "[] then space"],
@@ -3814,6 +4104,7 @@
     if (mod && lk === "f" && !e.shiftKey && cur) { e.preventDefault(); openFind(); return; }
     if (mod && lk === "h" && !e.shiftKey && !MAC && cur) { e.preventDefault(); openFind(true); return; }
     if (mod && lk === "j") { e.preventDefault(); captureAiRange(); togglePane("ai"); return; }
+    if (mod && lk === "p" && !e.shiftKey && cur) { e.preventDefault(); printNote(); return; }
     if (mod && lk === "s") { e.preventDefault(); dirty = true; save(); toast("Saved"); return; }
     if (mod && e.key === "\\") { e.preventDefault(); toggleSide(); return; }
     if (mod && e.key === "/") { e.preventDefault(); showKeys(); return; }
@@ -3882,5 +4173,6 @@
   else if (U.sel && N[U.sel] && inFolder(N[U.sel], U.folder)) openNote(U.sel);
   else { var first = filtered()[0]; if (first) openNote(first.id); else showBlank(); }
   paintTools();
+  if (window.ResizeObserver) new ResizeObserver(function () { var p = $("#paper"); p.classList.toggle("narrow", p.clientWidth < 600); }).observe($("#paper"));
   window.StudyHubNotes = { open: openNote, all: function () { return N; } };
 })();

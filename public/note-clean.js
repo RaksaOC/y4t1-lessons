@@ -13,6 +13,11 @@
     return /^(https?:|mailto:|#)/i.test(u);
   }
   /* own: content from this editor (keep its colours and alignment). Otherwise (paste, import, AI) drop colours. */
+  /* a cropped picture remembers the whole one (a file on this device) and the part that is showing */
+  function orig(from, to) {
+    var o = from.getAttribute("data-orig"), k = from.getAttribute("data-crop"); if (!/^[a-z0-9]{4,40}$/i.test(o || "")) return;
+    to.setAttribute("data-orig", o); if (/^(0|1|0?\.\d+)(,(0|1|0?\.\d+)){3}$/.test(k || "")) to.setAttribute("data-crop", k);
+  }
   function mathNode(tex, block) { var m = document.createElement("span"); m.className = "math"; m.setAttribute("data-tex", tex); if (block) m.setAttribute("data-block", "1"); m.textContent = tex; return m; }
   function clean(html, own) {
     var doc = new DOMParser().parseFromString("<!doctype html><body>" + html, "text/html");
@@ -36,9 +41,19 @@
           var kd = c.getAttribute("data-kind"), eb = document.createElement("div"); eb.className = "emb";
           if (kd === "board" && /^[a-z0-9]{4,40}$/i.test(c.getAttribute("data-board") || "")) { eb.setAttribute("data-kind", "board"); eb.setAttribute("data-board", c.getAttribute("data-board")); var hh = parseInt(c.getAttribute("data-h"), 10); if (hh >= 200 && hh <= 2000) eb.setAttribute("data-h", hh); }
           else if (kd === "file" && /^[a-z0-9]{4,40}$/i.test(c.getAttribute("data-file") || "")) { eb.setAttribute("data-kind", "file"); eb.setAttribute("data-file", c.getAttribute("data-file")); var epw = parseInt(c.getAttribute("data-pw"), 10); if (epw >= 8 && epw <= 100) eb.setAttribute("data-pw", epw); var ewr = c.getAttribute("data-wrap"); if (ewr === "left" || ewr === "right") eb.setAttribute("data-wrap", ewr); var eal = c.getAttribute("data-al"); if (eal === "center" || eal === "right") eb.setAttribute("data-al", eal); var nm = c.getAttribute("data-name"); if (nm) eb.setAttribute("data-name", nm.slice(0, 200)); }
+          else if (kd === "yt" && /^[\w-]{11}$/.test(c.getAttribute("data-id") || "")) { eb.setAttribute("data-kind", "yt"); eb.setAttribute("data-id", c.getAttribute("data-id")); var yt = parseInt(c.getAttribute("data-t"), 10); if (yt > 0 && yt < 1e6) eb.setAttribute("data-t", yt); }
           else if (kd === "diagram") { var ds = (c.getAttribute("data-src") || "").slice(0, 20000); if (!ds.trim()) continue; eb.setAttribute("data-kind", "diagram"); eb.setAttribute("data-src", ds); }
           else continue;
+          if (kd === "file") orig(c, eb);
           dst.appendChild(eb); continue;
+        }
+        if (c.classList.contains("pics")) { /* pictures side by side: nothing else goes in a row */
+          var hold = document.createElement("div"), row = document.createElement("div"); walk(c, hold, own); row.className = "pics";
+          [].forEach.call(hold.querySelectorAll("img,.emb"), function (x) { if (x.tagName === "IMG") { x.removeAttribute("data-pw"); x.removeAttribute("data-w"); x.style.width = ""; } x.removeAttribute("data-wrap"); x.removeAttribute("style"); row.appendChild(x); });
+          var rpw = parseInt(c.getAttribute("data-pw"), 10); if (rpw >= 20 && rpw < 100) row.setAttribute("data-pw", rpw); if (row.firstChild) dst.appendChild(row); continue;
+        }
+        if (c.classList.contains("cols")) {
+          var co = document.createElement("div"); co.className = "cols"; co.setAttribute("data-n", c.getAttribute("data-n") === "3" ? "3" : "2"); walk(c, co, own); if (co.firstChild) dst.appendChild(co); continue;
         }
         if (c.classList.contains("callout")) {
           var cd = document.createElement("div"); cd.className = "callout"; var k = c.getAttribute("data-kind"); cd.setAttribute("data-kind", KINDS[k] ? k : "key");
@@ -65,6 +80,7 @@
         if (/vertical-align\s*:\s*sub/i.test(st)) add("sub");
         var dfv = own && c.getAttribute("data-font");
         if (dfv && /^[a-z0-9-]{1,40}$/i.test(dfv)) { add("span"); inner.setAttribute("data-font", dfv); }
+        var fz = own && parseInt(c.getAttribute("data-fs"), 10); if (fz >= 6 && fz <= 144) { add("span"); inner.setAttribute("data-fs", fz); inner.style.fontSize = fz + "px"; }
         if (own) {
           var col = (st.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i) || [])[1] || c.getAttribute("color");
           var bg = (st.match(/background(?:-color)?\s*:\s*([^;]+)/i) || [])[1];
@@ -84,12 +100,15 @@
         var w = c.getAttribute("data-w"); if (/^[smlf]$/.test(w || "")) e.setAttribute("data-w", w);
         var pw = parseInt(c.getAttribute("data-pw"), 10); if (pw >= 8 && pw <= 100) { e.setAttribute("data-pw", pw); e.style.width = pw + "%"; e.removeAttribute("data-w"); }
         var wr = c.getAttribute("data-wrap"); if (wr === "left" || wr === "right") e.setAttribute("data-wrap", wr);
-        dst.appendChild(e); continue;
+        orig(c, e); dst.appendChild(e); continue;
       }
       if (t === "LI") { var ch = c.getAttribute("data-checked"); if (ch === "true" || ch === "false") e.setAttribute("data-checked", ch); }
       if (t === "UL" && c.classList.contains("checklist")) e.className = "checklist";
-      if (t === "PRE") { var lg = c.getAttribute("data-lang"); if (/^(py|js|text)$/.test(lg || "")) e.setAttribute("data-lang", lg); }
+      if (t === "PRE") { var lg = c.getAttribute("data-lang"); if (/^(py|js|ts|html|css|json|sql|java|c|cpp|sh|php|go|rust|text)$/.test(lg || "")) e.setAttribute("data-lang", lg); }
       if (t === "OL") { var stt = parseInt(c.getAttribute("start"), 10); if (stt > 1 && stt < 10000) e.setAttribute("start", stt); }
+      if (t === "TABLE") { var tc = c.getAttribute("data-cols"), tl = c.getAttribute("data-lines"); if (/^\d{1,3}(\.\d)?(,\d{1,3}(\.\d)?){0,39}$/.test(tc || "")) e.setAttribute("data-cols", tc); if (/^(none|rows|outer|bold)$/.test(tl || "")) e.setAttribute("data-lines", tl); }
+      if (t === "TR") { var rh = parseInt(c.getAttribute("data-rh"), 10); if (rh >= 20 && rh <= 1200) { e.setAttribute("data-rh", rh); e.style.height = rh + "px"; } }
+      if (t === "TD" || t === "TH") { var fl = c.getAttribute("data-fill"), va = c.getAttribute("data-va"); if (/^(grey|red|orange|yellow|green|teal|blue|purple|pink|acc)$/.test(fl || "")) e.setAttribute("data-fill", fl); if (va === "middle" || va === "bottom") e.setAttribute("data-va", va); }
       if (t === "TD" || t === "TH") ["colspan", "rowspan"].forEach(function (a) { var v = parseInt(c.getAttribute(a), 10); if (v > 1 && v <= 20) e.setAttribute(a, v); });
       if (own && /^(P|H1|H2|H3|LI|TD|TH|BLOCKQUOTE)$/.test(t)) { var al = (st.match(/text-align\s*:\s*(left|center|right|justify)/i) || [])[1]; if (al) e.style.textAlign = al.toLowerCase(); }
       if (t === "MARK" && own) { var mb = (st.match(/background(?:-color)?\s*:\s*([^;]+)/i) || [])[1]; if (mb) e.style.backgroundColor = mb.trim(); }

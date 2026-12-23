@@ -101,7 +101,7 @@
     paint();
     var a = at && at.getBoundingClientRect ? at.getBoundingClientRect() : null, w = card.offsetWidth, h = card.offsetHeight, x, y;
     if (!a || !a.width) { x = innerWidth / 2 - w / 2; y = innerHeight / 2 - h / 2; }
-    else if (at.closest && at.closest(".ann-dock") && innerWidth > 640) { x = a.left - w - 14; y = a.top + a.height / 2 - h / 2; }
+    else if (at.closest && at.closest(".ann-dock")) { var sd = at.closest(".ann-dock").dataset.side, flat = sd === "top" || sd === "bottom"; x = flat ? a.left + a.width / 2 - w / 2 : sd === "left" ? a.right + 14 : a.left - w - 14; y = sd === "top" ? a.bottom + 14 : sd === "bottom" ? a.top - h - 14 : a.top + a.height / 2 - h / 2; }
     else { x = Math.min(a.right - w, innerWidth - w - 8); if (at === pill) x = a.left + a.width / 2 - w / 2; y = a.bottom + 8 + h < innerHeight ? a.bottom + 8 : a.top - h - 8; }
     card.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + "px"; card.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + "px";
   }

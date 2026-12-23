@@ -1,4 +1,4 @@
-/* Working without internet, and installing Study Hub as an app (the saving itself is in sw.js).
+/* Working without internet, and installing Spacebar as an app (the saving itself is in sw.js).
    Pages you open are kept by themselves. When you're signed in or have the app installed, every page, quiz and 3D lab is saved
    in the background; "Save lessons for offline" adds their pictures too. The choices are in the account menu and the workspace's ... menu. */
 (function () {

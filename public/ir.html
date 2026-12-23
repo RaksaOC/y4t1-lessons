@@ -1,27 +1,28 @@
 <!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- seo -->
-<meta name="description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, link analysis with PageRank and HITS, and embeddings and dense retrieval, with demos, quizzes and an exam.">
-<link rel="canonical" href="https://studyhub.chanraksa.com/ir.html">
+<title>Information Retrieval Notes: From Substring to NDCG · Spacebar</title>
+<meta name="description" content="How search engines work: inverted indexes, TF-IDF, BM25, evaluation, web crawling, PageRank and embeddings, with live demos, quizzes and a final exam.">
+<link rel="canonical" href="https://spacebar.chanraksa.com/ir.html">
+<meta name="robots" content="max-image-preview:large">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
+<meta name="application-name" content="Spacebar">
+<meta name="apple-mobile-web-app-title" content="Spacebar">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="Study Hub">
-<meta property="og:title" content="Information Retrieval: From Substring to NDCG · Study Hub">
-<meta property="og:description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, link analysis with PageRank and HITS, and embeddings and dense retrieval, with demos, quizzes and an exam.">
-<meta property="og:url" content="https://studyhub.chanraksa.com/ir.html">
-<meta property="og:image" content="https://studyhub.chanraksa.com/assets/og/ir.png">
+<meta property="og:site_name" content="Spacebar">
+<meta property="og:title" content="Information Retrieval Notes: From Substring to NDCG · Spacebar">
+<meta property="og:description" content="How search engines work: inverted indexes, TF-IDF, BM25, evaluation, web crawling, PageRank and embeddings, with live demos, quizzes and a final exam.">
+<meta property="og:url" content="https://spacebar.chanraksa.com/ir.html">
+<meta property="og:image" content="https://spacebar.chanraksa.com/assets/og/ir.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Information Retrieval: From Substring to NDCG">
+<meta property="og:image:alt" content="Information Retrieval Notes: From Substring to NDCG · Spacebar">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Information Retrieval: From Substring to NDCG · Study Hub">
-<meta name="twitter:description" content="Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, link analysis with PageRank and HITS, and embeddings and dense retrieval, with demos, quizzes and an exam.">
-<meta name="twitter:image" content="https://studyhub.chanraksa.com/assets/og/ir.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Information Retrieval: From Substring to NDCG", "url": "https://studyhub.chanraksa.com/ir.html", "description": "Information Retrieval from substring search to NDCG: inverted indexes, Boolean retrieval, TF-IDF, cosine and BM25, evaluation, collecting documents with web scraping, crawling the web graph, link analysis with PageRank and HITS, and embeddings and dense retrieval, with demos, quizzes and an exam.", "inLanguage": "en", "educationalLevel": "Undergraduate, year 4", "learningResourceType": "Lesson notes", "about": "Information Retrieval", "isAccessibleForFree": true, "isPartOf": {"@type": "WebSite", "name": "Study Hub", "url": "https://studyhub.chanraksa.com/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","name":"Information Retrieval Notes: From Substring to NDCG","url":"https://spacebar.chanraksa.com/ir.html","description":"How search engines work: inverted indexes, TF-IDF, BM25, evaluation, web crawling, PageRank and embeddings, with live demos, quizzes and a final exam.","image":"https://spacebar.chanraksa.com/assets/og/ir.png","inLanguage":"en","educationalLevel":"Undergraduate, year 4","learningResourceType":"Lesson","about":"Information retrieval","isAccessibleForFree":true,"hasPart":{"@type":"LearningResource","learningResourceType":"Quiz","name":"Information Retrieval final exam","url":"https://spacebar.chanraksa.com/exam-ir.html"},"isPartOf":{"@id":"https://spacebar.chanraksa.com/#site"}},{"@type":"WebSite","@id":"https://spacebar.chanraksa.com/#site","name":"Spacebar","alternateName":"Study Hub","url":"https://spacebar.chanraksa.com/"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Spacebar","item":"https://spacebar.chanraksa.com/"},{"@type":"ListItem","position":2,"name":"Information Retrieval Notes: From Substring to NDCG","item":"https://spacebar.chanraksa.com/ir.html"}]}]}</script>
 <!-- /seo -->
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 
@@ -33,6 +34,8 @@
 <script src="annotate.js" defer></script>
 <script src="search.js" defer></script>
 <script src="mindmap.js" defer></script>
+<script src="float-resize.js" defer></script>
+<script src="music.js" defer></script>
 <script src="lesson-ai.js" defer></script>
 <script src="side-menus.js" defer></script>
 <script src="focus-timer.js" defer></script>
@@ -41,7 +44,6 @@
 <script src="quizzes/ir.js" defer></script>
 <script src="assets/ir/glove50.js"></script>
 <script src="quiz.js" defer></script>
-<title>Information Retrieval: From Substring to NDCG · Study Hub</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -411,7 +413,7 @@ dialog.zoom button{margin-top:10px;background:#fff;color:#000;border-color:#000}
 <style>
 /* Phones and tablets: the progress bar stays on screen and opens the menu */
 .progress-pill{font:inherit;text-align:left;border-radius:0}
-.pp-menu,.toc-close,.toc-scrim{display:none}
+.pp-menu,.toc-scrim{display:none}
 .legend .chip{margin:0}
 @media (max-width:960px){
   .shell{padding-top:calc(env(safe-area-inset-top,0px) + 66px)}
@@ -431,7 +433,6 @@ dialog.zoom button{margin-top:10px;background:#fff;color:#000;border-color:#000}
   .toc-scrim{display:block;position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .22s ease}
   .nav-open .toc-scrim{opacity:1;pointer-events:auto}
   body.nav-open{overflow:hidden}
-  .toc-close{display:block}
   .toc-top{position:sticky;top:0;z-index:1;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 14px) 0 12px;border-bottom:var(--bw2,2px) solid var(--box,var(--ink));margin-bottom:12px}
   .toc .toc-top a.hub-back{margin:0;align-self:stretch;display:flex;align-items:center}
   .toc-top .theme-btn{margin:0;grid-column:1 / -1}
@@ -522,7 +523,6 @@ dialog.zoom button{margin-top:10px;background:#fff;color:#000;border-color:#000}
 <nav class="toc" id="toc-nav" aria-label="Contents">
   <div class="toc-top">
   <a class="hub-back" href="index.html">← All subjects</a>
-  <button class="btn toc-close" id="toc-close" type="button" aria-label="Close menu">Close</button>
   <button class="btn theme-btn" id="theme-btn" type="button" aria-label="Switch colour theme"><span id="theme-lbl">Dark mode</span><span class="ico" aria-hidden="true">◐</span></button>
   </div>
   <details id="toc-d" open>
@@ -2650,8 +2650,8 @@ https://example.edu/programs,https://example.edu/computing
   <h3>7.11 HITS, worked through</h3>
   <p>The lecture's graph has five pages. Read off the slides' sums, its links are: A → B, C, D. B → C, D, E. C → A, D. D → C, E. E → A, C.</p>
   <p><b>Step 1, authorities.</b> All hubs are 1, so each authority is just its in-degree: \(a(A) = h(C) + h(E) = 2\), \(a(B) = 1\), \(a(C) = h(A)+h(B)+h(D)+h(E) = 4\), \(a(D) = 3\), \(a(E) = 2\).</p>
-  <p><b>Step 2, rescale.</b> \(\lVert a\rVert = \sqrt{2^2+1^2+4^2+3^2+2^2} = \sqrt{34} = 5.831\). Divide: A 0.3430, B 0.1715, C 0.6860, D 0.5145, E 0.3430.</p>
-  <p><b>Step 3, hubs.</b> Use those new authorities: \(h(A) = a(B)+a(C)+a(D) = 0.1715+0.6860+0.5145 = 1.3720\). Likewise B 1.5435, C 0.8575, D 1.0290, E 1.0290.</p>
+  <p><b>Step 2, rescale.</b> <span class="mx-w">\(\lVert a\rVert = \sqrt{2^2+1^2+4^2+3^2+2^2} = \sqrt{34} = 5.831\)</span>. Divide: A 0.3430, B 0.1715, C 0.6860, D 0.5145, E 0.3430.</p>
+  <p><b>Step 3, hubs.</b> Use those new authorities: <span class="mx-w">\(h(A) = a(B)+a(C)+a(D) = 0.1715+0.6860+0.5145 = 1.3720\)</span>. Likewise B 1.5435, C 0.8575, D 1.0290, E 1.0290.</p>
   <p><b>Step 4, rescale.</b> \(\lVert h\rVert = 2.6679\), so the hubs become A 0.5143, B 0.5785, C 0.3214, D 0.3857, E 0.3857.</p>
   <div class="call warn"><span class="tag">Careful</span>
     <p>Slide 18's table is headed "Normalized authority", but those are the <b>hub</b> scores. And, as the slide says, that's only <b>one iteration</b>. Run it to the end and the authorities settle at C 0.700, D 0.527, E 0.371, A 0.236, B 0.198, with B the best hub (0.596).</p>
@@ -4486,14 +4486,14 @@ addEventListener("scroll",function(){if(!t)t=setTimeout(save,500);},{passive:tru
 <script>
 /* ---------- Phones and tablets: tap the progress bar for the menu ---------- */
 (function(){
-  var mq=matchMedia("(max-width:960px)"),body=document.body,pill=document.getElementById("pp"),nav=document.getElementById("toc-nav"),scrim=document.getElementById("toc-scrim"),closeBtn=document.getElementById("toc-close"),d=document.getElementById("toc-d");
+  var mq=matchMedia("(max-width:960px)"),body=document.body,pill=document.getElementById("pp"),nav=document.getElementById("toc-nav"),scrim=document.getElementById("toc-scrim"),d=document.getElementById("toc-d");
   function isOpen(){return body.classList.contains("nav-open");}
   function setOpen(o,refocus){
     body.classList.toggle("nav-open",o);pill.setAttribute("aria-expanded",o?"true":"false");
     if(o){
       var a=nav.querySelector("a.active");
       if(a){var r=a.getBoundingClientRect(),n=nav.getBoundingClientRect();nav.scrollTop+=r.top-n.top-(n.height+110)/2;}else nav.scrollTop=0;
-      closeBtn.focus({preventScroll:true});
+      nav.tabIndex=-1;nav.style.outline="none";nav.focus({preventScroll:true});
     }else if(refocus)pill.focus({preventScroll:true});
   }
   function sync(){
@@ -4501,7 +4501,6 @@ addEventListener("scroll",function(){if(!t)t=setTimeout(save,500);},{passive:tru
     else{pill.tabIndex=-1;pill.setAttribute("aria-hidden","true");pill.removeAttribute("aria-label");setOpen(false);}
   }
   pill.addEventListener("click",function(){if(mq.matches)setOpen(!isOpen());});
-  closeBtn.addEventListener("click",function(){setOpen(false,true);});
   scrim.addEventListener("click",function(){setOpen(false,true);});
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&isOpen())setOpen(false,true);});
   nav.addEventListener("click",function(e){if(!mq.matches)return;if(e.target.closest("summary"))e.preventDefault();else if(e.target.closest("a"))setOpen(false);});

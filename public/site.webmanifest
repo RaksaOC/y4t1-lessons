@@ -1,8 +1,9 @@
 {
   "id": "/",
-  "name": "Study Hub",
-  "short_name": "Study Hub",
-  "description": "Study notes for Year 4 and the Fast Track, with live demos, chapter quizzes and final exams. Sign in with Google to keep your progress on every device.",
+  "name": "Spacebar",
+  "short_name": "Spacebar",
+  "description": "Study notes with live demos, quizzes and exams, and Studio for writing your own. Sign in with Google to keep your work on every device.",
+  "categories": ["education", "productivity"],
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -28,7 +29,7 @@
   ],
   "shortcuts": [
     {
-      "name": "Workspace",
+      "name": "Studio",
       "url": "/notes.html",
       "icons": [
         {

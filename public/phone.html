@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Spacebar remote</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/phone.css">
+<script src="/phone.js" defer></script>
+</head>
+<body>
+<header><img src="/favicon.svg" alt="" width="26" height="26"><div><small id="st">Connecting…</small><b id="ttl">Spacebar</b></div></header>
+<main id="slides" hidden>
+  <div class="cnt" id="cnt"></div>
+  <p class="sn" id="sn"></p>
+  <div class="nav"><button type="button" data-c="prev" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-c="black" aria-label="Black screen"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></button><button type="button" class="nx" data-c="next" aria-label="Next slide"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+</main>
+<p id="none" hidden>Open a note on your computer to send things to it.</p>
+<main id="send">
+  <label class="big"><input type="file" id="cam" accept="image/*" capture="environment"><svg viewBox="0 0 24 24"><path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.6"/></svg>Take a photo</label>
+  <label class="row"><input type="file" id="lib" accept="image/*" multiple><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M4 16l5-5 5 5 2.5-2.5L20.5 17"/></svg>Choose from the library</label>
+  <label class="sw"><span>Turn it into text</span><input type="checkbox" id="read" role="switch"></label>
+  <form id="tf"><textarea id="tx" rows="1" placeholder="Send text or a link" aria-label="Text to send"></textarea><button aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4.5 12L20 4.5 14 20l-2.5-6z"/></svg></button></form>
+  <section id="sent" hidden><h2>In your note <span id="num"></span></h2><div id="log" aria-live="polite"></div></section>
+</main>
+<div id="view" role="dialog" aria-label="Photo" hidden><img alt=""><div><button type="button" data-v="rm">Remove from note</button><button type="button" data-v="x">Done</button></div></div>
+</body>
+</html>

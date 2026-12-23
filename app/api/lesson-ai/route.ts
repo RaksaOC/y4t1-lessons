@@ -1,5 +1,6 @@
 import { json, refuse } from "@/lib/guard";
 import { aiReady, streamAI, type Content } from "@/lib/llm";
+import { aiUse } from "@/lib/usage";
 
 /* Lesson AI assistant: chat about the lesson page the student is reading.
    The page sends the lesson's text (and the part they're on or selected), the question and the last few turns;
@@ -30,7 +31,7 @@ export async function POST(req: Request): Promise<Response> {
   const focusKind = body.focusKind === "selection" ? "selected this passage" : "is reading this section";
 
   const system =
-    `You are the study assistant built into a university lesson page in Study Hub called "${title || "this lesson"}". ` +
+    `You are the study assistant built into a university lesson page in Spacebar called "${title || "this lesson"}". ` +
     "Answer the student's questions about the lesson clearly and accurately, at the level of the page. " +
     "Use the lesson notes below as your main source, with the same terms and examples; when something is covered in a section, name that section. " +
     "If the notes don't cover it, answer from general knowledge and say briefly that it isn't in these notes. " +
@@ -47,5 +48,5 @@ export async function POST(req: Request): Promise<Response> {
   });
   contents.push({ role: "user", parts: [{ text: ask }] });
 
-  return streamAI({ geminiModel: MODEL, system, contents, maxTokens: 1500, temperature: 0.4 });
+  return streamAI({ use: aiUse(req, "lesson", title), geminiModel: MODEL, system, contents, maxTokens: 1500, temperature: 0.4 });
 }

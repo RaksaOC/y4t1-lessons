@@ -202,7 +202,7 @@
 :root[data-look="neon-poster"] .head:hover{filter:brightness(1.12);color:#fff}
 :root[data-look="neon-poster"] .head:hover h2{color:#fff}
 :root[data-look="neon-poster"] .subj{border-color:var(--box)}
-:root[data-look="orbit"] .chapter-head .num::before,:root[data-look="orbit"] .eyebrow::before,:root[data-look="orbit"] .slidebar > span:first-child::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hi);margin-right:8px;vertical-align:.12em}
+:root[data-look="orbit"] .chapter-head .num::before,:root[data-look="orbit"] .eyebrow::before,:root[data-look="orbit"] .slidebar > .sb-brand::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hi);margin-right:8px;vertical-align:.12em}
 :root[data-look="orbit"] .chapter-head .num,:root[data-look="orbit"] .eyebrow,:root[data-look="orbit"] .slidebar{text-transform:uppercase;letter-spacing:.04em}
 :root[data-look="orbit"] .chapter-head{background-color:var(--band-bg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 300' preserveAspectRatio='none'%3E%3Cpath d='M-40 250C180 40 560 10 840 150' fill='none' stroke='%23F37338' stroke-width='1.4'/%3E%3Cpath d='M-30 60C200 300 600 310 830 40' fill='none' stroke='%23F37338' stroke-width='1' opacity='.55'/%3E%3Ccircle cx='648' cy='52' r='6' fill='%23F37338'/%3E%3C/svg%3E");background-size:100% 100%;box-shadow:var(--pop)}
 :root[data-look="orbit"] .subj{border-radius:40px;border-color:transparent}
@@ -281,7 +281,7 @@
 :root[data-look="heads-up"] h1,:root[data-look="heads-up"] h2{text-shadow:var(--hu-text-glow)}
 :root[data-look="heads-up"] .chapter-head h2{text-shadow:0 0 16px color-mix(in srgb,var(--band-ink) 40%,transparent)}
 :root[data-look="heads-up"] .chapter-head .num::before{content:"// "}
-:root[data-look="heads-up"] .slidebar > span:first-child::before,:root[data-look="heads-up"] .eyebrow::before{content:"";display:inline-block;width:6px;height:6px;background:var(--hi);margin-right:8px;vertical-align:.1em;animation:hu-blink 1.4s infinite}
+:root[data-look="heads-up"] .slidebar > .sb-brand::before,:root[data-look="heads-up"] .eyebrow::before{content:"";display:inline-block;width:6px;height:6px;background:var(--hi);margin-right:8px;vertical-align:.1em;animation:hu-blink 1.4s infinite}
 :root[data-look="heads-up"] .btn{text-transform:uppercase;letter-spacing:.08em;font-size:12.5px;background:transparent}
 :root[data-look="heads-up"] .btn:hover{background:transparent;box-shadow:0 0 12px color-mix(in srgb,var(--hi) 35%,transparent)}
 :root[data-look="heads-up"] .qdots button{border-radius:1px}
@@ -375,3 +375,11 @@ button.mode-sw:focus-visible{outline:3px solid var(--hi,var(--ink));outline-offs
 nav.toc a.hub-back{display:flex;align-items:center;min-height:40px;padding:0 12px;margin:0 0 10px;line-height:1.2}
 nav.toc .look,nav.toc .dl{margin:0 0 10px}
 nav.toc .look-btn,nav.toc .dl-btn,nav.toc .tts-go{min-height:40px}
+
+/* ===== phones and tablets, on every page ===== */
+/* the bar on the home page stays on two lines: the name, then account, theme, notes and quiz */
+@media (max-width:520px){.slidebar .hub-ctl{flex-wrap:nowrap!important}.slidebar .hub-ctl .look{flex:1 1 0;min-width:0}.slidebar .acct-nm,.slidebar .hub-ctl>.rq-sep{display:none}.slidebar .acct-btn[aria-label^="Account"]{min-width:44px;justify-content:center}}
+/* fingers need bigger targets than a mouse */
+@media (pointer:coarse){button.btn{min-height:40px}button.btn.sm{min-height:36px;min-width:40px}main select:not(.xq-blank){min-height:40px}main input[type=range]{min-height:32px}.qdots{gap:12px!important}.qdots button{position:relative}.qdots button::before{content:"";position:absolute;inset:-11px -8px}.slidebar .btn,.slidebar .notes-btn,.slidebar .rq-btn{min-height:44px;min-width:44px!important}.toc a{padding-top:9px;padding-bottom:9px}main input[type=checkbox],main input[type=radio]{width:18px;height:18px}}
+/* nothing pushes a lesson sideways: long code wraps, wide formulas scroll by themselves, the read-aloud button stays beside its heading */
+@media (max-width:960px){main h2:has(>.tts-here),main h3:has(>.tts-here){padding-right:40px}main :not(pre)>code{overflow-wrap:anywhere}main .mx-w{display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}main li,main p,main td{min-width:0}}

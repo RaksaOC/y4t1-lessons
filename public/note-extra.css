@@ -1,0 +1,20 @@
+/* What notes can hold beyond plain text: columns, picture rows, table looks, code colours. Used by the workspace and the read-only page. */
+:root{--hl-kw:color-mix(in srgb,#8b5cf6 78%,var(--ink));--hl-fn:color-mix(in srgb,var(--hi,#1c7ed6) 45%,color-mix(in srgb,#1c7ed6 75%,var(--ink)));--hl-str:color-mix(in srgb,#2f9e44 76%,var(--ink));--hl-num:color-mix(in srgb,#e8590c 78%,var(--ink));--hl-com:color-mix(in srgb,var(--ink) 52%,var(--bg));--hl-typ:color-mix(in srgb,#0c8599 78%,var(--ink));--hl-op:color-mix(in srgb,var(--ink) 72%,var(--bg))}
+::highlight(hl-kw){color:var(--hl-kw)}::highlight(hl-fn){color:var(--hl-fn)}::highlight(hl-str){color:var(--hl-str)}::highlight(hl-num){color:var(--hl-num)}::highlight(hl-com){color:var(--hl-com)}::highlight(hl-typ){color:var(--hl-typ)}::highlight(hl-op){color:var(--hl-op)}
+/* columns */
+.ed .cols{column-gap:2.2em;column-rule:1px solid var(--nb);margin:1em 0}.ed .cols[data-n="2"]{column-count:2}.ed .cols[data-n="3"]{column-count:3}
+.ed .cols>:first-child{margin-top:0}.ed .cols :is(h1,h2,h3){break-after:avoid}.ed .cols :is(img,table,pre,.emb,.pics,li,.callout){break-inside:avoid}.ed .cols img{max-width:100%;width:100%!important}
+.narrow .ed .cols{column-count:1!important}@media (max-width:640px){.ed .cols{column-count:1!important}}
+/* pictures */
+.ed .pics{display:flex;align-items:flex-start;gap:12px;margin:1em 0;clear:both}
+.ed .pics>img,.ed .pics>.emb{flex:var(--ar,1) 1 0;min-width:0;width:0!important;max-width:none;margin:0!important;float:none}
+.ed .pics>img{height:auto}.ed .pics>.emb .ei-wrap{width:100%!important;margin:0}
+.ed li>img:not([data-wrap]){display:block;margin:.5em 0 .7em}.ed li>.emb{margin:.5em 0 .7em!important}.ed :is(ul,ol):has(>li>img[data-wrap]){display:flow-root}
+.ed blockquote,.ed .callout{overflow-wrap:anywhere}
+/* tables */
+.ed td[data-va=middle],.ed th[data-va=middle]{vertical-align:middle}.ed td[data-va=bottom],.ed th[data-va=bottom]{vertical-align:bottom}
+.ed [data-fill]{--f:var(--ink);background:color-mix(in srgb,var(--f) 22%,var(--bg))!important}.ed [data-fill=grey]{--f:#868e96}.ed [data-fill=red]{--f:#e03131}.ed [data-fill=orange]{--f:#e8590c}.ed [data-fill=yellow]{--f:#f0b400}.ed [data-fill=green]{--f:#2f9e44}.ed [data-fill=teal]{--f:#0c8599}.ed [data-fill=blue]{--f:#1c7ed6}.ed [data-fill=purple]{--f:#7048e8}.ed [data-fill=pink]{--f:#d6336c}.ed [data-fill=acc]{--f:var(--hi,var(--ink))}
+.ed table[data-lines=none] :is(td,th){border-color:transparent}.ed table[data-lines=rows] :is(td,th){border-left-color:transparent;border-right-color:transparent}.ed table[data-lines=outer]{border:1px solid color-mix(in srgb,var(--ink) 40%,transparent)}.ed table[data-lines=outer] :is(td,th){border-color:transparent}.ed table[data-lines=bold] :is(td,th){border:2px solid color-mix(in srgb,var(--ink) 55%,transparent)}
+/* YouTube */
+.yt{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+@media print{.ed .cols,.ed .pics,.ed table,.ed pre,.ed img{break-inside:avoid}}

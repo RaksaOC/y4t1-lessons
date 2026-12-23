@@ -1,4 +1,4 @@
-/* Study Hub canvas: a free-form board inside the notes app. Shapes, lines and arrows, text, sticky notes,
+/* Spacebar canvas: a free-form board inside the notes app. Shapes, lines and arrows, text, sticky notes,
    freehand pen and highlighter, images; move, resize, rotate, snap, layers, align, undo, zoom and PNG export.
    Drawn on a single 2D canvas, so what you see is exactly what gets exported.
    NoteCanvas.mount(host, doc, { onChange(doc), title, onTitle(t), readOnly, toast(msg) }) -> { destroy(), doc() } */
@@ -351,6 +351,17 @@
       var l = toLocal(it, p);
       return l.x >= it.x - tol && l.x <= it.x + it.w + tol && l.y >= it.y - tol && l.y <= it.y + it.h + tol;
     }
+    /* does the drag box (a..b) touch the item anywhere? Lines and drawings by their stroke, everything else by its (turned) box */
+    function touches(it, a, b) {
+      var line = !!it.pts, P = line ? (isLine(it) ? linePts(it) : it.pts) : corners(it), t = line ? (it.sw || 2) / 2 : 0, x0 = a.x - t, y0 = a.y - t, x1 = b.x + t, y1 = b.y + t;
+      var inBox = function (q) { return q[0] >= x0 && q[0] <= x1 && q[1] >= y0 && q[1] <= y1; }; if (P.some(inBox)) return true;
+      for (var i = line ? 1 : 0; i < P.length; i++) { /* does this edge pass through the box? */
+        var A = P[i], B = P[line ? i - 1 : (i + 1) % P.length], dx = B[0] - A[0], dy = B[1] - A[1], lo = 0, hi = 1, ok = true;
+        [[-dx, A[0] - x0], [dx, x1 - A[0]], [-dy, A[1] - y0], [dy, y1 - A[1]]].forEach(function (e) { if (!e[0]) { if (e[1] < 0) ok = false; return; } var r = e[1] / e[0]; if (e[0] < 0) lo = Math.max(lo, r); else hi = Math.min(hi, r); });
+        if (ok && lo <= hi) return true;
+      }
+      return !line && hit(it, { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, 0); /* the box is wholly inside it */
+    }
     function topAt(p) { var tol = 5 / view.z; for (var i = doc.items.length - 1; i >= 0; i--) if (!doc.items[i].hidden && hit(doc.items[i], p, tol)) return doc.items[i]; return null; }
     function textLayout(it) {
       var pad = it.type === "sticky" ? 16 : TEXTY[it.type] && it.type !== "text" ? 10 : 0;
@@ -663,7 +674,7 @@
       if (editing) endEdit();
       tool = t; hover = null; if (t !== "select" && t !== "hand") { sel = []; }
       [].forEach.call(rail.querySelectorAll("[data-tool]"), function (b) { b.classList.toggle("on", b.getAttribute("data-tool") === t); });
-      cv.style.cursor = t === "hand" ? "grab" : t === "select" ? "default" : t === "text" ? "text" : t === "eraser" ? "cell" : "crosshair";
+      cv.style.cursor = t === "hand" ? "grab" : t === "select" ? "var(--cur,default)" : t === "text" ? "text" : t === "eraser" ? "cell" : "crosshair";
       hintEl.textContent = HINTS[t] || ""; hintEl.style.opacity = 1;
       paintProps(); draw();
     }
@@ -1349,7 +1360,7 @@
       if (!drag) {
         if (tool === "select" && !ro) {
           var hnd = handleAt(s), top = hnd ? null : topAt(p);
-          cv.style.cursor = hnd ? (hnd.kind === "rot" ? "grab" : hnd.kind === "end" ? "move" : CURSORS[hnd.h]) : top ? (top.lock ? "not-allowed" : "move") : "default";
+          cv.style.cursor = hnd ? (hnd.kind === "rot" ? "grab" : hnd.kind === "end" ? "move" : CURSORS[hnd.h]) : top ? (top.lock ? "not-allowed" : "move") : "var(--cur,default)";
           if (top !== hover) { hover = top; draw(); }
         } else if ((tool === "line" || tool === "arrow") && !ro) { var hv = topAt(p); hv = hv && BOXY[hv.type] ? hv : null; if (hv !== hover) { hover = hv; draw(); } }
         return;
@@ -1367,7 +1378,7 @@
       if (drag.mode === "marquee") {
         drag.e = s;
         var a0 = toWorld(Math.min(drag.s.x, s.x), Math.min(drag.s.y, s.y)), a1 = toWorld(Math.max(drag.s.x, s.x), Math.max(drag.s.y, s.y));
-        var inside = doc.items.filter(function (it) { if (it.hidden) return false; var q = bbox(it); return q.x >= a0.x && q.y >= a0.y && q.x + q.w <= a1.x && q.y + q.h <= a1.y; }).map(function (it) { return it.id; });
+        var inside = doc.items.filter(function (it) { return !it.hidden && !it.lock && touches(it, a0, a1); }).map(function (it) { return it.id; });
         sel = drag.add ? drag.base.concat(inside.filter(function (id) { return drag.base.indexOf(id) < 0; })) : inside;
         draw(); return;
       }
@@ -1453,7 +1464,7 @@
       if (pinch) { if (Object.keys(pointers).length < 2) pinch = null; return; }
       if (!drag) return;
       var d = drag; drag = null; guides = [];
-      if (d.mode === "pan") { cv.style.cursor = tool === "hand" ? "grab" : "default"; return; }
+      if (d.mode === "pan") { cv.style.cursor = tool === "hand" ? "grab" : "var(--cur,default)"; return; }
       if (d.mode === "draw") { doc.items.push(d.item); commit(); return; }
       if (d.mode === "erase") { if (Object.keys(d.gone).length) { sel = sel.filter(byId); commit(); } else draw(); return; }
       if (d.mode === "marquee") { paintProps(); draw(); return; }
@@ -1580,7 +1591,7 @@
       if (k === "b") { var tbb = rail.querySelector('[data-tool="table"]'); if (tbb) tablePick(tbb); }
     }
     var cT = 0; function commitSoon() { clearTimeout(cT); cT = setTimeout(commit, 400); }
-    function onKeyUp(e) { if (e.key === " ") { spaceDown = false; cv.style.cursor = tool === "hand" ? "grab" : "default"; } }
+    function onKeyUp(e) { if (e.key === " ") { spaceDown = false; cv.style.cursor = tool === "hand" ? "grab" : "var(--cur,default)"; } }
     function onPaste(e) {
       if (ro || editing || !root.isConnected) return;
       if (e.target.closest && e.target.closest("input,textarea") && e.target !== cv) return;

@@ -1,4 +1,4 @@
-/* Study Hub accounts: sign in with Google and everything this site keeps in the browser follows you (lesson
+/* Spacebar accounts: sign in with Google and everything this site keeps in the browser follows you (lesson
    progress, notes and highlights, quiz answers, exam runs, saved quiz results, theme, read-aloud settings...).
    Load it first, before the other scripts, so it sees every write.
    - Every localStorage write is stamped (sync:meta, key -> ms). Signed out, nothing leaves the device.
@@ -19,6 +19,8 @@
   function jget(k, d) { try { var v = rd(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function jset(k, v) { try { raw.set.call(LS, k, JSON.stringify(v)); } catch (e) {} }
   var user = jget(USER, null);
+  /* the first visit after the site's address changed: bring over what this browser saved at the old one (carry.js) */
+  if ((location.hostname === "spacebar.chanraksa.com" || window.HUB_CARRY) && window.top === window.self && rd("sync:carried") !== "1") addEventListener("load", function () { var c = document.createElement("script"); c.src = "/carry.js"; document.head.appendChild(c); });
 
   /* ---------- stamp every write ---------- */
   function touch(k) {
@@ -184,9 +186,9 @@
       ".toc>.acct .acct-btn{flex:1 1 auto;min-width:0}" +
       ".acct-av{width:22px;height:22px;border-radius:50%;flex:none;object-fit:cover;background:var(--ink,#000);color:var(--bg,#fff);display:inline-grid;place-items:center;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0}" +
       ".acct-nm{overflow:hidden;text-overflow:ellipsis;max-width:14ch}" +
-      ".acct-menu{position:absolute;z-index:60;top:calc(100% + 6px);right:0;min-width:250px;max-width:min(320px,90vw);padding:14px;display:grid;gap:10px;background:var(--bg,#fff);color:var(--ink,#000);border:var(--bw2,2px) solid var(--box,var(--ink,#000));border-radius:var(--r-in,0);box-shadow:var(--sh-pop,0 12px 32px rgba(0,0,0,.28));text-transform:none;letter-spacing:normal;font-weight:400}" +
+      ".acct-menu{position:absolute;z-index:60;top:calc(100% + 6px);right:0;min-width:300px;max-width:min(340px,92vw);padding:14px;display:grid;gap:10px;background:var(--bg,#fff);color:var(--ink,#000);border:var(--bw2,2px) solid var(--box,var(--ink,#000));border-radius:var(--r-in,0);box-shadow:var(--sh-pop,0 12px 32px rgba(0,0,0,.28));text-transform:none;letter-spacing:normal;font-weight:400}" +
       ".acct-menu a,.acct-menu a:link{display:inline;padding:0;margin:0;border:0;background:none;font:inherit;color:inherit;text-decoration:underline}" +
-      ".acct-menu[hidden]{display:none}.acct-who{display:grid;gap:2px;font-size:14px}.acct-who b{font-size:15px}.acct-who small,.acct-st{font-size:12.5px;color:var(--muted,#666)}" +
+      ".acct-menu[hidden]{display:none}.acct-who{position:relative;display:grid;gap:2px;font-size:14px;padding-right:104px}.acct-who b,.acct-who small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acct-wr{position:absolute;right:0;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 10px;border:0;border-radius:99px;background:linear-gradient(120deg,#7c5cff,#ff5d8f);color:#fff;font:700 12.5px Inter,system-ui,sans-serif;cursor:pointer}.acct-wr:hover{filter:brightness(1.1)}.acct-wr svg{width:14px;height:14px}.acct-who b{font-size:15px}.acct-who small,.acct-st{font-size:12.5px;color:var(--muted,#666)}" +
       ".acct-ic{display:flex;gap:8px}.acct-ic .btn{flex:1;display:grid!important;place-items:center;min-width:0;height:40px;padding:0!important;margin:0}.acct-ic .btn svg{width:18px;height:18px}.acct-ic .btn[aria-busy=true] svg{animation:acct-b 1s infinite alternate ease-in-out}@keyframes acct-b{to{opacity:.3}}" +
       ".acct-menu .btn{justify-content:center}.acct-menu a{color:inherit}" +
       ".acct-del{all:unset;cursor:pointer;text-decoration:underline;color:var(--muted,#666)}.acct-del[data-sure]{color:#d64545;font-weight:700}" +
@@ -202,8 +204,8 @@
       var ws = document.createElement("a"); ws.className = "btn notes-btn"; ws.target = "studyhub-notes";
       var pg = (location.pathname.split("/").pop() || "").replace(/\.html?$/, "").replace(/^exam-/, "");
       ws.href = "notes.html" + (pg && pg !== "index" ? "?subject=" + encodeURIComponent(pg) : "");
-      ws.setAttribute("aria-label", "Workspace");
-      if (!tb.closest(".toc")) ws.title = "Workspace";
+      ws.setAttribute("aria-label", "Studio");
+      if (!tb.closest(".toc")) ws.title = "Studio";
       ws.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
       box.appendChild(ws);
     }
@@ -221,6 +223,7 @@
     menu.addEventListener("click", function (e) {
       var a = e.target.closest("[data-acct]"); if (!a) return;
       if (a.dataset.acct === "out") { a.disabled = true; a.style.opacity = 0.5; signOut(); }
+      if (a.dataset.acct === "wrap") { open(false); wrapped(); }
       if (a.dataset.acct === "del") {
         if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Click again to delete everything"; return; }
         a.disabled = true; a.textContent = "Deleting…"; signOut(true);
@@ -231,6 +234,11 @@
     box.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { open(false); btn.focus(); } });
     paint();
     if (flash) { toast(flash); flash = ""; if (/signin=failed/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); }
+  }
+  /* the year as a story (wrapped.js): fetched the first time it's asked for on pages that don't have it */
+  function wrapped() {
+    if (window.HubWrapped) return HubWrapped.open(); var need = [["NoteClean", "note-clean.js"], ["PetArt", "pet-art.js"], ["HubWrapped", "wrapped.js"]].filter(function (x) { return !window[x[0]]; });
+    need.reduce(function (p, x) { return p.then(function () { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = x[1]; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }); }, Promise.resolve()).then(function () { HubWrapped.open(); }, function () { toast("That didn\u2019t load. Check your connection."); });
   }
   function open(v) { menu.hidden = !v; btn.setAttribute("aria-expanded", v ? "true" : "false"); if (v) paint(); }
   function paint() {
@@ -243,7 +251,7 @@
     btn.innerHTML = av + '<span class="acct-nm">' + esc(first) + "</span>";
     btn.setAttribute("aria-label", "Account: " + (user.name || user.email));
     btn.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
-    menu.innerHTML = '<div class="acct-who"><b>' + esc(user.name) + "</b><small>" + esc(user.email) + "</small></div>" +
+    menu.innerHTML = '<div class="acct-who"><b>' + esc(user.name) + "</b><small>" + esc(user.email) + '</small><button type="button" class="acct-wr" data-acct="wrap" title="Your year in study"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.3 6.2 6.2 2.3-6.2 2.3L12 19.5l-2.3-6.2L3.5 11l6.2-2.3z"/></svg>Wrapped</button></div>' +
       (window.HubFocus ? HubFocus.stats() : "") +
       '<div class="acct-ic"><button type="button" class="btn" data-acct="out" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h4M15 8l4 4-4 4M19 12H9.5"/></svg></button></div>' +
       '<p class="acct-st" style="margin:0"><a href="privacy.html">Privacy</a> · <button type="button" class="acct-del" data-acct="del">Delete account</button></p>';

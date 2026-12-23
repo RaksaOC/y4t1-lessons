@@ -121,7 +121,7 @@
     var v = view(), wide = innerWidth > 960;
     document.documentElement.classList.toggle("lai-on", !pane.hidden && wide && v === "dock");
     pane.classList.toggle("lai-side", wide && v === "side"); pane.classList.toggle("lai-float", wide && v === "float");
-    if (wide && v === "float") placeFloat(); else pane.style.left = pane.style.top = pane.style.width = pane.style.height = "";
+    if (wide && v === "float") placeFloat(); else pane.style.left = pane.style.top = pane.style.width = pane.style.height = ""; if (grip) grip();
   }
   function placeFloat() {
     var f = ui.float || {}, w = Math.min(Math.max(f.w || 400, 300), innerWidth - 16), h = Math.min(Math.max(f.h || Math.min(620, innerHeight - 100), 280), innerHeight - 16);
@@ -139,6 +139,7 @@
     var up = function () { h.removeEventListener("pointermove", mv); h.removeEventListener("pointerup", up); jset(UK, ui); };
     h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up);
   });
+  var grip = window.HubResize ? HubResize(pane, { on: function () { return pane.classList.contains("lai-float"); }, min: [300, 280], change: function (b) { ui.float = { x: b.x, y: b.y, w: b.w, h: b.h }; placeFloat(); }, done: function () { jset(UK, ui); } }) : function () {}; grip();
   if (window.ResizeObserver) new ResizeObserver(function () {
     if (!pane.classList.contains("lai-float") || pane.hidden) return;
     var r = pane.getBoundingClientRect(); if (!r.width) return;
@@ -255,7 +256,7 @@
     fetch("/api/lesson-ai", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl && ctrl.signal,
       body: JSON.stringify({ title: TITLE, page: pageText(), focus: sel || (sec ? "Section: " + sec.name + "\n" + sec.text : ""), focusKind: sel ? "selection" : "section", ask: q, history: hist }) })
       .then(function (r) {
-        if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error((j.error && j.error.message) || (r.status === 404 ? "AI only works on the Study Hub site." : "AI didn't answer (" + r.status + ").")); });
+        if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error((j.error && j.error.message) || (r.status === 404 ? "AI only works on the Spacebar site." : "AI didn't answer (" + r.status + ").")); });
         var rd = r.body.getReader(), dec = new TextDecoder(), buf = "";
         var pump = function () {
           return rd.read().then(function (x) {

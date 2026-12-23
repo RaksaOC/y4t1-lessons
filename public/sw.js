@@ -1,4 +1,4 @@
-/* Study Hub without internet. Online, every page and script still comes from the server first, so nobody is stuck on an old version;
+/* Spacebar without internet. Online, every page and script still comes from the server first, so nobody is stuck on an old version;
    the saved copy is used when there's no connection (or it takes over 4 seconds). /api/ is never saved: accounts, AI and
    shared notes always go to the server. offline.js asks for the full set of files; offline.json says what they are. */
 const PAGES = "hub-pages", CDN = "hub-cdn", KEEP = new Set([PAGES, CDN]);
@@ -17,7 +17,7 @@ self.addEventListener("fetch", (e) => {
   if (r.method !== "GET" || r.headers.has("range")) return;
   if (CDN_HOST.test(r.url)) { e.respondWith(cdn(r)); return; }
   if (url.origin !== location.origin || /^\/(api|materials|_next)\//.test(url.pathname) || url.pathname === "/sw.js" || url.pathname === "/offline.json") return;
-  if (/^\/s\//.test(url.pathname)) { if (r.mode === "navigate") e.respondWith(fetch(r).catch(() => caches.match("/offline.html"))); return; }
+  if (/^\/([sp]\/|admin)/.test(url.pathname)) { if (r.mode === "navigate") e.respondWith(fetch(r).catch(() => caches.match("/offline.html"))); return; }
   e.respondWith(FIXED.test(url.pathname) ? saved(r, url) : fresh(r, url, e));
 });
 

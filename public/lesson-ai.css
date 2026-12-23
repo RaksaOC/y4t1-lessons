@@ -147,7 +147,7 @@ nav.toc .lai-bar a.hub-back{flex:1 1 auto;min-width:0;margin:0}
 
 /* views: side panel (over the lesson) and floating */
 #lai.lai-side{box-shadow:-12px 0 40px rgba(0,0,0,.28)}
-#lai.lai-float{top:auto;right:auto;bottom:auto;border:1px solid var(--line);border-radius:14px;overflow:hidden;resize:both;min-width:300px;min-height:280px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#lai.lai-float{top:auto;right:auto;bottom:auto;border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:300px;min-height:280px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
 #lai.lai-float .pane-h{cursor:grab}
 /* history: no sideways scroll, long titles cut short */
 #lai .ai-chat{overflow-x:hidden;overscroll-behavior:contain}
@@ -164,4 +164,4 @@ nav.toc .lai-bar a.hub-back{flex:1 1 auto;min-width:0;margin:0}
 dialog.lai-map{width:min(1500px,96vw);max-width:96vw!important;max-height:94vh;margin:auto;padding:0;border:1px solid var(--line,rgba(128,128,128,.35));border-radius:16px;background:var(--bg);color:var(--ink)}dialog.lai-map::backdrop{background:rgba(0,0,0,.5)}
 .lai-mh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line,rgba(128,128,128,.35))}.lai-mh b{flex:1}.lai-mh button{border:0;background:none;color:inherit;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;padding:0}.lai-mh svg{width:18px;height:18px}.lai-mb{padding:16px;text-align:center}.lai-mb svg{display:block;margin:auto;width:100%!important;max-width:none!important;height:auto;max-height:calc(94vh - 100px)}
 /* the Annotate toolbar and its panels sit beside the docked AI panel, not behind it */
-@media (min-width:961px){html.lai-on .ann-dock{right:392px!important}html.lai-on .ann-panel{right:380px!important}}
+@media (min-width:961px){html.lai-on .ann-panel{right:380px!important}}

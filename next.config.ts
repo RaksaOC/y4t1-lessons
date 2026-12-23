@@ -5,13 +5,17 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   output: "standalone", // small self-contained server for the Docker image
+  /* the old address: links go on to the new one. Left alone there: carry.html (hands saved work over), and /api and sw.js for pages still open */
+  async redirects() {
+    return ["studyhub.chanraksa.com", "y4t1.chanraksa.com"].map((value) => ({ source: "/:path((?!carry\\.|api/|sw\\.js).*)", has: [{ type: "host" as const, value }], destination: "https://spacebar.chanraksa.com/:path", permanent: true }));
+  },
   async rewrites() {
-    return { beforeFiles: [{ source: "/", destination: "/index.html" }, { source: "/s/:id", destination: "/share.html" }], afterFiles: [], fallback: [] };
+    return { beforeFiles: [{ source: "/", destination: "/index.html" }, { source: "/s/:id", destination: "/share.html" }, { source: "/p/:id", destination: "/phone.html" }, { source: "/admin", destination: "/admin.html" }, { source: "/admin/note", destination: "/share.html" }], afterFiles: [], fallback: [] };
   },
   async headers() {
     /* A shared note is someone else's content: only this site's own script files may run on that page. */
     const shared = [
-      { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" },
+      { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self' https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'" },
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
       { key: "Referrer-Policy", value: "no-referrer" },
       { key: "X-Content-Type-Options", value: "nosniff" },
@@ -19,8 +23,12 @@ const config: NextConfig = {
     return [
       { source: "/s/:id", headers: shared },
       { source: "/share.html", headers: shared },
+      { source: "/p/:id", headers: shared },
+      /* the admin panel shows what users wrote, so the same rules; and no other site may put it in a frame */
+      ...["/admin", "/admin.html", "/admin/note"].map((source) => ({ source, headers: shared.map((h) => (h.key === "Content-Security-Policy" ? { ...h, value: `${h.value}; frame-ancestors ${source === "/admin/note" ? "'self'" : "'none'"}` } : h)) })),
       /* the code runner has no origin even when it is opened on its own */
       { source: "/runner.html", headers: [{ key: "Content-Security-Policy", value: "sandbox allow-scripts" }] },
+      { source: "/carry.html", headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; script-src 'self'; frame-ancestors https://spacebar.chanraksa.com" }] },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
     ];
   },

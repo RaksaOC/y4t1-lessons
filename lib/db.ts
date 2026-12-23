@@ -6,16 +6,21 @@
    share_files  small copies of the pictures in those notes that live on the owner's device only
    kv       everything the pages keep in localStorage, per user: key, value (null = deleted), when it changed on the
             device (t, decides which copy wins) and when the server got it (st, what "changed since" asks about,
-            so a device whose clock is off still gets every change) */
+            so a device whose clock is off still gets every change)
+   admins, admin_sessions, admin_log   the admin panel's own accounts, and what they did (lib/admin.ts)
+   ai_log, req_log   how much the AI tools and the pages are used, never what was written (lib/usage.ts) */
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
 let db: DatabaseSync | null = null;
 
+/** Where the database lives. (The comment keeps the build from packing everything under this folder into the server.) */
+export const dataDir = (): string => process.env.DATA_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), ".data");
+
 export function getDb(): DatabaseSync {
   if (db) return db;
-  const dir = process.env.DATA_DIR || path.join(process.cwd(), ".data");
+  const dir = dataDir();
   mkdirSync(dir, { recursive: true });
   db = new DatabaseSync(path.join(dir, "hub.db"));
   db.exec(`
@@ -38,6 +43,18 @@ export function getDb(): DatabaseSync {
     CREATE TABLE IF NOT EXISTS share_files (
       share_id TEXT NOT NULL REFERENCES shares(id) ON DELETE CASCADE, file_id TEXT NOT NULL, type TEXT NOT NULL, data BLOB NOT NULL,
       PRIMARY KEY (share_id, file_id));
+    CREATE TABLE IF NOT EXISTS admins (email TEXT PRIMARY KEY, hash TEXT NOT NULL, created INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS admin_sessions (
+      hash TEXT PRIMARY KEY, email TEXT NOT NULL REFERENCES admins(email) ON DELETE CASCADE, created INTEGER NOT NULL, expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS admin_log (id INTEGER PRIMARY KEY, t INTEGER NOT NULL, email TEXT NOT NULL, what TEXT NOT NULL, about TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS ai_log (
+      id INTEGER PRIMARY KEY, t INTEGER NOT NULL, tool TEXT NOT NULL, action TEXT NOT NULL, user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      provider TEXT NOT NULL, model TEXT NOT NULL, tin INTEGER, tout INTEGER, ms INTEGER NOT NULL, status INTEGER NOT NULL, fails TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS ai_log_t ON ai_log(t);
+    CREATE INDEX IF NOT EXISTS ai_log_user ON ai_log(user_id);
+    CREATE TABLE IF NOT EXISTS req_log (
+      h INTEGER NOT NULL, route TEXT NOT NULL, n INTEGER NOT NULL, err INTEGER NOT NULL, ms INTEGER NOT NULL, bytes INTEGER NOT NULL,
+      PRIMARY KEY (h, route)) WITHOUT ROWID;
   `);
   return db;
 }

@@ -4,20 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>Shared note · Study Hub</title>
+<title>Shared note · Spacebar</title>
+<meta name="description" content="Someone shared a study note with you.">
+<meta property="og:site_name" content="Spacebar">
+<meta property="og:title" content="A shared study note">
+<meta property="og:description" content="Open it to read. No account needed.">
+<meta property="og:image" content="https://spacebar.chanraksa.com/assets/og/home.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Khmer:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="/share.css">
+<link rel="stylesheet" href="/note-extra.css">
 <script src="/share-theme.js"></script>
 <script src="/note-clean.js" defer></script>
 <script src="/math.js" defer></script>
 <script src="/diagram.js" defer></script>
 <script src="/coderun.js" defer></script>
+<script src="/note-code.js" defer></script>
+<script src="/note-table.js" defer></script>
+<script src="/media-player.js" defer></script>
 <script src="/canvas.js" defer></script>
 <script src="/share.js" defer></script>
 </head>
 <body>
-<header class="top"><a class="hub" href="/"><img src="/favicon.svg" alt="" width="24" height="24">Study Hub</a><span class="ro">Read only</span><button type="button" id="mode" aria-label="Light or dark"></button></header>
+<header class="top"><a class="hub" href="/"><img src="/favicon.svg" alt="" width="24" height="24">Spacebar</a><span class="ro">Read only</span><button type="button" id="mode" aria-label="Light or dark"></button></header>
 <main id="paper"><h1 id="title" hidden></h1><p id="when"></p><article class="ed" id="ed" aria-live="polite"><p class="wait">Opening the note…</p></article></main>
 <noscript><p style="text-align:center">This page needs JavaScript to show the note.</p></noscript>
 </body>

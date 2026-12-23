@@ -1,25 +1,73 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Privacy · Study Hub</title>
-<meta name="description" content="What Study Hub keeps when you sign in with Google, and how to remove it.">
-<link rel="canonical" href="https://studyhub.chanraksa.com/privacy.html">
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Privacy · Spacebar</title>
+<meta name="description" content="What Spacebar keeps, what leaves your browser and when, and how to take your data with you or delete it.">
+<link rel="canonical" href="https://spacebar.chanraksa.com/privacy.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<script>try{var t=localStorage.getItem("qc-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
-:root{color-scheme:light dark;--bg:#fff;--ink:#111;--muted:#555}
-@media (prefers-color-scheme:dark){:root{--bg:#0e0e0e;--ink:#f2f2f2;--muted:#aaa}}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,"Segoe UI",system-ui,sans-serif}
-main{max-width:680px;margin:0 auto;padding:48px 22px 80px}
-h1{font-size:2rem;line-height:1.15;margin:0 0 6px}h2{font-size:1.1rem;margin:28px 0 6px}
-p,li{color:var(--ink)}small,.muted{color:var(--muted)}a{color:inherit}
+:root{color-scheme:light;--bg:#fff;--ink:#16171a;--mut:#5c5f68;--line:#e3e5ea;--soft:#f4f5f8;--acc:#0b62d6}
+:root[data-theme=dark]{color-scheme:dark;--bg:#000;--ink:#f4f5f7;--mut:#a2a6b0;--line:#26282d;--soft:#131417;--acc:#4aa3ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#000;--ink:#f4f5f7;--mut:#a2a6b0;--line:#26282d;--soft:#131417;--acc:#4aa3ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,-apple-system,"Segoe UI",system-ui,"Noto Sans Khmer",sans-serif}
+main{max-width:800px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 34px) 24px 96px}
+a{color:var(--acc);text-underline-offset:3px}.back{display:inline-block;font-weight:600;text-decoration:none;color:var(--mut)}.back:hover{color:var(--ink)}
+h1{font-size:clamp(2.4rem,7vw,3.6rem);line-height:1.04;letter-spacing:-.03em;margin:34px 0 14px}
+.lead{font-size:1.22rem;line-height:1.5;margin:0;max-width:34em;text-wrap:pretty}.date{color:var(--mut);font-size:.9rem;margin:16px 0 0}
+h2{font-size:1.5rem;line-height:1.2;letter-spacing:-.015em;margin:64px 0 10px}h2+p{margin-top:0}p{margin:0 0 14px;max-width:40em}
+dl{margin:20px 0 0;border-top:1px solid var(--line)}dl>div{display:grid;grid-template-columns:200px minmax(0,1fr);gap:4px 28px;padding:16px 0;border-bottom:1px solid var(--line)}dt{font-weight:600}dd{margin:0;color:var(--mut)}dd b{color:var(--ink);font-weight:600}
+.dev{margin-top:44px;padding:24px 26px;border-radius:20px;background:var(--soft);display:flex;align-items:center;gap:20px 34px;flex-wrap:wrap}.dev b{display:block;font-size:1.7rem;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.dev span{color:var(--mut);font-size:.92rem}
+.dev button{margin-left:auto;height:46px;padding:0 20px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}:root[data-theme=dark] .dev button{color:#00142b}.dev button:hover{filter:brightness(1.08)}button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
+@media (max-width:600px){dl>div{grid-template-columns:1fr}.dev button{margin:0;width:100%}h2{margin-top:52px}}
 </style></head><body><main>
-<p><a href="index.html">← Study Hub</a></p>
+<a class="back" href="index.html">← Spacebar</a>
 <h1>Privacy</h1>
-<p class="muted">Last updated 21 December 2026</p>
+<p class="lead">Your work stays in your browser unless you sign in, share it, or use a tool that needs the internet. There are no ads and no trackers.</p>
+<p class="date">Last updated 23 December 2026</p>
+
+<div class="dev" id="dev" hidden><div><b id="d-n">0</b><span>notes</span></div><div><b id="d-l">0</b><span>lessons started</span></div><div><b id="d-s">0</b><span>saved in this browser</span></div><button type="button" id="d-b">Download my data</button></div>
+
 <h2>Without an account</h2>
-<p>Everything you do here (lesson progress, notes and highlights, quiz answers, exam runs, saved quiz results, theme and read-aloud settings) stays in your browser. Nothing is sent anywhere.</p>
+<p>Notes, highlights, lesson progress, quiz answers, focus time and settings are saved in this browser. Files you add to Studio are too. Spacebar’s server keeps none of it, and clearing your browser’s site data removes it.</p>
+
 <h2>When you sign in with Google</h2>
-<p>Google tells Study Hub your name, email address, profile picture and an account ID. Study Hub keeps those, plus a copy of the data above, so it can follow you to other devices. It asks Google for nothing else: no contacts, files, mail or calendar.</p>
-<p>The data is stored on Study Hub's own server. It is never sold, shared or used for ads, and there are no trackers on this site.</p>
-<h2>Signing out and removing your data</h2>
-<p>Signing out removes the copy on that device. To delete your account and everything saved in it, open the account menu (your name, next to the theme button) and choose <b>Delete account</b>. It is removed from the server at once.</p>
-<p>You can also remove Study Hub's access at any time from your Google account, under Security → Third-party apps.</p>
-</main></body></html>
+<p>Google tells Spacebar your name, email address, profile picture and an account ID. It is asked for nothing else: no contacts, files, mail or calendar.</p>
+<p>Spacebar’s own server then keeps those details and a copy of your saved work, so it follows you to your other devices. It is not sold, and not used for ads. One cookie keeps you signed in, for up to 180 days. Files in Studio stay on the device you added them on.</p>
+
+<h2>Who can see it</h2>
+<p>The person who runs Spacebar can see accounts and the work saved in them, including notes, to keep the service running and help with problems. Each time a note is opened this way, it is written in a log.</p>
+<p>To see how the site is doing, the server counts how often each page is opened, without recording who. For the AI tools it records which tool was used, when, how long the text was, and the account if you’re signed in, but <b>not what you wrote</b>. These counts are deleted after 180 days.</p>
+
+<h2>What leaves your browser, and when</h2>
+<p>Only when you use one of these:</p>
+<dl>
+<div><dt>AI tools</dt><dd>The note or lesson text you’re working on, your question and the last few messages go through Spacebar’s server to <b>outside AI services</b>, which write the answer. This also applies without an account. Spacebar doesn’t keep a copy on the way, but those services have their own rules, so leave out anything private.</dd></div>
+<div><dt>Voice notes and photo to text</dt><dd>The recording or picture is sent the same way, turned into text, and <b>not stored</b> by Spacebar.</dd></div>
+<div><dt>Share links</dt><dd>Anyone with the link can read that note, including later changes and its pictures, until you turn the link off. Your name and email are not shown.</dd></div>
+<div><dt>Phone as a remote</dt><dd>Photos and text from your phone pass through the server’s memory to your computer and are <b>never saved</b> there. A code stops working 30 minutes after it was last used.</dd></div>
+<div><dt>Browser panel</dt><dd>Spacebar’s server checks whether the address you open can be shown in a panel. The site then loads in your browser and sees your visit as usual. Searches go to Google.</dd></div>
+<div><dt>Spotify and YouTube</dt><dd>Their players load from them when you open one, and they may set their own cookies.</dd></div>
+<div><dt>Fonts, code and recorded voices</dt><dd>Fonts come from Google, the tools that run your code come from a public library host (jsDelivr), and recorded lesson audio comes from Spacebar’s file server. They see your IP address, not your notes. Your code runs in your own browser.</dd></div>
+</dl>
+
+<h2>Taking it with you, or deleting it</h2>
+<dl>
+<div><dt>Download</dt><dd>The button above saves everything this browser has, except files in Studio, as one file. You can also back up your notes from the menu in Studio.</dd></div>
+<div><dt>Sign out</dt><dd>Removes the copy on this device. Your account keeps its copy.</dd></div>
+<div><dt>Delete your account</dt><dd>Open the account menu (your name) and choose <b>Delete account</b>. Your details, saved work and share links are deleted from the database straight away.</dd></div>
+<div><dt>Google access</dt><dd>You can remove Spacebar’s access at any time from your <a href="https://myaccount.google.com/connections" rel="noopener">Google account</a>.</dd></div>
+</dl>
+</main>
+<script>
+/* reads this browser only; nothing here is sent */
+(function () {
+  try {
+    var n = 0, l = 0, size = 0, all = {}, i, k, v;
+    for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); v = localStorage.getItem(k) || ""; if (/^sync:|gemini-key|token|secret|password/i.test(k)) continue; all[k] = v; size += (k.length + v.length) * 2; if (/^hub-note-/.test(k)) { try { if (!JSON.parse(v).trashed) n++; } catch (e) {} } if (/^hub-progress-/.test(k) && +v > 0) l++; }
+    if (!Object.keys(all).length) return; var $ = function (x) { return document.getElementById(x); };
+    $("d-n").textContent = n; $("d-l").textContent = l; $("d-s").textContent = size > 1048576 ? (size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(size / 1024)) + " KB"; if (n === 1) $("d-n").nextSibling.textContent = "note"; if (l === 1) $("d-l").nextSibling.textContent = "lesson started"; $("dev").hidden = false;
+    $("d-b").addEventListener("click", function () { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "Spacebar", saved: new Date().toISOString(), data: all }, null, 1)], { type: "application/json" })); a.download = "spacebar-data.json"; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5e3); });
+  } catch (e) {}
+})();
+</script>
+</body></html>
