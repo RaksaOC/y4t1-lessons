@@ -102,8 +102,7 @@
       ".mk-kb{display:flex;gap:10px}.mk-g{flex:1;min-width:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:46px;gap:6px}.mk-nav{flex:0 0 19%;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:46px;gap:6px;align-content:start}" +
       ".mk-k{border:0;border-radius:11px;background:var(--surface-2,#eee);display:grid;place-items:center;padding:0;font-size:16px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}.mk-k:hover{background:color-mix(in srgb,var(--ink,#000) 12%,var(--surface-2,#eee))}.mk-k:active{transform:scale(.95)}" +
       ".mk-k .katex{font-size:1.06em}.mk-k.n{background:color-mix(in srgb,var(--ink,#000) 14%,var(--bg,#fff));font-size:19px}.mk-k.o{background:color-mix(in srgb,var(--acc,#06c) 20%,var(--bg,#fff));font-size:19px}.mk-k.w{grid-column:span 2;grid-row:span 1;font-size:13px}.mk-k.w .katex{font-size:.8em}.mk-k.del{grid-column:span 2;background:color-mix(in srgb,#e03131 16%,var(--bg,#fff))}" +
-      ".mk-tip{margin:10px 2px 0;font-size:12px;color:var(--muted,#666)}" +
-      "@media (max-width:600px){.mk{padding:10px 8px calc(env(safe-area-inset-bottom,0px) + 10px)}.mk-g{grid-auto-rows:42px;gap:4px}.mk-nav{grid-auto-rows:42px;gap:4px;flex-basis:20%}.mk-kb{gap:6px}.mk-k{font-size:14px;border-radius:9px}.mk-ok{padding:12px 13px}.mk-tip{display:none}}" +
+      "@media (max-width:600px){.mk{padding:10px 8px calc(env(safe-area-inset-bottom,0px) + 10px)}.mk-g{grid-auto-rows:42px;gap:4px}.mk-nav{grid-auto-rows:42px;gap:4px;flex-basis:20%}.mk-kb{gap:6px}.mk-k{font-size:14px;border-radius:9px}.mk-ok{padding:12px 13px}}" +
       ".math{display:inline-block;max-width:100%;cursor:default;border-radius:5px;vertical-align:baseline}.math[data-block]{display:block;text-align:center;overflow-x:auto;overflow-y:hidden;padding:4px 0}.math .katex-display{margin:.5em 0}[contenteditable=true] .math{cursor:pointer}[contenteditable=true] .math:hover,.math.on{background:color-mix(in srgb,var(--acc,#06c) 14%,transparent)}";
     document.head.appendChild(s);
   }
@@ -123,7 +122,7 @@
       (o.onDelete ? '<button type="button" class="mk-ib" data-del aria-label="Delete the equation" title="Delete">' + svg("trash") + "</button>" : "") + '<button type="button" class="mk-ib" data-x aria-label="Close" title="Close (Esc)">' + svg("x") + "</button></div>" +
       '<div class="mk-box"><div class="mk-f"><textarea class="mk-tex ta-plain" rows="2" spellcheck="false" aria-label="LaTeX" placeholder="\\frac{a}{b}"></textarea></div><button type="button" class="mk-ok">' + (o.tex ? "Done" : "Insert") + "</button></div>" +
       '<div class="mk-pv"></div><div class="mk-tabs" role="tablist">' + TABS.map(function (t, i) { return '<button type="button" role="tab" data-t="' + i + '">' + t[0] + "</button>"; }).join("") + "</div>" +
-      '<div class="mk-kb"><div class="mk-g"></div><div class="mk-nav"></div></div><p class="mk-tip">You can also just type: / makes a fraction, ^ a power, and words like sqrt, pi, int or alpha turn into symbols.</p>';
+      '<div class="mk-kb"><div class="mk-g"></div><div class="mk-nav"></div></div>';
     document.body.appendChild(box);
     var ta = box.querySelector(".mk-tex"), pv = box.querySelector(".mk-pv"), ok = box.querySelector(".mk-ok");
     var val = function () { return tidy(raw || !field ? ta.value : field.getValue("latex")); };

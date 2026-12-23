@@ -118,7 +118,7 @@
     function place() {
       raf = 0; var ed = o.ed(); if (!ed) return; ed.classList.add("cr-on");
       var L = layer.getBoundingClientRect(), z = parseFloat(getComputedStyle(o.paper).zoom) || 1, seen = new Set();
-      var pres = [].slice.call(ed.querySelectorAll("pre")).filter(function (p) { return !p.closest(".emb"); });
+      var pres = [].slice.call(ed.querySelectorAll("pre")).filter(function (p) { return !p.closest(".emb,.ai-sug,.ai-old"); });
       pres.forEach(function (pre) {
         seen.add(pre); var s = S.get(pre) || make(pre); paintBar(pre, s);
         var mb = s.out ? s.out.offsetHeight + 24 + "px" : ""; if (pre.style.marginBottom !== mb) { pre.style.marginBottom = mb; if (!pre.getAttribute("style")) pre.removeAttribute("style"); }

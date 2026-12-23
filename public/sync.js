@@ -187,6 +187,7 @@
       ".acct-menu{position:absolute;z-index:60;top:calc(100% + 6px);right:0;min-width:250px;max-width:min(320px,90vw);padding:14px;display:grid;gap:10px;background:var(--bg,#fff);color:var(--ink,#000);border:var(--bw2,2px) solid var(--box,var(--ink,#000));border-radius:var(--r-in,0);box-shadow:var(--sh-pop,0 12px 32px rgba(0,0,0,.28));text-transform:none;letter-spacing:normal;font-weight:400}" +
       ".acct-menu a,.acct-menu a:link{display:inline;padding:0;margin:0;border:0;background:none;font:inherit;color:inherit;text-decoration:underline}" +
       ".acct-menu[hidden]{display:none}.acct-who{display:grid;gap:2px;font-size:14px}.acct-who b{font-size:15px}.acct-who small,.acct-st{font-size:12.5px;color:var(--muted,#666)}" +
+      ".acct-ic{display:flex;gap:8px}.acct-ic .btn{flex:1;display:grid!important;place-items:center;min-width:0;height:40px;padding:0!important;margin:0}.acct-ic .btn svg{width:18px;height:18px}.acct-ic .btn[aria-busy=true] svg{animation:acct-b 1s infinite alternate ease-in-out}@keyframes acct-b{to{opacity:.3}}" +
       ".acct-menu .btn{justify-content:center}.acct-menu a{color:inherit}" +
       ".acct-del{all:unset;cursor:pointer;text-decoration:underline;color:var(--muted,#666)}.acct-del[data-sure]{color:#d64545;font-weight:700}" +
       ".acct-toast{position:fixed;z-index:80;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);max-width:min(440px,92vw);padding:10px 16px;font-size:14px;background:var(--ink,#111);color:var(--bg,#fff);border-radius:var(--r-in,0);box-shadow:0 10px 30px rgba(0,0,0,.3);text-transform:none;letter-spacing:normal}";
@@ -219,7 +220,7 @@
     btn.addEventListener("click", function () { if (!user) return signIn(); open(menu.hidden); });
     menu.addEventListener("click", function (e) {
       var a = e.target.closest("[data-acct]"); if (!a) return;
-      if (a.dataset.acct === "out") { a.disabled = true; a.textContent = "Signing out…"; signOut(); }
+      if (a.dataset.acct === "out") { a.disabled = true; a.style.opacity = 0.5; signOut(); }
       if (a.dataset.acct === "del") {
         if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Click again to delete everything"; return; }
         a.disabled = true; a.textContent = "Deleting…"; signOut(true);
@@ -243,7 +244,8 @@
     btn.setAttribute("aria-label", "Account: " + (user.name || user.email));
     btn.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
     menu.innerHTML = '<div class="acct-who"><b>' + esc(user.name) + "</b><small>" + esc(user.email) + "</small></div>" +
-      '<button type="button" class="btn" data-acct="out">Sign out</button>' +
+      (window.HubFocus ? HubFocus.stats() : "") +
+      '<div class="acct-ic"><button type="button" class="btn" data-acct="out" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h4M15 8l4 4-4 4M19 12H9.5"/></svg></button></div>' +
       '<p class="acct-st" style="margin:0"><a href="privacy.html">Privacy</a> · <button type="button" class="acct-del" data-acct="del">Delete account</button></p>';
     if (window.HubApp) HubApp.paint(); /* install and offline (offline.js) */
   }

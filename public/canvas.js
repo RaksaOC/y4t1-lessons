@@ -1006,10 +1006,9 @@
       if (p === "size-" || p === "size+") { var d = p === "size+" ? 1 : -1; var step = function (v) { return clamp(Math.round(v + d * Math.max(1, v * 0.1)), 8, 400); }; style.size = step(style.size); setProp(function (it) { if (TEXTY[it.type] || it.type === "table") it.size = step(it.size || 15); }); if (editing) styleTa(); return; }
       if (p === "font") {
         var F = window.NotesFonts; if (!F) return;
-        F.list.forEach(F.load);
         var curF = (one && one.font) || style.font;
         return openPop(b, function (pp) {
-          pp.innerHTML = "<h6>Font</h6>" + F.list.map(function (f) { return '<button type="button" class="cv-item' + (f.v === curF ? " on" : "") + '" data-font="' + f.v + '" style="font-family:' + esc(f.stack) + ';font-size:15px">' + esc(f.l) + "<small>" + esc(f.g) + "</small></button>"; }).join("");
+          pp.innerHTML = "<h6>Font</h6>" + F.list.map(function (f) { return '<button type="button" class="cv-item' + (f.v === curF ? " on" : "") + '" data-font="' + f.v + '" data-fv="' + f.v + '" style="font-family:' + esc(f.stack) + ';font-size:15px">' + esc(f.l) + "<small>" + esc(f.g) + "</small></button>"; }).join(""); F.lazy(pp);
           pp.onclick = function (ev) { var fb = ev.target.closest("[data-font]"); if (!fb) return; var v = fb.getAttribute("data-font"); style.font = v; setProp(function (it) { if (TEXTY[it.type]) it.font = v; }); if (editing) styleTa(); closePop(); setTimeout(draw, 400); setTimeout(draw, 1500); };
         });
       }

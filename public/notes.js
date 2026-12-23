@@ -492,7 +492,7 @@
   }
   function editRow(id, parent, d, val) {
     var nf = id === "newfile";
-    return '<div class="tr-ed" style="--d:' + d + '">' + (nf ? ic("fcode") : ic("folder")) + '<input data-fname="' + id + '" data-parent="' + esc(parent) + '" value="' + esc(val || "") + '" placeholder="' + (nf ? "File name, like main.py" : "Folder name") + '" maxlength="' + (nf ? 120 : 60) + '" aria-label="' + (nf ? "File name" : "Folder name") + '" spellcheck="false"></div>';
+    return '<div class="tr-ed' + (nf || id === "new" ? "" : " ren") + '" style="--d:' + d + '">' + (nf ? ic("fcode") : ic("folder")) + '<input data-fname="' + id + '" data-parent="' + esc(parent) + '" value="' + esc(val || "") + '" placeholder="' + (nf ? "File name, like main.py" : "Folder name") + '" maxlength="' + (nf ? 120 : 60) + '" aria-label="' + (nf ? "File name" : "Folder name") + '" spellcheck="false"></div>';
   }
   function level(pid, d) {
     var k = kids(pid), h = "";
@@ -1291,6 +1291,7 @@
     if (isBlank(cur) && N[cur.id]) dropNote(cur.id);
   }
   function openNote(id, fresh) {
+    sugClose(); lastSpot = null;
     if (cur && cur.id !== id) leaveCurrent();
     var n = N[id]; if (!n) return showBlank();
     cur = n; U.sel = id; saveU(); dirty = false; firstEdit = true;
@@ -1325,8 +1326,10 @@
   }
   $("#blank").addEventListener("click", function (e) { var t = e.target.closest("[data-tpl]"); if (t) newNote(t.getAttribute("data-tpl")); });
 
-  function serialize() {
-    var c = ed.cloneNode(true);
+  function serialize() { return bare(ed.cloneNode(true)); }
+  /* a copy of the note (or part of it) as it is saved: none of the editor's own bits */
+  function bare(c) {
+    $$(".ai-sug", c).forEach(function (x) { x.remove(); }); $$(".ai-old,.ai-dim", c).forEach(function (x) { x.classList.remove("ai-old", "ai-dim"); if (!x.className) x.removeAttribute("class"); });
     $$(".sel", c).forEach(function (x) { x.classList.remove("sel"); if (!x.className) x.removeAttribute("class"); });
     $$(".cur", c).forEach(function (x) { x.classList.remove("cur"); if (!x.className) x.removeAttribute("class"); });
     $$(".emb", c).forEach(function (x) { x.innerHTML = ""; x.removeAttribute("contenteditable"); x.classList.remove("full", "on", "picked", "emb-img"); if (!x.className) x.className = "emb"; });
@@ -1427,18 +1430,92 @@
   /* the note's typeface: its own list, loaded from Google Fonts when picked, never taken from the site theme.
      Every stack falls back to Noto Sans Khmer, whose files only download when Khmer text shows up. */
   var KHM = "'Noto Sans Khmer'";
+  var F_END = { Sans: "sans-serif", Serif: "Georgia,serif", Mono: "ui-monospace,monospace", Handwriting: "cursive", Display: "sans-serif", Khmer: "sans-serif" };
+  function F(v, l, g, css, hint) { return { v: v, l: l, g: g, css: css, stack: "'" + l + "'," + (g === "Khmer" ? "" : KHM + ",") + F_END[g], hint: hint }; }
   var FONTS = [
     { v: "inter", l: "Inter", g: "Sans", css: "Inter:ital,wght@0,400;0,600;0,800;1,400", stack: "'Inter'," + KHM + ",system-ui,sans-serif", hint: "Clean and modern" },
     { v: "atkinson", l: "Atkinson Hyperlegible", g: "Sans", css: "Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400", stack: "'Atkinson Hyperlegible'," + KHM + ",sans-serif", hint: "Designed to be easy to read" },
     { v: "lexend", l: "Lexend", g: "Sans", css: "Lexend:wght@400;600;800", stack: "'Lexend'," + KHM + ",sans-serif", hint: "Wide and calm, easy on tired eyes" },
     { v: "nunito", l: "Nunito", g: "Sans", css: "Nunito:ital,wght@0,400;0,700;0,800;1,400", stack: "'Nunito'," + KHM + ",sans-serif", hint: "Soft and rounded" },
-    { v: "kantumruy", l: "Kantumruy Pro", g: "Sans", css: "Kantumruy+Pro:ital,wght@0,400;0,600;0,700;1,400", stack: "'Kantumruy Pro'," + KHM + ",sans-serif", hint: "Made for Khmer and English together" },
+    F("roboto", "Roboto", "Sans", "Roboto:ital,wght@0,400;0,700;1,400", "Familiar, from Android"),
+    F("open-sans", "Open Sans", "Sans", "Open+Sans:ital,wght@0,400;0,700;1,400", "Open and friendly"),
+    F("lato", "Lato", "Sans", "Lato:ital,wght@0,400;0,700;1,400", "Warm and tidy"),
+    F("poppins", "Poppins", "Sans", "Poppins:ital,wght@0,400;0,700;1,400", "Round and geometric"),
+    F("montserrat", "Montserrat", "Sans", "Montserrat:ital,wght@0,400;0,700;1,400", "Wide, good for titles"),
+    F("work-sans", "Work Sans", "Sans", "Work+Sans:ital,wght@0,400;0,700;1,400", "Made for screens"),
+    F("dm-sans", "DM Sans", "Sans", "DM+Sans:ital,wght@0,400;0,700;1,400", "Simple and geometric"),
+    F("figtree", "Figtree", "Sans", "Figtree:ital,wght@0,400;0,700;1,400", "Clean but friendly"),
+    F("manrope", "Manrope", "Sans", "Manrope:wght@400;700", "Modern and even"),
+    F("jakarta", "Plus Jakarta Sans", "Sans", "Plus+Jakarta+Sans:ital,wght@0,400;0,700;1,400", "Fresh and modern"),
+    F("rubik", "Rubik", "Sans", "Rubik:ital,wght@0,400;0,700;1,400", "Soft corners"),
+    F("outfit", "Outfit", "Sans", "Outfit:wght@400;700", "Neat circles"),
+    F("raleway", "Raleway", "Sans", "Raleway:ital,wght@0,400;0,700;1,400", "Thin and stylish"),
+    F("noto-sans", "Noto Sans", "Sans", "Noto+Sans:ital,wght@0,400;0,700;1,400", "Covers almost every language"),
+    F("plex-sans", "IBM Plex Sans", "Sans", "IBM+Plex+Sans:ital,wght@0,400;0,700;1,400", "Technical and clear"),
+    F("quicksand", "Quicksand", "Sans", "Quicksand:wght@400;700", "Very round"),
+    F("mulish", "Mulish", "Sans", "Mulish:ital,wght@0,400;0,700;1,400", "Minimal"),
+    F("urbanist", "Urbanist", "Sans", "Urbanist:ital,wght@0,400;0,700;1,400", "Light and modern"),
+    F("space-grotesk", "Space Grotesk", "Sans", "Space+Grotesk:wght@400;700", "A bit quirky"),
+    F("barlow", "Barlow", "Sans", "Barlow:ital,wght@0,400;0,700;1,400", "Slightly narrow, fits more"),
+    F("ubuntu", "Ubuntu", "Sans", "Ubuntu:ital,wght@0,400;0,700;1,400", "Distinct curves"),
+    F("fira-sans", "Fira Sans", "Sans", "Fira+Sans:ital,wght@0,400;0,700;1,400", "Clear at small sizes"),
+    F("karla", "Karla", "Sans", "Karla:ital,wght@0,400;0,700;1,400", "Compact"),
     { v: "source-serif", l: "Source Serif", g: "Serif", css: "Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,400", stack: "'Source Serif 4'," + KHM + ",Georgia,serif", hint: "Like a printed book" },
     { v: "lora", l: "Lora", g: "Serif", css: "Lora:ital,wght@0,400;0,700;1,400", stack: "'Lora'," + KHM + ",Georgia,serif", hint: "Elegant, for long reading" },
     { v: "merriweather", l: "Merriweather", g: "Serif", css: "Merriweather:ital,wght@0,400;0,700;1,400", stack: "'Merriweather'," + KHM + ",Georgia,serif", hint: "Sturdy and clear on screens" },
+    F("playfair", "Playfair Display", "Serif", "Playfair+Display:ital,wght@0,400;0,700;1,400", "High contrast, for titles"),
+    F("garamond", "EB Garamond", "Serif", "EB+Garamond:ital,wght@0,400;0,700;1,400", "A classic book face"),
+    F("baskerville", "Libre Baskerville", "Serif", "Libre+Baskerville:ital,wght@0,400;0,700;1,400", "Traditional"),
+    F("crimson", "Crimson Pro", "Serif", "Crimson+Pro:ital,wght@0,400;0,700;1,400", "Like an old textbook"),
+    F("pt-serif", "PT Serif", "Serif", "PT+Serif:ital,wght@0,400;0,700;1,400", "Plain and solid"),
+    F("noto-serif", "Noto Serif", "Serif", "Noto+Serif:ital,wght@0,400;0,700;1,400", "Covers many languages"),
+    F("bitter", "Bitter", "Serif", "Bitter:ital,wght@0,400;0,700;1,400", "Thick feet, easy on screens"),
+    F("cormorant", "Cormorant Garamond", "Serif", "Cormorant+Garamond:ital,wght@0,400;0,700;1,400", "Delicate"),
+    F("spectral", "Spectral", "Serif", "Spectral:ital,wght@0,400;0,700;1,400", "For long documents"),
+    F("literata", "Literata", "Serif", "Literata:ital,wght@0,400;0,700;1,400", "Made for e-books"),
+    F("newsreader", "Newsreader", "Serif", "Newsreader:ital,wght@0,400;0,700;1,400", "Like a newspaper"),
+    F("roboto-slab", "Roboto Slab", "Serif", "Roboto+Slab:wght@400;700", "Square feet"),
+    F("zilla", "Zilla Slab", "Serif", "Zilla+Slab:ital,wght@0,400;0,700;1,400", "Sturdy"),
     { v: "jetbrains", l: "JetBrains Mono", g: "Mono", css: "JetBrains+Mono:ital,wght@0,400;0,700;1,400", stack: "'JetBrains Mono'," + KHM + ",ui-monospace,monospace", hint: "Every letter the same width" },
+    F("fira-code", "Fira Code", "Mono", "Fira+Code:wght@400;700", "For code, with joined arrows"),
+    F("source-code", "Source Code Pro", "Mono", "Source+Code+Pro:ital,wght@0,400;0,700;1,400", "Clear code"),
+    F("plex-mono", "IBM Plex Mono", "Mono", "IBM+Plex+Mono:ital,wght@0,400;0,700;1,400", "Typewriter feel"),
+    F("space-mono", "Space Mono", "Mono", "Space+Mono:ital,wght@0,400;0,700;1,400", "Retro"),
+    F("roboto-mono", "Roboto Mono", "Mono", "Roboto+Mono:ital,wght@0,400;0,700;1,400", "Neutral"),
+    F("inconsolata", "Inconsolata", "Mono", "Inconsolata:wght@400;700", "Narrow code"),
+    F("courier-prime", "Courier Prime", "Mono", "Courier+Prime:ital,wght@0,400;0,700;1,400", "A film script"),
     { v: "patrick", l: "Patrick Hand", g: "Handwriting", css: "Patrick+Hand", stack: "'Patrick Hand'," + KHM + ",cursive", hint: "Neat handwriting" },
-    { v: "kalam", l: "Kalam", g: "Handwriting", css: "Kalam:wght@400;700", stack: "'Kalam'," + KHM + ",cursive", hint: "Casual handwriting" }
+    { v: "kalam", l: "Kalam", g: "Handwriting", css: "Kalam:wght@400;700", stack: "'Kalam'," + KHM + ",cursive", hint: "Casual handwriting" },
+    F("caveat", "Caveat", "Handwriting", "Caveat:wght@400;700", "Quick notes"),
+    F("shadows", "Shadows Into Light", "Handwriting", "Shadows+Into+Light", "Loose and light"),
+    F("indie", "Indie Flower", "Handwriting", "Indie+Flower", "Playful"),
+    F("architects", "Architects Daughter", "Handwriting", "Architects+Daughter", "Like plans on paper"),
+    F("gochi", "Gochi Hand", "Handwriting", "Gochi+Hand", "A marker"),
+    F("handlee", "Handlee", "Handwriting", "Handlee", "Neat and round"),
+    F("dancing", "Dancing Script", "Handwriting", "Dancing+Script:wght@400;700", "Bouncy script"),
+    F("satisfy", "Satisfy", "Handwriting", "Satisfy", "Brush script"),
+    F("great-vibes", "Great Vibes", "Handwriting", "Great+Vibes", "Formal script"),
+    F("marker", "Permanent Marker", "Handwriting", "Permanent+Marker", "Thick marker"),
+    F("bebas", "Bebas Neue", "Display", "Bebas+Neue", "Tall capitals"),
+    F("anton", "Anton", "Display", "Anton", "Heavy poster"),
+    F("oswald", "Oswald", "Display", "Oswald:wght@400;700", "Narrow and strong"),
+    F("archivo-black", "Archivo Black", "Display", "Archivo+Black", "Very bold"),
+    F("fredoka", "Fredoka", "Display", "Fredoka:wght@400;700", "Bubbly"),
+    F("comfortaa", "Comfortaa", "Display", "Comfortaa:wght@400;700", "Round and wide"),
+    F("lobster", "Lobster", "Display", "Lobster", "Bold script"),
+    F("righteous", "Righteous", "Display", "Righteous", "Seventies"),
+    F("abril", "Abril Fatface", "Display", "Abril+Fatface", "Elegant and heavy"),
+    { v: "kantumruy", l: "Kantumruy Pro", g: "Khmer", css: "Kantumruy+Pro:ital,wght@0,400;0,600;0,700;1,400", stack: "'Kantumruy Pro'," + KHM + ",sans-serif", hint: "Made for Khmer and English together" },
+    F("noto-khmer", "Noto Sans Khmer", "Khmer", "Noto+Sans+Khmer:wght@400;700", "អក្សរ clean and modern"),
+    F("noto-serif-khmer", "Noto Serif Khmer", "Khmer", "Noto+Serif+Khmer:wght@400;700", "អក្សរ like print"),
+    F("battambang", "Battambang", "Khmer", "Battambang:wght@400;700", "អក្សរ everyday text"),
+    F("siemreap", "Siemreap", "Khmer", "Siemreap", "អក្សរ easy to read"),
+    F("hanuman", "Hanuman", "Khmer", "Hanuman:wght@400;700", "អក្សរ traditional text"),
+    F("suwannaphum", "Suwannaphum", "Khmer", "Suwannaphum:wght@400;700", "អក្សរ round"),
+    F("koulen", "Koulen", "Khmer", "Koulen", "អក្សរ bold titles"),
+    F("moul", "Moul", "Khmer", "Moul", "អក្សរ formal titles"),
+    F("bokor", "Bokor", "Khmer", "Bokor", "អក្សរ shop signs"),
+    F("dangrek", "Dangrek", "Khmer", "Dangrek", "អក្សរ thick strokes")
   ];
   var OLD_FONT = { sans: "inter", serif: "source-serif", mono: "jetbrains" };
   var fontLinks = {};
@@ -1450,7 +1527,13 @@
     document.head.appendChild(l);
   }
   loadFont({ v: "khmer", css: "Noto+Sans+Khmer:wght@400;700" });
-  window.NotesFonts = { list: FONTS, of: fontOf, load: loadFont }; /* the canvas uses the same fonts */
+  /* in a list of fonts, each one downloads only when its row scrolls into view */
+  function lazyFonts(box) {
+    var rows = $$("[data-fv]", box); if (!window.IntersectionObserver) return rows.forEach(function (x) { loadFont(fontOf(x.getAttribute("data-fv"))); });
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); loadFont(fontOf(e.target.getAttribute("data-fv"))); } }); }, { rootMargin: "120px" });
+    rows.forEach(function (x) { io.observe(x); });
+  }
+  window.NotesFonts = { list: FONTS, of: fontOf, load: loadFont, lazy: lazyFonts }; /* the canvas uses the same fonts */
   var fontDD = null, fsel = null;
   function buildType() {
     var box = $("#tb-type");
@@ -1458,8 +1541,8 @@
       '<span class="ft-sz"><button type="button" class="tb-b" data-ty="smaller" data-tip="Smaller text" aria-label="Smaller text">−</button>' +
       '<input id="ft-size" class="ft-size" inputmode="numeric" maxlength="3" aria-label="Text size" data-tip="Text size" autocomplete="off">' +
       '<button type="button" class="tb-b" data-ty="bigger" data-tip="Bigger text" aria-label="Bigger text">+</button></span>';
-    fontDD = Dropdown({ items: FONTS.map(function (f) { return { v: f.v, l: f.l, html: '<span style="font-family:' + f.stack.replace(/"/g, "&quot;") + ';font-size:15px">' + esc(f.l) + "</span>" }; }),
-      value: fontOf(U.font).v, label: "Font", tip: "Font", hint: "The typeface for this notebook", cls: "dd-ft dd-tb", keepSel: true, always: true,
+    fontDD = Dropdown({ items: FONTS.map(function (f) { return { v: f.v, l: f.l, g: f.g, html: '<span data-fv="' + f.v + '" style="font-family:' + f.stack.replace(/"/g, "&quot;") + ';font-size:15px">' + esc(f.l) + "</span>" }; }),
+      value: fontOf(U.font).v, label: "Font", tip: "Font", hint: "The typeface for this notebook", cls: "dd-ft dd-tb", keepSel: true, always: true, filter: "Search " + FONTS.length + " fonts", onList: lazyFonts,
       onOpen: function () { var r = rangeIn(); fsel = r && !r.collapsed && r.toString().trim() ? { r: r.cloneRange(), on: false } : null; },
       onHover: function (v) {
         if (!fsel) return;
@@ -1481,8 +1564,6 @@
     /* each font's own class, for text that has a font of its own */
     var fcss = el("style"); fcss.textContent = FONTS.map(function (f) { return '.ed [data-font="' + f.v + '"]{font-family:' + f.stack + "}"; }).join("") + '.ed font[face="fpv-x"]{font-family:var(--fpv)!important}';
     document.head.appendChild(fcss);
-    /* show each font in its own face: load them all the first time the list opens */
-    fontDD.el.addEventListener("pointerdown", function () { FONTS.forEach(loadFont); }, { once: true });
     $("#font-slot").replaceWith(fontDD.el);
     box.addEventListener("click", function (e) {
       var b = e.target.closest("[data-ty]"); if (!b) return;
@@ -2002,18 +2083,27 @@
         x.addEventListener("mousemove", function () { act(opts.indexOf(x), false); });
         opts.push(x); list.appendChild(x);
       });
-      var p = popAt(b, list, { right: o.right, keep: o.keep }); p.dataset.dd = 1;
+      if (o.filter) { /* a search box on top of a long list */
+        var fq = el("input", "dd-q ta-plain"); fq.type = "search"; fq.placeholder = o.filter; fq.setAttribute("aria-label", o.filter); fq.autocomplete = "off"; list.insertBefore(fq, list.firstChild);
+        fq.addEventListener("input", function () {
+          var q = fq.value.trim().toLowerCase(), first = -1; opts.forEach(function (x, j) { var it = api.items[j], hit = (it.l + " " + (it.g || "")).toLowerCase().indexOf(q) >= 0; x.hidden = !hit; if (hit && first < 0) first = j; });
+          $$(".mh", list).forEach(function (h) { var n = h.nextElementSibling, any = false; while (n && !n.classList.contains("mh")) { if (!n.hidden) any = true; n = n.nextElementSibling; } h.hidden = !any; });
+          if (first >= 0) act(first, "init");
+        });
+      }
+      var p = popAt(b, list, { right: o.right, keep: o.keep }); p.dataset.dd = 1; if (o.onList) o.onList(list);
       p._onClose = function () { if (o.onClose) o.onClose(api.chose); };
       list.style.minWidth = b.offsetWidth + "px";
       if (o.right) { var rr = b.getBoundingClientRect(); p.style.left = Math.max(8, rr.right - p.offsetWidth) + "px"; }
       var idx = 0;
-      function act(i, focus) { idx = (i + opts.length) % opts.length; if (o.onHover && focus !== "init") o.onHover(api.items[idx].v); opts.forEach(function (x, j) { x.classList.toggle("act", j === idx); }); if (focus !== false) { opts[idx].scrollIntoView({ block: "nearest" }); if (kb) opts[idx].focus({ preventScroll: true }); } }
+      function act(i, focus) { idx = (i + opts.length) % opts.length; if (o.onHover && focus !== "init") o.onHover(api.items[idx].v); opts.forEach(function (x, j) { x.classList.toggle("act", j === idx); }); if (focus !== false) { opts[idx].scrollIntoView({ block: "nearest" }); if (kb && !(o.filter && document.activeElement === fq)) opts[idx].focus({ preventScroll: true }); } }
       act(Math.max(0, api.items.indexOf(find(api.value))), "init");
       var typed = "", typedT = 0;
       nav = function (e) {
-        var k = e.key;
-        if (k === "ArrowDown") { e.preventDefault(); act(idx + 1); }
-        else if (k === "ArrowUp") { e.preventDefault(); act(idx - 1); }
+        var k = e.key, inQ = e.target.classList && e.target.classList.contains("dd-q"), go = function (d) { var n = idx; do { n = (n + d + opts.length) % opts.length; } while (opts[n].hidden && n !== idx); act(n, inQ ? "init" : undefined); };
+        if (inQ && k !== "ArrowDown" && k !== "ArrowUp" && k !== "Enter" && k !== "Escape" && k !== "Tab") { e.stopPropagation(); return; }
+        if (k === "ArrowDown") { e.preventDefault(); go(1); }
+        else if (k === "ArrowUp") { e.preventDefault(); go(-1); }
         else if (k === "Home") { e.preventDefault(); act(0); }
         else if (k === "End") { e.preventDefault(); act(opts.length - 1); }
         else if (k === "Enter" || k === " ") { e.preventDefault(); choose(api.items[idx].v); }
@@ -2291,6 +2381,7 @@
     ["ai-cont", "AI: continue writing", "spark", "Write the next part", function () { aiRun("continue"); }, "ai"],
     ["ai-sum", "AI: summary", "spark", "Summarise this note", function () { aiRun("summary"); }, "ai"],
     ["ai-fmt", "AI: tidy into study notes", "spark", "Headings, lists, terms", function () { aiRun("format"); }, "ai format"],
+    ["ai-dg", "AI: create a diagram", "spark", "A picture of what the note says", function () { aiRun("diagram"); }, "ai mermaid flowchart chart"],
     ["ai-map", "AI: concept map", "spark", "The note as a mind map", function () { aiRun("conceptmap"); }, "ai mind map"],
     ["ai-eq", "AI: clean up equations", "spark", "Typed maths to real equations", function () { aiRun("equations"); }, "ai math latex"],
     ["voice", "Voice note", "mic", "Record, get the words and a summary", function () { openAi(); recordVoice(); }, "audio lecture transcript"],
@@ -2562,6 +2653,7 @@
   });
 
   /* ================================================================ selection watching */
+  var lastSpot = null; /* where the cursor was last: AI answers go there */
   var aiRange = null;
   function blockOf(n) { var e = nodeEl(n); var b = e && e.closest("p,h1,h2,h3,li,pre,td,th,blockquote"); return b && ed.contains(b) ? b : null; }
   /* a triple-click selects into the start of the next block: end it at the end of the first */
@@ -2574,14 +2666,14 @@
   function captureAiRange() { var r = rangeIn(); aiRange = r && !r.collapsed && r.toString().trim() ? tidyRange(r.cloneRange()) : null; }
   function onSel(fromMouse) {
     paintTools(); paintFootSoon();
-    var r = rangeIn();
+    var r = rangeIn(); if (r && closestIn(".ai-sug", r.startContainer)) return; /* reading a suggestion doesn't move the spot it's for */
     if (r) {
-      captureAiRange(); if (U.ai) paintScope();
+      lastSpot = r.cloneRange(); captureAiRange(); if (U.ai) paintScope();
       var cell = cellOf(r.startContainer);
       if (cell && !cell.classList.contains("cur")) tableTools(cell);
       if (!cell && $(".cur", ed)) { $$(".cur", ed).forEach(function (x) { x.classList.remove("cur"); }); pops = pops.filter(function (p) { if (p.dataset.table) { p.remove(); return false; } return true; }); }
     }
-    if (!mouseDown) { if (r && !r.collapsed) showBubble(); else hideBubble(); }
+    if (!mouseDown) { if (r && !r.collapsed && !(SUG && closestIn(".ai-old,.ai-dim", r.startContainer))) showBubble(); else hideBubble(); }
   }
   var selT = 0;
   document.addEventListener("selectionchange", function () {
@@ -2686,23 +2778,22 @@
   var AI_ACTS = [
     ["voice", "mic", "Voice note"], ["photo", "camera", "Photo to text"], ["fix", "spell", "Fix spelling & grammar"], ["improve", "spark", "Improve writing"], ["format", "wand", "Tidy into study notes"], ["conceptmap", "map", "Concept map"], ["equations", "sigma", "Clean up equations"], ["simplify", "smile", "Explain simply"],
     ["shorter", "shorter", "Make shorter"], ["longer", "longer", "Make longer"], ["summary", "summary", "Summarise"], ["keyterms", "book", "Key terms"],
-    ["quiz", "quiz", "Practice questions"], ["flashcards", "cards", "Flashcards"], ["table", "table", "Turn into a table"], ["outline", "ul", "Outline"], ["continue", "cont", "Continue writing"]
+    ["quiz", "quiz", "Practice questions"], ["flashcards", "cards", "Flashcards"], ["table", "table", "Turn into a table"], ["diagram", "diagram", "Create diagram"], ["continue", "cont", "Continue writing"]
   ];
   var AI_HINT = { voice: "Record a lecture or a thought: you get the words and a summary", photo: "Reads a whiteboard, handwriting or a slide into the note", conceptmap: "The main ideas as a mind map you can put on a canvas", equations: "Finds maths typed as plain text and turns it into real equations", fix: "Corrects mistakes and changes nothing else", improve: "Clearer, smoother sentences, same points", format: "Headings, bullet lists and bold terms", simplify: "Plain words a first-year student gets",
     shorter: "About half as long, keeps the key facts", longer: "More explanation and a short example", summary: "3 to 6 key points to add at the end", keyterms: "Each term with a one-line definition",
-    quiz: "Questions with answers to test yourself", flashcards: "A front-and-back table to revise from", table: "Puts the facts in rows and columns", outline: "The main topics and points, at a glance", continue: "Writes the next paragraph or two" };
-  var AI_ONLY_IN = { voice: 1, photo: 1, conceptmap: 1 }; /* results that never replace the note */
-  var AI_NAME = { voice: "Voice note", photo: "Text from the photo", conceptmap: "Concept map", equations: "Equations",  fix: "Fixed", improve: "Improved", format: "Tidied", simplify: "Simpler", shorter: "Shorter", longer: "Longer", summary: "Summary", keyterms: "Key terms", quiz: "Practice questions", flashcards: "Flashcards", table: "Table", outline: "Outline", continue: "Next part", translate: "Translation", custom: "Result" };
-  var INSERTS = { voice: 1, photo: 1, conceptmap: 1, summary: 1, keyterms: 1, quiz: 1, flashcards: 1, outline: 1, continue: 1 };
-  var DIFFS = { fix: 1, improve: 1, shorter: 1, simplify: 1 };
+    quiz: "Questions with answers to test yourself", flashcards: "A front-and-back table to revise from", table: "Puts the facts in rows and columns", diagram: "A flowchart, timeline or other picture of it. Type what you want first, or it draws the note", continue: "Writes the next paragraph or two" };
+  var REWRITES = { fix: 1, improve: 1, format: 1, simplify: 1, shorter: 1, longer: 1, equations: 1, table: 1, translate: 1 }; /* the answer is a new version of the text; anything else is added at the cursor */
+  var AI_NAME = { voice: "Voice note", photo: "Text from the photo", conceptmap: "Concept map", equations: "Equations",  fix: "Fixed", improve: "Improved", format: "Tidied", simplify: "Simpler", shorter: "Shorter", longer: "Longer", summary: "Summary", keyterms: "Key terms", quiz: "Practice questions", flashcards: "Flashcards", table: "Table", diagram: "Diagram", outline: "Outline", continue: "Next part", translate: "Translation", custom: "Result" };
   var LANGS = ["Khmer", "English", "French", "Chinese", "Japanese", "Korean", "Thai", "Vietnamese", "Spanish"], lastLang = "Khmer";
   var LANG_NATIVE = { Khmer: "ភាសាខ្មែរ", English: "English", French: "Français", Chinese: "中文", Japanese: "日本語", Korean: "한국어", Thai: "ไทย", Vietnamese: "Tiếng Việt", Spanish: "Español" };
   function actLabel(L) {
     if (L.label) return L.label;
     if (L.action === "custom") return L.ask;
     if (L.action === "translate") return "Translate into " + L.lang;
+    if (L.action === "diagram" && L.ask) return "Diagram: " + L.ask;
     for (var i = 0; i < AI_ACTS.length; i++) if (AI_ACTS[i][0] === L.action) return AI_ACTS[i][2];
-    return "Result";
+    return AI_NAME[L.action] || "Result";
   }
   AI.msgs = []; AI.note = null;
   function buildAi() {
@@ -2801,7 +2892,7 @@
     if (!done.length) return;
     var first = done[0].last, n = N[AI.note] || cur;
     var e = { id: AI.histId || uid(), t: Date.now(), note: n ? n.id : "", nt: n ? (n.title.trim() || "Untitled") : "", title: shortTitle(actLabel(first)),
-      msgs: done.map(function (m) { var L = m.last; return { a: L.action, label: L.label || undefined, ask: L.action === "voice" ? "" : L.ask || "", lang: L.lang || "", part: !!L.part, out: String(m.out || "").slice(0, 40000), err: m.err || "" }; }) };
+      msgs: done.map(function (m) { var L = m.last; return { a: L.action, k: m.kind, label: L.label || undefined, ask: L.action === "voice" ? "" : L.ask || "", lang: L.lang || "", part: !!L.part, out: String(m.out || "").slice(0, 40000), err: m.err || "" }; }) };
     saveAiHist([e].concat(aiHist().filter(function (x) { return x.id !== e.id; })));
   }
   function newChat() {
@@ -2813,7 +2904,7 @@
     var e = aiHist().filter(function (x) { return x.id === id; })[0]; if (!e) return;
     if (AI.ctrl) AI.ctrl.abort(); AI.ctrl = null; AI.busy = false;
     archiveChat();
-    AI.msgs = e.msgs.map(function (x) { return { id: uid(), last: { action: x.a, label: x.label, part: false, wasPart: x.part, range: null, orig: "", ask: x.ask, lang: x.lang, opt: {} }, out: x.out, busy: false, err: x.err, diff: false }; });
+    AI.msgs = e.msgs.map(function (x) { return { id: uid(), last: { action: x.a, label: x.label, part: false, wasPart: x.part, range: null, orig: "", ask: x.ask, lang: x.lang, opt: {} }, out: x.out, busy: false, err: x.err, kind: x.k }; });
     AI.histId = e.id; AI.note = e.note; AI.showHist = false;
     renderChat();
   }
@@ -2868,31 +2959,161 @@
     AI.msgs.forEach(paintMsgOut);
     c.scrollTop = c.scrollHeight;
   }
+  /* in the panel: your question, and where its answer is. The answer itself is in the note (older chats show theirs here) */
   function msgHtml(m) {
-    var L = m.last, ins = INSERTS[L.action], scope = L.part ? "selection" : "note", id = ' data-m="' + m.id + '"';
+    var L = m.last, id = ' data-m="' + m.id + '"', full = !m.live && !m.err;
     var btn = function (k, icon, label, primary) { return '<button type="button" class="ai-rb' + (primary ? " pri" : "") + '" data-res="' + k + '"' + id + ">" + ic(icon) + "<span>" + label + "</span></button>"; };
-    var ibtn = function (k, icon, tip, on) { return '<button type="button" class="ai-ib' + (on ? " on" : "") + '" data-res="' + k + '"' + id + ' aria-label="' + tip + '" data-tip="' + tip + '"' + (on != null ? ' aria-pressed="' + !!on + '"' : "") + ">" + ic(icon) + "</button>"; };
-    var acts = "";
-    if (m.busy) acts = btn("stop", "x", "Stop", false);
-    else if (m.applied) acts = '<span class="ai-done">' + ic("tick") + esc(m.applied) + '</span><span class="sp"></span>' + ibtn("copy", "copy", "Copy") + ibtn("discard", "trash", "Remove from the chat");
-    else if (!m.err && L.action === "conceptmap" && mapOf(m)) acts = btn("board", "canvas", "Add as a canvas", true) + '<span class="sp"></span>' + ibtn("mappng", "download", "Download as a picture") + ibtn("copy", "copy", "Copy as a list") + ibtn("retry", "restore", "Try again") + ibtn("discard", "trash", "Remove from the chat");
-    else if (!m.err && AI_ONLY_IN[L.action]) acts = btn("insert", "plus", "Add to the note", true) + (m.rec ? btn("keeprec", "attach", "Keep the recording", false) : "") + '<span class="sp"></span>' + ibtn("copy", "copy", "Copy") + (L.ask || m.photo ? ibtn("retry", "restore", "Try again") : "") + ibtn("discard", "trash", "Remove from the chat");
-    else if (!m.err) acts = (ins ? btn("insert", "plus", "Insert below", true) + btn("replace", "edit", "Replace " + scope, false) : btn("replace", "edit", "Replace " + scope, true) + btn("insert", "plus", "Insert below", false)) +
-      '<span class="sp"></span>' + (DIFFS[L.action] && L.orig ? ibtn("diff", "diff", m.diff ? "Hide changes" : "Show changes", m.diff) : "") + ibtn("copy", "copy", "Copy") + ibtn("retry", "restore", "Try again") + ibtn("discard", "trash", "Remove from the chat");
-    else acts = (L.action === "voice" && !L.ask ? "" : btn("retry", "restore", "Try again", true)) + (m.rec ? btn("keeprec", "attach", "Keep the recording", false) : "") + '<span class="sp"></span>' + ibtn("discard", "trash", "Remove from the chat");
+    var ibtn = function (k, icon, tip) { return '<button type="button" class="ai-ib" data-res="' + k + '"' + id + ' aria-label="' + tip + '" data-tip="' + tip + '">' + ic(icon) + "</button>"; };
+    var st, tail = '<span class="sp"></span>' + (m.out && !m.err ? ibtn("copy", "copy", "Copy") : "") + (m.live && (L.action !== "voice" || L.ask) ? ibtn("retry", "restore", "Try again") : "") + ibtn("discard", "trash", "Remove from the chat");
+    if (m.busy) st = '<span class="ai-st"><span class="typing"><i></i><i></i><i></i></span>Writing in your note</span><span class="sp"></span>' + btn("stop", "x", "Stop");
+    else if (m.err) st = (m.rec ? btn("keeprec", "attach", "Keep the recording") : "") + tail;
+    else if (m.applied) st = '<span class="ai-done">' + ic("tick") + esc(m.applied) + "</span>" + tail;
+    else if (SUG && SUG.m === m) st = btn("show", "edit", "See it in the note", true) + tail;
+    else st = btn("show", "edit", m.live ? "Not used. Show it again" : "Put it in the note", !m.live) + tail;
     return '<div class="msg-u"><div class="bub-u">' + (m.thumb ? '<img class="bu-pic" alt="" src="' + esc(m.thumb) + '">' : "") + (L.part || L.wasPart ? '<span class="bu-sc">Selection</span>' : "") + esc(actLabel(L)) + "</div></div>" +
-      '<div class="msg-a"><div class="ai-out ed' + (m.err ? " ai-err" : "") + '" data-mo="' + m.id + '"></div><div class="ai-acts">' + acts + "</div></div>";
+      '<div class="msg-a">' + (full || m.err ? '<div class="ai-out ed' + (m.err ? " ai-err" : "") + '" data-mo="' + m.id + '"></div>' : '<div data-mo="' + m.id + '" hidden></div>') + '<div class="ai-acts">' + st + "</div></div>";
   }
   function paintMsgOut(m) {
-    var o = $('[data-mo="' + m.id + '"]'); if (!o) return;
+    var o = $('[data-mo="' + m.id + '"]'); if (!o || o.hidden) return;
     if (m.err) { o.textContent = m.err; return; }
-    if (m.diff && !m.busy) { o.innerHTML = diffHtml(m.last.orig, textOf(fromAi(m.out, m))); return; }
-    if (m.last.action === "conceptmap") {
-      var tr = !m.busy && mapOf(m);
-      o.innerHTML = tr ? '<button type="button" class="mm-box" data-m="' + m.id + '" aria-label="Open the map full size" data-tip="Open full size">' + MindMap.svg(tr, isDark()) + "</button>" : '<span class="typing"><i></i><i></i><i></i></span>';
-    } else { o.innerHTML = fromAi(m.out, m) || '<span class="typing"><i></i><i></i><i></i></span>'; HubMath.drawAll(o); }
-    var c = $("#ai-chat"); if (m.busy && c) c.scrollTop = c.scrollHeight;
+    answerInto(o, m);
   }
+  /* draws an answer into a box: text, a map or a diagram */
+  function answerInto(o, m, html) {
+    var a = m.last.action;
+    if (a === "conceptmap") { var t = mapOf(m); if (t) o.innerHTML = '<button type="button" class="mm-box" data-m="' + m.id + '" aria-label="Open the map full size">' + MindMap.svg(t, isDark()) + "</button>"; return; }
+    if (a === "diagram") { o.innerHTML = '<div class="dg"></div>'; HubDiagram.draw(o.firstChild, dgSrc(m)); return; }
+    if (html == null) html = fromAi(m.out, m); o.innerHTML = html;
+    $$(".emb", o).forEach(function (x) { var k = x.getAttribute("data-kind"), c = el("div", "sug-emb", ic(k === "board" ? "canvas" : k === "diagram" ? "diagram" : "file") + "<span>Your " + (k === "board" ? "canvas" : k === "diagram" ? "diagram" : "file") + " stays here</span>"); x.replaceWith(c); });
+    HubMath.drawAll(o);
+  }
+  function dgSrc(m) {
+    var t = m.out.replace(/^[\s\S]*?```(?:mermaid)?[ \t]*\n/i, "").replace(/\n?```[\s\S]*$/, ""); if (/&(gt|lt|amp|quot);/.test(t)) { var x = document.createElement("textarea"); x.innerHTML = t; t = x.value; }
+    return t.trim();
+  }
+
+  /* ================================================================ AI answers in the note
+     The answer is written where the cursor is (or over the text it rewrites), as a suggestion: new words green, removed ones struck
+     through. Nothing in the note changes until you take it. The buttons sit at the bottom of it. */
+  var SUG = null;
+  function sugClose() {
+    if (!SUG) return; var S = SUG; SUG = null;
+    if (S.m.busy && AI.ctrl) AI.ctrl.abort();
+    S.olds.forEach(function (x) { x.classList.remove("ai-old", "ai-dim"); if (!x.className) x.removeAttribute("class"); }); S.el.remove(); code.refresh();
+    if ($("#ai-chat") && !AI.showHist) repaintMsg(S.m);
+  }
+  var isRewrite = function (m) { return !!REWRITES[m.last.action] || m.kind === "whole"; };
+  function sugOpen(m) {
+    if (!cur || cur.trashed) return; sugClose();
+    var e = el("div", "ai-sug"); e.contentEditable = "false"; e.setAttribute("role", "group"); e.setAttribute("aria-label", "AI suggestion"); e.innerHTML = '<div class="sug-b"></div><div class="sug-bar"></div>';
+    SUG = { m: m, el: e, olds: [], range: null, marks: null };
+    hideBubble(); sugPlace(); sugPaint(true);
+  }
+  function sugPlace() {
+    var S = SUG, L = S.m.last, ok = function (r) { return r && ed.contains(r.startContainer) && ed.contains(r.endContainer); }, sel1 = L.part && ok(L.range) ? L.range : null;
+    S.olds.forEach(function (x) { x.classList.remove("ai-old", "ai-dim"); }); S.olds = []; S.range = null; S.el.remove(); S.empty = null; S.rewrite = isRewrite(S.m);
+    var kids = [].slice.call(ed.children);
+    if (S.rewrite && sel1) {
+      S.range = sel1.cloneRange(); var a = topBlock(sel1.startContainer) || kids[sel1.startOffset], b = topBlock(sel1.endContainer) || kids[sel1.endOffset - 1] || a;
+      for (var x = a; x; x = x.nextElementSibling) { S.olds.push(x); if (x === b) break; }
+      S.olds[S.olds.length - 1].after(S.el);
+    } else if (S.rewrite) { S.olds = kids; ed.prepend(S.el); }
+    else {
+      var spot = sel1 || (ok(lastSpot) ? lastSpot : null), at = null, before = false;
+      if (spot) { at = topBlock(spot.endContainer) || ed.children[Math.max(0, spot.endOffset - 1)] || null; before = !sel1 && at && spot.collapsed && !!at.textContent.trim() && /^(P|H1|H2|H3)$/.test(at.tagName) && caretAtStart(at, spot); }
+      if (!at) at = ed.lastElementChild;
+      if (at && at.tagName === "P" && !at.textContent.replace(/\u200b/g, "").trim() && !at.querySelector("img,.math,.emb")) S.empty = at;
+      if (!at) ed.append(S.el); else if (before) at.before(S.el); else at.after(S.el);
+    }
+    S.olds.forEach(function (x) { x.classList.add("ai-dim"); }); code.refresh();
+  }
+  /* the blocks as they will be once it's taken */
+  function sugBuild(S) {
+    var html = fromAi(S.m.out, S.m), box = el("div");
+    if (!S.rewrite) { box.innerHTML = html; return box; }
+    if (!S.range) { box.innerHTML = html + leftOut(S.m, html); return box; }
+    var r = S.range, first = S.olds[0], path = function (n) { var p = []; while (n && n.parentNode && n.parentNode !== ed) { p.unshift([].indexOf.call(n.parentNode.childNodes, n)); n = n.parentNode; } return n === ed || !n ? null : [S.olds.indexOf(n)].concat(p); };
+    S.olds.forEach(function (x) { box.append(x.cloneNode(true)); });
+    var find = function (p) { return p.reduce(function (n, i) { return n.childNodes[i]; }, box); }, pa = r.startContainer === ed ? null : path(r.startContainer), pb = r.endContainer === ed ? null : path(r.endContainer), q = document.createRange();
+    if (pa) q.setStart(find(pa), r.startOffset); else q.setStart(box, 0);
+    if (pb) q.setEnd(find(pb), r.endOffset); else q.setEnd(box, box.childNodes.length);
+    var inl = first && oneBlock(r) ? inlineOf(html) : null, t = el("div");
+    if (inl != null && !/<(p|ul|ol|h[1-3]|table|pre|blockquote|div|hr)\b/i.test(inl)) { t.innerHTML = inl; q.deleteContents(); var f = document.createDocumentFragment(); while (t.firstChild) f.append(t.firstChild); q.insertNode(f); }
+    else {
+      var tailR = document.createRange(); tailR.setStart(q.endContainer, q.endOffset); tailR.setEnd(box, box.childNodes.length); var tail = tailR.extractContents(); q.deleteContents();
+      var cut = document.createRange(); cut.setStart(q.startContainer, q.startOffset); cut.setEnd(box, box.childNodes.length); cut.deleteContents();
+      var hollow = function (n) { return n && n.nodeType === 1 && !n.textContent.replace(/\u200b/g, "").trim() && !n.querySelector("img,.emb,.math,hr") && !n.matches(".emb,hr"); };
+      /* no empty paragraph, bullet or row where the text was cut */
+      var trim = function (n, end) { for (var c = n && n[end]; c && c.nodeType === 1 && !c.matches(".emb,.math"); c = n[end]) { if (hollow(c)) { c.remove(); continue; } if (/^(UL|OL|LI|BLOCKQUOTE|DIV)$/.test(c.tagName)) trim(c, end); break; } };
+      trim(box, "lastElementChild"); trim(tail, "firstElementChild");
+      t.innerHTML = html + leftOut(S.m, html); while (t.firstChild) box.append(t.firstChild); box.append(tail);
+    }
+    bare(box); return box;
+  }
+  function sugPaint(jump) {
+    var S = SUG; if (!S) return; var m = S.m, b = $(".sug-b", S.el), bar = $(".sug-bar", S.el), a = m.last.action, pic = a === "conceptmap" || a === "diagram";
+    S.el.classList.toggle("busy", !!m.busy);
+    if (m.busy) {
+      if (!m.out.trim() || pic) b.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>'; else answerInto(b, m);
+      b.className = "sug-b new"; bar.innerHTML = '<span class="sug-t">' + ic("spark") + (a === "diagram" ? "Drawing" : "Writing") + "\u2026</span>" + sbtn("stop", "x", "Stop");
+    } else {
+      var rng = S.range || (m.last.part && !S.rewrite), like = 1; b.className = "sug-b new";
+      if (S.rewrite) {
+        var box = sugBuild(S), was = el("div"); answerInto(b, m, box.innerHTML);
+        if (S.marks !== false) {
+          S.olds.forEach(function (x) { was.append(x.cloneNode(true)); }); bare(was); var test = b.cloneNode(true); like = NoteDiff.mark(was, test);
+          if (S.marks == null) S.marks = like >= 0.35; /* a completely new text is easier to read without the old one mixed in */
+          if (S.marks && like >= 0) { b.replaceChildren.apply(b, [].slice.call(test.childNodes)); b.className = "sug-b"; }
+        }
+      } else answerInto(b, m);
+      S.olds.forEach(function (x) { x.classList.remove("ai-dim"); x.classList.add("ai-old"); });
+      bar.innerHTML = (S.rewrite ? sbtn("ok", "tick", S.range ? "Replace" : "Replace note", 1) + sbtn("below", "plus", "Add below") : sbtn("ok", "tick", "Insert", 1) + (a === "custom" && !m.last.part ? sbtn("swap", "edit", "Replace note") : "")) +
+        '<span class="sug-i">' + (S.rewrite ? sib("marks", "diff", S.marks ? "Hide the changes" : "Show the changes", S.marks) : "") + (a === "diagram" ? sib("dgtext", "edit", "Edit its text") : "") + (a === "conceptmap" ? sib("png", "download", "Download as a picture") : "") + (m.rec ? sib("rec", "attach", "Keep the recording") : "") + (a !== "voice" || m.last.ask ? sib("retry", "restore", "Try again") : "") + sib("no", "x", "Discard (Esc)") + "</span>";
+    }
+    code.refresh();
+    if (jump) { var r = S.el.getBoundingClientRect(), s = scroller.getBoundingClientRect(); if (r.top < s.top + 40 || r.top > s.bottom - 160) scroller.scrollTo({ top: scroller.scrollTop + r.top - s.top - 90, behavior: "smooth" }); }
+  }
+  function sbtn(k, icon, label, pri) { return '<button type="button" class="sug-k' + (pri ? " pri" : "") + '" data-sg="' + k + '">' + ic(icon) + label + "</button>"; }
+  function sib(k, icon, tip, on) { return '<button type="button" class="sug-ib' + (on ? " on" : "") + '" data-sg="' + k + '" data-tip="' + tip + '" aria-label="' + tip + '">' + ic(icon) + "</button>"; }
+  /* take it: how = ok (as suggested), below (keep the old text too), swap (use it instead of the whole note) */
+  function sugTake(how) {
+    var S = SUG, m = S && S.m; if (!S || m.busy || !cur || cur.trashed) return; var a = m.last.action, was = serialize(), box = el("div"), wide = S.rewrite && !S.range;
+    save(); snapshot(cur, true, true);
+    if (how === "swap") { var h = fromAi(m.out, m); h += leftOut(m, h); m.applied = "Note replaced"; SUG = null; S.el.remove(); wholeNote(h); return sugDone(m); }
+    if (a === "conceptmap") { var bid = uid(); cur.boards = cur.boards || {}; cur.boards[bid] = MindMap.board(mapOf(m), isDark()); boardsDirty = true; box.innerHTML = '<div class="emb" data-kind="board" data-board="' + bid + '" data-h="' + BOARD_H + '"></div>'; }
+    else if (a === "diagram") { var g = el("div", "emb"); g.setAttribute("data-kind", "diagram"); g.setAttribute("data-src", dgSrc(m)); box.append(g); }
+    else if (how === "below") box.innerHTML = fromAi(m.out, m); else box = sugBuild(S);
+    /* loose words become a paragraph */
+    var p = null; [].slice.call(box.childNodes).forEach(function (n) { if (n.nodeType === 3 && !n.nodeValue.trim()) return n.remove(); if (n.nodeType === 3 || /^(STRONG|EM|U|S|CODE|A|SPAN|MARK|BR|SUB|SUP|IMG)$/.test(n.tagName)) { if (!p) { p = el("p"); n.before(p); } p.append(n); } else p = null; });
+    if (S.rewrite && !S.range && how === "ok") { m.applied = "Note replaced"; SUG = null; S.el.remove(); wholeNote(box.innerHTML); return sugDone(m); }
+    var nodes = [].slice.call(box.childNodes), last = nodes[nodes.length - 1]; if (wide) ed.append(S.el);
+    nodes.forEach(function (n) { S.el.before(n); });
+    if (how === "ok" && S.rewrite) S.olds.forEach(function (x) { x.remove(); }); if (S.empty) S.empty.remove();
+    SUG = null; S.olds.forEach(function (x) { x.classList.remove("ai-old", "ai-dim"); if (!x.className) x.removeAttribute("class"); }); S.el.remove();
+    if (last && (last === ed.lastElementChild) && !/^(P|H1|H2|H3)$/.test(last.tagName)) last.after(el("p", "", "<br>"));
+    m.applied = S.rewrite && how === "ok" ? "Text replaced" : "Added to the note"; onEdit(); wholeUndo = { id: cur.id, html: was };
+    if (last) { placeCaret(/^(P|H1|H2|H3|UL|OL|BLOCKQUOTE)$/.test(last.tagName) ? last : last.nextElementSibling || last, false); lastSpot = rangeIn() && rangeIn().cloneRange(); }
+    sugDone(m);
+  }
+  function sugDone(m) { toast(m.applied + ". " + MOD + "Z undoes it."); paintFoot(); aiRange = null; paintScope(); code.refresh(); if ($("#ai-chat") && !AI.showHist) repaintMsg(m); }
+  paper.addEventListener("mousedown", function (e) { if (e.target.closest(".ai-sug button")) e.preventDefault(); });
+  paper.addEventListener("click", function (e) {
+    var b = e.target.closest(".ai-sug [data-sg]"), S = SUG; if (!S) return;
+    var mp = e.target.closest(".ai-sug .mm-box"); if (mp) return bigMap(mp.getAttribute("data-m")); if (!b) return; hideTip(); var k = b.getAttribute("data-sg"), m = S.m;
+    if (k === "ok" || k === "below" || k === "swap") return sugTake(k);
+    if (k === "stop") { if (AI.ctrl) AI.ctrl.abort(); return; }
+    if (k === "no") { sugClose(); ed.focus({ preventScroll: true }); return; }
+    if (k === "marks") { S.marks = !S.marks; return sugPaint(); }
+    if (k === "dgtext") return HubDiagram.edit({ src: dgSrc(m), onDone: function (src) { m.out = src; if (SUG && SUG.m === m) sugPaint(); } });
+    aiResult(k === "png" ? "mappng" : k === "rec" ? "keeprec" : k, m.id);
+  });
+  /* Ctrl/Cmd+Enter takes it, Esc leaves it */
+  document.addEventListener("keydown", function (e) {
+    if (!SUG || pops.length || document.querySelector("dialog[open]") || HubMath.isOpen()) return; var t = e.target, here = t === document.body || ed.contains(t) || aiEl.contains(t); if (!here) return;
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); sugClose(); }
+    else if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !SUG.m.busy) { e.preventDefault(); e.stopPropagation(); sugTake("ok"); }
+  }, true);
+
   function repaintMsg(m) {
     var c = $("#ai-chat"); if (!c) return;
     var o = $('[data-mo="' + m.id + '"]', c); if (!o) return renderChat();
@@ -2922,27 +3143,34 @@
   function aiRun(action, opt) {
     if (!cur) return toast("Open a note first.");
     if (cur.trashed) return toast("Restore this note to use AI on it.");
-    opt = opt || {};
-    openAi(); if (AI.showHist) AI.showHist = false; if (!AI.msgs.length) AI.note = cur.id;
+    opt = opt || {}; buildAi();
+    if (AI.showHist) AI.showHist = false; if (!AI.msgs.length) AI.note = cur.id;
+    sugClose();
     var part = opt.part != null ? opt.part : !!(aiRange && ed.contains(aiRange.commonAncestorContainer) && action !== "continue");
-    var range = opt.range || (part ? aiRange.cloneRange() : null);
+    var range = opt.range || (part && aiRange ? aiRange.cloneRange() : null);
     if (part && (!range || !ed.contains(range.commonAncestorContainer))) part = false;
-    var html = part ? rangeHtml(range) : serialize();
-    var askEl = $("#ai-ask");
-    var ask = action === "custom" ? (opt.ask != null ? opt.ask : (askEl.value || "").trim()) : "";
-    if (action === "custom" && !ask) { askEl.focus(); return; }
-    if (!textOf(html) && action !== "continue") return toast("There's nothing to work on yet. Write something first.");
+    var html = part ? rangeHtml(range) : serialize(), askEl = $("#ai-ask"), typed = action === "custom" || action === "diagram";
+    var ask = !typed ? "" : opt.ask != null ? opt.ask : (askEl.value || "").trim();
+    if (action === "custom" && !ask) { openAi(); askEl.focus(); return; }
+    if (!textOf(html) && !ask && action !== "continue") return toast("There's nothing to work on yet. Write something first.");
+    /* the AI is told where the cursor is */
+    if (!part && (action === "custom" || action === "continue") && lastSpot && ed.contains(lastSpot.startContainer)) { var sb = topBlock(lastSpot.startContainer), d = el("div", "", html), k = sb ? [].indexOf.call(ed.children, sb) : -1; if (k >= 0 && d.children[k]) { d.children[k].after(el("p", "", "[[cursor]]")); html = d.innerHTML; } }
     var lang = action === "translate" ? (opt.lang || lastLang) : "";
     if (lang) lastLang = lang;
-    if (AI.ctrl) AI.ctrl.abort();
-    AI.msgs.forEach(function (x) { x.busy = false; });
-    if (action === "custom" && opt.ask == null) { askEl.value = ""; askEl.style.height = "auto"; }
-    var L = { action: action, part: part, range: range, orig: textOf(html), ask: ask, lang: lang, opt: opt };
-    var m = { id: uid(), last: L, out: "", busy: true, err: "", diff: false };
-    AI.msgs.push(m); AI.last = L; AI.busy = true;
-    renderChat();
-    var ctrl = window.AbortController ? new AbortController() : null; AI.ctrl = ctrl;
-    aiFetch(m, ctrl, "/api/notes-ai", { action: action, html: forAi(html, m), ask: ask, lang: lang, title: titleEl.value, part: part }).then(function () { aiEnd(m, ctrl); }, function (e) { aiEnd(m, ctrl, e); });
+    if (typed && opt.ask == null) { askEl.value = ""; askEl.style.height = "auto"; }
+    var q = aiMsg({ action: action, part: part, range: range, orig: textOf(html), ask: ask, lang: lang, opt: opt }), m = q.m, ctrl = q.ctrl;
+    var body = { action: action, html: forAi(html, m), ask: ask, lang: lang, title: titleEl.value, part: part, line: part && oneBlock(range) ? (blockOf(range.startContainer) || {}).tagName : "" };
+    var get = function () { return aiFetch(m, ctrl, "/api/notes-ai", body); };
+    get().then(function () { if (cutOff(m.out) && action !== "diagram") { m.out = ""; m.kind = ""; return get(); } }).then(function () {
+      if (action !== "diagram") return;
+      /* a diagram with a mistake in it goes back once, with what was wrong */
+      return HubDiagram.check(dgSrc(m)).then(function (bad) { if (!bad) return; body.bad = dgSrc(m).slice(0, 4000) + "\n\nERROR: " + bad; m.out = ""; return aiFetch(m, ctrl, "/api/notes-ai", body).then(function () { return HubDiagram.check(dgSrc(m)); }).then(function (b2) { if (b2) throw new Error("The diagram didn't come out right. Try again, or say what it should show."); }); });
+    }).then(function () { aiEnd(m, ctrl); }, function (e) { aiEnd(m, ctrl, e); });
+  }
+  /* the AI sometimes stops halfway: inside a tag, or with a list or table still open */
+  function cutOff(t) {
+    if (/<[^>]*$/.test(t)) return true; var n = function (re) { return (t.match(re) || []).length; };
+    return ["ul", "ol", "table", "pre"].some(function (x) { return n(new RegExp("<" + x + "\\b", "gi")) > n(new RegExp("</" + x + ">", "gi")); });
   }
   /* one streamed answer, added to m.out as it arrives */
   function aiFetch(m, ctrl, url, body) {
@@ -2958,27 +3186,35 @@
             if (l.indexOf("data:") !== 0) return;
             try { var j = JSON.parse(l.slice(5)); var c = j.candidates && j.candidates[0]; if (c && c.content && c.content.parts) c.content.parts.forEach(function (p) { if (p.text && !p.thought) m.out += p.text; }); } catch (e) {}
           });
-          paintMsgOut(m);
+          kindOf(m); if (SUG && SUG.m === m && !(m.last.action === "custom" && !m.kind)) sugPaint();
           return pump();
         });
       };
       return pump();
     });
   }
+  /* an answer to your own words starts by saying what it is: a new version of the text, or something to add */
+  function kindOf(m, end) {
+    if (m.last.action !== "custom" || m.kind) return; var t = m.out.replace(/^\s*```(?:html)?\s*/i, ""), x = t.match(/^\s*(?:<p>)?\s*\[\[(whole|add)\]\]\s*(?:<\/p>)?/i);
+    if (x) { m.kind = x[1].toLowerCase(); m.out = t.slice(x[0].length); if (m.kind === "whole" && SUG && SUG.m === m) sugPlace(); } else if (end || t.length > 40) m.kind = "add";
+  }
   function aiEnd(m, ctrl, e) {
+    kindOf(m, true); if (m.last.action !== "diagram") m.out = m.out.replace(/<\/?[a-z]*$/i, ""); m.out = m.out.replace(/<p>\s*\[\[cursor\]\]\s*<\/p>|\[\[cursor\]\]/g, "");
     m.busy = false; if (AI.ctrl === ctrl) { AI.ctrl = null; AI.busy = false; }
-    if (e && e.name === "AbortError") { if (!m.out.trim()) m.err = "Stopped."; }
+    if (e && e.name === "AbortError") { if (!m.out.trim() || m.last.action === "diagram" || m.last.action === "conceptmap") m.err = "Stopped."; }
     else if (e) m.err = !navigator.onLine ? "You're offline. AI needs the internet." : e.message && !/fetch|network/i.test(e.message) ? e.message : "AI isn't reachable right now.";
     else if (!m.out.trim()) m.err = "AI sent back nothing. Try again.";
     else if (m.last.action === "conceptmap" && !mapOf(m)) m.err = "That didn't come out as a map. Try again.";
-    repaintMsg(m);
+    var mine = SUG && SUG.m === m;
+    if (m.err) { if (mine) sugClose(); if (!$("#ai-chat") || aiEl.hidden) toast(m.err); } else if (mine) sugPaint();
+    if ($("#ai-chat") && !AI.showHist) repaintMsg(m);
   }
-  /* a new question and its empty answer, for tools that don't work on the note's own text */
+  /* a new question and its empty answer, opened in the note */
   function aiMsg(last, extra) {
-    openAi(); AI.showHist = false; if (!AI.msgs.length && cur) AI.note = cur.id;
-    if (AI.ctrl) AI.ctrl.abort(); AI.msgs.forEach(function (x) { x.busy = false; });
-    var m = Object.assign({ id: uid(), last: Object.assign({ part: false, range: null, orig: "", ask: "", lang: "", opt: {} }, last), out: "", busy: true, err: "", diff: false }, extra || {});
-    var ctrl = window.AbortController ? new AbortController() : null; AI.ctrl = ctrl; AI.busy = true; AI.msgs.push(m); renderChat();
+    buildAi(); AI.showHist = false; if (!AI.msgs.length && cur) AI.note = cur.id;
+    sugClose(); if (AI.ctrl) AI.ctrl.abort(); AI.msgs.forEach(function (x) { x.busy = false; });
+    var m = Object.assign({ id: uid(), last: Object.assign({ part: false, range: null, orig: "", ask: "", lang: "", opt: {} }, last), out: "", busy: true, err: "", live: true }, extra || {});
+    var ctrl = window.AbortController ? new AbortController() : null; AI.ctrl = ctrl; AI.busy = true; AI.msgs.push(m); renderChat(); sugOpen(m);
     return { m: m, ctrl: ctrl };
   }
   var isDark = function () { var a = document.documentElement.getAttribute("data-theme"); return a ? a === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
@@ -2999,7 +3235,7 @@
   }
   function voiceNotes(text, label, blob, missing) {
     var q = aiMsg({ action: "voice", ask: text, label: label }, { rec: blob && blob.size ? blob : null }), m = q.m;
-    if (!text || (missing && !text.replace(/\[a part is missing here\]/g, "").trim())) { m.busy = false; m.err = missing ? "The recording couldn't be turned into text right now. Keep the recording and try again later." : "No speech was heard in that recording."; AI.ctrl = null; AI.busy = false; return renderChat(); }
+    if (!text || (missing && !text.replace(/\[a part is missing here\]/g, "").trim())) { m.busy = false; m.err = missing ? "The recording couldn't be turned into text right now. Keep the recording and try again later." : "No speech was heard in that recording."; AI.ctrl = null; AI.busy = false; sugClose(); return renderChat(); }
     var full = "<h3>Transcript</h3>" + (text.match(/[^.!?\u17d4]+[.!?\u17d4]*\s*/g) || [text]).reduce(function (a, x) { var l = a.length - 1; if (l >= 0 && a[l].length < 420) a[l] += x; else a.push(x); return a; }, []).map(function (p) { return "<p>" + esc(p.trim()) + "</p>"; }).join("");
     if (words(text) < 40) { m.out = "<p>" + esc(text) + "</p>"; return aiEnd(m, q.ctrl); }
     var parts = []; for (var i = 0; i < text.length; i += 45000) parts.push(text.slice(i, i + 45000));
@@ -3026,18 +3262,19 @@
   function aiResult(a, id) {
     var m = msgOf(id); if (!m) return; var L = m.last;
     if (a === "stop") { if (AI.ctrl) AI.ctrl.abort(); return; }
-    if (a === "diff") { m.diff = !m.diff; repaintMsg(m); return; }
-    if (a === "discard") { AI.msgs = AI.msgs.filter(function (x) { return x !== m; }); renderChat(); return; }
+    if (a === "show") { if (!cur || cur.trashed) return toast("Open a note first."); if (SUG && SUG.m === m) SUG.el.scrollIntoView({ block: "center", behavior: "smooth" }); else sugOpen(m); return repaintMsg(m); }
+    if (a === "discard") { if (SUG && SUG.m === m) sugClose(); AI.msgs = AI.msgs.filter(function (x) { return x !== m; }); renderChat(); return; }
     if (a === "mappng") { MindMap.png(mapOf(m), isDark()).then(function (b) { var l = document.createElement("a"); l.href = URL.createObjectURL(b); l.download = slug(mapOf(m).t) + ".png"; l.click(); setTimeout(function () { URL.revokeObjectURL(l.href); }, 5e3); }, function () { toast("That didn't work. Try adding it as a canvas."); }); return; }
     if (a === "retry" && L.action === "voice") { AI.msgs = AI.msgs.filter(function (x) { return x !== m; }); return voiceNotes(L.ask, L.label, m.rec, 0); }
     if (a === "retry" && L.action === "photo") { if (!m.photo) return toast("Pick the photo again."); AI.msgs = AI.msgs.filter(function (x) { return x !== m; }); return sendPhoto(m.photo); }
     if (a === "keeprec") {
       if (!cur || cur.trashed) return; var ext = /mp4/.test(m.rec.type) ? "m4a" : /ogg/.test(m.rec.type) ? "ogg" : "webm", nid = cur.id;
       return saveBlob(new File([m.rec], "Voice note " + new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".") + "." + ext, { type: m.rec.type.replace("video/", "audio/").split(";")[0] }), { att: true, note: nid }).then(function (f) {
-        if (!cur || cur.id !== nid) return; ed.focus(); placeCaret(ed, false); insertBlockHTML('<div class="emb" data-kind="file" data-file="' + f.id + '"></div>'); m.rec = null; repaintMsg(m); toast("The recording is at the end of the note.");
+        if (!cur || cur.id !== nid) return; var x = el("div", "emb"); x.setAttribute("data-kind", "file"); x.setAttribute("data-file", f.id); if (SUG && SUG.m === m) SUG.el.after(x); else ed.append(x); if (!x.nextElementSibling) x.after(el("p", "", "<br>"));
+        onEdit(); m.rec = null; if (SUG && SUG.m === m) sugPaint(); repaintMsg(m); toast("The recording is in the note.");
       }, function () { toast("Your browser wouldn't save that. It may be out of space."); });
     }
-    if (a === "retry") { AI.msgs = AI.msgs.filter(function (x) { return x !== m; }); aiRun(L.action, { lang: L.lang || undefined, ask: L.action === "custom" ? L.ask : undefined, part: L.part, range: L.range }); return; }
+    if (a === "retry") { AI.msgs = AI.msgs.filter(function (x) { return x !== m; }); aiRun(L.action, { lang: L.lang || undefined, ask: L.action === "custom" || L.action === "diagram" ? L.ask : undefined, part: L.part, range: L.range }); return; }
     var html = fromAi(m.out, m);
     if (a === "copy") {
       var txt = textOf(html);
@@ -3045,39 +3282,6 @@
       else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast("Copied"); });
       return;
     }
-    if (!cur || cur.trashed) return;
-    if (a === "board") {
-      snapshot(cur, true, true); var bid = uid(); cur.boards = cur.boards || {}; cur.boards[bid] = MindMap.board(mapOf(m), isDark());
-      ed.focus(); placeCaret(ed, false); insertBlockHTML('<div class="emb" data-kind="board" data-board="' + bid + '" data-h="' + BOARD_H + '"></div>'); boardsDirty = true; onEdit();
-      m.applied = "Added to the note"; repaintMsg(m); toast("The map is at the end of the note. Click it to move things around.");
-      var bx = $('.emb[data-board="' + bid + '"]', ed); if (bx) bx.scrollIntoView({ block: "center", behavior: "smooth" }); return;
-    }
-    var r = L.part && L.range && ed.contains(L.range.startContainer) && ed.contains(L.range.endContainer) ? L.range : null;
-    if (a === "replace" && L.part && !r) return toast("That text has changed since. Select it again and retry.");
-    snapshot(cur, true, true);
-    if (a === "replace" && !L.part) {
-      wholeNote(html + leftOut(m, html)); m.applied = "Note replaced"; toast("Note replaced. " + MOD + "Z undoes it.");
-      aiRange = null; paintScope(); return repaintMsg(m);
-    }
-    ed.focus();
-    if (a === "replace") {
-      if (!r) { r = document.createRange(); r.selectNodeContents(ed); }
-      sel().removeAllRanges(); sel().addRange(r);
-      if (L.part && oneBlock(r)) html = inlineOf(html); else html += leftOut(m, html);
-      document.execCommand("insertHTML", false, html);
-      m.applied = L.part ? "Selection replaced" : "Note replaced";
-      toast(m.applied + ". " + MOD + "Z undoes it.");
-    }
-    if (a === "insert") {
-      var end = r ? topBlock(r.endContainer) : null;
-      var at = document.createRange();
-      if (end) at.setStartAfter(end); else at.setStart(ed, ed.childNodes.length);
-      at.collapse(true); sel().removeAllRanges(); sel().addRange(at);
-      document.execCommand("insertHTML", false, html);
-      m.applied = "Added to the note";
-      toast("Added. " + MOD + "Z undoes it.");
-    }
-    onEdit(); paintFoot(); aiRange = null; paintScope(); repaintMsg(m);
   }
   /* swaps the whole note at once (typing it in would mix its first line with the old heading), and one undo brings the old one back */
   var wholeUndo = null;
@@ -3101,22 +3305,6 @@
     }
     if ([].some.call(node.children, function (c) { return /^(P|UL|OL|LI|H1|H2|H3|BLOCKQUOTE|DIV|TABLE|PRE|HR)$/.test(c.tagName); })) return html;
     return node.innerHTML;
-  }
-  /* word-level differences between two texts */
-  function diffHtml(a, b) {
-    var A = a.split(/(\s+)/).filter(Boolean), B = b.split(/(\s+)/).filter(Boolean);
-    if (A.length * B.length > 4e6) return "<p>" + esc(b) + "</p><p class='ai-note'>Too long to compare word by word.</p>";
-    var n = A.length, m = B.length, W = m + 1, T = new Uint16Array((n + 1) * W);
-    for (var i = n - 1; i >= 0; i--) for (var j = m - 1; j >= 0; j--) T[i * W + j] = A[i] === B[j] ? T[(i + 1) * W + j + 1] + 1 : Math.max(T[(i + 1) * W + j], T[i * W + j + 1]);
-    var out = "", x = 0, y = 0;
-    while (x < n && y < m) {
-      if (A[x] === B[y]) { out += esc(A[x]); x++; y++; }
-      else if (T[(x + 1) * W + y] >= T[x * W + y + 1]) { if (/\S/.test(A[x])) out += "<del>" + esc(A[x]) + "</del>"; else out += esc(A[x]); x++; }
-      else { if (/\S/.test(B[y])) out += "<ins>" + esc(B[y]) + "</ins>"; else out += esc(B[y]); y++; }
-    }
-    while (x < n) { out += /\S/.test(A[x]) ? "<del>" + esc(A[x]) + "</del>" : ""; x++; }
-    while (y < m) { out += /\S/.test(B[y]) ? "<ins>" + esc(B[y]) + "</ins>" : esc(B[y]); y++; }
-    return "<p>" + out.replace(/<\/del>(\s*)<del>/g, "$1").replace(/<\/ins>(\s*)<ins>/g, "$1") + "</p>";
   }
   $("#ai-btn").addEventListener("click", function () { captureAiRange(); togglePane("ai"); });
 
@@ -3652,7 +3840,7 @@
     var n = null; try { n = JSON.parse(e.newValue); } catch (x) {}
     if (!validNote(n)) return;
     N[id] = n; renderSide();
-    if (cur && cur.id === id && !dirty && document.activeElement !== ed && document.activeElement !== titleEl && !$$(".emb", ed).some(function (x) { return x.contains(document.activeElement); })) openNote(id);
+    if (cur && cur.id === id && !dirty && document.activeElement !== ed && document.activeElement !== titleEl && !SUG && !$$(".emb", ed).some(function (x) { return x.contains(document.activeElement); })) openNote(id);
   });
   /* once a minute: keep "edited 3 min ago" honest */
   setInterval(function () { if (!document.hidden && !pops.length) { renderSide(); } }, 60e3);

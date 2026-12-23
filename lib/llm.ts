@@ -220,10 +220,10 @@ function relay(body: ReadableStream<Uint8Array>, textOf: (j: Chunk) => string): 
     async pull(ctrl) {
       for (;;) {
         const { done, value } = await reader.read();
-        if (done) { ctrl.close(); return; }
-        buf += dec.decode(value, { stream: true });
+        if (done && !buf) { ctrl.close(); return; }
+        buf += done ? "" : dec.decode(value, { stream: true });
         const lines = buf.split("\n");
-        buf = lines.pop() ?? "";
+        buf = done ? "" : lines.pop() ?? ""; // at the end, the last line counts even without a line break
         let sent = false;
         for (const line of lines) {
           if (!line.startsWith("data:")) continue; // also skips keep-alive comments

@@ -50,5 +50,7 @@
     d.addEventListener("close", function () { d.remove(); });
     d.showModal(); show(); ta.focus();
   }
-  window.HubDiagram = { draw: draw, edit: edit };
+  /* "" when the text is a diagram that can be drawn, else what's wrong with it */
+  function check(src) { return load().then(function (m) { return m.svg(src, false); }).then(function () { return ""; }, function (e) { return why(e) || "It can't be drawn"; }); }
+  window.HubDiagram = { draw: draw, edit: edit, check: check };
 })();

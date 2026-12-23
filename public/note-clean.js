@@ -31,7 +31,7 @@
       /* Google Docs wraps a whole paste in <b style="font-weight:normal"> */
       if (t === "STRONG" && /font-weight\s*:\s*(normal|[1-5]00)\b/i.test(st)) { walk(c, dst, own); continue; }
       if (t === "DIV") {
-        if (c.classList.contains("code-out")) continue; /* what a code block printed: shown, never saved */
+        if (c.classList.contains("ai-sug")) continue; /* an AI suggestion nobody took yet */
         if (c.classList.contains("emb")) { /* a canvas or file block: only its own attributes, never content */
           var kd = c.getAttribute("data-kind"), eb = document.createElement("div"); eb.className = "emb";
           if (kd === "board" && /^[a-z0-9]{4,40}$/i.test(c.getAttribute("data-board") || "")) { eb.setAttribute("data-kind", "board"); eb.setAttribute("data-board", c.getAttribute("data-board")); var hh = parseInt(c.getAttribute("data-h"), 10); if (hh >= 200 && hh <= 2000) eb.setAttribute("data-h", hh); }
