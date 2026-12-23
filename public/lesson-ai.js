@@ -10,6 +10,8 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var I = {
+    map: '<circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="6" r="2"/><circle cx="19.5" cy="6" r="2"/><circle cx="4.5" cy="18" r="2"/><circle cx="19.5" cy="18" r="2"/><path d="M6.2 7.2l3.5 2.8M17.8 7.2L14.3 10M6.2 16.8l3.5-2.8M17.8 16.8L14.3 14"/>',
+    dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     spark: "<path d=\"M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1-2.1-.9 2.1-.9z\" fill=\"currentColor\" stroke=\"none\" opacity=\".7\"/>",
     x: "<path d=\"M6 6l12 12M18 6L6 18\"/>",
     send: "<path d=\"M4.5 12L20 4.5 14 20l-2.5-6z\"/><path d=\"M11.5 14L20 4.5\"/>",
@@ -82,6 +84,7 @@
     ["Real-world example", "spark", "Give me one real-world example of the main idea in the section I'm on."],
     ["Common mistakes", "spell", "What do students usually get wrong about the section I'm on?"],
     ["Flashcards", "cards", "Make 6 flashcards (front and back) from the section I'm on, as a two-column table."],
+    ["Concept map", "map", "Make a concept map of the whole lesson, or of the passage I selected if there is one. Answer with one nested bullet list only (ul and li, nothing before or after it, no bold): exactly one top item, the subject itself in 2 to 5 words; under it 4 to 7 main ideas; under each 2 to 4 key points; a third level only where it really helps. Every item is 1 to 7 words, never a sentence.", "map", "The lesson's main ideas as a mind map you can move to your workspace"],
     ["Whole lesson recap", "ul", "Give me a short recap of the whole lesson: the main ideas in order."]
   ];
   var pane = el("aside", "ai"); pane.id = "lai"; pane.hidden = true; pane.setAttribute("aria-label", "AI assistant");
@@ -90,7 +93,7 @@
     '<button class="ib" type="button" data-l="close" aria-label="Close AI" title="Close">' + ic("x") + "</button></span></div>" +
     '<div class="ai-chat" aria-live="polite"></div>' +
     '<div class="ai-comp"><div class="ai-tools" role="toolbar" aria-label="AI tools">' +
-    TOOLS.map(function (t, i) { return '<button type="button" class="ai-a" data-tool="' + i + '" title="' + esc(t[2]) + '">' + ic(t[1]) + "<span>" + esc(t[0]) + "</span></button>"; }).join("") + "</div>" +
+    TOOLS.map(function (t, i) { return '<button type="button" class="ai-a" data-tool="' + i + '" title="' + esc(t[4] || t[2]) + '">' + ic(t[1]) + "<span>" + esc(t[0]) + "</span></button>"; }).join("") + "</div>" +
     '<div class="ai-box"><div class="ai-scope" hidden></div><div class="ai-inp">' +
     '<button type="button" class="ai-tg" data-l="tools" aria-label="AI tools" title="AI tools" aria-pressed="' + (ui.tools !== false) + '">' + ic("wand") + "</button>" +
     '<textarea class="ta-plain" rows="1" placeholder="Ask anything about this lesson…" maxlength="800" aria-label="Ask the AI"></textarea>' +
@@ -202,6 +205,23 @@
   }
   /* old chats were named by their whole question; a tool's question shows as the tool's name */
   function niceName(n) { for (var i = 0; i < TOOLS.length; i++) if (n === TOOLS[i][2] || n === TOOLS[i][2].slice(0, 90)) return TOOLS[i][0]; return shortTitle(n); }
+  /* ---------- concept maps ---------- */
+  var dark = function () { var a = document.documentElement.getAttribute("data-theme"); return a ? a === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
+  function mapOf(m) { if (m._k !== m.a) { m._k = m.a; m._t = window.MindMap ? MindMap.parse(cleanHtml(m.a), TITLE) : null; } return m._t; }
+  function answer(m, i) {
+    if (!m.map) return cleanHtml(m.a);
+    if (m.busy) return ""; var t = mapOf(m); return t ? '<button type="button" class="mm-box" data-l="bigmap" data-i="' + i + '" title="Open full size" aria-label="Open the map full size">' + MindMap.svg(t, dark()) + "</button>" : cleanHtml(m.a);
+  }
+  function bigMap(m) {
+    var t = mapOf(m); if (!t) return; var d = el("dialog", "lai-map", '<div class="lai-mh"><b>' + esc(t.t) + '</b><button type="button" class="ib" aria-label="Close">' + ic("x") + '</button></div><div class="lai-mb">' + MindMap.svg(t, dark()) + "</div>");
+    document.body.appendChild(d); d.showModal(); d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("button")) d.close(); }); d.addEventListener("close", function () { d.remove(); });
+  }
+  /* a new note in the workspace with the map on a canvas, ready to move around */
+  function mapToNote(m) {
+    var id = uid(), bid = uid(), now = Date.now(), b = {}; b[bid] = MindMap.board(mapOf(m), dark());
+    try { localStorage.setItem("hub-note-" + id, JSON.stringify({ id: id, title: "Concept map: " + subjName(PAGE), html: '<div class="emb" data-kind="board" data-board="' + bid + '" data-h="520"></div><p><br></p>', boards: b, subject: PAGE, tags: [], pinned: false, created: now, updated: now, trashed: 0 })); } catch (e) { return; }
+    window.open("notes.html?note=" + id, "studyhub-notes");
+  }
   function render() {
     paintHead();
     if (showHist) return renderHist();
@@ -209,9 +229,9 @@
     chatEl.innerHTML = chat.msgs.map(function (m, i) {
       var acts = m.busy ? '<button type="button" class="ai-rb" data-l="stop">' + ic("x") + "<span>Stop</span></button>"
         : m.err ? '<button type="button" class="ai-rb pri" data-l="retry" data-i="' + i + '">' + ic("restore") + "<span>Try again</span></button>"
-        : '<span class="sp"></span><button type="button" class="ai-ib" data-l="copy" data-i="' + i + '" aria-label="Copy" title="Copy">' + ic("copy") + '</button><button type="button" class="ai-ib" data-l="retry" data-i="' + i + '" aria-label="Try again" title="Try again">' + ic("restore") + '</button><button type="button" class="ai-ib" data-l="drop" data-i="' + i + '" aria-label="Remove from the chat" title="Remove from the chat">' + ic("trash") + "</button>";
-      return '<div class="msg-u"><div class="bub-u">' + (m.sel ? '<span class="bu-sc">Selection</span>' : m.src === "ask" ? '<span class="bu-sc">Ask first</span>' : "") + esc(m.q) + "</div></div>" +
-        '<div class="msg-a"><div class="ai-out' + (m.err ? " ai-err" : "") + '" data-o="' + i + '">' + (m.err ? esc(m.err) : m.a ? cleanHtml(m.a) : '<span class="typing"><i></i><i></i><i></i></span>') + '</div><div class="ai-acts">' + acts + "</div></div>";
+        : (m.map && mapOf(m) ? (window.StudyHubSync && StudyHubSync.user() ? '<button type="button" class="ai-rb pri" data-l="mapnote" data-i="' + i + '">' + ic("notes") + "<span>Open on a canvas</span></button>" : "") + '<span class="sp"></span><button type="button" class="ai-ib" data-l="mappng" data-i="' + i + '" aria-label="Download as a picture" title="Download as a picture">' + ic("dl") + "</button>" : '<span class="sp"></span>') + '<button type="button" class="ai-ib" data-l="copy" data-i="' + i + '" aria-label="Copy" title="Copy">' + ic("copy") + '</button><button type="button" class="ai-ib" data-l="retry" data-i="' + i + '" aria-label="Try again" title="Try again">' + ic("restore") + '</button><button type="button" class="ai-ib" data-l="drop" data-i="' + i + '" aria-label="Remove from the chat" title="Remove from the chat">' + ic("trash") + "</button>";
+      return '<div class="msg-u"><div class="bub-u">' + (m.sel ? '<span class="bu-sc">Selection</span>' : m.src === "ask" ? '<span class="bu-sc">Ask first</span>' : "") + esc(m.map ? "Concept map" : m.q) + "</div></div>" +
+        '<div class="msg-a"><div class="ai-out' + (m.err ? " ai-err" : "") + '" data-o="' + i + '">' + (m.err ? esc(m.err) : m.a && !(m.map && m.busy) ? answer(m, i) : '<span class="typing"><i></i><i></i><i></i></span>') + '</div><div class="ai-acts">' + acts + "</div></div>";
     }).join("");
     chatEl.scrollTop = chatEl.scrollHeight;
   }
@@ -219,7 +239,7 @@
     if (!chat.msgs.some(function (m) { return m.a && !m.err; })) return;
     var all = chats().filter(function (c) { return c.id !== chat.id; });
     var f0 = chat.msgs[0];
-    all.push({ id: chat.id, page: chat.page, name: chat.name || (chat.name = shortTitle(f0.label || f0.q)), t: Date.now(), msgs: chat.msgs.filter(function (m) { return m.a && !m.err; }).map(function (m) { return { q: m.q, a: m.a, sel: m.sel ? 1 : 0, src: m.src }; }) });
+    all.push({ id: chat.id, page: chat.page, name: chat.name || (chat.name = shortTitle(f0.label || f0.q)), t: Date.now(), msgs: chat.msgs.filter(function (m) { return m.a && !m.err; }).map(function (m) { return { q: m.q, a: m.a, sel: m.sel ? 1 : 0, map: m.map ? 1 : undefined, src: m.src }; }) });
     saveChats(all);
   }
   function ask(q, opt) {
@@ -227,7 +247,7 @@
     opt = opt || {};
     showHist = false;
     var sel = opt.sel != null ? opt.sel : scopeSel, sec = sel ? null : sectionNow();
-    var m = { q: q, a: "", busy: true, sel: !!sel, label: opt.label ? opt.label + (sel ? " \u00b7 selection" : sec ? " \u00b7 " + sec.name : "") : "" };
+    var m = { q: q, a: "", busy: true, map: opt.map ? 1 : 0, sel: !!sel, label: opt.label ? opt.label + (sel ? " \u00b7 selection" : sec ? " \u00b7 " + sec.name : "") : "" };
     if (opt.at != null) chat.msgs.splice(opt.at, 1, m); else chat.msgs.push(m);
     render();
     var hist = chat.msgs.filter(function (x) { return x !== m && x.a && !x.err; }).slice(-6).map(function (x) { return { q: x.q, a: textOf(x.a).slice(0, 4000) }; });
@@ -246,14 +266,14 @@
               if (l.indexOf("data:") !== 0) return;
               try { var j = JSON.parse(l.slice(5)), c = j.candidates && j.candidates[0]; if (c && c.content && c.content.parts) c.content.parts.forEach(function (p) { if (p.text && !p.thought) m.a += p.text; }); } catch (e) {}
             });
-            var o = $('[data-o="' + chat.msgs.indexOf(m) + '"]', chatEl); if (o) { o.innerHTML = cleanHtml(m.a) || '<span class="typing"><i></i><i></i><i></i></span>'; chatEl.scrollTop = chatEl.scrollHeight; }
+            var o = $('[data-o="' + chat.msgs.indexOf(m) + '"]', chatEl); if (o) { o.innerHTML = answer(m) || '<span class="typing"><i></i><i></i><i></i></span>'; chatEl.scrollTop = chatEl.scrollHeight; }
             return pump();
           });
         };
         return pump();
       })
       .then(function () { m.busy = false; busy = null; if (!m.a.trim()) m.err = "AI sent back nothing. Try again."; render(); persist(); })
-      .catch(function (e) { m.busy = false; busy = null; m.err = e && e.name === "AbortError" ? (m.a ? "" : "Stopped.") : (e && e.message) || "AI isn't reachable right now."; if (!m.err) delete m.err; render(); persist(); });
+      .catch(function (e) { m.busy = false; busy = null; m.err = e && e.name === "AbortError" ? (m.a ? "" : "Stopped.") : !navigator.onLine ? "You're offline. AI needs the internet." : (e && e.message && !/fetch|network/i.test(e.message) && e.message) || "AI isn't reachable right now."; if (!m.err) delete m.err; render(); persist(); });
     ta.value = ""; fitTa();
   }
   function fitTa() { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; }
@@ -303,7 +323,7 @@
   }
   function openChat(id) {
     var c = chats().filter(function (x) { return x.id === id; })[0]; if (!c) return;
-    chat = { id: c.id, page: c.page, name: c.name, msgs: (c.msgs || []).map(function (m) { return { q: m.q, a: m.a, sel: !!m.sel, src: m.src }; }) };
+    chat = { id: c.id, page: c.page, name: c.name, msgs: (c.msgs || []).map(function (m) { return { q: m.q, a: m.a, sel: !!m.sel, map: m.map, src: m.src }; }) };
     showHist = false; render();
   }
   function openAsk(key, j) {
@@ -339,10 +359,13 @@
     if (k === "unscope") { scopeSel = ""; paintScope(); return; }
     if (k === "stop") { if (busy && busy.abort) busy.abort(); return; }
     if (k === "copy") { var m = chat.msgs[i]; if (m && navigator.clipboard) navigator.clipboard.writeText(textOf(m.a)); b.innerHTML = ic("tick"); setTimeout(function () { if (b.isConnected) b.innerHTML = ic("copy"); }, 1200); return; }
-    if (k === "retry") { var mm = chat.msgs[i]; if (mm) ask(mm.q, { at: i, sel: mm.sel ? scopeSel || " " : "" }); return; }
+    if (k === "retry") { var mm = chat.msgs[i]; if (mm) ask(mm.q, { at: i, map: mm.map, label: mm.map ? "Concept map" : "", sel: mm.sel ? scopeSel || " " : "" }); return; }
+    if (k === "bigmap") return bigMap(chat.msgs[i]);
+    if (k === "mapnote") return mapToNote(chat.msgs[i]);
+    if (k === "mappng") { MindMap.png(mapOf(chat.msgs[i]), dark()).then(function (f) { var a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = "concept-map-" + PAGE + ".png"; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5e3); }); return; }
     if (k === "drop") { chat.msgs.splice(i, 1); render(); persist(); return; }
     if (k === "back") { showHist = false; render(); return; }
-    var t = e.target.closest("[data-tool]"); if (t) { var T = TOOLS[+t.getAttribute("data-tool")]; return ask(T[2], { label: T[0] }); }
+    var t = e.target.closest("[data-tool]"); if (t) { var T = TOOLS[+t.getAttribute("data-tool")]; return ask(T[2], { label: T[0], map: T[3] === "map" }); }
     var f = e.target.closest("[data-fold]"); if (f) { var fk = f.getAttribute("data-fold"); ui.folds[fk] = f.getAttribute("aria-expanded") !== "true"; jset(UK, ui); renderHist(); return; }
     var it = e.target.closest(".ah-it"); if (!it) return;
     if (e.target.closest("[data-del]")) {

@@ -1,9 +1,10 @@
 {
+  "id": "/",
   "name": "Study Hub",
   "short_name": "Study Hub",
   "description": "Study notes for Year 4 and the Fast Track, with live demos, chapter quizzes and final exams. Sign in with Google to keep your progress on every device.",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#0e0e0e",
@@ -23,6 +24,18 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Workspace",
+      "url": "/notes.html",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

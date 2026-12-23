@@ -7,12 +7,12 @@
      the page reloads once so it shows it.
    - The first sync after signing in merges: what's only here goes up, what's only in the account comes down.
    - Signing out removes this device's copy (it stays in the account), so the next person here starts clean.
-   - Never synced: read-aloud's own Gemini key, and this file's bookkeeping (sync:*). */
+   - Never synced: read-aloud's own Gemini key, the running focus timer, and this file's bookkeeping (sync:*). */
 (function () {
   var LS; try { LS = window.localStorage; LS.getItem("x"); } catch (e) { return; }
   var P = Storage.prototype, raw = { get: P.getItem, set: P.setItem, rem: P.removeItem, clear: P.clear, key: P.key };
   var META = "sync:meta", DIRTY = "sync:dirty", USER = "sync:user", SINCE = "sync:since", WHEN = "sync:when";
-  var SKIP = /^sync:|gemini-key|token|secret|password/i;
+  var SKIP = /^sync:|^hub-focus-run|gemini-key|token|secret|password/i;
   var API = "/api/";
 
   function rd(k) { return raw.get.call(LS, k); }
@@ -135,6 +135,7 @@
 
   addEventListener("pagehide", function () { push(true); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") push(true); else if (user) pull(); });
+  addEventListener("online", function () { if (user) pull(); }); /* what was written offline goes up as soon as the internet is back */
   addEventListener("storage", function (e) { if (e.key === USER) { user = jget(USER, null); paint(); } });
 
   /* who is signed in: the saved copy first (so the button shows at once), then the server's answer */
@@ -244,6 +245,7 @@
     menu.innerHTML = '<div class="acct-who"><b>' + esc(user.name) + "</b><small>" + esc(user.email) + "</small></div>" +
       '<button type="button" class="btn" data-acct="out">Sign out</button>' +
       '<p class="acct-st" style="margin:0"><a href="privacy.html">Privacy</a> · <button type="button" class="acct-del" data-acct="del">Delete account</button></p>';
+    if (window.HubApp) HubApp.paint(); /* install and offline (offline.js) */
   }
   function toast(t) {
     var d = document.createElement("div"); d.className = "acct-toast"; d.setAttribute("role", "status"); d.textContent = t;

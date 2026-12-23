@@ -237,6 +237,7 @@
     undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
     eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    timer:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5M12 3v3"/>',
     eyeoff:'<path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6"/><path d="M4 4l16 16"/>',
     list:'<path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>',
     close:'<path d="M6 6l12 12M18 6L6 18"/>',
@@ -678,13 +679,13 @@
   ui.style.addEventListener("click",function(){toggleFly();});
   dock.appendChild(ui.style);
   ui.undo=btn("ann-db","undo","Undo","",[MOD,"Z"]);ui.redo=btn("ann-db","redo","Redo","",[SHIFT,MOD,"Z"]);
-  ui.eye=btn("ann-db","eye","Hide");ui.list=btn("ann-db","list","My notes","List, search and export everything on this page");ui.close=btn("ann-db","close","Close the toolbar","Your notes and drawings stay on the page");
+  ui.eye=btn("ann-db","eye","Hide");ui.list=btn("ann-db","list","My notes","List, search and export everything on this page");ui.timer=btn("ann-db","timer","Focus timer","Study in short blocks. It counts your time per subject");ui.timer.addEventListener("click",function(){if(window.HubFocus)HubFocus.open(ui.timer);});ui.close=btn("ann-db","close","Close the toolbar","Your notes and drawings stay on the page");
   ui.undo.addEventListener("click",undo);ui.redo.addEventListener("click",redo);
   ui.eye.addEventListener("click",function(){setOff(!U.off);});
   ui.list.addEventListener("click",function(){panel(panelEl.hidden);});
   ui.close.addEventListener("click",function(){openDock(false);});
   dock.appendChild(el("span","ann-dsep"));
-  [ui.undo,ui.redo,ui.eye,ui.list,ui.close].forEach(function(b){dock.appendChild(b);});
+  [ui.undo,ui.redo,ui.eye,ui.list,ui.timer,ui.close].forEach(function(b){dock.appendChild(b);});
 
   function toggleFly(){
     if(!flyout){flyout=el("div","ann-fly ann-ui");flyout.hidden=true;document.body.appendChild(flyout);}

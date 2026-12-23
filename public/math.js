@@ -1,0 +1,173 @@
+/* Equations in notes.
+   - HubMath.drawAll(root): draws every <span class="math" data-tex="…"> (KaTeX, loaded the first time one is needed).
+   - HubMath.edit({ tex, block, onDone(tex, block), onDelete }): the equation box. What you type looks like maths at once
+     (type / for a fraction, ^ for a power, sqrt, pi, int…), and the keyboard under it is laid out like a calculator.
+   - HubMath.fromAi / toAi: \( \) and \[ \] in AI text <-> equations in the note. */
+(function () {
+  "use strict";
+  var base = (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, "");
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var K = null, kP = null, mP = null;
+  function css(href) { if (document.querySelector('link[href="' + href + '"]')) return; var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); }
+  function load() { if (!kP) { css(base + "viewers/katex/katex.min.css"); kP = import(base + "viewers/katex.js").then(function (m) { K = m; return m; }); kP.catch(function () { kP = null; }); } return kP; }
+
+  /* ---------- drawing ---------- */
+  function draw(m) {
+    var tex = m.getAttribute("data-tex") || "", block = m.hasAttribute("data-block"), key = (block ? "1" : "0") + tex;
+    if (m._drawn === key && m.querySelector(".katex,.katex-error")) return;
+    m.contentEditable = "false"; m.setAttribute("role", "math"); m.setAttribute("aria-label", tex);
+    if (!K) { load().then(function () { draw(m); }, function () {}); return; }
+    m._drawn = key; m.innerHTML = K.html(tex, block);
+  }
+  /* the caret needs some text on both sides of an equation to stand on */
+  function pad(m) {
+    if (m.hasAttribute("data-block") || !m.parentNode) return;
+    if (!m.nextSibling || m.nextSibling.nodeType !== 3) m.after(document.createTextNode("\u200b"));
+    if (!m.previousSibling || m.previousSibling.nodeType !== 3) m.before(document.createTextNode("\u200b"));
+  }
+  function drawAll(root, editable) { [].forEach.call(root.querySelectorAll(".math"), function (m) { draw(m); if (editable) pad(m); }); }
+  /* back to the plain span that is saved */
+  function undraw(root) {
+    [].forEach.call(root.querySelectorAll(".math"), function (m) {
+      ["contenteditable", "role", "aria-label", "style", "title"].forEach(function (a) { m.removeAttribute(a); });
+      m.className = "math"; m.textContent = m.getAttribute("data-tex") || "";
+    });
+  }
+
+  /* ---------- AI text ---------- */
+  function decode(s) { var t = document.createElement("textarea"); t.innerHTML = s.replace(/<\/?(em|i|strong|b)>/gi, ""); return t.value.trim(); }
+  function span(tex, block) { return '<span class="math" data-tex="' + esc(tex) + '"' + (block ? ' data-block="1"' : "") + ">" + esc(tex) + "</span>"; }
+  function fromAi(html) {
+    return String(html).split(/(<pre[\s\S]*?(?:<\/pre>|$)|<code[\s\S]*?(?:<\/code>|$))/i).map(function (part, i) {
+      if (i % 2) return part;
+      return part.replace(/\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$/g, function (m, a, b) { var t = decode(a || b); return t ? span(t, true) : m; })
+        .replace(/\\\(([\s\S]+?)\\\)/g, function (m, a) { var t = decode(a); return t ? span(t) : m; })
+        .replace(/\$([^$\n<>]{1,240}?)\$/g, function (m, a) { return /[\\^_=]/.test(a) ? span(decode(a)) : m; });
+    }).join("");
+  }
+  function toAi(html) {
+    if (html.indexOf('class="math"') < 0) return html;
+    var d = document.createElement("div"); d.innerHTML = html;
+    [].forEach.call(d.querySelectorAll(".math"), function (m) { var b = m.hasAttribute("data-block"), t = m.getAttribute("data-tex") || ""; m.replaceWith(b ? "\\[" + t + "\\]" : "\\(" + t + "\\)"); });
+    return d.innerHTML;
+  }
+
+  /* ---------- the keyboard ---------- */
+  /* each key: [what it shows (LaTeX, or "t:" plain text), what it types, its name]. #@ takes what's left of the caret, #0 the selection, #? is a box to fill */
+  var B = "\\square", NUM = function (n) { return [n, n, n, "n"]; }, OP = function (l, i, n) { return [l, i, n, "o"]; };
+  var TABS = [
+    ["Basic", [
+      ["x", "x", "x"], ["y", "y", "y"], [B + "^2", "#@^{2}", "Squared"], [B + "^{" + B + "}", "#@^{#?}", "Power"], NUM("7"), NUM("8"), NUM("9"), OP("\\div", "\\div ", "Divide"),
+      ["\\frac{" + B + "}{" + B + "}", "\\frac{#@}{#?}", "Fraction"], ["\\sqrt{" + B + "}", "\\sqrt{#0}", "Square root"], ["\\sqrt[" + B + "]{" + B + "}", "\\sqrt[#?]{#0}", "Any root"], ["|" + B + "|", "\\left|#0\\right|", "Absolute value"], NUM("4"), NUM("5"), NUM("6"), OP("\\times", "\\times ", "Times"),
+      ["\\pi", "\\pi ", "Pi"], ["e", "e", "e"], [B + "_{" + B + "}", "#@_{#?}", "Subscript"], ["\\pm", "\\pm ", "Plus or minus"], NUM("1"), NUM("2"), NUM("3"), OP("-", "-", "Minus"),
+      ["a", "a", "a"], ["b", "b", "b"], ["\\infty", "\\infty ", "Infinity"], ["\\%", "\\%", "Percent"], NUM("0"), NUM("."), OP("=", "=", "Equals"), OP("+", "+", "Plus")]],
+    ["f(x)", [
+      ["f(x)", "f\\left(x\\right)", "f of x"], ["\\sin", "\\sin\\left(#0\\right)", "Sine"], ["\\cos", "\\cos\\left(#0\\right)", "Cosine"], ["\\tan", "\\tan\\left(#0\\right)", "Tangent"], ["\\sin^{-1}", "\\sin^{-1}\\left(#0\\right)", "Inverse sine"], ["\\cos^{-1}", "\\cos^{-1}\\left(#0\\right)", "Inverse cosine"], ["\\tan^{-1}", "\\tan^{-1}\\left(#0\\right)", "Inverse tangent"], [B + "^\\circ", "#@^{\\circ}", "Degrees"],
+      ["\\ln", "\\ln\\left(#0\\right)", "Natural log"], ["\\log", "\\log\\left(#0\\right)", "Log"], ["\\log_{" + B + "}", "\\log_{#?}\\left(#0\\right)", "Log with a base"], ["e^{" + B + "}", "e^{#?}", "e to a power"], ["10^{" + B + "}", "10^{#?}", "10 to a power"], [B + "!", "#@!", "Factorial"], ["\\binom{n}{k}", "\\binom{#?}{#?}", "n choose k"], [B + "^{-1}", "#@^{-1}", "Inverse"],
+      ["\\sinh", "\\sinh\\left(#0\\right)", "Hyperbolic sine"], ["\\cosh", "\\cosh\\left(#0\\right)", "Hyperbolic cosine"], ["\\tanh", "\\tanh\\left(#0\\right)", "Hyperbolic tangent"], ["\\max", "\\max\\left(#0\\right)", "Max"], ["\\min", "\\min\\left(#0\\right)", "Min"], ["\\lfloor " + B + "\\rfloor", "\\lfloor#0\\rfloor", "Floor"], ["\\lceil " + B + "\\rceil", "\\lceil#0\\rceil", "Ceiling"], ["\\gcd", "\\gcd\\left(#0\\right)", "Greatest common divisor"],
+      ["z", "z", "z"], ["n", "n", "n"], ["t", "t", "t"], ["i", "i", "i"], ["\\theta", "\\theta ", "Theta"], [",", ",", "Comma"], [":", ":", "Colon"], ["\\text{abc}", "\\text{#?}", "Words"]]],
+    ["\u2211 \u222b", [
+      ["\\int", "\\int #0\\,dx", "Integral"], ["\\int_{" + B + "}^{" + B + "}", "\\int_{#?}^{#?}#0\\,dx", "Integral from a to b"], ["\\iint", "\\iint ", "Double integral"], ["\\oint", "\\oint ", "Closed integral"], ["\\frac{d}{dx}", "\\frac{d}{dx}#0", "Derivative"], ["\\frac{dy}{dx}", "\\frac{dy}{dx}", "dy by dx"], ["\\frac{\\partial}{\\partial x}", "\\frac{\\partial #0}{\\partial x}", "Partial derivative"], ["f'", "#@'", "Prime"],
+      ["\\sum", "\\sum #0", "Sum"], ["\\sum_{" + B + "}^{" + B + "}", "\\sum_{#?}^{#?}#0", "Sum from a to b"], ["\\prod_{" + B + "}^{" + B + "}", "\\prod_{#?}^{#?}#0", "Product"], ["\\lim_{" + B + "}", "\\lim_{#?\\to #?}#0", "Limit"], ["\\nabla", "\\nabla ", "Nabla"], ["\\partial", "\\partial ", "Partial"], ["\\Delta", "\\Delta ", "Delta"], ["dx", "\\,dx", "dx"],
+      ["\\vec{v}", "\\vec{#0}", "Vector"], ["\\hat{x}", "\\hat{#0}", "Hat"], ["\\bar{x}", "\\overline{#0}", "Bar"], ["\\dot{x}", "\\dot{#0}", "Dot"], ["\\ddot{x}", "\\ddot{#0}", "Two dots"], ["\\tilde{x}", "\\tilde{#0}", "Tilde"], ["\\to", "\\to ", "Goes to"], ["\\infty", "\\infty ", "Infinity"],
+      ["\\cdot", "\\cdot ", "Dot product"], ["\\times", "\\times ", "Cross product"], ["\\langle\\,\\rangle", "\\langle#0\\rangle", "Angle brackets"], ["|\\psi\\rangle", "|#0\\rangle", "Ket"], ["\\langle\\psi|", "\\langle#0|", "Bra"], ["\\hbar", "\\hbar ", "h bar"], ["\\otimes", "\\otimes ", "Tensor product"], ["^{\\dagger}", "#@^{\\dagger}", "Dagger"]]],
+    ["\u03b1 \u03b2 \u03b3", "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi pi rho sigma tau phi chi psi omega varphi varepsilon Gamma Delta Theta Lambda Sigma Phi Psi Omega".split(" ").map(function (g) { return ["\\" + g, "\\" + g + " ", g]; })],
+    ["\u2264 \u2208 \u2192", "leq,Less or equal;geq,More or equal;neq,Not equal;approx,About equal;equiv,Identical;sim,Similar;propto,Proportional to;ll,Much less;in,In;notin,Not in;subset,Subset;subseteq,Subset or equal;cup,Union;cap,Intersection;emptyset,Empty set;setminus,Minus set;forall,For all;exists,There exists;neg,Not;land,And;lor,Or;Rightarrow,Implies;Leftrightarrow,If and only if;therefore,Therefore;rightarrow,Right arrow;leftarrow,Left arrow;rightleftharpoons,Balance arrows;perp,Perpendicular;parallel,Parallel;angle,Angle;mathbb{R},Real numbers;mathbb{Z},Whole numbers"
+      .split(";").map(function (x) { var p = x.split(","); return ["\\" + p[0], "\\" + p[0] + " ", p[1]]; })],
+    ["Matrix", [
+      ["\\begin{bmatrix}\\cdot&\\cdot\\\\\\cdot&\\cdot\\end{bmatrix}", "\\begin{bmatrix}#?&#?\\\\#?&#?\\end{bmatrix}", "2 by 2 matrix", "w"], ["\\begin{bmatrix}\\cdot&\\cdot&\\cdot\\\\\\cdot&\\cdot&\\cdot\\\\\\cdot&\\cdot&\\cdot\\end{bmatrix}", "\\begin{bmatrix}#?&#?&#?\\\\#?&#?&#?\\\\#?&#?&#?\\end{bmatrix}", "3 by 3 matrix", "w"], ["\\begin{bmatrix}\\cdot\\\\\\cdot\\end{bmatrix}", "\\begin{bmatrix}#?\\\\#?\\end{bmatrix}", "Column of 2", "w"], ["\\begin{bmatrix}\\cdot\\\\\\cdot\\\\\\cdot\\end{bmatrix}", "\\begin{bmatrix}#?\\\\#?\\\\#?\\end{bmatrix}", "Column of 3", "w"],
+      ["\\begin{vmatrix}\\cdot&\\cdot\\\\\\cdot&\\cdot\\end{vmatrix}", "\\begin{vmatrix}#?&#?\\\\#?&#?\\end{vmatrix}", "Determinant", "w"], ["\\begin{cases}\\cdot\\\\\\cdot\\end{cases}", "\\begin{cases}#?&#?\\\\#?&#?\\end{cases}", "Cases or a system", "w"], ["t:+ Row", "!addRowAfter", "Add a row", "w"], ["t:+ Column", "!addColumnAfter", "Add a column", "w"],
+      ["\\det", "\\det\\left(#0\\right)", "Determinant of", "w"], [B + "^{T}", "#@^{T}", "Transpose", "w"], [B + "^{-1}", "#@^{-1}", "Inverse", "w"], ["\\cdots", "\\cdots ", "Dots", "w"]]]
+  ];
+  var NAV = [["(", "\\left(#0\\right)", "Brackets"], [")", ")", "Close bracket"], ["<", "<", "Less than"], [">", ">", "More than"], ["i:left", "!moveToPreviousChar", "Move left"], ["i:right", "!moveToNextChar", "Move right"], ["i:del", "!deleteBackward", "Delete", "del"]];
+  var IC = { left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', del: '<path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>' };
+  function svg(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[k] + "</svg>"; }
+
+  function style() {
+    if (document.getElementById("mk-css")) return;
+    var s = document.createElement("style"); s.id = "mk-css";
+    s.textContent = ".mk{--ln:var(--nb,rgba(128,128,128,.35));position:fixed;z-index:120;left:50%;bottom:0;transform:translateX(-50%);width:min(760px,100vw);max-height:92vh;overflow:auto;box-sizing:border-box;background:var(--bg,#fff);color:var(--ink,#111);border:1px solid var(--ln);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -12px 48px rgba(0,0,0,.28);padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 14px);font-family:var(--f-body,system-ui)}" +
+      "@media (prefers-reduced-motion:no-preference){.mk{animation:mk-up .18s ease-out}@keyframes mk-up{from{transform:translate(-50%,24px);opacity:0}}}" +
+      ".mk button{font:inherit;color:inherit;cursor:pointer}.mk svg{width:20px;height:20px}" +
+      ".mk-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}.mk-top b{font-size:14px;margin-right:auto}" +
+      ".mk-seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--surface-2,#eee)}.mk-seg button{border:0;background:none;padding:5px 11px;border-radius:8px;font-size:12.5px;font-weight:650}.mk-seg button[aria-pressed=true]{background:var(--bg,#fff);box-shadow:0 1px 3px rgba(0,0,0,.2)}" +
+      ".mk-ib{width:34px;height:34px;border:0;border-radius:10px;background:none;display:grid;place-items:center;padding:0}.mk-ib:hover{background:var(--surface-2,#eee)}" +
+      ".mk-box{display:flex;align-items:center;gap:8px;border:2px solid var(--acc,#06c);border-radius:14px;padding:6px 6px 6px 12px;min-height:62px;box-sizing:border-box}" +
+      ".mk-f{flex:1;min-width:0;overflow-x:auto}.mk math-field{display:block;width:100%;font-size:26px;border:0;outline:none;background:transparent;color:inherit;--caret-color:var(--acc,#06c);--selection-background-color:color-mix(in srgb,var(--acc,#06c) 30%,transparent);--selection-color:inherit;--contains-highlight-background-color:transparent;--placeholder-color:var(--acc,#06c);--smart-fence-color:currentColor}" +
+      ".mk math-field::part(menu-toggle),.mk math-field::part(virtual-keyboard-toggle){display:none}" +
+      ".mk-tex{display:none;width:100%;box-sizing:border-box;border:0!important;outline:none;background:transparent!important;color:inherit!important;font:15px/1.5 var(--f-mono,monospace);resize:none;padding:6px 0}" +
+      ".mk.raw .mk-tex{display:block}.mk.raw math-field{display:none}.mk-pv{display:none;padding:10px 4px 0;min-height:30px;overflow-x:auto;text-align:center}.mk.raw .mk-pv{display:block}.mk.raw .mk-kb,.mk.raw .mk-tabs{display:none}" +
+      ".mk-ok{border:0;border-radius:11px;background:var(--acc,#06c);color:var(--on-acc,#fff)!important;font-weight:700!important;font-size:14px!important;padding:12px 18px;flex:none}.mk-ok:disabled{opacity:.45;cursor:default}" +
+      ".mk-tabs{display:flex;gap:4px;margin:12px 0 8px;overflow-x:auto;scrollbar-width:none}.mk-tabs button{flex:1 0 auto;border:0;background:none;border-radius:10px;padding:8px 12px;font-size:13.5px;font-weight:650;color:var(--muted,#666);white-space:nowrap}.mk-tabs button:hover{background:var(--surface-2,#eee)}.mk-tabs button[aria-selected=true]{background:color-mix(in srgb,var(--acc,#06c) 15%,transparent);color:var(--acc,#06c)}" +
+      ".mk-kb{display:flex;gap:10px}.mk-g{flex:1;min-width:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:46px;gap:6px}.mk-nav{flex:0 0 19%;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:46px;gap:6px;align-content:start}" +
+      ".mk-k{border:0;border-radius:11px;background:var(--surface-2,#eee);display:grid;place-items:center;padding:0;font-size:16px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}.mk-k:hover{background:color-mix(in srgb,var(--ink,#000) 12%,var(--surface-2,#eee))}.mk-k:active{transform:scale(.95)}" +
+      ".mk-k .katex{font-size:1.06em}.mk-k.n{background:color-mix(in srgb,var(--ink,#000) 14%,var(--bg,#fff));font-size:19px}.mk-k.o{background:color-mix(in srgb,var(--acc,#06c) 20%,var(--bg,#fff));font-size:19px}.mk-k.w{grid-column:span 2;grid-row:span 1;font-size:13px}.mk-k.w .katex{font-size:.8em}.mk-k.del{grid-column:span 2;background:color-mix(in srgb,#e03131 16%,var(--bg,#fff))}" +
+      ".mk-tip{margin:10px 2px 0;font-size:12px;color:var(--muted,#666)}" +
+      "@media (max-width:600px){.mk{padding:10px 8px calc(env(safe-area-inset-bottom,0px) + 10px)}.mk-g{grid-auto-rows:42px;gap:4px}.mk-nav{grid-auto-rows:42px;gap:4px;flex-basis:20%}.mk-kb{gap:6px}.mk-k{font-size:14px;border-radius:9px}.mk-ok{padding:12px 13px}.mk-tip{display:none}}" +
+      ".math{display:inline-block;max-width:100%;cursor:default;border-radius:5px;vertical-align:baseline}.math[data-block]{display:block;text-align:center;overflow-x:auto;overflow-y:hidden;padding:4px 0}.math .katex-display{margin:.5em 0}[contenteditable=true] .math{cursor:pointer}[contenteditable=true] .math:hover,.math.on{background:color-mix(in srgb,var(--acc,#06c) 14%,transparent)}";
+    document.head.appendChild(s);
+  }
+  style();
+
+  var open = null;
+  function close() { if (!open) return; var o = open; open = null; o.el.remove(); document.removeEventListener("pointerdown", o.out, true); if (o.target) o.target.classList.remove("on"); }
+  function tidy(t) {
+    return String(t || "").replace(/\\placeholder(\[[^\]]*\])?\{([^{}]*)\}/g, "$2").replace(/\\differentialD\b/g, "d").replace(/\\exponentialE\b/g, "e").replace(/\\imaginaryI\b/g, "i").replace(/\\mleft/g, "\\left").replace(/\\mright/g, "\\right").trim();
+  }
+  function edit(o) {
+    close();
+    var box = document.createElement("div"); box.className = "mk"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Equation");
+    var block = !!o.block, raw = false, tab = 0, field = null;
+    box.innerHTML = '<div class="mk-top"><b>Equation</b><span class="mk-seg" role="group" aria-label="Where it goes"><button type="button" data-b="0">In the line</button><button type="button" data-b="1">On its own line</button></span>' +
+      '<span class="mk-seg"><button type="button" data-raw aria-pressed="false" title="Type LaTeX code instead">LaTeX</button></span>' +
+      (o.onDelete ? '<button type="button" class="mk-ib" data-del aria-label="Delete the equation" title="Delete">' + svg("trash") + "</button>" : "") + '<button type="button" class="mk-ib" data-x aria-label="Close" title="Close (Esc)">' + svg("x") + "</button></div>" +
+      '<div class="mk-box"><div class="mk-f"><textarea class="mk-tex ta-plain" rows="2" spellcheck="false" aria-label="LaTeX" placeholder="\\frac{a}{b}"></textarea></div><button type="button" class="mk-ok">' + (o.tex ? "Done" : "Insert") + "</button></div>" +
+      '<div class="mk-pv"></div><div class="mk-tabs" role="tablist">' + TABS.map(function (t, i) { return '<button type="button" role="tab" data-t="' + i + '">' + t[0] + "</button>"; }).join("") + "</div>" +
+      '<div class="mk-kb"><div class="mk-g"></div><div class="mk-nav"></div></div><p class="mk-tip">You can also just type: / makes a fraction, ^ a power, and words like sqrt, pi, int or alpha turn into symbols.</p>';
+    document.body.appendChild(box);
+    var ta = box.querySelector(".mk-tex"), pv = box.querySelector(".mk-pv"), ok = box.querySelector(".mk-ok");
+    var val = function () { return tidy(raw || !field ? ta.value : field.getValue("latex")); };
+    var sync = function () { ok.disabled = !val(); if (raw && K) pv.innerHTML = val() ? K.html(val(), true) : ""; };
+    var key = function (k) {
+      var l = k[0], face = l.slice(0, 2) === "i:" ? svg(l.slice(2)) : l.slice(0, 2) === "t:" ? esc(l.slice(2)) : K ? K.html(l) : esc(l);
+      return '<button type="button" class="mk-k ' + (k[3] || "") + '" data-k="' + esc(k[1]) + '" aria-label="' + esc(k[2]) + '" title="' + esc(k[2]) + '">' + face + "</button>";
+    };
+    var paint = function () {
+      box.querySelectorAll("[data-t]").forEach(function (b) { b.setAttribute("aria-selected", +b.dataset.t === tab); });
+      box.querySelectorAll("[data-b]").forEach(function (b) { b.setAttribute("aria-pressed", (b.dataset.b === "1") === block); });
+      box.querySelector(".mk-g").innerHTML = TABS[tab][1].map(key).join(""); box.querySelector(".mk-nav").innerHTML = NAV.map(key).join("");
+    };
+    var done = function () { var t = val(); if (!t) return; close(); o.onDone(t, block); };
+    box.addEventListener("mousedown", function (e) { if (e.target.closest("button")) e.preventDefault(); });
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.t != null) { tab = +b.dataset.t; paint(); }
+      else if (b.dataset.b != null) { block = b.dataset.b === "1"; paint(); }
+      else if (b.hasAttribute("data-raw")) { var v = val(); raw = !raw; b.setAttribute("aria-pressed", raw); box.classList.toggle("raw", raw); if (raw) { ta.value = v; ta.focus(); } else if (field) { field.setValue(v); field.focus(); } sync(); }
+      else if (b.dataset.k != null && field) { var c = b.dataset.k; if (c.charAt(0) === "!") field.executeCommand(c.slice(1)); else field.insert(c, { focus: true, format: "latex", selectionMode: "placeholder" }); field.focus(); sync(); }
+      else if (b.classList.contains("mk-ok")) done();
+      else if (b.hasAttribute("data-del")) { close(); o.onDelete(); }
+      else if (b.hasAttribute("data-x")) { close(); if (o.onCancel) o.onCancel(); }
+    });
+    /* the workspace's own shortcuts stay out of this box */
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); done(); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); if (o.onCancel) o.onCancel(); }
+    }, true);
+    ["keydown", "keyup", "keypress", "paste", "copy", "cut", "input", "beforeinput"].forEach(function (t) { box.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    ta.addEventListener("input", sync);
+    var out = function (e) { if (!box.contains(e.target) && !(e.target.closest && e.target.closest(".math"))) { if (val() && val() !== tidy(o.tex)) done(); else { close(); } } };
+    open = { el: box, out: out, target: o.target };
+    if (o.target) o.target.classList.add("on");
+    setTimeout(function () { if (open && open.el === box) document.addEventListener("pointerdown", out, true); }, 0);
+    ta.value = o.tex || ""; paint(); sync();
+    load().then(function () { if (open && open.el === box) { paint(); sync(); } }, function () {});
+    if (!mP) { mP = import(base + "viewers/mathlive.js"); mP.catch(function () { mP = null; }); }
+    mP.then(function (m) {
+      if (!open || open.el !== box) return;
+      field = m.create(); box.querySelector(".mk-f").prepend(field);
+      field.setValue(o.tex || ""); field.addEventListener("input", sync); if (!raw) field.focus(); sync();
+    }, function () { box.querySelector("[data-raw]").click(); });
+  }
+  window.HubMath = { load: load, draw: draw, pad: pad, drawAll: drawAll, undraw: undraw, fromAi: fromAi, toAi: toAi, edit: edit, close: close, span: span, isOpen: function () { return !!open; }, mathml: function (t, b) { return K ? K.mathml(t, b) : esc(t); } };
+})();

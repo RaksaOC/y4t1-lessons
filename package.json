@@ -3,11 +3,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3100",
+    "prebuild": "node scripts/offline-list.mjs",
     "build": "next build",
     "start": "next start -p ${PORT:-3100}",
     "typecheck": "tsc --noEmit",
     "lab3d": "rm -rf public/lab3d && esbuild lab3d/scenes/*.js --bundle --splitting --format=esm --minify --target=es2020 --outdir=public/lab3d/scenes --chunk-names=chunks/[name]-[hash] && esbuild lab3d/boot.js --minify --target=es2017 --outfile=public/lab3d/boot.js",
-    "viewers": "rm -rf public/viewers && esbuild viewers/model.js viewers/office.js --bundle --splitting --format=esm --minify --target=es2020 --outdir=public/viewers --chunk-names=chunks/[name]-[hash]"
+    "viewers": "rm -rf public/viewers && esbuild viewers/*.js --bundle --splitting --format=esm --minify --target=es2022 --outdir=public/viewers --chunk-names=chunks/[name]-[hash] && mkdir -p public/viewers/katex/fonts && cp node_modules/katex/dist/katex.min.css public/viewers/katex/ && cp node_modules/katex/dist/fonts/*.woff2 public/viewers/katex/fonts/"
   },
   "dependencies": {
     "next": "^16.4.6",
@@ -19,7 +20,10 @@
     "@types/react": "^19.3.0",
     "esbuild": "^0.28.2",
     "jszip": "^3.10.2",
+    "katex": "^0.19.1",
     "mammoth": "^1.13.1",
+    "mathlive": "^0.111.4",
+    "mermaid": "^13.0.0",
     "three": "^0.188.0",
     "typescript": "^7.0.2",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"

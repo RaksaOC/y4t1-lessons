@@ -2,6 +2,8 @@
    DATA_DIR is a volume on the server, so it outlives the container; locally it is .data/.
    users    a Google account (id = Google's "sub", which never changes)
    sessions who is signed in where: only a hash of the cookie's token is kept
+   shares   notes someone made a read-only link for. Only which note it is: the page always shows the note as last synced
+   share_files  small copies of the pictures in those notes that live on the owner's device only
    kv       everything the pages keep in localStorage, per user: key, value (null = deleted), when it changed on the
             device (t, decides which copy wins) and when the server got it (st, what "changed since" asks about,
             so a device whose clock is off still gets every change) */
@@ -30,6 +32,12 @@ export function getDb(): DatabaseSync {
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, key TEXT NOT NULL, value TEXT,
       t INTEGER NOT NULL, st INTEGER NOT NULL, PRIMARY KEY (user_id, key));
     CREATE INDEX IF NOT EXISTS kv_user_st ON kv(user_id, st);
+    CREATE TABLE IF NOT EXISTS shares (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, note_id TEXT NOT NULL,
+      created INTEGER NOT NULL, UNIQUE (user_id, note_id));
+    CREATE TABLE IF NOT EXISTS share_files (
+      share_id TEXT NOT NULL REFERENCES shares(id) ON DELETE CASCADE, file_id TEXT NOT NULL, type TEXT NOT NULL, data BLOB NOT NULL,
+      PRIMARY KEY (share_id, file_id));
   `);
   return db;
 }

@@ -1,0 +1,136 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Code runner</title>
+<!-- Runs the code blocks of a note (coderun.js opens it in a frame). It is sandboxed: it has no origin, so code in here can't
+     read this site's pages, storage, cookies or account. Each language runs in a worker, so Stop can always end it. -->
+<script type="text/plain" id="py">
+const BASE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+let n = 0, run = 0, py = null; const waiting = {};
+const ask = (url) => new Promise((ok, no) => { waiting[++n] = [ok, no]; postMessage({ t: "get", id: n, url }); });
+const real = self.fetch.bind(self);
+self.fetch = async (u, o) => {
+  const url = String(u && u.url || u); if (!url.startsWith(BASE)) return real(u, o);
+  return new Response(await ask(url), { headers: { "content-type": url.endsWith(".wasm") ? "application/wasm" : "application/octet-stream" } });
+};
+const mod = async (f) => import(URL.createObjectURL(new Blob([await ask(BASE + f)], { type: "text/javascript" })));
+let out = [], size = 0, last = 0; const dec = { out: new TextDecoder(), err: new TextDecoder() };
+const flush = () => { if (out.length) postMessage({ t: "out", run, parts: out }); out = []; last = Date.now(); };
+const write = (k) => ({ write(b) {
+  if (size < 200000) { const s = dec[k].decode(b, { stream: true }), p = out[out.length - 1]; size += s.length; if (p && p[0] === k) p[1] += s; else out.push([k, s]); if (size >= 200000) out.push(["err", "\n… too much output, the rest is left out\n"]); }
+  if (Date.now() - last > 60) flush(); return b.length; } });
+const SETUP = `
+import sys, builtins, ast, io, base64, traceback, linecache
+class _NeedInput(BaseException): pass
+def _hub_figs(show):
+    p = sys.modules.get("matplotlib.pyplot")
+    if not p: return
+    sys.stdout.flush()
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for k in p.get_fignums():
+            b = io.BytesIO(); p.figure(k).savefig(b, format="png", dpi=120, bbox_inches="tight"); show(base64.b64encode(b.getvalue()).decode())
+    p.close("all")
+def _hub_run(code, answers, show):
+    it = iter(answers)
+    def ask(prompt=""):
+        sys.stdout.write(str(prompt))
+        try: v = next(it)
+        except StopIteration: raise _NeedInput(str(prompt)) from None
+        print(v); return v
+    builtins.input = ask
+    if "matplotlib" in code:
+        import matplotlib; matplotlib.use("agg")
+        import matplotlib.pyplot as p
+        p.show = lambda *a, **k: _hub_figs(show)
+    linecache.cache["your code"] = (len(code), None, code.splitlines(True), "your code")
+    g = {"__name__": "__main__", "__builtins__": builtins}
+    try:
+        tree = ast.parse(code, "your code"); end = None
+        if tree.body and isinstance(tree.body[-1], ast.Expr): end = ast.Expression(tree.body.pop().value)
+        exec(compile(tree, "your code", "exec"), g)
+        if end is not None:
+            v = eval(compile(end, "your code", "eval"), g)
+            if v is not None: print(repr(v))
+        _hub_figs(show); return "ok"
+    except _NeedInput: return "input"
+    except SystemExit: return "ok"
+    except BaseException as e:
+        tb = e.__traceback__.tb_next if e.__traceback__ else None
+        if isinstance(e, SyntaxError): tb = None
+        sys.stdout.flush(); traceback.print_exception(type(e), e, tb); return "error"
+    finally:
+        sys.stdout.flush(); sys.stderr.flush()
+`;
+async function start() {
+  postMessage({ t: "state", run, s: "Getting Python ready…" });
+  const { loadPyodide } = await mod("pyodide.mjs");
+  py = await loadPyodide({ indexURL: BASE, createPyodideModule: (await mod("pyodide.asm.mjs")).default });
+  py.setStdout(write("out")); py.setStderr(write("err")); py.runPython(SETUP);
+}
+onmessage = async (e) => {
+  const m = e.data;
+  if (m.t === "got") { const w = waiting[m.id]; delete waiting[m.id]; if (w) m.buf ? w[0](m.buf) : w[1](new Error("offline")); return; }
+  run = m.run; size = 0; out = [];
+  try {
+    if (!py) await start();
+    await py.loadPackagesFromImports(m.code, { messageCallback: (s) => { const p = /^Loading (.+)/.exec(s); if (p) postMessage({ t: "state", run, s: "Getting " + p[1] + "…" }); }, errorCallback: () => {} });
+    postMessage({ t: "state", run, s: "Running…" });
+    const f = py.globals.get("_hub_run"), r = f(m.code, py.toPy(m.answers), (b64) => { flush(); postMessage({ t: "img", run, src: "data:image/png;base64," + b64 }); });
+    f.destroy(); flush(); postMessage({ t: "done", run, r });
+  } catch (x) {
+    flush(); const off = !py;
+    postMessage({ t: "out", run, parts: [["err", off ? "Python couldn't be downloaded. Check your connection and try again. After the first time it also works offline.\n" : String(x && x.message || x)]] }); postMessage({ t: "done", run, r: "error" });
+  }
+};
+</script>
+<script type="text/plain" id="js">
+let run = 0, size = 0;
+const show = (v, d) => {
+  if (typeof v === "string") return d ? JSON.stringify(v) : v;
+  if (typeof v === "function") return "[function " + (v.name || "anonymous") + "]";
+  if (v instanceof Error) return v.name + ": " + v.message;
+  if (v && typeof v === "object") {
+    if (d > 3) return "…";
+    const k = (d || 0) + 1;
+    if (Array.isArray(v)) return "[" + v.slice(0, 200).map((x) => show(x, k)).join(", ") + (v.length > 200 ? ", …" : "") + "]";
+    if (v instanceof Map) return "Map {" + [...v].map(([a, b]) => show(a, k) + " => " + show(b, k)).join(", ") + "}";
+    if (v instanceof Set) return "Set {" + [...v].map((a) => show(a, k)).join(", ") + "}";
+    if (v instanceof Date) return v.toISOString();
+    return "{ " + Object.keys(v).slice(0, 200).map((a) => a + ": " + show(v[a], k)).join(", ") + " }";
+  }
+  return String(v);
+};
+const say = (k) => (...a) => { if (size > 200000) return; const s = a.map((x) => show(x)).join(" ") + "\n"; size += s.length; postMessage({ t: "out", run, parts: [[k, s]] }); };
+console.log = console.info = console.debug = console.table = say("out"); console.warn = console.error = say("err");
+self.addEventListener("unhandledrejection", (e) => { if (e.reason !== NEED) say("err")(e.reason); });
+const NEED = {};
+onmessage = async (e) => {
+  const m = e.data; run = m.run; const it = m.answers.slice();
+  self.prompt = (q = "") => { if (!it.length) { postMessage({ t: "out", run, parts: [["out", String(q) + " "]] }); throw NEED; } const v = it.shift(); say("out")(q, v); return v; };
+  self.alert = say("out");
+  try { const F = Object.getPrototypeOf(async function () {}).constructor; const v = await new F(m.code)(); if (v !== undefined) say("out")(v); postMessage({ t: "done", run, r: "ok" }); }
+  catch (x) { if (x === NEED) return postMessage({ t: "done", run, r: "input" }); say("err")(x instanceof Error ? x.name + ": " + x.message : x); postMessage({ t: "done", run, r: "error" }); }
+};
+</script>
+<script>
+(function () {
+  var W = {}, src = {};
+  function worker(lang) {
+    if (W[lang]) return W[lang];
+    src[lang] = src[lang] || "data:text/javascript;charset=utf-8," + encodeURIComponent(document.getElementById(lang).textContent); // a frame without an origin can't start module workers from blob: addresses
+    var w = W[lang] = new Worker(src[lang], { type: "module" });
+    w.onmessage = function (e) { e.data.lang = lang; parent.postMessage(e.data, "*"); };
+    w.onerror = function (e) { parent.postMessage({ t: "crash", lang: lang, m: e.message || "" }, "*"); delete W[lang]; };
+    return w;
+  }
+  addEventListener("message", function (e) {
+    if (e.source !== parent) return; var m = e.data;
+    if (m.t === "stop") { if (W[m.lang]) { W[m.lang].terminate(); delete W[m.lang]; } return; }
+    if (m.t === "got") { if (W.py) W.py.postMessage(m, m.buf ? [m.buf] : []); return; }
+    if (m.t === "run" && (m.lang === "py" || m.lang === "js")) { if (m.lang === "js" && W.js) { W.js.terminate(); delete W.js; } worker(m.lang).postMessage(m); }
+  });
+  parent.postMessage({ t: "ready" }, "*");
+})();
+</script>

@@ -897,12 +897,33 @@ input.ft-size:focus{border-color:var(--acc);background:var(--bg)}
 .fvc-b:hover{background:var(--surface-2)}.fvc-b svg{width:15px;height:15px}
 .fvc-b.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}.fvc-b.pri:hover{filter:brightness(1.08);background:var(--acc)}
 .emb .fv-card{padding:26px 18px}
+.h-line .ed h2{padding-bottom:.2em;border-bottom:1px solid var(--nb)}
+.menu .mi-tog .sw{margin-left:auto;flex:none;width:28px;height:16px;border-radius:99px;background:var(--nb);position:relative;transition:background .15s}
+.menu .mi-tog .sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.menu .mi-tog[aria-checked="true"] .sw{background:var(--acc)}
+.menu .mi-tog[aria-checked="true"] .sw::after{transform:translateX(12px)}
+.menu .mi-tog .k+.sw{margin-left:10px}
+.bu-pic{display:block;max-width:180px;max-height:140px;border-radius:9px;margin:2px 0 6px}
+.mm-box{display:block;width:100%;padding:6px;border:1px solid var(--nb);border-radius:12px;background:var(--bg);cursor:zoom-in}.mm-box svg{display:block;width:100%;height:auto;max-height:360px}
+.mm-dlg{width:min(1500px,96vw)!important;max-width:96vw!important;max-height:94vh!important}.mm-dlg svg.mm-svg{display:block;margin:auto;width:100%;height:auto;max-height:calc(94vh - 110px)}
+.sh-dlg{width:min(540px,94vw)!important}.sh-dlg p{margin:0 0 14px;line-height:1.55}.sh-dlg .btn{display:inline-flex;align-items:center;gap:7px}.sh-dlg .btn svg{width:15px;height:15px}
+.sh-l{display:flex;gap:8px}.sh-l input{flex:1;min-width:0;padding:9px 12px;border:1px solid var(--nb);border-radius:9px;background:var(--surface-2);color:var(--ink);font:13px var(--f-mono,monospace)}
+.sh-f{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.sh-f .sp{flex:1}.sh-off{color:#e03131!important}.sh-dlg .sh-n{margin:14px 0 0;font-size:12.5px;color:var(--muted)}
+.ai-out .emb:empty{padding:9px 12px;border:1px dashed var(--nb);border-radius:10px;color:var(--muted);font-size:12.5px;margin:8px 0}.ai-out .emb:empty::before{content:"Your file stays here"}.ai-out .emb[data-kind=board]:empty::before{content:"Your canvas stays here"}.ai-out .emb[data-kind=diagram]:empty::before{content:"Your diagram stays here"}
 </style>
 <link rel="stylesheet" href="themes.css">
 <script src="sync.js"></script>
 <script src="themes.js"></script>
 <script src="canvas.js" defer></script>
+<script src="note-clean.js" defer></script>
+<script src="math.js" defer></script>
+<script src="diagram.js" defer></script>
+<script src="mindmap.js" defer></script>
+<script src="note-media.js" defer></script>
+<script src="coderun.js" defer></script>
+<script src="focus-timer.js" defer></script>
 <script src="notes.js" defer></script>
+<script src="offline.js" defer></script>
 </head><body>
 <div class="app" id="app">
   <div class="scrim" id="scrim"></div>
@@ -954,7 +975,7 @@ input.ft-size:focus{border-color:var(--acc);background:var(--bg)}
 </div>
 <input type="file" id="file-att" multiple hidden>
 <input type="file" id="file-up" multiple hidden>
-<input type="file" id="file-img" accept="image/*" hidden multiple>
+<input type="file" id="file-img" accept="image/*" hidden multiple><input type="file" id="file-ocr" accept="image/*" hidden><input type="file" id="file-cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="file-imp" accept=".md,.markdown,.txt,.html,.htm,text/plain,text/markdown,text/html" hidden multiple>
 <input type="file" id="file-bak" accept=".json,application/json" hidden>
 </body></html>

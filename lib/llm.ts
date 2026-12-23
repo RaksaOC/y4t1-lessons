@@ -10,6 +10,7 @@ export type Part = { text?: string; inlineData?: { mimeType: string; data: strin
 export type Content = { role: "user" | "model"; parts: Part[] };
 type Opts = { system: string; contents: Content[]; maxTokens: number; temperature: number; geminiModel: string };
 type Msg = { role: string; content: string };
+type Rich = { role: string; content: string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[] };
 
 const GROQ = "https://api.groq.com/openai/v1";
 const GROQ_TEXT = "openai/gpt-oss-20b";
@@ -44,10 +45,12 @@ export async function streamAI(o: Opts): Promise<Response> {
   let asText: Promise<Msg[]> | null = null;
   const messages = () => (asText ??= toMessages(o, grq)).then((m) => m.map((x) => ({ ...x })));
 
+  const images = o.contents.flatMap((c) => c.parts).filter((p) => p.inlineData?.mimeType.startsWith("image/")).map((p) => p.inlineData!);
+
   const steps: (() => Promise<Response>)[] = [];
   if (gem) steps.push(() => gemini(o, gem));
-  if (grq) steps.push(async () => groq(o, await messages(), grq));
-  if (opr) steps.push(async () => openrouter(o, await messages(), opr));
+  if (grq && !images.length) steps.push(async () => groq(o, await messages(), grq)); // its text model can't see pictures
+  if (opr) steps.push(async () => openrouter(o, await messages(), opr, images));
 
   let last: Response = errJson(MSG.down, 502);
   for (const step of steps) {
@@ -83,6 +86,43 @@ async function transcribe(b64: string, key: string): Promise<string> {
   if (!r.ok) return "";
   const j = (await r.json()) as { text?: string };
   return (j.text ?? "").trim();
+}
+
+/* A part of a voice note as text. Khmer goes to the model that hears it best; everything else to the cheap one first.
+   null: nobody could do it. "": nothing was said. */
+export async function speechToText(audio: Uint8Array<ArrayBuffer>, mime: string, lang: string, before: string): Promise<string | null> {
+  const gem = process.env.GEMINI_API_KEY, grq = process.env.GROQ_API_KEY;
+  const whisper = async (): Promise<string | null> => {
+    if (!grq) return null;
+    const form = new FormData(), ext = /mp4|m4a|aac/.test(mime) ? "m4a" : /ogg/.test(mime) ? "ogg" : /wav/.test(mime) ? "wav" : "webm";
+    form.append("file", new Blob([audio], { type: mime }), `part.${ext}`);
+    form.append("model", GROQ_STT); form.append("response_format", "json"); form.append("temperature", "0");
+    if (lang === "English") form.append("language", "en"); if (lang === "Khmer") form.append("language", "km");
+    if (before) form.append("prompt", before.slice(-400));
+    const r = await fetch(`${GROQ}/audio/transcriptions`, { method: "POST", headers: { authorization: `Bearer ${grq}` }, body: form });
+    if (!r.ok) { await failure(r, "Groq speech"); return null; }
+    const heard = (((await r.json()) as { text?: string }).text ?? "").trim();
+    // out of silence it makes up one of these
+    return /^(thank you( very much| so much| for watching)?|thanks for watching|bye|you|please subscribe)?[\s.!]*$/i.test(heard) ? "" : heard;
+  };
+  const gemini = async (): Promise<string | null> => {
+    if (!gem) return null;
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent`, {
+      method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": gem },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: `Write down exactly what is said in the recording${lang === "Auto" ? ", in the language spoken" : `. It is probably in ${lang}, but write any other language as it is spoken`}. Only the words, with punctuation: no timestamps, no notes, no translation. If nobody speaks, answer with [silence].` }] },
+        contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data: Buffer.from(audio).toString("base64") } }] }],
+        generationConfig: { maxOutputTokens: 4096, temperature: 0 },
+      }),
+    });
+    if (!r.ok) { await failure(r, "Gemini speech"); return null; }
+    return geminiText((await r.json()) as Chunk).replace(/\[silence\]/gi, "").trim();
+  };
+  for (const step of lang === "Khmer" ? [gemini, whisper] : [whisper, gemini]) {
+    const t = await step().catch(() => null);
+    if (t !== null) return t;
+  }
+  return null;
 }
 
 async function toMessages(o: Opts, groqKey?: string): Promise<Msg[]> {
@@ -139,7 +179,10 @@ async function groq(o: Opts, messages: Msg[], key: string): Promise<Response> {
 }
 
 /* ------------------------------------------------------------------ OpenRouter */
-async function openrouter(o: Opts, messages: Msg[], key: string): Promise<Response> {
+async function openrouter(o: Opts, plain: Msg[], key: string, images: { mimeType: string; data: string }[] = []): Promise<Response> {
+  const messages: Rich[] = plain;
+  const last = messages[messages.length - 1];
+  if (images.length && last) last.content = [{ type: "text", text: String(last.content) }, ...images.map((i) => ({ type: "image_url" as const, image_url: { url: `data:${i.mimeType};base64,${i.data}` } }))];
   const r = await fetch(`${OPENROUTER}/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${key}`, "x-title": "Study Hub" },
