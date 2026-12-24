@@ -135,7 +135,7 @@
   function press(el) { el.classList.add("hit"); setTimeout(function () { el.classList.remove("hit"); }, 130); }
   launch.addEventListener("click", function () { press(launch); sky.kick(1); next(1); });
   function fling() { var t = say.value.trim(); if (!t) return false; var b = say.getBoundingClientRect(), h = $("#top").getBoundingClientRect(); sky.add(t, b.left + b.width / 2 - h.left, b.top + b.height / 2 - h.top, parseFloat(getComputedStyle(say).fontSize)); sky.kick(0.5); press(launch); say.value = ""; say.placeholder = "and another"; return true; }
-  say.addEventListener("keydown", function (e) { if (e.key === " ") { e.preventDefault(); if (!fling()) { say.blur(); next(1); } } if (e.key === "Escape") say.blur(); });
+  say.addEventListener("keydown", function (e) { if (e.key === " ") { e.preventDefault(); if (!fling()) { say.blur(); down = true; bar(1); } } if (e.key === "Escape") say.blur(); });
   /* phones don't send key names, so look at what arrived */
   say.addEventListener("input", function () { if (/\s$/.test(say.value) && say.value.trim()) fling(); });
   $("#say").addEventListener("submit", function (e) { e.preventDefault(); fling(); });
@@ -186,20 +186,64 @@
   near(open, function () { all("img", win).forEach(function (i) { if (i.offsetParent && i.decode) { i.loading = "eager"; i.decode().catch(function () {}); } }); }, "900px 0px");
   pinned(open, openAt);
 
-  /* ------------------------------------------------------------------ the space bar moves the page, stop by stop */
-  var stops = [], nav = $("#nav");
-  function measure() { VH = innerHeight; var end = root.scrollHeight - VH; stops = []; all("[data-stop]").forEach(function (s) { var b = s.getBoundingClientRect(); (s.dataset.at || "0").split(",").forEach(function (q) { stops.push(Math.round(Math.min(end, b.top + scrollY + Math.max(0, b.height - VH) * q))); }); }); stops.sort(function (a, b) { return a - b; }); }
-  var gl = 0; function stopGlide() { cancelAnimationFrame(gl); gl = 0; } ["wheel", "touchstart", "pointerdown"].forEach(function (n) { addEventListener(n, stopGlide, { passive: true }); });
-  function glide(y, slow) { stopGlide(); var a = scrollY, d = y - a, t0 = performance.now(), ms = slow || clamp(Math.abs(d) * 0.6, 600, 1900); if (calm.matches) { scrollTo(0, y); return; } (function f(n) { var k = clamp((n - t0) / ms, 0, 1); scrollTo(0, a + d * (slow ? k : ease(k))); gl = k < 1 ? requestAnimationFrame(f) : 0; })(t0); }
+  /* ------------------------------------------------------------------ the space bar: every press pushes down what is in front of you, then takes you on */
+  /* Studio is for people who are signed in. Everyone else signs in first and lands there */
+  (function () { var u = null; try { u = localStorage.getItem("sync:user"); } catch (e) {} if (!u) ["#enter", "#go"].forEach(function (q) { $(q).href = "/api/auth/login?next=%2Fnotes.html"; }); })();
+
+  var stops = [], nav = $("#nav"), aim = null, tapped = null;
+  /* a stop: where it is, whose it is, and which one of its own it is */
+  function measure() { VH = innerHeight; var end = root.scrollHeight - VH; stops = []; all("[data-stop]").forEach(function (s) { var b = s.getBoundingClientRect(), top = b.top + scrollY, pad = parseFloat(getComputedStyle(s).paddingTop) || 0; (s.dataset.at || "0").split(",").forEach(function (q, i) { stops.push({ y: Math.round(clamp("mid" in s.dataset ? top + pad / 2 - (VH - b.height) / 2 : top + Math.max(0, b.height - VH) * q, 0, end)), k: s.id || "talk", i: i }); }); }); stops.sort(function (a, b) { return a.y - b.y; }); }
+  var gl = 0; function stopGlide() { cancelAnimationFrame(gl); gl = 0; aim = null; } ["wheel", "touchstart", "pointerdown"].forEach(function (n) { addEventListener(n, stopGlide, { passive: true }); });
+  function glide(y, ms, how, then) { stopGlide(); var a = scrollY, d = y - a, t0 = performance.now(); if (calm.matches) { scrollTo(0, y); return; } aim = y; ms = ms || clamp(Math.abs(d) * 0.6, 600, 1900); how = how || ease; (function f(n) { var k = clamp((n - t0) / ms, 0, 1); scrollTo(0, a + d * how(k)); if (k < 1) gl = requestAnimationFrame(f); else { gl = 0; aim = null; if (then) then(); } })(t0); }
+
+  /* how you arrive somewhere: the shortest time it takes, and the way it moves */
+  var WAY = { drop: function (k) { return Math.pow(k, 2.3); }, sail: function (k) { return (1 - Math.cos(Math.PI * k)) / 2; }, flick: function (k) { return 1 - Math.pow(1 - k, 4); }, rush: function (k) { return k < 0.6 ? 0.62 * Math.pow(k / 0.6, 3) : 1 - 0.38 * Math.pow((1 - k) / 0.4, 2.4); }, spring: function (k) { return 1 + 2.1 * Math.pow(k - 1, 3) + 1.1 * Math.pow(k - 1, 2); } };
+  var MOVE = { top: [1100, "sail"], open: [1300, "sail"], write: [900, "spring"], cards: [560, "drop"], bento: [900, "spring"], draw: [1500, "sail"], zoom: [900, "rush"], talk: [1500, "rush"], run: [620, "flick"], send: [900, "spring"], looks: [480, "flick"], fin: [1300, "sail"] };
+
+  /* things go down like keys and stay down for as long as you hold the bar */
+  var held = [];
+  function push(el, deep, wait) { if (!el || calm.matches || !el.animate) return; deep = deep || 10; var lo = { translate: "0 " + deep + "px", scale: String(1 - Math.min(0.03, deep / 400)) }; if (el.matches(".card,.bx2")) lo.boxShadow = "0 0 0 var(--edge)"; held.push({ el: el, lo: lo, a: el.animate([{}, lo], { duration: 80, delay: wait || 0, easing: "ease-out", fill: "forwards" }), end: performance.now() + (wait || 0) + 130 }); }
+  function lift() { held.splice(0).forEach(function (h) { setTimeout(function () { var up = { translate: h.lo.translate.replace("0 ", "0 -").replace(/[\d.]+px/, function (n) { return parseFloat(n) * 0.45 + "px"; }), scale: "1.004", offset: 0.42 }; h.el.animate([h.lo, up, {}], { duration: 420, easing: "ease-out" }); h.a.cancel(); }, Math.max(0, h.end - performance.now())); }); }
+  function wave(l, deep, gap) { l.forEach(function (el, i) { push(el, deep, i * gap); }); }
+  /* a card that drops into place shakes a little */
+  function thud(el) { if (el && el.animate && !calm.matches) el.animate([{}, { translate: "0 9px", scale: ".988", offset: 0.3 }, { translate: "0 -3px", offset: 0.65 }, {}], { duration: 340, easing: "ease-out" }); }
+  function onTop(q) { return all(q).filter(function (c) { var b = c.getBoundingClientRect(); return b.top < VH * 0.5 && b.bottom > VH * 0.5; }).pop(); }
+  function cardsNow() { var c = small.matches ? onTop(".card") : onTop(".lay"); return !c ? [] : c.matches(".card") ? [c] : all(".card", c); }
+  function letters2(q) { var h = $(q), c = h ? all(".ch", h) : []; wave(c, c.length ? parseFloat(getComputedStyle(c[0]).fontSize) * 0.07 : 0, 16); }
+  var DOWN = {
+    top: function () { press(launch); sky.kick(1); },
+    open: function () { push($("#win"), 12); },
+    write: function () { letters2("#write h2"); },
+    cards: function () { wave(cardsNow(), 12, 60); },
+    bento: function () { wave(all(".bx2.go"), 10, 45); },
+    draw: function (i) { push(i < 4 ? $(".st.s" + i) : $("#board"), 14); },
+    zoom: function () { var c = $("#zoom canvas"); if (!calm.matches && c.animate) c.animate([{}, { scale: "1.05", offset: 0.3 }, {}], { duration: 420, easing: "ease-out" }); },
+    talk: function () { letters2(".show-in h2"); },
+    run: function (i, dir) { press($('.phone [data-n="' + dir + '"]')); push(all(".pg2")[i], 12); },
+    send: function () { wave(all("#send b"), 9, 70); },
+    looks: function () { push($('#lk [aria-pressed="true"]'), 5); push($("#lk-w"), 10, 40); }
+  };
+
   function next(dir) {
-    measure(); var y = scrollY; if (dir < 0) { var b = stops.filter(function (s) { return s < y - 12; }).pop(); return glide(b || 0); }
-    var n = stops.filter(function (s) { return s > y + 12; })[0];
-    if (n == null || y + VH >= root.scrollHeight - 160) { press($("#go")); if (sky2) sky2.kick(0.4); setTimeout(function () { location.href = "/notes.html"; }, calm.matches ? 0 : 420); return; }
-    glide(n);
+    measure(); var y = aim == null ? scrollY : aim, l = stops.filter(function (s) { return dir < 0 ? s.y < y - 12 : s.y > y + 12; }), to = dir < 0 ? l.pop() || stops[0] : l[0]; if (!to) return;
+    var m = MOVE[to.k]; glide(to.y, clamp(Math.abs(to.y - scrollY) * 0.55, m[0], 2000), WAY[m[1]], to.k === "cards" && dir > 0 ? function () { cardsNow().forEach(thud); } : null);
   }
+  /* one press of the bar. At the end it is the big key that goes down, and Studio opens */
+  var leaving = false;
+  function bar(dir) {
+    measure(); var y = aim == null ? scrollY : aim, last = stops[stops.length - 1];
+    if (dir > 0 && y >= last.y - 12) { if (leaving || scrollY < last.y - VH * 0.4) return; leaving = true; $("#go").classList.add("hit"); if (sky2) sky2.kick(1); setTimeout(function () { location.href = $("#go").href; }, calm.matches ? 0 : 480); return; }
+    var here = stops.reduce(function (a, b) { return Math.abs(b.y - y) < Math.abs(a.y - y) ? b : a; }); lift(); if (DOWN[here.k]) DOWN[here.k](here.i, dir);
+    if (calm.matches) next(dir); else setTimeout(function () { next(dir); }, 95);
+  }
+  addEventListener("pageshow", function () { leaving = false; $("#go").classList.remove("hit"); });
+  /* a button you clicked with the mouse gives the bar back. One you reached with Tab keeps it */
+  addEventListener("click", function (e) { if (e.detail) tapped = e.target.closest("button,a,input[type=range]"); }); addEventListener("focusin", function (e) { if (e.target !== tapped) tapped = null; });
+  var down = false; addEventListener("keyup", function (e) { if (e.key === " ") { down = false; lift(); } }); addEventListener("blur", function () { down = false; lift(); });
   addEventListener("keydown", function (e) {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return; var t = e.target, busy = t.closest && t.closest("input,textarea,select,button,a,[contenteditable],[role=slider],.cv");
-    if (e.key === " " && !busy) { e.preventDefault(); if (e.repeat) return; if (scrollY < 40) { press(launch); sky.kick(1); } next(e.shiftKey ? -1 : 1); return; }
+    if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return; var t = e.target, busy = t.closest && t.closest("input:not([type=range]),textarea,select,button,a,[contenteditable],[role=slider],.cv");
+    if (e.key === " " && busy && busy === tapped) { busy.blur(); busy = null; }
+    if (e.key === " " && !busy) { e.preventDefault(); if (e.repeat) return; down = true; bar(e.shiftKey ? -1 : 1); return; }
     if (busy && t.closest("input,textarea,.cv")) return;
     if (e.key.length === 1 && /\S/.test(e.key)) { if (scrollY < innerHeight * 0.4 && !busy) say.focus({ preventScroll: true }); }
   });
@@ -279,7 +323,7 @@
     all(".bx2").forEach(function (b, i) { b.style.setProperty("--d", small.matches ? 0 : i % 3); new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { o.disconnect(); b.classList.add("go"); } }, { threshold: 0.15 }).observe(small.matches ? b.parentNode : b); });
     function plays(el, f, ms) { var t = 0; seen(el, function (v) { clearInterval(t); if (v && !calm.matches) t = setInterval(f, ms); }, 0.4); }
     (function () { var el = $("#tg"), A = "Bring the big umbrella", B = ", and someone book day 5.", n = 0; function put() { var a = A.slice(0, Math.min(A.length, n)), b = B.slice(0, clamp(n - 10, 0, B.length)); el.innerHTML = esc(a) + '<i data-n="Lin" style="--k:#7048e8"></i>' + esc(b) + (n > 10 ? '<i data-n="Dara" style="--k:#e8590c"></i>' : ""); } n = 60; put(); n = calm.matches ? 60 : 0; plays(el, function () { n = (n + 1) % 95; put(); }, 75); })();
-    (function () { var el = $("#hi"), H = ["Good morning", "Bonjour", "おはよう", "អរុណសួស្តី", "좋은 아침", "Buenos días", "สวัสดีตอนเช้า", "早上好", "Chào buổi sáng"], i = 0; plays(el, function () { el.textContent = H[++i % H.length]; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); }, 1300); })();
+    (function () { var el = $("#hi"), H = ["Good morning", "Bonjour", "おはよう", "អរុណសួស្តី", "좋은 아침", "Buenos días", "早上好", "Chào buổi sáng"], i = 0; plays(el, function () { el.textContent = H[++i % H.length]; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); }, 1300); })();
     (function () { var l = all("#off li"), i = 0, put = function () { l.forEach(function (x, n) { x.classList.toggle("on", calm.matches || n <= i); }); }; put(); plays($("#off"), function () { i = (i + 1) % 4; if (i === 3) i = 2; else if (i === 0) i = 0; put(); if (i === 2 && ++put.n > 3) { i = -1; put.n = 0; } }, 1000); put.n = 0; })();
     (function () { var T = "The lamp in the hall was never for us. It was for whoever came home last.", p = $("#wb-p"), v = $("#wb"), n = 0, mine = false, put = function () { p.textContent = T.slice(0, Math.round(T.length * v.value / 100)); }; put(); v.addEventListener("input", function () { mine = true; put(); }); plays(v, function () { if (mine) return; n = (n + 1) % 240; v.value = n < 100 ? 100 - n : Math.min(100, n - 100); put(); }, 45); })();
     seen($("#qa"), function (v) { if (v) $("#qa").classList.add("on"); }, 0.6);
