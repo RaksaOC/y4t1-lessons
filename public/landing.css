@@ -263,8 +263,10 @@ h2{font:400 clamp(54px,11.4vw,210px)/.94 var(--f-display);text-transform:upperca
 .fin-in{pointer-events:none;position:relative;z-index:1;width:100%;padding:0 var(--pad) clamp(24px,4svh,48px);text-align:center}.fin .lock{--lw:min(100%,118svh);--sub:var(--ink);margin-inline:auto}
 .fin-key{margin-top:clamp(18px,3svh,34px)}
 .fin-key{pointer-events:auto;height:clamp(110px,20svh,190px);font-size:clamp(120px,16vw,240px)}.fin-key .cap{place-items:center}.fin-key em{padding:0;font:400 clamp(30px,4.4vw,72px)/1 var(--f-display);text-transform:uppercase}
+/* the asteroid belt between the big key and the small ones */
+.belt{display:block;width:100%;height:clamp(120px,19svh,190px);margin:clamp(-30px,-3svh,-14px) 0 clamp(-14px,-1svh,-6px);pointer-events:none}
 /* the small keys under the big one */
-.lp-foot{padding:0 var(--pad) calc(clamp(24px,4svh,48px) + env(safe-area-inset-bottom))}.lp-foot nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1vw,16px)}
+.lp-foot{position:relative;padding:0 var(--pad) calc(clamp(24px,4svh,48px) + env(safe-area-inset-bottom))}.lp-foot nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1vw,16px)}
 .lp-foot a{display:grid;place-items:center;height:clamp(76px,12svh,116px);border-radius:16px;background:var(--surface-2);--edge:color-mix(in srgb,var(--surface-2) 72%,#000);box-shadow:0 8px 0 var(--edge);color:var(--ink);font:400 clamp(22px,2.3vw,38px)/1 var(--f-display);text-transform:uppercase;text-decoration:none;transition:translate .18s var(--out),box-shadow .18s var(--out),background .2s,color .2s}
 .lp-foot a:hover,.lp-foot a:focus-visible{background:var(--c);--edge:color-mix(in srgb,var(--c) 62%,#000);color:#1c241f}.lp-foot a:active{translate:0 8px;box-shadow:0 0 0 var(--edge);transition-duration:.05s}
 @media (max-width:720px){.lp-foot nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:16px 8px}.lp-foot a{grid-column:span 2;height:68px}.lp-foot a:nth-child(-n+2){grid-column:span 3}}

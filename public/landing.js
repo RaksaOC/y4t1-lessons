@@ -202,8 +202,10 @@
 
   /* things go down like keys and stay down for as long as you hold the bar */
   var held = [];
-  function push(el, deep, wait) { if (!el || calm.matches || !el.animate) return; deep = deep || 10; var lo = { translate: "0 " + deep + "px", scale: String(1 - Math.min(0.03, deep / 400)) }; if (el.matches(".card,.bx2")) lo.boxShadow = "0 0 0 var(--edge)"; held.push({ el: el, lo: lo, a: el.animate([{}, lo], { duration: 80, delay: wait || 0, easing: "ease-out", fill: "forwards" }), end: performance.now() + (wait || 0) + 130 }); }
-  function lift() { held.splice(0).forEach(function (h) { setTimeout(function () { var up = { translate: h.lo.translate.replace("0 ", "0 -").replace(/[\d.]+px/, function (n) { return parseFloat(n) * 0.45 + "px"; }), scale: "1.004", offset: 0.42 }; h.el.animate([h.lo, up, {}], { duration: 420, easing: "ease-out" }); h.a.cancel(); }, Math.max(0, h.end - performance.now())); }); }
+  /* the pieces of the board (.st) are already moved by half their size, so a press adds to that */
+  function sunk(el, n) { return el.matches(".st") ? "-50% calc(-50% + " + n + "px)" : "0 " + n + "px"; }
+  function push(el, deep, wait) { if (!el || calm.matches || !el.animate) return; deep = deep || 10; var lo = { translate: sunk(el, deep), scale: String(1 - Math.min(0.03, deep / 400)) }; if (el.matches(".card,.bx2")) lo.boxShadow = "0 0 0 var(--edge)"; held.push({ el: el, lo: lo, deep: deep, a: el.animate([{}, lo], { duration: 80, delay: wait || 0, easing: "ease-out", fill: "forwards" }), end: performance.now() + (wait || 0) + 130 }); }
+  function lift() { held.splice(0).forEach(function (h) { setTimeout(function () { var up = { translate: sunk(h.el, -h.deep * 0.45), scale: "1.004", offset: 0.42 }; h.el.animate([h.lo, up, {}], { duration: 420, easing: "ease-out" }); h.a.cancel(); }, Math.max(0, h.end - performance.now())); }); }
   function wave(l, deep, gap) { l.forEach(function (el, i) { push(el, deep, i * gap); }); }
   /* a card that drops into place shakes a little */
   function thud(el) { if (el && el.animate && !calm.matches) el.animate([{}, { translate: "0 9px", scale: ".988", offset: 0.3 }, { translate: "0 -3px", offset: 0.65 }, {}], { duration: 340, easing: "ease-out" }); }
@@ -232,7 +234,7 @@
   var leaving = false;
   function bar(dir) {
     measure(); var y = aim == null ? scrollY : aim, last = stops[stops.length - 1];
-    if (dir > 0 && y >= last.y - 12) { if (leaving || scrollY < last.y - VH * 0.4) return; leaving = true; $("#go").classList.add("hit"); if (sky2) sky2.kick(1); setTimeout(function () { location.href = $("#go").href; }, calm.matches ? 0 : 480); return; }
+    if (dir > 0 && y >= last.y - 12) { if (leaving || scrollY < last.y - VH * 0.4) return; leaving = true; $("#go").classList.add("hit"); if (sky2) sky2.kick(1); if (belt) belt(); setTimeout(function () { location.href = $("#go").href; }, calm.matches ? 0 : 480); return; }
     var here = stops.reduce(function (a, b) { return Math.abs(b.y - y) < Math.abs(a.y - y) ? b : a; }); lift(); if (DOWN[here.k]) DOWN[here.k](here.i, dir);
     if (calm.matches) next(dir); else setTimeout(function () { next(dir); }, 95);
   }
@@ -519,6 +521,43 @@
 
   /* ------------------------------------------------------------------ 10. the last press */
   var sky2 = null; near($("#fin"), function () { sky2 = Orbit($("#sky2"), { words: false, moved: ring($("#grab2")), grain: 2, type: 1, place: function (w, h) { return w <= 720 ? { r: Math.min(w * 0.4, h * 0.21), x: w * 0.5, y: h * 0.33 } : { r: Math.min(w * 0.27, h * 0.5), x: w * 0.5, y: h * 0.24 }; } }); spin($("#grab2"), sky2); }, "300px 0px");
+
+  /* ------------------------------------------------------------------ the asteroid belt: lumpy rocks, each turned and lit once into a strip of pictures, then sent drifting */
+  var belt = null; near($("#belt"), function () {
+    var cv = $("#belt"), c = cv.getContext("2d"), N = 96, F = 48, KIND = 6, r = rng(41), strips = [], W = 0, H = 0, D = 1, rocks = [], dust = [], raf = 0, last = 0, gust = 0, oldY = scrollY, mx = -999, my = 0, jobs = [];
+    function dir() { var z = r() * 2 - 1, a = r() * TAU, q = Math.sqrt(1 - z * z); return [q * Math.cos(a), q * Math.sin(a), z]; }
+    /* a rock is a ball with long, short and very short waves on it, and a few dents */
+    function rock() {
+      var w = [], d = [], i, o, axis = dir(), warm = r(); for (i = 0; i < 17; i++) { o = dir(); var f = i < 4 ? 1.4 + r() * 1.3 : i < 9 ? 4 + r() * 6 : 14 + r() * 20; w.push([o[0] * f, o[1] * f, o[2] * f, r() * TAU, i < 4 ? 0.1 : i < 9 ? 0.026 : 0.0085]); } for (i = 0; i < 7; i++) d.push(dir().concat(0.2 + r() * 0.26));
+      function lump(x, y, z, g) { var h = 0, k; g[0] = g[1] = g[2] = 0; for (k = 0; k < 17; k++) { var q = w[k], s = x * q[0] + y * q[1] + z * q[2] + q[3] + (k > 8 ? 2.6 * Math.sin(x * 5.3 + k * 2.1) * Math.sin(y * 4.7 + z * 6.1 + k) : 0), co = Math.cos(s) * q[4] * (k > 8 ? 0.55 + 0.45 * Math.sin(z * 7 + x * 4 + k * 1.7) : 1); h += Math.sin(s) * q[4]; g[0] += co * q[0]; g[1] += co * q[1]; g[2] += co * q[2]; } for (k = 0; k < 7; k++) { var e = d[k], far = Math.acos(clamp(x * e[0] + y * e[1] + z * e[2], -1, 1)) / e[3]; if (far < 1.25) { var up = far < 1 ? 1.1 * far : -1.6 * (1.25 - far), l = 1; h -= far < 1 ? 0.1 * (1 - far * far) : 0; g[0] -= up * e[0] * l; g[1] -= up * e[1] * l; g[2] -= up * e[2] * l; } } return h; }
+      var strip = document.createElement("canvas"); strip.width = N * F; strip.height = N; var sc = strip.getContext("2d"); strips.push(strip);
+      function turn(p, a, out) { var co = Math.cos(a), si = Math.sin(a), k = (axis[0] * p[0] + axis[1] * p[1] + axis[2] * p[2]) * (1 - co); out[0] = p[0] * co + (axis[1] * p[2] - axis[2] * p[1]) * si + axis[0] * k; out[1] = p[1] * co + (axis[2] * p[0] - axis[0] * p[2]) * si + axis[1] * k; out[2] = p[2] * co + (axis[0] * p[1] - axis[1] * p[0]) * si + axis[2] * k; }
+      for (i = 0; i < F; i++) (function (n) { jobs.push(function () {
+        var im = sc.createImageData(N, N), px = im.data, a = n / F * TAU, q = [0, 0, 0], g = [0, 0, 0], b = [0, 0, 0], R = N * 0.36, x, y, edge = [], m; for (m = 0; m < 180; m++) { turn([Math.cos(m / 180 * TAU), Math.sin(m / 180 * TAU), 0], a, q); edge.push(1 + lump(q[0], q[1], q[2], g)); }
+        for (y = 0; y < N; y++) for (x = 0; x < N; x++) { var u = (x + 0.5 - N / 2) / R, v = (y + 0.5 - N / 2) / R, l = Math.hypot(u, v), at = (Math.atan2(v, u) / TAU + 1) % 1 * 180, e0 = edge[at | 0], rim = e0 + (edge[((at | 0) + 1) % 180] - e0) * (at % 1), al = clamp((rim - l) * R + 0.5, 0, 1); if (!al) continue; u /= rim; v /= rim; var z = Math.sqrt(Math.max(0, 1 - u * u - v * v)); turn([u, v, z], a, q); var h = lump(q[0], q[1], q[2], g); turn(g, -a, b); var nx = u - b[0], ny = v - b[1], nz = z - b[2], s = Math.hypot(nx, ny, nz) || 1, lit = Math.max(0, (nx * -0.62 + ny * -0.52 + nz * 0.59) / s), tone = 0.92 + h * 1.5 + 0.09 * Math.sin(q[0] * 19 + 3 * Math.sin(q[1] * 13)) * Math.sin(q[2] * 17 + q[1] * 9), k = 0.04 + lit * 1.12 * tone, j = (y * N + x) * 4; px[j] = Math.min(255, 9 + k * (158 + warm * 26)); px[j + 1] = Math.min(255, 15 + k * (166 + warm * 4)); px[j + 2] = Math.min(255, 27 + k * (184 - warm * 34)); px[j + 3] = al * 255; }
+        sc.putImageData(im, n * N, 0);
+      }); })(i);
+    }
+    for (var i = 0; i < KIND; i++) rock();
+    function bell() { return (r() + r() + r()) / 1.5 - 1; }
+    function size() {
+      W = cv.clientWidth; H = cv.clientHeight; D = Math.min(2, devicePixelRatio || 1); cv.width = W * D; cv.height = H * D; r = rng(97); rocks = []; dust = []; var n = Math.round(clamp(W / 7.5, 60, 210)), k; for (k = 0; k < n; k++) { var t = Math.pow(r(), 3.6), s = 5 + t * Math.min(58, 26 + W * 0.024); rocks.push({ x: (k + r()) / n * (W + 160), y: bell() * (1 - t * 0.55), s: s, v: 7 + s * 0.42 + r() * 4, k: k % KIND, a: r() * F, w: (r() < 0.5 ? -1 : 1) * (3 + r() * 10) * (1.2 - t * 0.7), dx: 0, dy: 0, ux: 0, uy: 0 }); }
+      rocks.sort(function (a, b) { return a.s - b.s; }); for (k = 0; k < W / 3.2; k++) dust.push([r() * W, bell(), 0.5 + r() * 1.1, 4 + r() * 9, 0.25 + r() * 0.6]);
+    }
+    /* the belt bends a little, like a piece of a very big ring */
+    function mid(x) { var u = x / W - 0.5; return H * (0.44 + u * u * 0.5 - u * 0.12); }
+    function draw(dt) {
+      c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H); var go = 1 + gust, b = cv.getBoundingClientRect(), px = mx - b.left, py = my - b.top; c.fillStyle = isLight() ? "#5b6f8c" : "#a9bdd8"; dust.forEach(function (d) { d[0] = (d[0] + d[3] * go * dt) % W; c.globalAlpha = d[4]; c.fillRect(d[0], mid(d[0]) + d[1] * H * 0.36, d[2], d[2]); }); c.globalAlpha = 1;
+      rocks.forEach(function (o) { o.x = (o.x + o.v * go * dt) % (W + 160); o.a = (o.a + o.w * (1 + gust * 0.4) * dt + F * 4) % F; var x = o.x - 80, y = mid(x) + o.y * H * 0.33, ex = x + o.dx - px, ey = y + o.dy - py, far = Math.hypot(ex, ey) || 1; if (far < 110) { var p = (1 - far / 110) * 900 * dt * (24 / (o.s + 12)); o.ux += ex / far * p; o.uy += ey / far * p; } o.ux += -o.dx * 7 * dt; o.uy += -o.dy * 7 * dt; var f = Math.exp(-2.4 * dt); o.ux *= f; o.uy *= f; o.dx += o.ux * dt; o.dy += o.uy * dt; var s = o.s / 0.72; var n = o.a | 0, X = x + o.dx - s / 2, Y = y + o.dy - s / 2; c.drawImage(strips[o.k], n * N, 0, N, N, X, Y, s, s); if (o.s > 16) { c.globalAlpha = o.a - n; c.drawImage(strips[o.k], (n + 1) % F * N, 0, N, N, X, Y, s, s); c.globalAlpha = 1; } });
+    }
+    function step(n) { raf = requestAnimationFrame(step); var t = performance.now(); while (jobs.length && performance.now() - t < 6) jobs.shift()(); var dt = Math.min(0.05, (n - last) / 1000 || 0.016), dy = scrollY - oldY; last = n; oldY = scrollY; gust += (clamp(Math.abs(dy) * 0.35, 0, 9) - gust) * Math.min(1, dt * 4); draw(dt); }
+    size(); addEventListener("resize", function () { size(); draw(0); }); addEventListener("pointermove", function (e) { if (e.pointerType !== "touch") { mx = e.clientX; my = e.clientY; } }, { passive: true });
+    if (calm.matches) { (function f() { var t = performance.now(); while (jobs.length && performance.now() - t < 8) jobs.shift()(); if (jobs.length) requestAnimationFrame(f); else draw(0); })(); paints.push(function () { draw(0); }); return; }
+    seen(cv, function (v) { cancelAnimationFrame(raf); if (v) { last = performance.now(); oldY = scrollY; raf = requestAnimationFrame(step); } });
+    (function warm() { if (!jobs.length) return; jobs.shift()(); requestAnimationFrame(warm); })();
+    /* the big key shakes the whole belt */
+    belt = function () { rocks.forEach(function (o) { var k = 30 / (o.s + 10); o.uy += (90 + Math.random() * 190) * k; o.ux += (Math.random() - 0.5) * 260 * k; }); };
+  }, "900px 0px");
 
   new ResizeObserver(function () { measure(); onScroll(); }).observe(document.body); measure(); onScroll();
 })();
