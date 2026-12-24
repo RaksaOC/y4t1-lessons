@@ -14,7 +14,7 @@
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var LS = window.localStorage;
   var app = $("#app"), paper = $("#paper"), scroller = $("#scroller"), titleEl = $("#title"), ed = $("#ed");
-  var PFX = "hub-note-", HPFX = "hub-notehist-", DPFX = "hub-deck-", UIK = "hub-notes-ui", FK = "hub-notes-folders", HOMEK = "hub-project-home";
+  var PFX = "hub-note-", HPFX = "hub-notehist-", DPFX = "hub-deck-", UIK = "hub-notes-ui", FK = "hub-notes-folders", HOMEK = "hub-project-home", GROUPK = "hub-project-folders";
   var MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   var MOD = MAC ? "⌘" : "Ctrl+";
 
@@ -3622,7 +3622,7 @@
   $("#backup-btn").addEventListener("click", function () {
     save();
     var all = Object.keys(N).map(function (k) { return N[k]; });
-    download("spacebar-notes-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ app: "spacebar-notes", v: 1, saved: Date.now(), notes: all, folders: FOLDERS, home: jget(HOMEK, undefined) || undefined, decks: all.reduce(function (o, n) { var d = jget(DPFX + n.id, null); if (d) o[n.id] = d; return o; }, {}) }, null, 1), "application/json");
+    download("spacebar-notes-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ app: "spacebar-notes", v: 1, saved: Date.now(), notes: all, folders: FOLDERS, home: jget(HOMEK, undefined) || undefined, groups: jget(GROUPK, undefined) || undefined, decks: all.reduce(function (o, n) { var d = jget(DPFX + n.id, null); if (d) o[n.id] = d; return o; }, {}) }, null, 1), "application/json");
     toast("Backup downloaded: " + plural(all.length, "note"));
   });
   $("#restore-btn").addEventListener("click", function () { $("#file-bak").click(); });
@@ -3639,7 +3639,9 @@
         if (N[n.id] && N[n.id].updated >= (+n.updated || 0)) { kept++; return; }
         N[n.id] = n; persist(n); added++; if (j.decks && j.decks[n.id] && Array.isArray(j.decks[n.id].pages)) jset(DPFX + n.id, j.decks[n.id]);
       });
-      if (Array.isArray(j.folders)) { j.folders.forEach(function (f) { if (f && /^[\w-]{4,40}$/.test(f.id) && typeof f.n === "string" && !folderById(f.id)) FOLDERS.push({ id: f.id, n: f.n.slice(0, 80), parent: String(f.parent || ""), c: /^#[0-9a-f]{6}$/i.test(f.c || "") ? f.c : F_COLORS[FOLDERS.length % F_COLORS.length], p: f.p ? 1 : undefined }); }); saveFolders(); loadFolders(); }
+      if (Array.isArray(j.folders)) { j.folders.forEach(function (f) { if (f && /^[\w-]{4,40}$/.test(f.id) && typeof f.n === "string" && !folderById(f.id)) FOLDERS.push({ id: f.id, n: f.n.slice(0, 80), parent: String(f.parent || ""), c: /^#[0-9a-f]{6}$/i.test(f.c || "") ? f.c : F_COLORS[FOLDERS.length % F_COLORS.length], p: f.p ? 1 : undefined, g: f.p && f.g ? String(f.g) : undefined }); }); saveFolders(); loadFolders(); }
+      if (j.home && typeof j.home.n === "string" && !jget(HOMEK, null)) jset(HOMEK, { n: j.home.n.slice(0, 60), c: /^#[0-9a-f]{6}$/i.test(j.home.c || "") ? j.home.c : undefined, g: j.home.g ? String(j.home.g) : undefined });
+      if (Array.isArray(j.groups)) { var gs = jget(GROUPK, []) || []; j.groups.forEach(function (g) { if (g && /^[\w-]{4,40}$/.test(g.id) && typeof g.n === "string" && !gs.some(function (x) { return x.id === g.id; })) gs.push({ id: g.id, n: g.n.slice(0, 60) }); }); jset(GROUPK, gs); }
       renderSide(); toast("Restored " + plural(added, "note") + (kept ? " (" + kept + " newer here kept)" : ""));
     });
   });
@@ -4369,13 +4371,15 @@
   app.classList.toggle("no-side", !U.side && !small());
   if (U.outline) togglePane("outline", true);
   if (U.ai && !small()) togglePane("ai", true); else U.ai = false;
-  var params = new URLSearchParams(location.search), want = params.get("subject"), wantNote = params.get("note"), wantP = params.get("project");
+  var params = new URLSearchParams(location.search), want = params.get("subject"), wantNote = params.get("note"), wantP = params.get("project"), wantNew = params.get("new"), wantFile = params.get("file");
   if (want != null && SUBJ.some(function (s) { return s.id === want; })) {
     U.folder = "all"; U.tag = "";
     var mine = Object.keys(N).map(function (k) { return N[k]; }).filter(function (n) { return !n.trashed && (n.subject || "") === want; }).sort(function (a, b) { return b.updated - a.updated; });
     if (mine.length) openNote(mine[0].id); else newNote("blank", { subject: want });
     history.replaceState(null, "", location.pathname);
   } else if (wantNote && N[wantNote]) { openNote(wantNote); history.replaceState(null, "", location.pathname); }
+  else if (wantNew && TPL.some(function (t) { return t.id === wantNew; })) { history.replaceState(null, "", location.pathname); toProject(projOf(wantP)); var ttl = (params.get("title") || "").slice(0, 200); if (!newNote(wantNew, ttl ? { title: ttl, folder: root() || "home" } : { folder: root() || "home" })) openProject(root()); }
+  else if (wantFile) { history.replaceState(null, "", location.pathname); showBlank(); U.sel = "file:" + wantFile; } /* it opens when the files are read */
   else if (wantP && (wantP === "home" || projOf(wantP) === wantP)) { history.replaceState(null, "", location.pathname); openProject(wantP === "home" ? "" : wantP); }
   else if (U.sel && N[U.sel] && inFolder(N[U.sel], U.folder)) openNote(U.sel);
   else { var first = filtered()[0]; if (first) openNote(first.id); else showBlank(); }

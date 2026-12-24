@@ -4,7 +4,7 @@
   "short_name": "Spacebar",
   "description": "Notes, canvases and slides in one place, with lessons, quizzes and exams. Sign in to keep your work on every device.",
   "categories": ["education", "productivity"],
-  "start_url": "/notes.html",
+  "start_url": "/projects.html",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",

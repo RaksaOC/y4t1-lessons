@@ -10,7 +10,7 @@
   function signIn() { location.href = "/login?next=" + encodeURIComponent(location.pathname + Q.replace(/&signin=failed/, "")); }
   function get(u, o) { return fetch(u, o).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || "That didn\u2019t work. Try again."); e.status = r.status; e.body = j; throw e; } return j; }); }); }
   function send(u, method, body) { return get(u, { method: method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); }
-  function home(text) { var a = el("a", "b", text || "Go to Spacebar"); a.href = "/notes.html"; a.style.marginTop = "20px"; return a; }
+  function home(text) { var a = el("a", "b", text || "Go to Spacebar"); a.href = "/projects.html"; a.style.marginTop = "20px"; return a; }
   function stop(title, text) { M.textContent = ""; add(M, el("h1", "", title), el("p", "", text), home()); }
 
   /* ---------- the question ---------- */
@@ -33,7 +33,7 @@
   function copy(text) { var d = el("div", "copy"); return add(d, el("code", "", text), button("Copy", function (b) { navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1600); }); })); }
   function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 2 ? "now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); }
   function list(j) {
-    M.className = "wide"; M.textContent = ""; var back = el("a", "back", "\u2190 Spacebar"); back.href = "/notes.html"; add(M, back, el("h1", "", "Agents"));
+    M.className = "wide"; M.textContent = ""; var back = el("a", "back", "\u2190 Spacebar"); back.href = "/projects.html"; add(M, back, el("h1", "", "Agents"));
     if (!j.agents) add(M, button("Sign in", signIn, "big"));
     else if (j.agents.length) {
       add(M, el("h2", "", "Connected"));

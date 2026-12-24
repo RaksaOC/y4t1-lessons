@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Projects · Spacebar</title>
+<title>Spacebar</title>
+<meta name="description" content="Your notes, drawings and slides, sorted into projects.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -19,18 +20,34 @@
 <link rel="stylesheet" href="app-ui.css">
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="keys.css">
+<link rel="stylesheet" href="note-sort.css">
 <link rel="stylesheet" href="projects.css">
 <script src="sync.js"></script>
 <script src="themes.js"></script>
 <script src="brand.js" defer></script>
+<script src="tidy-sort.js" defer></script>
+<script src="note-sort.js" defer></script>
 <script src="projects.js" defer></script>
+<script src="offline.js" defer></script>
 </head>
 <body>
-<div class="pj-page">
-  <header><a class="lp-br" href="/landing.html" aria-label="Spacebar, front page"><img src="logo.svg" alt="" width="292" height="198"><b aria-hidden="true"><span>Space</span><i></i>Bar</b></a></header>
+<div class="hm-page">
+  <header class="hm-top">
+    <a class="lp-br" href="/landing.html" aria-label="Spacebar, front page"><img src="logo.svg" alt="" width="292" height="198"><b aria-hidden="true"><span>Space</span><i></i>Bar</b></a>
+    <a class="hm-les" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C9.5 4.5 6.5 4 3.5 4.5v14c3-.5 6 0 8.5 2 2.5-2 5.5-2.5 8.5-2v-14c-3-.5-6 0-8.5 2zM12 6.5v14"/></svg>Lessons</a>
+    <span class="hub-ctl"><button class="btn" id="theme-btn" type="button">Dark mode</button></span>
+  </header>
   <main>
-    <h1>Projects</h1>
-    <div class="pj-grid" id="grid"></div>
+    <section class="hm-hero" id="hero">
+      <h1>What’s on your mind?</h1>
+      <div class="hm-kb">
+        <div class="hm-keys" id="keys"></div>
+        <form class="hm-bar" id="find" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="q" type="text" placeholder="Search, or name a new note" aria-label="Search, or name a new note" autocomplete="off" spellcheck="false" maxlength="200" role="combobox" aria-expanded="false" aria-controls="hits"><i aria-hidden="true"></i></form>
+        <div class="hm-hits" id="hits" role="listbox" aria-label="Found" hidden></div>
+      </div>
+    </section>
+    <section id="recent" hidden><div class="hm-h"><h2>Recent</h2></div><div class="rc-grid" id="rc"></div></section>
+    <section id="projects"><div class="hm-h" id="ph"></div><div class="pj-grid" id="grid"></div></section>
   </main>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>

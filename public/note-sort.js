@@ -1,7 +1,7 @@
 /* Tidy: groups the notes that aren't in a folder yet, shows where each would go, then sorts the ones left ticked while you watch.
    tidy-sort.js decides (it runs here, in the browser: no AI, nothing sent). Nothing moves before "Sort" is pressed.
    The drawings and the way things move are ported from Tidy (https://github.com/cheyrotana/tidy), MIT licence, (c) 2026 Chey Rotana: see tidy-license.txt.
-   NoteSort.open(o): notes [{ id, title, text, folder, html, deck }], folders [{ id, name, parent, color }], colors (for new folders), path(folderId), show(noteId), toast(),
+   NoteSort.open(o): notes [{ id, title, text, folder, html, deck }], folders [{ id, name, parent, color }], colors (for new folders), path(folderId), show(noteId), toast(), word ("note"; the projects page sorts projects),
    move(groups [{ folder: id or null for a new one, name, color, notes: [ids] }]) -> { moved: [ids], full, undo() } */
 (function () {
   "use strict";
@@ -98,7 +98,7 @@
 
   /* ---------------------------------------------------------------- the window */
   function open(o) {
-    var esc = o.esc, ic = o.ic, plural = o.plural, byId = {}, live = true, made = null;
+    var W = o.word || "note", esc = o.esc, ic = o.ic, plural = o.plural, byId = {}, live = true, made = null;
     o.notes.forEach(function (n) { byId[n.id] = { id: n.id, name: n.title.trim() || n.text.trim().replace(/\s+/g, " ").slice(0, 60) || "Untitled", kind: kindOf(n) }; });
     var loose = o.notes.filter(function (n) { return !n.folder; }).length;
     var d = o.el("dialog", "dlg ns-dlg"); d.setAttribute("aria-label", "Tidy");
@@ -112,20 +112,20 @@
     /* 1. what goes where */
     function plan(r) {
       var left = r.left.length, fresh = 0, used = o.folders.map(function (f) { return f.color; }), free = o.colors.filter(function (c) { return used.indexOf(c) < 0; }).concat(o.colors);
-      if (!r.groups.length) return show(left ? scene("ask", "No groups yet", plural(left, "note") + " with nothing in common") : scene("empty", "Every note is in a folder"));
+      if (!r.groups.length) return show(left ? scene("ask", "No groups yet", plural(left, W) + " with nothing in common") : scene("empty", "Every " + W + " is in a folder"));
       r.groups.forEach(function (g) { var f = g.folder && o.folders.filter(function (x) { return x.id === g.folder; })[0]; g.color = f ? f.color : free[fresh++ % free.length]; });
       var kinds = []; r.groups.forEach(function (g) { g.notes.forEach(function (id) { kinds.push(byId[id].kind); }); }); Object.keys(KIND).forEach(function (k) { if (kinds.length < 9 && kinds.indexOf(k) < 0) kinds.push(k); });
       var fall = ""; for (var i = 0; i < 10; i++) { var k = kinds[i * 4 % kinds.length]; fall += '<span class="ns-fall" style="left:' + (i * 77 - 12) + "px;background:" + KIND[k][0] + ";--tilt:" + [-16, 12, -8, 18, -12][i % 5] + "deg;animation-duration:" + (5 + i * 7 % 5 * 0.55) + "s;animation-delay:-" + (i * 1.7 % 5.5) + 's">' + art(k, 74) + "</span>"; }
       show('<div class="ns-ban"><i></i><i></i><div aria-hidden="true">' + fall + '</div><div class="ns-lid"><h2></h2><button type="button" class="btn" data-go>Sort</button></div></div><div class="ns-list">' + r.groups.map(function (g, i) {
-        return '<section data-g="' + i + '"><div class="ns-g"><input type="checkbox" data-all checked aria-label="' + esc("All notes for " + g.name) + '">' + glyph(soft(g.color)) +
+        return '<section data-g="' + i + '"><div class="ns-g"><input type="checkbox" data-all checked aria-label="' + esc("All " + W + "s for " + g.name) + '">' + glyph(soft(g.color)) +
           (g.folder ? "<b>" + esc(o.path(g.folder)) + "</b>" : '<input type="text" maxlength="60" aria-label="Name of the new folder" value="' + esc(g.name) + '"><span class="ns-new">New</span>') + "</div>" +
           g.notes.map(function (id) { return '<label><input type="checkbox" data-n="' + esc(id) + '" checked>' + tile(byId[id].kind) + "<span>" + esc(byId[id].name) + "</span></label>"; }).join("") + "</section>";
-      }).join("") + (left ? '<p class="ns-left">' + plural(left, "note") + (left === 1 ? " stays where it is" : " stay where they are") + "</p>" : "") + "</div>");
+      }).join("") + (left ? '<p class="ns-left">' + plural(left, W) + (left === 1 ? " stays where it is" : " stay where they are") + "</p>" : "") + "</div>");
       var go = main.querySelector("[data-go]"), secs = [].slice.call(main.querySelectorAll("[data-g]"));
       var picked = function (s) { return [].slice.call(s.querySelectorAll("[data-n]:checked")).map(function (x) { return x.getAttribute("data-n"); }); };
       var paint = function () {
         var n = 0; secs.forEach(function (s) { var on = picked(s).length, a = s.querySelector("[data-all]"); n += on; a.checked = !!on; a.indeterminate = !!on && on < s.querySelectorAll("[data-n]").length; s.classList.toggle("off", !on); });
-        go.disabled = !n; main.querySelector(".ns-lid h2").textContent = plural(n, "note");
+        go.disabled = !n; main.querySelector(".ns-lid h2").textContent = plural(n, W);
       };
       main.onchange = function (e) { if (e.target.hasAttribute("data-all")) [].forEach.call(e.target.closest("[data-g]").querySelectorAll("[data-n]"), function (x) { x.checked = e.target.checked; }); paint(); };
       go.onclick = function () {
@@ -147,13 +147,13 @@
       var n = done.length; if (!n) made = null;
       if (n && !made.full) await film(kept, n, false);
       if (!live) return;
-      show(scene(!n || made.full ? "error" : "done", n ? plural(n, "note") + " sorted" : "Nothing was moved", n && !made.full ? "" : "Your browser is out of room") +
+      show(scene(!n || made.full ? "error" : "done", n ? plural(n, W) + " sorted" : "Nothing was moved", n && !made.full ? "" : "Your browser is out of room") +
         (n ? '<div class="ns-list">' + kept.map(function (g) { return '<section><div class="ns-g">' + glyph(soft(g.color)) + "<b>" + esc(g.folder ? o.path(g.folder) : g.name) + "</b><small>" + g.notes.length + "</small></div>" + g.notes.map(function (x) { return '<button type="button" data-open="' + esc(x.id) + '">' + tile(x.kind) + "<span>" + esc(x.name) + "</span></button>"; }).join("") + "</section>"; }).join("") + "</div>" : "") +
         '<div class="ns-f">' + (n ? '<button type="button" class="btn" data-back>Put back</button>' : "") + '<button type="button" class="btn primary" data-x>Done</button></div>');
       main.querySelector(".btn[data-x]").focus({ preventScroll: true });
       if (n) main.querySelector("[data-back]").onclick = async function () {
         var u = made; made = null; u.undo(); await film(kept, n, true); if (!live) return;
-        show(scene("back", plural(n, "note") + " put back") + '<div class="ns-f"><button type="button" class="btn primary" data-x>Done</button></div>'); main.querySelector("[data-x]").focus();
+        show(scene("back", plural(n, W) + " put back") + '<div class="ns-f"><button type="button" class="btn primary" data-x>Done</button></div>'); main.querySelector("[data-x]").focus();
       };
     }
     async function film(kept, n, out) { if (calm()) return; show('<div class="ns-film"></div>'); await play(main.firstChild, kept, n, out, esc, alive); }
@@ -162,9 +162,9 @@
       if (e.target === d || e.target.closest("[data-x]")) return d.close();
       var b = e.target.closest("[data-open]"); if (b) { d.close(); o.show(b.getAttribute("data-open")); }
     });
-    d.addEventListener("close", function () { live = false; d.remove(); if (made) { var u = made; o.toast("Sorted " + plural(u.moved.length, "note"), "Undo", u.undo); } });
+    d.addEventListener("close", function () { live = false; d.remove(); if (made) { var u = made; o.toast("Sorted " + plural(u.moved.length, W), "Undo", u.undo); } });
     if (!loose) return plan({ groups: [], left: [] });
-    show(scene("read", "Reading " + plural(loose, "note"), "", true));
+    show(scene("read", "Reading " + plural(loose, W), "", true));
     setTimeout(async function () { var t = Date.now(), r = TidySort.sortNotes(o.notes, o.folders); if (!calm()) await pause(Math.max(0, 1300 - (Date.now() - t))); if (live) plan(r); }, 60);
   }
   window.NoteSort = { open: open };
