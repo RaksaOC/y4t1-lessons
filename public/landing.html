@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spacebar: notes, canvases and slides in one place</title>
+<meta name="description" content="Write it, draw it, present it. Spacebar keeps your notes, drawings and slides in one calm place, right in your browser.">
+<meta name="theme-color" content="#0e0e0e">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script>(function(d){d.className="js";try{if(localStorage.getItem("qc-theme")==="light")d.setAttribute("data-theme","light")}catch(e){}})(document.documentElement)</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="/landing.css">
+<script src="/landing.js" defer></script>
+</head>
+<body>
+<a class="lp-skip" href="#write">Skip to content</a>
+
+<header class="lp-nav" id="nav">
+  <a class="lp-logo" href="#top"><img src="/favicon.svg" alt="" width="30" height="30"><b>Spacebar</b></a>
+  <button class="lp-mini" id="mini" type="button" tabindex="-1" aria-hidden="true"><i></i><span>Next: <b id="mini-t">Look inside</b></span></button>
+  <div class="lp-nav-r">
+    <button class="lp-ib" id="theme" type="button" aria-label="Light or dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></svg></button>
+    <a class="lp-btn" href="/notes.html">Open Studio</a>
+  </div>
+</header>
+
+<main>
+<!-- 1. The logo at full size: a planet over a space bar. Everything on your mind goes round it. -->
+<section class="hero" id="top" data-stop="Start">
+  <canvas class="hero-sky" id="sky" aria-hidden="true"></canvas>
+  <form class="hero-say" id="say" autocomplete="off">
+    <label for="thought" class="sr">Type a thought and press space to send it into orbit</label>
+    <input id="thought" type="text" maxlength="24" placeholder="type a word, press space" enterkeyhint="send" autocapitalize="off" spellcheck="false">
+  </form>
+  <h1 class="hero-h" aria-label="Make space">
+    <span class="hw" id="w1" aria-hidden="true"><span>Make</span></span>
+    <button class="key hero-key" id="launch" type="button" aria-label="Look inside"><span class="cap"><em>space</em></span></button>
+    <span class="hw" id="w2" aria-hidden="true"><span>space</span></span>
+  </h1>
+  <div class="hero-b">
+    <p>Your head is full. Put it all down here: notes, drawings and slides, in one calm place.</p>
+    <a class="lp-btn big" href="/notes.html">Open Studio</a>
+  </div>
+</section>
+
+<!-- 2. The key opens up and becomes the app -->
+<section class="open" id="open" aria-label="Inside Studio">
+  <div class="open-pin">
+    <div class="open-w" aria-hidden="true"><b>Come in.</b><b>Write it.</b><b>Draw it.</b><b>Show it.</b></div>
+    <div class="open-win" id="win">
+      <figure class="on"><img class="d big" src="/assets/landing/note-dark.webp" width="1920" height="1200" alt="A trip plan in Studio, with a picture, a table of days and a list of notes on the left" loading="lazy" decoding="async"><img class="l big" src="/assets/landing/note-light.webp" width="1920" height="1200" alt="A trip plan in Studio, with a picture, a table of days and a list of notes on the left" loading="lazy" decoding="async"><img class="d sm" src="/assets/landing/m-note-dark.webp" width="780" height="1520" alt="A trip plan in Studio on a phone" loading="lazy" decoding="async"><img class="l sm" src="/assets/landing/m-note-light.webp" width="780" height="1520" alt="A trip plan in Studio on a phone" loading="lazy" decoding="async"></figure>
+      <figure><img class="d big" src="/assets/landing/canvas-dark.webp" width="1920" height="1200" alt="A canvas planning the opening month of a bakery, with shapes, sticky notes, a chart and a table" loading="lazy" decoding="async"><img class="l big" src="/assets/landing/canvas-light.webp" width="1920" height="1200" alt="A canvas planning the opening month of a bakery, with shapes, sticky notes, a chart and a table" loading="lazy" decoding="async"><img class="d sm" src="/assets/landing/m-cv-dark.webp" width="780" height="1520" alt="The bakery canvas on a phone" loading="lazy" decoding="async"><img class="l sm" src="/assets/landing/m-cv-light.webp" width="780" height="1520" alt="The bakery canvas on a phone" loading="lazy" decoding="async"></figure>
+      <figure><img class="d big" src="/assets/landing/deck-dark.webp" width="1920" height="1200" alt="Slides for a talk about bees being edited in Studio" loading="lazy" decoding="async"><img class="l big" src="/assets/landing/deck-light.webp" width="1920" height="1200" alt="Slides for a talk about bees being edited in Studio" loading="lazy" decoding="async"><img class="d sm" src="/assets/landing/m-deck-dark.webp" width="780" height="1520" alt="Choosing a look for slides on a phone" loading="lazy" decoding="async"><img class="l sm" src="/assets/landing/m-deck-light.webp" width="780" height="1520" alt="Choosing a look for slides on a phone" loading="lazy" decoding="async"></figure>
+      <div class="open-cap" aria-hidden="true"><em>space</em></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Write: the rewrite is the headline -->
+<section class="write" id="write" data-stop="Write">
+  <div class="wrap">
+    <h2>Say it badly first.</h2>
+    <p class="lede">Get the thought down. Then ask for it shorter, clearer or in another language. You see every change before you keep it.</p>
+    <div class="wr">
+      <div class="wr-t" id="wr-t" aria-live="polite"></div>
+      <div class="wr-b" id="wr-b">
+        <div class="wr-ask" role="group" aria-label="Change the text">
+          <button type="button" data-a="fix"><svg viewBox="0 0 24 24"><path d="M12 3l1.900 5.600 5.600 1.900-5.600 1.900L12 18l-1.900-5.600L4.500 10.500l5.600-1.900z" fill="currentColor"/></svg>Fix it</button>
+          <button type="button" data-a="short">Shorter</button>
+          <button type="button" data-a="list">Make it a list</button>
+          <button type="button" data-a="fr">French</button>
+          <button type="button" data-a="ja">Japanese</button>
+        </div>
+        <div class="wr-keep" hidden><button type="button" class="pri" data-k="yes">Replace</button><button type="button" data-k="no">Discard</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Draw: the real canvas -->
+<section class="draw" id="draw" data-stop="Draw">
+  <div class="wrap draw-h">
+    <h2>Think in every direction.</h2>
+    <p class="lede">This is the real canvas. Drag a note, draw a circle around it, add a chart.</p>
+  </div>
+  <div class="draw-c" id="board"><img class="d big" src="/assets/landing/canvas-dark.webp" width="1920" height="1200" alt="A canvas with shapes, sticky notes, a chart and a table" loading="lazy" decoding="async"><img class="l big" src="/assets/landing/canvas-light.webp" width="1920" height="1200" alt="A canvas with shapes, sticky notes, a chart and a table" loading="lazy" decoding="async"><img class="d sm" src="/assets/landing/m-cv-dark.webp" width="780" height="1520" alt="The bakery canvas on a phone" loading="lazy" decoding="async"><img class="l sm" src="/assets/landing/m-cv-light.webp" width="780" height="1520" alt="The bakery canvas on a phone" loading="lazy" decoding="async"><button type="button" class="lp-btn big" id="board-go" hidden>Draw on it</button></div>
+</section>
+
+<!-- 5. Present: one note, eighteen looks, turned with a phone -->
+<section class="show" id="show" data-stop="Present">
+  <div class="wrap">
+    <h2>Your note is already a talk.</h2>
+    <p class="lede">Headings become slides. Pick one of eighteen looks, then turn the pages from your phone.</p>
+    <div class="stage">
+      <div class="screen" id="screen"><img src="/assets/landing/s-poster-0.webp" width="1120" height="630" alt="Slide 1: How a hive makes up its mind" loading="lazy" decoding="async"></div>
+      <div class="phone" role="group" aria-label="Phone remote">
+        <div class="ph-h"><img src="/favicon.svg" alt="" width="24" height="24"><span><small>Presenting</small><b>How a hive makes up its mind</b></span></div>
+        <div class="ph-c" id="ph-c">1 / 4</div>
+        <p id="ph-n" aria-live="polite"></p>
+        <div class="ph-nav"><button type="button" data-n="-1" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="nx" data-n="1" aria-label="Next slide"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      </div>
+    </div>
+  </div>
+  <div class="reel" id="reel" role="group" aria-label="Looks for your slides"></div>
+</section>
+
+<!-- 6. Tidy: the real sorter, run on eighteen loose notes -->
+<section class="tidy" id="tidy" data-stop="Tidy">
+  <div class="wrap tidy-h">
+    <h2>Dump it all. Tidy later.</h2>
+    <p class="lede">Tidy reads your loose notes and puts them into folders. It happens on your device, and you can always put them back.</p>
+  </div>
+  <div class="pile" id="pile">
+    <button type="button" class="tidy-go" id="tidy-go">Tidy</button>
+    <div class="bins" id="bins" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 7. Mood: Studio's own living backgrounds, full size -->
+<section class="mood" id="mood" data-stop="Settle in">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="mood-in">
+    <h2>Sit anywhere.</h2>
+    <p class="lede">Living backgrounds, soft sounds, a focus timer, and a small friend who stays up with you.</p>
+    <div class="mood-t"><button type="button" class="clock" id="clock" aria-label="Start the focus timer"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="54" id="ring" pathLength="1"/></svg><b id="time">25:00</b><span id="time-s">Start</span></button><button type="button" class="snd" id="snd" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="wv" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></svg><span>Sound</span></button></div>
+  </div>
+  <div class="scenes" id="scenes" role="group" aria-label="Backgrounds"></div>
+  <div class="pets" id="pets" aria-hidden="true"></div>
+</section>
+
+<!-- 8. Looks: the section wears the look you pick -->
+<section class="looks" id="looks" data-stop="Dress up">
+  <div class="looks-in">
+    <div class="looks-l">
+      <h2>Same notes, new room.</h2>
+      <div class="lk" id="lk" role="group" aria-label="Looks"></div>
+    </div>
+    <div class="lk-w" id="lk-w"><img src="/assets/landing/l-studio.webp" width="1440" height="900" alt="The trip plan in the chosen look" loading="lazy" decoding="async"></div>
+  </div>
+</section>
+
+<!-- 9. Every key does something -->
+<section class="keys" id="keys" data-stop="Play the keys">
+  <div class="wrap">
+    <h2>Every key has a trick.</h2>
+    <div class="ks" id="ks">
+      <div class="ks-out" id="ks-out" aria-live="polite"></div>
+      <div class="kb" id="kb" role="group" aria-label="Keyboard. Each lit key shows a feature."></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10. The last press -->
+<section class="fin" id="fin" data-stop="Open Studio">
+  <canvas class="hero-sky" id="sky2" aria-hidden="true"></canvas>
+  <div class="fin-in">
+    <h2>Press space.</h2>
+    <p>Sign in once and your notes follow you, online or off.</p>
+    <a class="key fin-key" id="go" href="/notes.html"><span class="cap"><em>Open Studio</em></span></a>
+  </div>
+</section>
+</main>
+
+<footer class="lp-foot"><a class="lp-logo" href="#top"><img src="/favicon.svg" alt="" width="24" height="24"><b>Spacebar</b></a><a href="/privacy.html">Privacy</a></footer>
+</body>
+</html>
