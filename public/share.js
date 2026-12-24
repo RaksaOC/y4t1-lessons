@@ -28,11 +28,21 @@
   var THEMES = [["light", "Light", "#ffffff", "#1d1d1f"], ["sepia", "Sepia", "#f6eedd", "#40352a"], ["dark", "Dark", "#0b0b0c", "#f5f5f7"], ["dusk", "Dusk", "#1f2430", "#dde3ee"]];
   function look() {
     var t = L.t || root.getAttribute("data-theme") || "light", dark = t === "dark" || t === "dusk", was = root.getAttribute("data-theme"); root.setAttribute("data-theme", dark ? "dark" : "light"); root.setAttribute("data-look", t);
-    var f = NoteFonts.of(L.f), m = $("#paper"); NoteFonts.load(f).then(function () { if (window.HubLive) HubLive.redraw(); }); m.style.setProperty("--rf", f.stack); m.style.setProperty("--rs", L.s + "px"); m.style.setProperty("--rh", L.h); m.style.setProperty("--rw", L.w + "px"); m.style.setProperty("--ra", L.a || "left"); m.classList.toggle("al", !!L.a && L.a !== "left");
+    var f = NoteFonts.of(L.f), m = $("#paper"); NoteFonts.load(f).then(function () { if (window.HubLive) HubLive.redraw(); }); m.style.setProperty("--rf", f.stack); m.style.setProperty("--rs", L.s + "px"); m.style.setProperty("--rh", L.h); m.style.setProperty("--rw", L.full ? "100vw" : L.w + "px"); m.style.setProperty("--ra", L.a || "left"); m.classList.toggle("al", !!L.a && L.a !== "left"); m.style.zoom = L.z && L.z !== 1 ? L.z : ""; m.style.setProperty("--pz", L.z || 1);
     if (was !== root.getAttribute("data-theme")) all(".emb.dg[data-src]").forEach(function (x) { HubDiagram.draw(x, x.getAttribute("data-src")); });
     if (cols) cols();
   }
-  function setLook(k, v) { L[k] = v; put("share-look", L); look(); }
+  function setLook(k, v) { if (k === "w") L.full = false; L[k] = v; put("share-look", L); look(); }
+  /* Ctrl/Cmd + and - make the note bigger or smaller, Ctrl/Cmd 0 puts it back; the lines being read stay where they are */
+  var ZOOMS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+  function zoom(d, quiet) {
+    var z = L.z || 1, nz = !d ? 1 : d > 0 ? ZOOMS.filter(function (v) { return v > z + 0.001; })[0] || 2 : ZOOMS.filter(function (v) { return v < z - 0.001; }).pop() || 0.5, at = scrollY > 0 ? [].filter.call(ed.children, function (x) { return x.getBoundingClientRect().bottom > 120; })[0] : null, y = at && at.getBoundingClientRect().top;
+    setLook("z", nz); if (at) scrollBy({ top: at.getBoundingClientRect().top - y, behavior: "instant" }); if (window.HubLive) HubLive.redraw(); if (!quiet) toast("Zoom " + Math.round(nz * 100) + "%");
+  }
+  addEventListener("keydown", function (e) {
+    var k = e.key, d = k === "=" || k === "+" ? 1 : k === "-" || k === "_" ? -1 : k === "0" ? 0 : null; if (d === null || !(e.metaKey || e.ctrlKey) || e.altKey || !note || document.querySelector(".emb.full,dialog[open],.ps")) return;
+    e.preventDefault(); e.stopPropagation(); zoom(d);
+  }, true);
 
   /* ================================================================ the note */
   function shareUrl(f) { return "/api/share?id=" + encodeURIComponent(id) + "&file=" + encodeURIComponent(f); }
@@ -125,8 +135,8 @@
     var io = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { io.unobserve(x.target); NoteFonts.load(NoteFonts.of(x.target.dataset.f)); } }); }, { root: $(".fl", p) }); all("[data-f]", p).forEach(function (x) { io.observe(x); }); var on = $("[aria-selected=true]", p); if (on) $(".fl", p).scrollTop = on.offsetTop - 80;
   }
   function openMore(b) {
-    var p = pop(b, "pop-menu", '<div class="apps">' + ShareTools.list.map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("") + "</div>" + [["keep", "Save to my Studio"], ["pdf", "Save as PDF"], ["print", "Print"], ["copy", "Copy the text"], ["link", "Copy the link"]].concat(document.fullscreenEnabled ? [["full", "Full screen"]] : []).map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("")); if (!p) return;
-    p.addEventListener("click", function (e) { var x = e.target.closest("button"); if (!x) return; var a = x.dataset.a; shut(); if (x.closest(".apps")) return tool(a, b); if (a === "full") { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {}); } if (a === "keep") keep(); if (a === "pdf") pdf(); if (a === "print") print(); if (a === "copy") clip(($("#title").textContent + "\n\n" + ed.innerText).trim(), "Copied"); if (a === "link") clip(location.href, "Link copied"); });
+    var p = pop(b, "pop-menu", '<div class="apps">' + ShareTools.list.map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("") + '</div><div class="zm"><span>Zoom</span><button type="button" data-z="-1" aria-label="Zoom out">\u2212</button><button type="button" data-z="0" aria-label="Back to 100%"></button><button type="button" data-z="1" aria-label="Zoom in">+</button></div>' + [["keep", "Save to my Studio"], ["pdf", "Save as PDF"], ["print", "Print"], ["copy", "Copy the text"], ["link", "Copy the link"]].concat(document.fullscreenEnabled ? [["full", "Full screen"]] : []).map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("")); if (!p) return; var pz = function () { $("[data-z=\"0\"]", p).textContent = Math.round((L.z || 1) * 100) + "%"; }; pz();
+    p.addEventListener("click", function (e) { var x = e.target.closest("button"); if (!x) return; if (x.dataset.z) { zoom(+x.dataset.z, true); return pz(); } var a = x.dataset.a; shut(); if (x.closest(".apps")) return tool(a, b); if (a === "full") { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {}); } if (a === "keep") keep(); if (a === "pdf") pdf(); if (a === "print") print(); if (a === "copy") clip(($("#title").textContent + "\n\n" + ed.innerText).trim(), "Copied"); if (a === "link") clip(location.href, "Link copied"); });
   }
   function tool(k, b) { ShareTools.open(k, b).catch(function (e) { if (e) console.error(e); toast("That couldn\u2019t be opened. Check your connection."); }); }
   /* the note as slides (present.js), with this reader's own choices */
@@ -165,7 +175,7 @@
   fi.addEventListener("input", function () { run(); }); fi.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go(e.shiftKey ? -1 : 1); } });
   fb.addEventListener("click", function (e) { var x = e.target.closest("[data-g]"); if (!x) return; if (x.dataset.g === "x") findOff(); else go(+x.dataset.g); });
   all("[data-i]").forEach(function (b) { b.innerHTML = svg(b.dataset.i) + b.innerHTML; });
-  $(".tools").addEventListener("click", function (e) { var b = e.target.closest("[data-tool]"); if (!b || !note) return; ({ present: function (x) { tool("present", x); }, find: function () { fb.hidden ? findOn() : findOff(); }, look: openLook, more: openMore })[b.dataset.tool](b); });
+  $(".tools").addEventListener("click", function (e) { var b = e.target.closest("[data-tool]"); if (!b || !note) return; ({ find: function () { fb.hidden ? findOn() : findOff(); }, look: openLook, more: openMore })[b.dataset.tool](b); });
   document.head.appendChild(Object.assign(document.createElement("style"), { textContent: NoteFonts.css() }));
 
   look(); load();

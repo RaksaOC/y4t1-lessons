@@ -1,5 +1,5 @@
-/* The toolbar a reader gets on a read-only share page: undo, typeface, size, bold, italic, underline, strikethrough, text colour, highlight,
-   clear, alignment, spacing and page colours. The note itself never changes: what a reader marks is remembered by its words, on this device
+/* The toolbar a reader gets on a read-only share page: typeface, size, bold, italic, underline, strikethrough, text colour, highlight,
+   clear, alignment, spacing, full width and page colours. The note itself never changes: what a reader marks is remembered by its words, on this device
    ("share-hl-<id>": [{ q: the words, b: what came before, n: which one of several, s: the style }]), and drawn over the note as <span class="my">.
    ShareRead.start(o) -> { off(), on() }: take the marks off before the note is updated, put them back after. */
 (function () {
@@ -7,8 +7,8 @@
   var INK = [["", "Default"], ["#868e96", "Grey"], ["#e03131", "Red"], ["#e8590c", "Orange"], ["#f08c00", "Amber"], ["#2f9e44", "Green"], ["#0c8599", "Teal"], ["#1c7ed6", "Blue"], ["#7048e8", "Purple"], ["#d6336c", "Pink"]];
   var HL = [["", "None"], ["rgba(255, 212, 59, 0.5)", "Yellow"], ["rgba(105, 219, 124, 0.45)", "Green"], ["rgba(116, 192, 252, 0.45)", "Blue"], ["rgba(247, 131, 172, 0.45)", "Pink"], ["rgba(255, 169, 77, 0.5)", "Orange"], ["rgba(177, 151, 252, 0.45)", "Purple"], ["rgba(134, 142, 150, 0.3)", "Grey"]];
   var I = {
-    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>', hl: '<path d="M9 14l-4 4v2h4l4-4"/><path d="M9 14l7-9 3 3-9 7z"/>', clear: '<path d="M8.5 19.5h11M5 14.5l8.5-9.5 6 5.5-8 9H8.5z"/>',
-    left: '<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>', center: '<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>', right: '<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>', justify: '<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>', space: '<path d="M11 6h9M11 12h9M11 18h9M5.5 5v14M3 7.5L5.5 5 8 7.5M3 16.5L5.5 19 8 16.5"/>', page: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.6 0 2-1 1.5-2.2-.6-1.5.3-2.8 2-2.8h2A3 3 0 0 0 20.5 12c0-4.8-3.8-8.5-8.5-8.5z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/>', down: '<path d="M7 10l5 5 5-5"/>', copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V5.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3"/>'
+    hl: '<path d="M9 14l-4 4v2h4l4-4"/><path d="M9 14l7-9 3 3-9 7z"/>', clear: '<path d="M8.5 19.5h11M5 14.5l8.5-9.5 6 5.5-8 9H8.5z"/>',
+    left: '<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>', center: '<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>', right: '<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>', justify: '<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>', space: '<path d="M11 6h9M11 12h9M11 18h9M5.5 5v14M3 7.5L5.5 5 8 7.5M3 16.5L5.5 19 8 16.5"/>', wide: '<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>', page: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.6 0 2-1 1.5-2.2-.6-1.5.3-2.8 2-2.8h2A3 3 0 0 0 20.5 12c0-4.8-3.8-8.5-8.5-8.5z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/>', down: '<path d="M7 10l5 5 5-5"/>', copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V5.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3"/>'
   };
   var svg = function (k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + "</svg>"; };
   function start(o) {
@@ -44,11 +44,11 @@
     function step(from, to) { if (!from.length) return; to.push(JSON.stringify(M)); M = JSON.parse(from.pop()); unbub(); done(picked()); }
 
     /* ---------- the bar ---------- */
-    var B = [["undo", "Undo"], ["redo", "Redo"], "|", ["font", "Typeface", '<span class="fnm"></span>' + svg("down")], ["less", "Smaller", "\u2212"], "size", ["more", "Bigger", "+"], "|", ["b", "Bold", "<b>B</b>"], ["i", "Italic", "<i>I</i>"], ["u", "Underline", "<u>U</u>"], ["s", "Strikethrough", "<s>S</s>"], ["ink", "Text colour", '<span class="cl">A<em></em></span>'], ["hl", "Highlight"], ["clear", "Clear"], "|", ["align", "Align", svg("left")], ["space", "Spacing"], ["page", "Page colours"]];
+    var B = [["font", "Typeface", '<span class="fnm"></span>' + svg("down")], ["less", "Smaller", "\u2212"], "size", ["more", "Bigger", "+"], "|", ["b", "Bold", "<b>B</b>"], ["i", "Italic", "<i>I</i>"], ["u", "Underline", "<u>U</u>"], ["s", "Strikethrough", "<s>S</s>"], ["ink", "Text colour", '<span class="cl">A<em></em></span>'], ["hl", "Highlight"], ["clear", "Clear"], "|", ["align", "Align", svg("left")], ["space", "Spacing"], ["wide", "Full width"], ["page", "Page colours"]];
     var bar = document.createElement("div"); bar.className = "ebar rbar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Reading tools");
     bar.innerHTML = '<div class="ebar-in">' + B.map(function (x) { return x === "|" ? '<i class="dv"></i>' : x === "size" ? '<b class="sz" aria-live="polite"></b>' : '<button type="button" data-r="' + x[0] + '" aria-label="' + x[1] + '" title="' + x[1] + '">' + (x[2] || svg(x[0])) + "</button>"; }).join("") + "</div>"; document.querySelector(".top").after(bar); document.body.classList.add("reading");
     var Q = function (k) { return bar.querySelector('[data-r="' + k + '"]'); };
-    function state() { var P = picked(), L = o.look(); ["b", "i", "u", "s"].forEach(function (k) { Q(k).setAttribute("aria-pressed", !!has(P, k)); }); Q("undo").disabled = !past.length; Q("redo").disabled = !next.length; bar.querySelector(".sz").textContent = L.s; bar.querySelector(".fnm").textContent = NoteFonts.of(L.f).l; Q("align").innerHTML = svg(L.a || "left"); bar.querySelector(".cl em").style.background = has(P, "c") || "currentColor"; }
+    function state() { var P = picked(), L = o.look(); ["b", "i", "u", "s"].forEach(function (k) { Q(k).setAttribute("aria-pressed", !!has(P, k)); }); bar.querySelector(".sz").textContent = L.s; bar.querySelector(".fnm").textContent = NoteFonts.of(L.f).l; Q("align").innerHTML = svg(L.a || "left"); Q("wide").setAttribute("aria-pressed", !!L.full); bar.querySelector(".cl em").style.background = has(P, "c") || "currentColor"; }
     /* pressing a button must not lose the selected words */
     function hold(x) { x.addEventListener("mousedown", function (e) { if (e.target.closest("button")) e.preventDefault(); }); }
     function swatches(b, k, L) {
@@ -58,7 +58,7 @@
     function act(k, b) {
       var L = o.look(); unbub(); if (/^[bius]$/.test(k)) return set(k, has(picked(), k) ? "" : 1); if (k === "undo") return step(past, next); if (k === "redo") return step(next, past); if (k === "clear") return set(null);
       if (k === "less" || k === "more") { o.setLook("s", Math.max(13, Math.min(26, L.s + (k === "more" ? 1 : -1)))); return state(); } if (k === "ink") return swatches(b, "c", INK); if (k === "hl") return swatches(b, "h", HL);
-      if (k === "font") o.openLook(b, "f", state); if (k === "space") o.openLook(b, "hw", state); if (k === "page") o.openLook(b, "t", state);
+      if (k === "font") o.openLook(b, "f", state); if (k === "wide") { o.setLook("full", !L.full); return state(); } if (k === "space") o.openLook(b, "hw", state); if (k === "page") o.openLook(b, "t", state);
       if (k === "align") { var p = o.pop(b, "pop-al", ["left", "center", "right", "justify"].map(function (a) { return '<button type="button" role="radio" data-v="' + a + '" aria-checked="' + ((L.a || "left") === a) + '" aria-label="' + a[0].toUpperCase() + a.slice(1) + '">' + svg(a) + "</button>"; }).join("")); if (p) { hold(p); p.addEventListener("click", function (e) { var x = e.target.closest("[data-v]"); if (!x) return; o.setLook("a", x.dataset.v); o.close(); state(); }); } }
     }
     hold(bar); bar.addEventListener("click", function (e) { var b = e.target.closest("[data-r]"); if (b) act(b.dataset.r, b); });
