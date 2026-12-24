@@ -16,7 +16,7 @@
   /* ================================================================ settings */
   /* where the recordings live: <voice>/<page>.json lists them, <voice>/<id>.mp3 is the audio */
   var AUDIO_BASE="https://files.chanraksa.com/study-hub-tts/";
-  var PAGE=(location.pathname.split("/").pop()||"").replace(/\.html?$/,"")||"index";
+  var PAGE=(location.pathname.split("/").pop()||"").replace(/\.html?$/,"").replace(/^lessons$/,"index")||"index";
   /* the names shown are ours; kv is the Kokoro voice the files were recorded with */
   var VOICES=[
     {id:"clara",name:"Clara",note:"Female, American, warm",kv:"af_heart"},
@@ -1069,7 +1069,7 @@
   /* ================================================================ Ask first: a quick spoken question about the paragraph being read */
   var ASK_MODEL="gemini-3.5-flash-lite"; /* the cheapest text model; recall answers are short */
   var ASK_URL="https://generativelanguage.googleapis.com/v1beta/models/"+ASK_MODEL+":streamGenerateContent?alt=sse";
-  var HKEY="tts-history:"+location.pathname;
+  var HKEY="tts-history:"+location.pathname.replace(/^\/lessons$/,"/index").replace(/^(\/[\w-]+)$/,"$1.html"); /* saved under the page's file name */
   var ask={mode:"",unit:-1,gen:0,rec:null,abort:null,q:"",a:"",speaking:false,clear:0,sel:"",fromSel:false};
   function loadHistory(){try{var h=JSON.parse(localStorage.getItem(HKEY)||"[]");return Array.isArray(h)?h:[];}catch(e){return [];}}
   function saveHistory(h){try{localStorage.setItem(HKEY,JSON.stringify(h.slice(-100)));}catch(e){}}

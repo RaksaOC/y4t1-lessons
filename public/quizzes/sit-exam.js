@@ -1,6 +1,6 @@
 /* Final exam for Satellite Integration Theory. */
 window.QUIZ_BANK = {
-  subject: 'sit', page: 'sit.html', course: 'Satellite Integration Theory',
+  subject: 'sit', page: 'sit', course: 'Satellite Integration Theory',
   exam: {
     minutes: 35, pass: 60,
     intro: 'Covers Topic 1: the systems-engineering approach and life cycle, spacecraft architecture and the bus subsystems, then budgets, margins and trade-offs. New sections are added as new topics are covered.',

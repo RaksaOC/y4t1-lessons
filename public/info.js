@@ -3,7 +3,7 @@
    for its figures. */
 (function () {
   "use strict";
-  var PAGE = /^\/(about|faq|privacy|terms|credits)\.html$/, D = null, body, turn = 0;
+  var PAGE = /^\/(about|faq|privacy|terms|credits)(\.html)?$/, D = null, body, turn = 0;
   function el(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }
 
   /* Privacy: what this browser has, and a button to save it. Reads this browser only; nothing here is sent */

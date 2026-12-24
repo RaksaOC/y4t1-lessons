@@ -1,6 +1,6 @@
 /* Chapter quizzes for DevOps. */
 window.QUIZ_BANK = {
-  subject: 'devops', page: 'devops.html',
+  subject: 'devops', page: 'devops',
   chapters: {
     1: [
       { t: 'order', q: 'One change, "add a /health endpoint", goes round the DevOps loop. Put the stages in order, starting from the ticket.',

@@ -1,6 +1,6 @@
 /* Final exam for Information Retrieval. Some questions restate chapter ideas with new numbers or angles; others are new. */
 window.QUIZ_BANK = {
-  subject: 'ir', page: 'ir.html', course: 'Information Retrieval',
+  subject: 'ir', page: 'ir', course: 'Information Retrieval',
   exam: {
     minutes: 150, pass: 60,
     intro: 'Covers all eight sessions: what retrieval is, preprocessing and the inverted index, ranking with TF-IDF and BM25, evaluation, collecting documents by scraping, crawling and the web graph, link analysis with PageRank and HITS, and embeddings and dense retrieval.',

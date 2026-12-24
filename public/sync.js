@@ -219,8 +219,8 @@
     /* the Workspace button sits right of the account button (not on the workspace itself) */
     if (!onWs) {
       var ws = document.createElement("a"); ws.className = "btn notes-btn"; ws.target = "studyhub-notes";
-      var pg = (location.pathname.split("/").pop() || "").replace(/\.html?$/, "").replace(/^exam-/, "");
-      ws.href = "notes.html" + (pg && pg !== "index" ? "?subject=" + encodeURIComponent(pg) : "");
+      var pg = (location.pathname.split("/").pop() || "").replace(/\.html?$/, "").replace(/^lessons$/, "index").replace(/^exam-/, "");
+      ws.href = "notes" + (pg && pg !== "index" ? "?subject=" + encodeURIComponent(pg) : "");
       ws.setAttribute("aria-label", "Notes");
       if (!tb.closest(".toc")) ws.title = "Notes";
       ws.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
@@ -241,7 +241,7 @@
       var a = e.target.closest("[data-acct]"); if (!a) return;
       if (a.dataset.acct === "out") { a.disabled = true; a.style.opacity = 0.5; signOut(); }
       if (a.dataset.acct === "agents") { open(false); api.agents(); }
-      if (a.dataset.acct === "privacy") { open(false); need("HubInfo", "/info.js", function () { HubInfo.open("/privacy.html"); }); }
+      if (a.dataset.acct === "privacy") { open(false); need("HubInfo", "/info.js", function () { HubInfo.open("/privacy"); }); }
       if (a.dataset.acct === "wrap") { open(false); wrapped(); }
       if (a.dataset.acct === "del") {
         if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Click again to delete everything"; return; }

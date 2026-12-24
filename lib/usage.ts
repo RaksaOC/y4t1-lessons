@@ -39,7 +39,8 @@ function routeOf(url: string, status: number): string | null {
   if (p === "/") return "/landing.html";
   if (p.startsWith("/s/")) return "/s (shared notes)";
   if (p.startsWith("/p/")) return "/p (phone)";
-  return p.endsWith(".html") ? p : "files";
+  if (/^\/[\w-]+$/.test(p)) return p === "/lessons" ? "/index.html" : `${p}.html`; // a page is counted under its file's name, as before
+  return p.endsWith(".html") && status !== 308 ? p : "files";
 }
 /* The most one address may ask for in a minute, everything together: room for a class behind one address, or a few people saving the whole
    site for offline (about 750 files each), and far below what would wear the server out. Requests that say no address are this computer. */

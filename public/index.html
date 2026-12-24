@@ -2,7 +2,7 @@
 <!-- seo -->
 <title>Spacebar: Computer Science and Space Study Notes</title>
 <meta name="description" content="Free study notes with live demos, quizzes and final exams: quantum computing, machine learning, search, DevOps, remote sensing, aerospace and space law.">
-<link rel="canonical" href="https://app.spacebar.chanraksa.com/index.html">
+<link rel="canonical" href="https://app.spacebar.chanraksa.com/lessons">
 <meta name="robots" content="max-image-preview:large">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -16,13 +16,13 @@
 <meta property="og:site_name" content="Spacebar">
 <meta property="og:title" content="Spacebar: Computer Science and Space Study Notes">
 <meta property="og:description" content="Free study notes with live demos, quizzes and final exams: quantum computing, machine learning, search, DevOps, remote sensing, aerospace and space law.">
-<meta property="og:url" content="https://app.spacebar.chanraksa.com/index.html">
+<meta property="og:url" content="https://app.spacebar.chanraksa.com/lessons">
 <meta property="og:image" content="https://app.spacebar.chanraksa.com/assets/og/home.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Spacebar: Computer Science and Space Study Notes">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://spacebar.chanraksa.com/#site","name":"Spacebar","alternateName":"Study Hub","url":"https://spacebar.chanraksa.com/","description":"Free study notes with live demos, quizzes and final exams: quantum computing, machine learning, search, DevOps, remote sensing, aerospace and space law.","inLanguage":"en"},{"@type":"ItemList","name":"Subjects","itemListElement":[{"@type":"ListItem","position":1,"url":"https://app.spacebar.chanraksa.com/quantum.html","name":"Quantum Computing Notes: From Bits to Shor"},{"@type":"ListItem","position":2,"url":"https://app.spacebar.chanraksa.com/ir.html","name":"Information Retrieval Notes: From Substring to NDCG"},{"@type":"ListItem","position":3,"url":"https://app.spacebar.chanraksa.com/ml.html","name":"Machine Learning Notes: From Rules to Recall"},{"@type":"ListItem","position":4,"url":"https://app.spacebar.chanraksa.com/devops.html","name":"DevOps Notes: From Commit to Container"},{"@type":"ListItem","position":5,"url":"https://app.spacebar.chanraksa.com/rs.html","name":"Remote Sensing and GIS Notes: Sunlight to Pixels"},{"@type":"ListItem","position":6,"url":"https://app.spacebar.chanraksa.com/aero.html","name":"Aerospace Engineering Notes: Fireworks to Orbit"},{"@type":"ListItem","position":7,"url":"https://app.spacebar.chanraksa.com/prog.html","name":"Python for Space Science Notes and Exercises"},{"@type":"ListItem","position":8,"url":"https://app.spacebar.chanraksa.com/reg.html","name":"Space Law and Satellite Regulation: Who Owns the Sky?"},{"@type":"ListItem","position":9,"url":"https://app.spacebar.chanraksa.com/sit.html","name":"Satellite Integration Notes: From Mission to Machine"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://spacebar.chanraksa.com/#site","name":"Spacebar","alternateName":"Study Hub","url":"https://spacebar.chanraksa.com/","description":"Free study notes with live demos, quizzes and final exams: quantum computing, machine learning, search, DevOps, remote sensing, aerospace and space law.","inLanguage":"en"},{"@type":"ItemList","name":"Subjects","itemListElement":[{"@type":"ListItem","position":1,"url":"https://app.spacebar.chanraksa.com/quantum","name":"Quantum Computing Notes: From Bits to Shor"},{"@type":"ListItem","position":2,"url":"https://app.spacebar.chanraksa.com/ir","name":"Information Retrieval Notes: From Substring to NDCG"},{"@type":"ListItem","position":3,"url":"https://app.spacebar.chanraksa.com/ml","name":"Machine Learning Notes: From Rules to Recall"},{"@type":"ListItem","position":4,"url":"https://app.spacebar.chanraksa.com/devops","name":"DevOps Notes: From Commit to Container"},{"@type":"ListItem","position":5,"url":"https://app.spacebar.chanraksa.com/rs","name":"Remote Sensing and GIS Notes: Sunlight to Pixels"},{"@type":"ListItem","position":6,"url":"https://app.spacebar.chanraksa.com/aero","name":"Aerospace Engineering Notes: Fireworks to Orbit"},{"@type":"ListItem","position":7,"url":"https://app.spacebar.chanraksa.com/prog","name":"Python for Space Science Notes and Exercises"},{"@type":"ListItem","position":8,"url":"https://app.spacebar.chanraksa.com/reg","name":"Space Law and Satellite Regulation: Who Owns the Sky?"},{"@type":"ListItem","position":9,"url":"https://app.spacebar.chanraksa.com/sit","name":"Satellite Integration Notes: From Mission to Machine"}]}]}</script>
 <!-- /seo -->
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* the bar's title: Spacebar with the theme's own icon; the notes button sits next to the quiz button */
 .sb-brand{display:inline-flex;align-items:center;gap:10px;font-size:clamp(20px,2.4vw,26px);line-height:1.1;letter-spacing:-.01em;text-transform:none;font-family:var(--f-head,inherit)}
@@ -174,18 +174,18 @@ html.subj-dragging .subjects>.subj *{pointer-events:none}
 <script>
 try{var t=localStorage.getItem("qc-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);var cs=localStorage.getItem("hub-cards");if(/^(wide|compact|tiles|list)$/.test(cs||""))document.documentElement.setAttribute("data-cards",cs);}catch(e){}
 /* Older links to the IR explainer point at this address with a section hash, so send them on to that page. */
-if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace("ir.html"+location.hash);
+if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace("ir"+location.hash);
 </script>
 
 <div class="wrap">
-  <div class="slidebar"><h1 class="sb-brand"><a class="lp-br" href="/landing.html" aria-label="Spacebar, front page"><img class="sb-ico" alt="" width="50" height="34" src="logo.svg"><b aria-hidden="true"><span>Space</span><i></i>Bar</b></a></h1><span class="hub-ctl"><button class="btn" id="theme-btn" type="button">Dark mode</button></span></div>
+  <div class="slidebar"><h1 class="sb-brand"><a class="lp-br" href="/landing" aria-label="Spacebar, front page"><img class="sb-ico" alt="" width="50" height="34" src="logo.svg"><b aria-hidden="true"><span>Space</span><i></i>Bar</b></a></h1><span class="hub-ctl"><button class="btn" id="theme-btn" type="button">Dark mode</button></span></div>
 
   <main class="groups">
   <details class="group" id="y4" open>
     <summary class="group-head"><h2>Year 4</h2><span>4 courses</span></summary>
   <div class="subjects">
     <article class="subj">
-      <a class="head" href="quantum.html">
+      <a class="head" href="quantum">
         <span class="eyebrow">Quantum Computing</span>
         <h2>From Bits to Shor</h2>
         <svg class="motif" viewBox="0 0 440 104" role="img" aria-label="A two-qubit Bell circuit, H then CNOT, measuring 00 or 11 half the time each">
@@ -206,18 +206,18 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
         <div class="stats"><div><b>5</b><span>Chapters</span></div><div><b>24</b><span>Live demos</span></div><div><b>120</b><span>Quiz and exam questions</span></div></div>
         <div><p class="lbl">Chapters</p>
           <ol class="chapters">
-            <li><a href="quantum.html#ch1">Introduction to Quantum Computing</a></li>
-            <li><a href="quantum.html#ch2">Basics of Quantum Mechanics</a></li>
-            <li><a href="quantum.html#ch3">Quantum Algorithms</a></li>
-            <li><a href="quantum.html#ch4">Quantum Fourier Transform</a></li>
-            <li><a href="quantum.html#ch5">Quantum Errors and Noise</a></li>
-            <li><a href="quantum.html#sheet">Formula sheet and glossary</a></li>
+            <li><a href="quantum#ch1">Introduction to Quantum Computing</a></li>
+            <li><a href="quantum#ch2">Basics of Quantum Mechanics</a></li>
+            <li><a href="quantum#ch3">Quantum Algorithms</a></li>
+            <li><a href="quantum#ch4">Quantum Fourier Transform</a></li>
+            <li><a href="quantum#ch5">Quantum Errors and Noise</a></li>
+            <li><a href="quantum#sheet">Formula sheet and glossary</a></li>
           </ol></div>
       </div>
     </article>
 
     <article class="subj">
-      <a class="head" href="ir.html">
+      <a class="head" href="ir">
         <span class="eyebrow">Information Retrieval</span>
         <h2>From Substring to NDCG</h2>
         <svg class="motif" viewBox="0 0 440 104" role="img" aria-label="An inverted index: each term points to the documents that contain it">
@@ -241,20 +241,20 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
         <div class="stats"><div><b>8</b><span>Chapters</span></div><div><b>22</b><span>Live demos</span></div><div><b>175</b><span>Quiz and exam questions</span></div></div>
         <div><p class="lbl">Chapters</p>
           <ol class="chapters">
-            <li><a href="ir.html#ch1">What Is Information Retrieval?</a></li>
-            <li><a href="ir.html#ch2">Preprocessing, the Inverted Index and Boolean Retrieval</a></li>
-            <li><a href="ir.html#ch3">Ranking with TF-IDF, Cosine and BM25</a></li>
-            <li><a href="ir.html#ch4">Evaluating Search</a></li>
-            <li><a href="ir.html#ch5">Collecting Documents: Web Search and Scraping</a></li>
-            <li><a href="ir.html#ch6">Crawling and the Web Graph</a></li>
-            <li><a href="ir.html#ch7">Link Analysis: PageRank and HITS</a></li>
-            <li><a href="ir.html#ch8">Embeddings and Dense Retrieval</a></li>
-            <li><a href="ir.html#sheet">Formula sheet and glossary</a></li>
+            <li><a href="ir#ch1">What Is Information Retrieval?</a></li>
+            <li><a href="ir#ch2">Preprocessing, the Inverted Index and Boolean Retrieval</a></li>
+            <li><a href="ir#ch3">Ranking with TF-IDF, Cosine and BM25</a></li>
+            <li><a href="ir#ch4">Evaluating Search</a></li>
+            <li><a href="ir#ch5">Collecting Documents: Web Search and Scraping</a></li>
+            <li><a href="ir#ch6">Crawling and the Web Graph</a></li>
+            <li><a href="ir#ch7">Link Analysis: PageRank and HITS</a></li>
+            <li><a href="ir#ch8">Embeddings and Dense Retrieval</a></li>
+            <li><a href="ir#sheet">Formula sheet and glossary</a></li>
           </ol></div>
       </div>
     </article>
     <article class="subj">
-      <a class="head" href="ml.html">
+      <a class="head" href="ml">
         <span class="eyebrow">Machine Learning</span>
         <h2>From Rules to Recall</h2>
         <svg class="motif" viewBox="0 0 440 104" role="img" aria-label="Left: points with a fitted straight line. Right: two groups of points split by an S-shaped curve">
@@ -272,22 +272,22 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
         <div class="stats"><div><b>10</b><span>Chapters</span></div><div><b>29</b><span>Live demos</span></div><div><b>170</b><span>Quiz and exam questions</span></div></div>
         <div><p class="lbl">Chapters</p>
           <ol class="chapters">
-            <li><a href="ml.html#ch1">What Is Artificial Intelligence?</a></li>
-            <li><a href="ml.html#ch2">What Is Machine Learning?</a></li>
-            <li><a href="ml.html#ch3">The Python Toolkit</a></li>
-            <li><a href="ml.html#ch4">Linear Regression</a></li>
-            <li><a href="ml.html#ch5">Data Preprocessing</a></li>
-            <li><a href="ml.html#ch6">Logistic Regression</a></li>
-            <li><a href="ml.html#ch7">Training and Evaluation</a></li>
-            <li><a href="ml.html#ch8">Support Vector Machines</a></li>
-            <li><a href="ml.html#ch9">Artificial Neural Networks</a></li>
-            <li><a href="ml.html#ch10">K-Means Clustering</a></li>
-            <li><a href="ml.html#sheet">Formula sheet and glossary</a></li>
+            <li><a href="ml#ch1">What Is Artificial Intelligence?</a></li>
+            <li><a href="ml#ch2">What Is Machine Learning?</a></li>
+            <li><a href="ml#ch3">The Python Toolkit</a></li>
+            <li><a href="ml#ch4">Linear Regression</a></li>
+            <li><a href="ml#ch5">Data Preprocessing</a></li>
+            <li><a href="ml#ch6">Logistic Regression</a></li>
+            <li><a href="ml#ch7">Training and Evaluation</a></li>
+            <li><a href="ml#ch8">Support Vector Machines</a></li>
+            <li><a href="ml#ch9">Artificial Neural Networks</a></li>
+            <li><a href="ml#ch10">K-Means Clustering</a></li>
+            <li><a href="ml#sheet">Formula sheet and glossary</a></li>
           </ol></div>
       </div>
     </article>
     <article class="subj">
-      <a class="head" href="devops.html">
+      <a class="head" href="devops">
         <span class="eyebrow">DevOps</span>
         <h2>From Commit to Container</h2>
         <svg class="motif" viewBox="0 0 440 104" role="img" aria-label="A pipeline: commit, lint, test and deploy boxes joined by arrows, ending in a stack of containers">
@@ -311,14 +311,14 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
         <div class="stats"><div><b>7</b><span>Chapters</span></div><div><b>12</b><span>Live demos</span></div><div><b>120</b><span>Quiz and exam questions</span></div></div>
         <div><p class="lbl">Chapters</p>
           <ol class="chapters">
-            <li><a href="devops.html#ch1">What Is DevOps?</a></li>
-            <li><a href="devops.html#ch2">Git and CI/CD</a></li>
-            <li><a href="devops.html#ch3">Testing in DevOps</a></li>
-            <li><a href="devops.html#ch4">Lab 1: A CI Pipeline with GitHub Actions</a></li>
-            <li><a href="devops.html#ch5">Virtualization and Containers</a></li>
-            <li><a href="devops.html#ch6">Docker</a></li>
-            <li><a href="devops.html#ch7">Microservices</a></li>
-            <li><a href="devops.html#sheet">Commands and glossary</a></li>
+            <li><a href="devops#ch1">What Is DevOps?</a></li>
+            <li><a href="devops#ch2">Git and CI/CD</a></li>
+            <li><a href="devops#ch3">Testing in DevOps</a></li>
+            <li><a href="devops#ch4">Lab 1: A CI Pipeline with GitHub Actions</a></li>
+            <li><a href="devops#ch5">Virtualization and Containers</a></li>
+            <li><a href="devops#ch6">Docker</a></li>
+            <li><a href="devops#ch7">Microservices</a></li>
+            <li><a href="devops#sheet">Commands and glossary</a></li>
           </ol></div>
       </div>
     </article>
@@ -329,7 +329,7 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
     <summary class="group-head"><h2>Fast Track</h2><span>5 courses</span></summary>
   <div class="subjects">
     <article class="subj">
-      <a class="head" href="rs.html">
+      <a class="head" href="rs">
         <span class="eyebrow">Remote Sensing and GIS</span>
         <h2>From Sunlight to Pixels</h2>
         <svg class="motif" viewBox="0 0 440 104" role="img" aria-label="Sunlight reflects off the ground up to a satellite, which turns it into a grid of pixels">
@@ -353,14 +353,14 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
         <div class="stats"><div><b>2</b><span>Chapters</span></div><div><b>8</b><span>Live demos</span></div><div><b>72</b><span>Quiz and exam questions</span></div></div>
         <div><p class="lbl">Chapters</p>
           <ol class="chapters">
-            <li><a href="rs.html#ch1">Introduction to Remote Sensing</a></li>
-            <li><a href="rs.html#ch2">Satellites and Sensors</a></li>
-            <li><a href="rs.html#sheet">Formulas and glossary</a></li>
+            <li><a href="rs#ch1">Introduction to Remote Sensing</a></li>
+            <li><a href="rs#ch2">Satellites and Sensors</a></li>
+            <li><a href="rs#sheet">Formulas and glossary</a></li>
           </ol></div>
       </div>
     </article>
     <article class="subj">
-      <a class="head" href="aero.html">
+      <a class="head" href="aero">
         <span class="eyebrow">Intro to Aerospace Engineering</span>
         <h2>From Fireworks to Orbit</h2>
         <svg class="motif" viewBox="0 0 440 104" role="img" aria-label="A rocket climbs from the ground past the 100 km line and curves into orbit around the Earth">
@@ -380,14 +380,14 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
         <div class="stats"><div><b>2</b><span>Chapters</span></div><div><b>6</b><span>Live demos</span></div><div><b>72</b><span>Quiz and exam questions</span></div></div>
         <div><p class="lbl">Chapters</p>
           <ol class="chapters">
-            <li><a href="aero.html#ch1">Introduction to Spaceflight</a></li>
-            <li><a href="aero.html#ch2">The Space Environment</a></li>
-            <li><a href="aero.html#sheet">Formulas and glossary</a></li>
+            <li><a href="aero#ch1">Introduction to Spaceflight</a></li>
+            <li><a href="aero#ch2">The Space Environment</a></li>
+            <li><a href="aero#sheet">Formulas and glossary</a></li>
           </ol></div>
       </div>
     </article>
     <article class="subj">
-      <a class="head" href="prog.html">
+      <a class="head" href="prog">
         <span class="eyebrow">Programming for Space Science</span>
         <h2>From Hello World to Mission Control</h2>
         <svg class="motif" viewBox="0 0 440 104" role="img" aria-label="A while loop: each hour burns fuel and covers distance until a check breaks out of the loop">
@@ -406,13 +406,13 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
         <div class="stats"><div><b>1</b><span>Chapters</span></div><div><b>6</b><span>Solved exercises</span></div><div><b>7</b><span>Quiz questions</span></div></div>
         <div><p class="lbl">Chapters</p>
           <ol class="chapters">
-            <li><a href="prog.html#ch1">Python refresher</a></li>
-            <li><a href="prog.html#c1-ex">Six exercises, solved</a></li>
+            <li><a href="prog#ch1">Python refresher</a></li>
+            <li><a href="prog#c1-ex">Six exercises, solved</a></li>
           </ol></div>
       </div>
     </article>
     <article class="subj">
-      <a class="head" href="reg.html">
+      <a class="head" href="reg">
         <span class="eyebrow">Space Operation and Satellite Regulation</span>
         <h2>Who Owns the Sky?</h2>
         <svg class="motif" viewBox="0 0 440 104" role="img" aria-label="Satellites cross freely over several countries' borders on the Earth below, under the 1967 treaty">
@@ -430,15 +430,15 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
         <div class="stats"><div><b>3</b><span>Chapters</span></div><div><b>2</b><span>Live demos</span></div><div><b>43</b><span>Quiz and exam questions</span></div></div>
         <div><p class="lbl">Chapters</p>
           <ol class="chapters">
-            <li><a href="reg.html#ch1">The Course in One Page</a></li>
-            <li><a href="reg.html#ch2">Overview of the Space Sector</a></li>
-            <li><a href="reg.html#ch3">Foundations of Space Law and the 1967 Outer Space Treaty</a></li>
-            <li><a href="reg.html#sheet">Cheat sheet and glossary</a></li>
+            <li><a href="reg#ch1">The Course in One Page</a></li>
+            <li><a href="reg#ch2">Overview of the Space Sector</a></li>
+            <li><a href="reg#ch3">Foundations of Space Law and the 1967 Outer Space Treaty</a></li>
+            <li><a href="reg#sheet">Cheat sheet and glossary</a></li>
           </ol></div>
       </div>
     </article>
     <article class="subj">
-      <a class="head" href="sit.html">
+      <a class="head" href="sit">
         <span class="eyebrow">Satellite Integration Theory</span>
         <h2>From Mission to Machine</h2>
         <svg class="motif" viewBox="0 0 440 104" role="img" aria-label="The V-model: needs on the left go down to building at the bottom, then up through testing to a finished satellite on the right">
@@ -457,10 +457,10 @@ if(/^#(start|ch\d|c\d-|quiz\d|sheet|lab-)/.test(location.hash))location.replace(
         <div class="stats"><div><b>3</b><span>Chapters</span></div><div><b>5</b><span>Live demos</span></div><div><b>36</b><span>Quiz and exam questions</span></div></div>
         <div><p class="lbl">Chapters</p>
           <ol class="chapters">
-            <li><a href="sit.html#ch1">Systems Engineering</a></li>
-            <li><a href="sit.html#ch2">Spacecraft Architecture</a></li>
-            <li><a href="sit.html#ch3">Budgets and Trade-offs</a></li>
-            <li><a href="sit.html#sheet">Cheat sheet and glossary</a></li>
+            <li><a href="sit#ch1">Systems Engineering</a></li>
+            <li><a href="sit#ch2">Spacecraft Architecture</a></li>
+            <li><a href="sit#ch3">Budgets and Trade-offs</a></li>
+            <li><a href="sit#sheet">Cheat sheet and glossary</a></li>
           </ol></div>
       </div>
     </article>

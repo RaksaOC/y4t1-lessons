@@ -1,6 +1,6 @@
 /* Final exam for Remote Sensing and GIS. Some questions restate chapter ideas with new situations; others are new. */
 window.QUIZ_BANK = {
-  subject: 'rs', page: 'rs.html', course: 'Remote Sensing and GIS',
+  subject: 'rs', page: 'rs', course: 'Remote Sensing and GIS',
   exam: {
     minutes: 75, pass: 60,
     intro: 'Covers Chapter 1, Introduction to Remote Sensing (the process, electromagnetic radiation, sensors and bands, digital images, spectral reflectance, free satellite data, data structure and the four resolutions), and Chapter 2, Satellites and Sensors (orbits, swath and revisit, scanning, weather satellites, Landsat, Sentinel, MODIS and pan-sharpening). New sections are added as new chapters arrive.',

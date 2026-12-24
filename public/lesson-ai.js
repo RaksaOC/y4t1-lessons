@@ -56,7 +56,7 @@
 
   /* subjects: one folder each */
   var SUBJ = { rs: "Remote Sensing and GIS", aero: "Aerospace Engineering", prog: "Programming for Space Science", reg: "Space Operation and Regulation", sit: "Satellite Integration Theory", quantum: "Quantum Computing", ir: "Information Retrieval", ml: "Machine Learning", devops: "DevOps" };
-  function pageKey(path) { return (String(path).split("/").pop() || "index").replace(/\.html?$/, "").replace(/^exam-/, "") || "index"; }
+  function pageKey(path) { return (String(path).split("/").pop() || "index").replace(/\.html?$/, "").replace(/^lessons$/, "index").replace(/^exam-/, "") || "index"; }
   var PAGE = pageKey(location.pathname);
   var TITLE = document.title.split("·")[0].trim();
   function subjName(k) { return SUBJ[k] || (k === PAGE ? TITLE.split(":")[0] : k.charAt(0).toUpperCase() + k.slice(1)); }
@@ -221,7 +221,7 @@
   function mapToNote(m) {
     var id = uid(), bid = uid(), now = Date.now(), b = {}; b[bid] = MindMap.board(mapOf(m), dark());
     try { localStorage.setItem("hub-note-" + id, JSON.stringify({ id: id, title: "Concept map: " + subjName(PAGE), html: '<div class="emb" data-kind="board" data-board="' + bid + '" data-h="520"></div><p><br></p>', boards: b, subject: PAGE, tags: [], pinned: false, created: now, updated: now, trashed: 0 })); } catch (e) { return; }
-    window.open("notes.html?note=" + id, "studyhub-notes");
+    window.open("notes?note=" + id, "studyhub-notes");
   }
   function render() {
     paintHead();

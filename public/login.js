@@ -2,8 +2,8 @@
    ?new=1 opens on making an account, #reset=… comes from the "new password" email. */
 (function () {
   "use strict";
-  var M = document.getElementById("m"), Q = new URLSearchParams(location.search), next = Q.get("next") || "/projects.html", email = "", google = true, mail = true;
-  if (!/^\/(?!\/)[^\s\\]*$/.test(next)) next = "/projects.html";
+  var M = document.getElementById("m"), Q = new URLSearchParams(location.search), next = Q.get("next") || "/projects", email = "", google = true, mail = true;
+  if (!/^\/(?!\/)[^\s\\]*$/.test(next)) next = "/projects";
   var reset = (/^#reset=([\w-]{20,80})$/.exec(location.hash) || [])[1]; if (location.hash) history.replaceState(null, "", location.pathname + location.search); /* the link's secret doesn't stay in the address bar */
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function add(p) { [].slice.call(arguments, 1).forEach(function (c) { if (c) p.appendChild(c); }); return p; }
@@ -39,7 +39,7 @@
   function signUp() {
     page("Create an account"); withGoogle(); var last;
     var again = function () { return send({ do: "up", email: last.email, name: last.name, password: last.password }); };
-    var legal = el("p", "legal"); [["By going on you agree to the "], ["Terms", "/terms.html"], [" and "], ["Privacy", "/privacy.html"], [" pages."]].forEach(function (x) { if (!x[1]) return legal.appendChild(document.createTextNode(x[0])); var a = el("a", "", x[0]); a.href = x[1]; a.target = "_blank"; legal.appendChild(a); });
+    var legal = el("p", "legal"); [["By going on you agree to the "], ["Terms", "/terms"], [" and "], ["Privacy", "/privacy"], [" pages."]].forEach(function (x) { if (!x[1]) return legal.appendChild(document.createTextNode(x[0])); var a = el("a", "", x[0]); a.href = x[1]; a.target = "_blank"; legal.appendChild(a); });
     add(M, form([["name", "Name", "text", "name"], ["email", "Email", "email", "username"], ["password", "Password, 8 characters or more", "password", "new-password"]], "Create account", function (v) { last = v; return again().then(function (j) { code(j.id, v.email, again); }); }), links(link("I have an account", signIn)), legal); focus();
   }
   function code(id, to, again) {

@@ -48,7 +48,7 @@
   function front(name, sub) { var fr = el("div", "pj-fr"); fr.appendChild(el("b", "", name)); fr.appendChild(el("small", "", sub)); return fr; }
   function card(p) {
     var d = el("div", "pj"), a = el("a"), b = el("button", "ib"), items = function () { return [[PEN, "Edit", function () { edit(p); }], [FOLD, "Move to folder\u2026", function () { where(b, p); }]].concat(p.id ? [[BIN, "Delete", function () { ask(p); }]] : []); };
-    d.style.setProperty("--c", p.c); d.dataset.id = p.id || "home"; a.href = "notes.html?project=" + (p.id || "home"); a.draggable = false; a.appendChild(el("div", "pj-bk"));
+    d.style.setProperty("--c", p.c); d.dataset.id = p.id || "home"; a.href = "notes?project=" + (p.id || "home"); a.draggable = false; a.appendChild(el("div", "pj-bk"));
     p.notes.sort(function (x, y) { return y.updated - x.updated; }).slice(0, 3).forEach(function (n) { var s = el("span", "pj-sh"); s.setAttribute("aria-hidden", "true"); s.appendChild(el("b", "", String(n.title || "").trim() || "Untitled")); s.appendChild(el("span", "", words(n.html))); a.appendChild(s); });
     a.appendChild(front(p.n, [p.notes.length || !p.files ? plural(p.notes.length, "note") : "", p.files ? plural(p.files, "file") : "", p.notes.length ? ago(p.t) : ""].filter(Boolean).join(" \u00b7 "))); d.appendChild(a); d.appendChild(more(b, p, items));
     d.addEventListener("contextmenu", function (e) { e.preventDefault(); options(b, items()); });
@@ -101,7 +101,7 @@
   function tidy() {
     var ps = all().filter(function (p) { return p.id; }), h = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
     NoteSort.open({ word: "project", el: function (t, c, x) { var e = el(t, c); if (x) e.innerHTML = x; return e; }, esc: h, ic: function () { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; }, plural: plural, toast: function (m, _, u) { toast(m, u); },
-      path: function (id) { var g = groups().filter(function (x) { return x.id === id; })[0]; return g ? g.n : ""; }, show: function (id) { location.href = "notes.html?project=" + id; }, colors: ["#4c6ef5", "#12b886", "#fab005", "#f76707", "#e64980", "#7950f2", "#15aabf", "#82c91e"],
+      path: function (id) { var g = groups().filter(function (x) { return x.id === id; })[0]; return g ? g.n : ""; }, show: function (id) { location.href = "notes?project=" + id; }, colors: ["#4c6ef5", "#12b886", "#fab005", "#f76707", "#e64980", "#7950f2", "#15aabf", "#82c91e"],
       folders: groups().map(function (g, i) { return { id: g.id, name: g.n, parent: "", color: ["#4c6ef5", "#12b886", "#fab005", "#f76707", "#e64980", "#7950f2"][i % 6] }; }),
       notes: ps.map(function (p) { return { id: p.id, title: p.n, text: p.notes.slice(0, 40).map(function (n) { return n.title + " " + plain(n.html).slice(0, 3000); }).join(" "), folder: p.g, html: "", deck: false }; }),
       move: function (gs) {
@@ -123,7 +123,7 @@
     ["week", "Week", '<rect x="6" y="9" width="36" height="33" rx="6" fill="#fff" stroke="#04162b" stroke-width="2.5"/><path d="M6 19v-4a6 6 0 0 1 6-6h24a6 6 0 0 1 6 6v4z" fill="#ff93c1" stroke="#04162b" stroke-width="2.5"/><path d="M16 5v7M32 5v7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M14 27h4M22 27h4M30 27h4M14 34h4M22 34h4" stroke="#04162b" stroke-width="3.5" stroke-linecap="round"/>']
   ], REST = [["cornell", "Cornell notes"], ["lab", "Lab or practical"], ["paper", "Research paper"], ["feynman", "Feynman technique"], ["recall", "Active recall Q&A"], ["revision", "Exam revision"], ["polya", "Problem solving"], ["matrix", "Priority matrix"], ["group", "Group work"], ["reflect", "Reflection"]];
   var PAGE = "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5";
-  function fresh(id, title) { return "notes.html?project=home&new=" + id + (title ? "&title=" + encodeURIComponent(title) : ""); }
+  function fresh(id, title) { return "notes?project=home&new=" + id + (title ? "&title=" + encodeURIComponent(title) : ""); }
   function art(x) { return '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true">' + x.replace(/(\.\d)00/g, "$1") + "</svg>"; }
   KEYS.forEach(function (k) { var a = el("a", "hm-k"); a.href = fresh(k[0]); a.draggable = false; a.innerHTML = art(k[2]); a.appendChild(el("span", "", k[1])); $("keys").appendChild(a); });
   (function () { var b = el("button", "hm-k"); b.type = "button"; b.setAttribute("aria-haspopup", "menu"); b.innerHTML = art('<circle cx="10" cy="24" r="4.5" fill="currentColor"/><circle cx="24" cy="24" r="4.5" fill="currentColor"/><circle cx="38" cy="24" r="4.5" fill="currentColor"/>'); b.appendChild(el("span", "", "More")); b.addEventListener("click", function () { options(b, KEYS.slice(3).filter(function (k, i) { return !$("keys").children[i + 3].offsetWidth; }).concat(REST).map(function (t) { return [PAGE, t[1], function () { location.href = fresh(t[0]); }]; })); }); $("keys").appendChild(b); })();
@@ -134,10 +134,10 @@
     var v = q.value.replace(/\s+/g, " ").trim(), W = v.toLowerCase().split(" "), out = []; hits.hidden = !v || document.activeElement !== q; q.setAttribute("aria-expanded", String(!hits.hidden)); if (hits.hidden) return;
     var L = all(), has = function (t) { t = t.toLowerCase(); return W.every(function (w) { return t.indexOf(w) >= 0; }); }, row = function (href, d, name, side) { out.push({ href: href, d: d, name: name, side: side }); };
     groups().filter(function (g) { return has(g.n); }).slice(0, 3).forEach(function (g) { row("#f=" + g.id, FOLD, g.n, "Folder"); });
-    L.filter(function (p) { return has(p.n); }).slice(0, 4).forEach(function (p) { row("notes.html?project=" + (p.id || "home"), FOLD, p.n, "Project"); });
+    L.filter(function (p) { return has(p.n); }).slice(0, 4).forEach(function (p) { row("notes?project=" + (p.id || "home"), FOLD, p.n, "Project"); });
     var ns = [].concat.apply([], L.map(function (p) { return p.notes; })), titled = [], inside = []; ns.sort(function (a, b) { return b.updated - a.updated; }).forEach(function (n) { if (has(String(n.title || ""))) return titled.push(n); var c = TXT[n.id]; if (!c || c.u !== n.updated) c = TXT[n.id] = { u: n.updated, t: plain(n.html) }; if (has(n.title + " " + c.t)) inside.push(n); });
-    titled.concat(inside).slice(0, 8).forEach(function (n) { row("notes.html?note=" + encodeURIComponent(n.id), PAGE, String(n.title || "").trim() || "Untitled", n._p.n); });
-    FILES.filter(function (f) { return !f.att && !f.trashed && has(f.name); }).slice(0, 4).forEach(function (f) { row("notes.html?file=" + encodeURIComponent(f.id), PAGE, f.name, "File"); });
+    titled.concat(inside).slice(0, 8).forEach(function (n) { row("notes?note=" + encodeURIComponent(n.id), PAGE, String(n.title || "").trim() || "Untitled", n._p.n); });
+    FILES.filter(function (f) { return !f.att && !f.trashed && has(f.name); }).slice(0, 4).forEach(function (f) { row("notes?file=" + encodeURIComponent(f.id), PAGE, f.name, "File"); });
     row(fresh("blank", v), PLUS, "New note \u201c" + v + "\u201d", ""); pick = Math.min(pick, out.length - 1);
     hits.replaceChildren.apply(hits, out.map(function (x, i) { var a = el("a", "hm-hit"); a.href = x.href; a.id = "hit" + i; a.tabIndex = -1; a.setAttribute("role", "option"); a.appendChild(svg(x.d)); a.appendChild(el("b", "", x.name)); if (x.side) a.appendChild(el("small", "", x.side)); a.addEventListener("pointerdown", function (e) { e.preventDefault(); }); a.addEventListener("click", function () { if (x.href[0] === "#") { q.value = ""; hits.hidden = true; } }); return a; })); mark();
   }
@@ -157,7 +157,7 @@
     var ns = [].concat.apply([], L.map(function (p) { return p.notes; })).sort(function (a, b) { return b.updated - a.updated; }).slice(0, 5), box = $("rc"); $("recent").hidden = !ns.length || !!inG; if ($("recent").hidden) return;
     var sig = JSON.stringify(ns.map(function (n) { return [n.id, n.updated, n.title, n._p.n, n._p.c, ago(n.updated)]; })); if (sig === shown) return; shown = sig; boards.forEach(function (b) { try { b.destroy(); } catch (e) {} }); boards = [];
     box.replaceChildren.apply(box, ns.map(function (n) {
-      var a = el("a", "rc"), pv = el("span", "rc-pv"), bd = n.kind !== "deck" && plain(n.html).length < 400 && boardOf(n), k = n.kind === "deck" ? "deck" : bd ? "board" : "note", sm = el("small"), dot = el("i"), nm = String(n.title || "").trim() || "Untitled"; a.href = "notes.html?note=" + encodeURIComponent(n.id); pv.setAttribute("aria-hidden", "true");
+      var a = el("a", "rc"), pv = el("span", "rc-pv"), bd = n.kind !== "deck" && plain(n.html).length < 400 && boardOf(n), k = n.kind === "deck" ? "deck" : bd ? "board" : "note", sm = el("small"), dot = el("i"), nm = String(n.title || "").trim() || "Untitled"; a.href = "notes?note=" + encodeURIComponent(n.id); pv.setAttribute("aria-hidden", "true");
       if (k === "note") pv.appendChild(page(n)); else if (k === "deck") slide(pv, n); else drawing(pv, bd);
       a.appendChild(pv); a.appendChild(el("b", "", nm)); sm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" role="img" aria-label="' + KIND[k][0] + '">' + KIND[k][1].replace(/(\.\d)00/g, "$1") + "</svg>"; sm.appendChild(el("span", "", ago(n.updated))); if (L.length > 1) { dot.style.setProperty("--c", n._p.c); sm.appendChild(dot); sm.appendChild(el("span", "", n._p.n)); } a.appendChild(sm); return a;
     }));
@@ -211,7 +211,7 @@
       var n = name.value.replace(/\s+/g, " ").trim(); if (!n) { name.focus(); return false; }
       if (p && !p.id) { if (!jset(HK, { n: n, c: c, g: p.g || undefined })) return false; return paint(); }
       var F = folders(); if (p) F.forEach(function (f) { if (f.id === p.id) { f.n = n; f.c = c; } }); else F.push(p = { id: uid(), n: n, c: c, parent: "", p: 1, g: inG || undefined, t: Date.now() });
-      if (!jset(FK, F)) return false; if (p.p) location.href = "notes.html?project=" + p.id; else paint();
+      if (!jset(FK, F)) return false; if (p.p) location.href = "notes?project=" + p.id; else paint();
     }); name.focus(); name.select();
   }
   function ask(p) {

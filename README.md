@@ -21,6 +21,8 @@ The site itself is still plain HTML, JS and CSS. It all lives in `public/` and i
 
 The files inside `public/`:
 
+Pages open without `.html`: `/notes` is `notes.html`, and `index.html` is `/lessons`. Old links go on to the new address. A new page needs a line in `PAGES` in `next.config.ts`.
+
 | File | What it is |
 |---|---|
 | `landing.html`, `landing.js`, `landing.css` | The landing page. |

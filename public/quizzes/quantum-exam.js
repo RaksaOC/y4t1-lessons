@@ -1,6 +1,6 @@
 /* Final exam for Quantum Computing. Some questions restate chapter ideas with new numbers or angles; others are new. */
 window.QUIZ_BANK = {
-  subject: 'quantum', page: 'quantum.html', course: 'Quantum Computing',
+  subject: 'quantum', page: 'quantum', course: 'Quantum Computing',
   exam: {
     minutes: 120, pass: 60,
     intro: 'Covers all five chapters: foundations, the rules of quantum mechanics, the algorithms, the Quantum Fourier Transform with its labs, and quantum errors and noise.',

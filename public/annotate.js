@@ -17,7 +17,7 @@
     var t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
     e.preventDefault();var r=document.createRange();r.selectNodeContents(main);var sl=getSelection();sl.removeAllRanges();sl.addRange(r);
   },true);
-  var PAGE=(location.pathname.split("/").pop()||"").replace(/\.html?$/,"")||"index";
+  var PAGE=(location.pathname.split("/").pop()||"").replace(/\.html?$/,"").replace(/^lessons$/,"index")||"index";
   var KEY="hub-ann-"+PAGE,UKEY="hub-ann-ui";
   var HL=[{id:"yellow",v:"#ffd43b",n:"Yellow"},{id:"green",v:"#69db7c",n:"Green"},{id:"blue",v:"#74c0fc",n:"Blue"},{id:"pink",v:"#f783ac",n:"Pink"},{id:"orange",v:"#ffa94d",n:"Orange"},{id:"purple",v:"#b197fc",n:"Purple"}];
   var INK=[{id:"ink",v:"var(--ink)",n:"Text colour"},{id:"red",v:"#e03131",n:"Red"},{id:"orange",v:"#f76707",n:"Orange"},{id:"yellow",v:"#f59f00",n:"Yellow"},{id:"green",v:"#2f9e44",n:"Green"},{id:"blue",v:"#1c7ed6",n:"Blue"},{id:"purple",v:"#7048e8",n:"Purple"},{id:"pink",v:"#d6336c",n:"Pink"}];

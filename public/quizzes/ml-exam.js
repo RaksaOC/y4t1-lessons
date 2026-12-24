@@ -1,6 +1,6 @@
 /* Final exam for Machine Learning. Some questions restate chapter ideas with new numbers or angles; others are new. */
 window.QUIZ_BANK = {
-  subject: 'ml', page: 'ml.html', course: 'Machine Learning',
+  subject: 'ml', page: 'ml', course: 'Machine Learning',
   exam: {
     minutes: 150, pass: 60,
     intro: 'Covers all ten chapters: AI foundations, kinds of learning, NumPy and pandas, linear regression, preprocessing, logistic regression, evaluation, support vector machines, neural networks and K-Means clustering.',

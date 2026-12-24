@@ -64,25 +64,25 @@ function write(file, o, priority) {
   if (priority) map.push([o.url, day(file), priority]);
   if (o.title.length > 66 || o.desc.length > 162) console.warn(`${file}: title ${o.title.length}, description ${o.desc.length} characters`);
 }
-const lessonUrl = (k) => `${APP}/${k}.html`, og = (k) => `${APP}/assets/og/${k}.png`;
-write("index.html", { title: HOME[0], desc: HOME[1], url: `${APP}/index.html`, img: og("home"), type: "website", graph: [
+const lessonUrl = (k) => `${APP}/${k}`, og = (k) => `${APP}/assets/og/${k}.png`;
+write("index.html", { title: HOME[0], desc: HOME[1], url: `${APP}/lessons`, img: og("home"), type: "website", graph: [
   { ...site, description: HOME[1], inLanguage: "en" },
   { "@type": "ItemList", name: "Subjects", itemListElement: Object.entries(LESSONS).map(([k, l], i) => ({ "@type": "ListItem", position: i + 1, url: lessonUrl(k), name: l[1] })) },
 ] }, "0.9");
 map.unshift([`${SITE}/`, day("landing.html"), "1.0"]);
-for (const f of ["about", "faq", "terms", "credits"]) map.push([`${SITE}/${f}.html`, day(`${f}.html`), "0.3"]);
+for (const f of ["about", "faq", "terms", "credits"]) map.push([`${SITE}/${f}`, day(`${f}.html`), "0.3"]);
 for (const [k, [about, name, desc, level]] of Object.entries(LESSONS)) {
   write(`${k}.html`, { title: `${name} · ${NAME}`, desc, url: lessonUrl(k), img: og(k), type: "article", graph: [
     { "@type": "LearningResource", name, url: lessonUrl(k), description: desc, image: og(k), inLanguage: "en", educationalLevel: level, learningResourceType: "Lesson", about, isAccessibleForFree: true, ...(EXAMS[k] ? { hasPart: { "@type": "LearningResource", learningResourceType: "Quiz", name: `${EXAMS[k][0]} final exam`, url: lessonUrl(`exam-${k}`) } } : {}), isPartOf: { "@id": `${SITE}/#site` } },
-    site, crumbs(["Lessons", `${APP}/index.html`], [name, lessonUrl(k)]),
+    site, crumbs(["Lessons", `${APP}/lessons`], [name, lessonUrl(k)]),
   ] }, "0.8");
   if (!EXAMS[k]) continue;
   const [subject, n] = EXAMS[k], en = `${subject} Practice Exam`, ed = `A free timed practice exam for ${subject}: ${n} questions with matching, ordering and fill-in answers, a score and a full review.`, eu = lessonUrl(`exam-${k}`);
   write(`exam-${k}.html`, { title: `${en} · ${NAME}`, desc: ed, url: eu, img: og(k), type: "article", graph: [
     { "@type": "LearningResource", name: en, url: eu, description: ed, inLanguage: "en", educationalLevel: level, learningResourceType: "Quiz", about, isAccessibleForFree: true, isPartOf: { "@id": `${SITE}/#site` } },
-    site, crumbs(["Lessons", `${APP}/index.html`], [name, lessonUrl(k)], [en, eu]),
+    site, crumbs(["Lessons", `${APP}/lessons`], [name, lessonUrl(k)], [en, eu]),
   ] }, "0.6");
 }
-map.push([`${SITE}/privacy.html`, day("privacy.html"), "0.2"]);
+map.push([`${SITE}/privacy`, day("privacy.html"), "0.2"]);
 writeFileSync(path.join(PUB, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${map.map(([u, d, p]) => `  <url><loc>${u}</loc>${d ? `<lastmod>${d}</lastmod>` : ""}<priority>${p}</priority></url>`).join("\n")}\n</urlset>\n`);
 console.log(`${map.length} pages`);

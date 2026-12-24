@@ -1,6 +1,6 @@
 /* Final exam for DevOps. Some questions restate chapter ideas with new situations; others are new. */
 window.QUIZ_BANK = {
-  subject: 'devops', page: 'devops.html', course: 'DevOps',
+  subject: 'devops', page: 'devops', course: 'DevOps',
   exam: {
     minutes: 105, pass: 60,
     intro: 'Covers Weeks 1, 2, 4 and 6 and Lab 1: DevOps culture and lifecycle, Git and CI/CD, testing, GitHub Actions, virtualization and containers, Docker, and microservices.',

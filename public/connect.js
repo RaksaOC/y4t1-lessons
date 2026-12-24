@@ -10,7 +10,7 @@
   function signIn() { location.href = "/login?next=" + encodeURIComponent(D ? "/connect" : location.pathname + Q.replace(/&signin=failed/, "")); }
   function get(u, o) { return fetch(u, o).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || "That didn\u2019t work. Try again."); e.status = r.status; e.body = j; throw e; } return j; }); }); }
   function send(u, method, body) { return get(u, { method: method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); }
-  function home(text) { var a = el("a", "b", text || "Go to Spacebar"); a.href = "/projects.html"; a.style.marginTop = "20px"; return a; }
+  function home(text) { var a = el("a", "b", text || "Go to Spacebar"); a.href = "/projects"; a.style.marginTop = "20px"; return a; }
   function stop(title, text) { M.textContent = ""; add(M, el("h1", "", title), el("p", "", text), D ? null : home()); }
 
   /* ---------- the question ---------- */
@@ -50,5 +50,5 @@
     d.addEventListener("click", function (e) { if (e.target === d) d.close(); }); d.addEventListener("close", function () { D = null; host.remove(); });
     Promise.all([load(), new Promise(function (ok) { css.onload = css.onerror = ok; })]).then(function () { d.showModal(); d.focus(); });
   }
-  if (!M) window.HubConnect = { open: open }; else if (!asking) location.replace("/projects.html#agents"); else get("/api/oauth/ask" + Q).then(ask, function (e) { stop("This can\u2019t be connected", e.message); });
+  if (!M) window.HubConnect = { open: open }; else if (!asking) location.replace("/projects#agents"); else get("/api/oauth/ask" + Q).then(ask, function (e) { stop("This can\u2019t be connected", e.message); });
 })();

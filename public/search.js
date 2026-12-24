@@ -9,7 +9,7 @@
      shows its key, like "Listen (L)". */
 (function () {
   "use strict";
-  var PAGE = (location.pathname.split("/").pop() || "").replace(/\.html?$/, "") || "index";
+  var PAGE = (location.pathname.split("/").pop() || "").replace(/\.html?$/, "").replace(/^lessons$/, "index") || "index";
   var HKEY = "hub-search:" + PAGE, MAXH = 10;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };

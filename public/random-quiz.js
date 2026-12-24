@@ -22,8 +22,8 @@
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 16.9v.1"/></svg>';
 
   /* the subjects on this page, with their chapter titles (from the subject cards) */
-  var SUBJECTS = [].slice.call(document.querySelectorAll("article.subj a.head[href$='.html']")).map(function (a) {
-    var page = a.getAttribute("href").replace(/\.html$/, ""), art = a.closest("article"), chapters = {};
+  var SUBJECTS = [].slice.call(document.querySelectorAll("article.subj a.head[href]")).map(function (a) {
+    var page = a.getAttribute("href"), art = a.closest("article"), chapters = {};
     art.querySelectorAll(".chapters a[href*='#ch']").forEach(function (c) { chapters[c.getAttribute("href").split("#ch")[1]] = c.textContent.trim(); });
     return { page: page, name: ($(".eyebrow", a) || a).textContent.trim(), chapters: chapters, group: art.closest(".group") ? art.closest(".group").id : "" };
   });
@@ -309,7 +309,7 @@
         var subj = SUBJECTS.filter(function (s) { return s.page === S.picked[k]; })[0], chs = Object.keys(b.chapters), info = readInfo(subj.page, chs.length);
         chs.forEach(function (ch, idx) {
           var w = weight(info, ch, idx), src = subj.name + " · " + (subj.chapters[ch] || "Chapter " + ch);
-          b.chapters[ch].forEach(function (q) { var m = asMCQ(q); if (m.length) pool.push({ w: w, m: m, src: src, subj: subj.name, ch: subj.chapters[ch] || "Chapter " + ch, href: subj.page + ".html#ch" + ch }); });
+          b.chapters[ch].forEach(function (q) { var m = asMCQ(q); if (m.length) pool.push({ w: w, m: m, src: src, subj: subj.name, ch: subj.chapters[ch] || "Chapter " + ch, href: subj.page + "#ch" + ch }); });
         });
       });
       var qs = draw(pool, S.n).map(function (x) { var m = pick(x.m); m.src = x.src; m.subj = x.subj; m.ch = x.ch; m.href = x.href; return m; });

@@ -1,6 +1,6 @@
 /* Chapter quizzes for Introduction to Aerospace Engineering. */
 window.QUIZ_BANK = {
-  subject: 'aero', page: 'aero.html',
+  subject: 'aero', page: 'aero',
   chapters: {
     1: [
       { t: 'mc', q: 'Where does the FAI say space begins?',

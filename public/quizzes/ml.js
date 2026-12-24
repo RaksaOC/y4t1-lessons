@@ -1,6 +1,6 @@
 /* Chapter quizzes for Machine Learning. */
 window.QUIZ_BANK = {
-  subject: 'ml', page: 'ml.html',
+  subject: 'ml', page: 'ml',
   chapters: {
     1: [
       { t: 'match', q: 'Match each application to the AI field that mainly powers it.',
