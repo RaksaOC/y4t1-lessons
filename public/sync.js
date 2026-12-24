@@ -241,6 +241,7 @@
       var a = e.target.closest("[data-acct]"); if (!a) return;
       if (a.dataset.acct === "out") { a.disabled = true; a.style.opacity = 0.5; signOut(); }
       if (a.dataset.acct === "agents") { open(false); api.agents(); }
+      if (a.dataset.acct === "privacy") { open(false); need("HubInfo", "/info.js", function () { HubInfo.open("/privacy.html"); }); }
       if (a.dataset.acct === "wrap") { open(false); wrapped(); }
       if (a.dataset.acct === "del") {
         if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Click again to delete everything"; return; }
@@ -259,9 +260,8 @@
     need.reduce(function (p, x) { return p.then(function () { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = x[1]; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }); }, Promise.resolve()).then(function () { HubWrapped.open(); }, function () { toast("That didn\u2019t load. Check your connection."); });
   }
   /* the agents that can use the notes (connect.js), over whatever is open */
-  api.agents = function () {
-    if (window.HubConnect) return HubConnect.open(); var s = document.createElement("script"); s.src = "/connect.js"; s.onload = function () { HubConnect.open(); }; s.onerror = function () { s.remove(); toast("That didn\u2019t load. Check your connection."); }; document.head.appendChild(s);
-  };
+  api.agents = function () { need("HubConnect", "/connect.js", function () { HubConnect.open(); }); };
+  function need(has, src, then) { if (window[has]) return then(); var s = document.createElement("script"); s.src = src; s.onload = then; s.onerror = function () { s.remove(); toast("That didn\u2019t load. Check your connection."); }; document.head.appendChild(s); }
   function open(v) { menu.hidden = !v; btn.setAttribute("aria-expanded", v ? "true" : "false"); if (v) paint(); }
   function paint() {
     mark();
@@ -276,7 +276,7 @@
     menu.innerHTML = '<div class="acct-who"><b>' + esc(user.name) + "</b><small>" + esc(user.email) + '</small><button type="button" class="acct-wr" data-acct="wrap" title="Your year in study"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.3 6.2 6.2 2.3-6.2 2.3L12 19.5l-2.3-6.2L3.5 11l6.2-2.3z"/></svg>Wrapped</button></div>' +
       (window.HubFocus ? HubFocus.stats() : "") +
       '<div class="acct-ic"><button type="button" class="btn" data-acct="out" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h4M15 8l4 4-4 4M19 12H9.5"/></svg></button></div>' +
-      '<p class="acct-st" style="margin:0"><button type="button" class="acct-del" data-acct="agents">Agents</button> · <a href="privacy.html">Privacy</a> · <button type="button" class="acct-del" data-acct="del">Delete account</button></p>';
+      '<p class="acct-st" style="margin:0"><button type="button" class="acct-del" data-acct="agents">Agents</button> · <button type="button" class="acct-del" data-acct="privacy">Privacy</button> · <button type="button" class="acct-del" data-acct="del">Delete account</button></p>';
     if (window.HubApp) HubApp.paint(); /* install and offline (offline.js) */
   }
   function toast(t) {

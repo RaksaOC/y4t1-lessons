@@ -47,16 +47,5 @@
 </dl>
 <nav class="ft" aria-label="More pages"><a href="/about.html">About</a><a href="/faq.html">Questions</a><a href="/privacy.html" aria-current="page">Privacy</a><a href="/terms.html">Terms</a><a href="/credits.html">Credits</a></nav>
 </main>
-<script>
-/* reads this browser only; nothing here is sent */
-(function () {
-  try {
-    var n = 0, l = 0, size = 0, all = {}, i, k, v;
-    for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); v = localStorage.getItem(k) || ""; if (/^sync:|gemini-key|token|secret|password/i.test(k)) continue; all[k] = v; size += (k.length + v.length) * 2; if (/^hub-note-/.test(k)) { try { if (!JSON.parse(v).trashed) n++; } catch (e) {} } if (/^hub-progress-/.test(k) && +v > 0) l++; }
-    if (!Object.keys(all).length) return; var $ = function (x) { return document.getElementById(x); };
-    $("d-n").textContent = n; $("d-l").textContent = l; $("d-s").textContent = size > 1048576 ? (size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(size / 1024)) + " KB"; if (n === 1) $("d-n").nextSibling.textContent = "note"; if (l === 1) $("d-l").nextSibling.textContent = "lesson started"; $("dev").hidden = false;
-    $("d-b").addEventListener("click", function () { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "Spacebar", saved: new Date().toISOString(), data: all }, null, 1)], { type: "application/json" })); a.download = "spacebar-data.json"; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5e3); });
-  } catch (e) {}
-})();
-</script>
+<script src="/info.js"></script>
 </body></html>
