@@ -13,6 +13,7 @@
   function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   var P = {
     find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    wide: '<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>', page: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.6 0 2-1 1.5-2.2-.6-1.5.3-2.8 2-2.8h2A3 3 0 0 0 20.5 12c0-4.8-3.8-8.5-8.5-8.5z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/>',
     more: '<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>', up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
     pdf: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>', print: '<path d="M7 8V3.5h10V8M7 17H4.5v-7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v7H17"/><path d="M7 14h10v6.5H7z"/>', copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V5.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3"/>',
     present: '<rect x="3.5" y="4.5" width="17" height="11.5" rx="2"/><path d="M12 16v4M8.5 20h7M10.5 8l4 2.3-4 2.3z"/>', timer: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>', music: '<path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>', pet: '<circle cx="6" cy="11" r="1.8"/><circle cx="10" cy="6.5" r="1.8"/><circle cx="14.5" cy="6.5" r="1.8"/><circle cx="18.5" cy="11" r="1.8"/><path d="M12.2 11.5c-2.700 0-5 3-5 5.200 0 1.700 1.300 2.5 2.600 2.300 1.600-.3 3.200-.3 4.800 0 1.300.2 2.600-.6 2.600-2.300 0-2.200-2.300-5.200-5-5.200z"/>', scene: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="15.5" cy="9.5" r="1.7"/><path d="M3.5 16l5-5 4.5 4.5 2.5-2 5 4"/>', calc: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>', full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
@@ -28,8 +29,8 @@
   var THEMES = [["light", "Light", "#ffffff", "#1d1d1f"], ["sepia", "Sepia", "#f6eedd", "#40352a"], ["dark", "Dark", "#0b0b0c", "#f5f5f7"], ["dusk", "Dusk", "#1f2430", "#dde3ee"]];
   function look() {
     var t = L.t || root.getAttribute("data-theme") || "light", dark = t === "dark" || t === "dusk", was = root.getAttribute("data-theme"); root.setAttribute("data-theme", dark ? "dark" : "light"); root.setAttribute("data-look", t);
-    var f = NoteFonts.of(L.f), m = $("#paper"); NoteFonts.load(f).then(function () { if (window.HubLive) HubLive.redraw(); }); m.style.setProperty("--rf", f.stack); m.style.setProperty("--rs", L.s + "px"); m.style.setProperty("--rh", L.h); m.style.setProperty("--rw", L.full ? "100vw" : L.w + "px"); m.style.setProperty("--ra", L.a || "left"); m.classList.toggle("al", !!L.a && L.a !== "left"); m.style.zoom = L.z && L.z !== 1 ? L.z : ""; m.style.setProperty("--pz", L.z || 1);
-    if (was !== root.getAttribute("data-theme")) all(".emb.dg[data-src]").forEach(function (x) { HubDiagram.draw(x, x.getAttribute("data-src")); });
+    var f = NoteFonts.of(L.f), m = $("#paper"); NoteFonts.load(f).then(function () { if (window.HubLive) HubLive.redraw(); }); m.style.setProperty("--rf", f.stack); m.style.setProperty("--rs", L.s + "px"); m.style.setProperty("--rh", L.h); m.style.setProperty("--rl", L.ls ? L.ls / 1000 + "em" : "normal"); m.style.setProperty("--rw", L.full ? "100vw" : L.w + "px"); m.style.setProperty("--ra", L.a || "left"); m.classList.toggle("al", !!L.a && L.a !== "left"); m.style.zoom = L.z && L.z !== 1 ? L.z : ""; m.style.setProperty("--pz", L.z || 1);
+    if (was !== root.getAttribute("data-theme")) all(".emb.dg[data-src]").forEach(function (x) { HubDiagram.draw($(":scope>.emb-body", x) || x, x.getAttribute("data-src")); });
     if (cols) cols();
   }
   function setLook(k, v) { if (k === "w") L.full = false; L[k] = v; put("share-look", L); look(); }
@@ -53,21 +54,27 @@
     find(".emb").forEach(function (x) {
       if (x._src) return; x._src = x.outerHTML; x.contentEditable = "false"; var k = x.getAttribute("data-kind"), f = x.getAttribute("data-file");
       if (k === "yt") { x.className = "emb dg"; x.style.overflow = "hidden"; x.appendChild(HubPlayer.ytFrame(x.getAttribute("data-id"), x.getAttribute("data-t"))); }
-      else if (k === "diagram") { x.classList.add("dg"); HubDiagram.draw(x, x.getAttribute("data-src")); }
+      else if (k === "diagram") { x.classList.add("dg"); var dg = x; if (note.edit) { dg = document.createElement("div"); dg.className = "emb-body dg"; x.appendChild(dg); } HubDiagram.draw(dg, x.getAttribute("data-src")); }
       else if (k === "board") board(x, note.boards && Object.prototype.hasOwnProperty.call(note.boards, x.getAttribute("data-board")) ? note.boards[x.getAttribute("data-board")] : null);
+      else if (note.files.indexOf(f) >= 0 && note.edit) { /* the way Studio has them, for its picture tools */
+        var pi = document.createElement("img"), pb = document.createElement("div"), wr = document.createElement("div"), w = parseInt(x.getAttribute("data-pw"), 10); x.classList.add("emb-img"); pb.className = "emb-body"; wr.className = "ei-wrap"; pi.alt = ""; pi.draggable = true; pi.src = shareUrl(f); NoteClean.look(pi, x); if (w) { wr.style.width = w + "%"; x.style.setProperty("--pw", w + "%"); } wr.appendChild(pi); pb.appendChild(wr); x.appendChild(pb);
+      }
       else if (note.files.indexOf(f) >= 0) { var im = document.createElement("img"), pw = parseInt(x.getAttribute("data-pw"), 10); im.alt = ""; im.loading = "lazy"; im.src = shareUrl(f); NoteClean.look(im, x); if (pw) im.style.width = x.hasAttribute("data-wrap") ? "100%" : pw + "%"; if (pw && x.hasAttribute("data-wrap")) x.style.width = pw + "%"; x.appendChild(im); }
       else { x.className = "emb fc"; x.innerHTML = svg("file"); x.append("A file that stays on the writer\u2019s own device"); }
+      if (editor) editor.deck(x);
     });
     find(".math").forEach(function (m) { HubMath.draw(m); if (editor) HubMath.pad(m); });
     find("table").forEach(NoteTable.fit); find("[data-font]").forEach(function (x) { NoteFonts.load(NoteFonts.of(x.getAttribute("data-font"))); });
     find(".pics").forEach(function (r) { if (r.hasAttribute("data-pw")) { r.style.width = parseInt(r.getAttribute("data-pw"), 10) + "%"; r.style.marginLeft = r.style.marginRight = "auto"; } [].forEach.call(r.children, function (u) { var im = u.tagName === "IMG" ? u : u.querySelector("img"); if (!im) return; var set = function () { var ra = +u.getAttribute("data-ra"); if (im.naturalWidth) u.style.setProperty("--ar", (ra ? 100 / ra : im.naturalWidth / im.naturalHeight).toFixed(3)); }; im.loading = "eager"; if (im.complete) set(); else im.addEventListener("load", set); }); });
-    if (!code) code = HubCode.attach({ ed: function () { return ed; }, paper: $("#paper"), readOnly: true, toast: toast }); code.refresh();
+    if (!code) code = HubCode.attach({ ed: function () { return ed; }, paper: $("#paper"), readOnly: !note.edit, onLang: function () { if (editor) editor.touch(); }, toast: toast }); code.refresh();
     if (!cols) cols = NoteCols.watch(ed); cols();
   }
   /* a block as it is saved: what dress() added is taken off again */
   function form(x) {
     var c = document.createElement("div"), live = x.classList.contains("emb") ? [x] : all(".emb", x); c.appendChild(x.cloneNode(true));
-    all(".emb", c).filter(function (e) { return !e.parentNode.closest(".emb"); }).forEach(function (e, i) { var t = document.createElement("div"); t.innerHTML = live[i] && live[i]._src || ""; e.replaceWith.apply(e, [].slice.call(t.childNodes)); });
+    all(".emb", c).filter(function (e) { return !e.parentNode.closest(".emb"); }).forEach(function (e, i) { var t = document.createElement("div"); t.innerHTML = live[i] && live[i]._src || ""; var b = t.firstElementChild;
+      if (b && note.edit) { [].slice.call(b.attributes).forEach(function (a) { if (/^data-/.test(a.name)) b.removeAttribute(a.name); }); [].forEach.call(live[i].attributes, function (a) { if (/^data-/.test(a.name)) b.setAttribute(a.name, a.value); }); } /* its size and place may have changed */
+      e.replaceWith.apply(e, [].slice.call(t.childNodes)); });
     HubMath.undraw(c); return NoteClean.clean(c.innerHTML, true);
   }
   function whole() { return [].map.call(ed.children, form).join(""); }
@@ -86,12 +93,15 @@
     if (reader) reader.on();
   }
   function board(x, doc) {
-    x.classList.add("bd"); if (!doc || !Array.isArray(doc.items)) { x.className = "emb fc"; x.textContent = "An empty canvas"; return; }
+    var edit = !!note.edit, bid = x.getAttribute("data-board"); x.classList.add("bd"); if (!edit && (!doc || !Array.isArray(doc.items))) { x.className = "emb fc"; x.textContent = "An empty canvas"; return; }
     var host = document.createElement("div"); host.style.cssText = "position:absolute;inset:0"; x.appendChild(host);
-    var inst = NoteCanvas.mount(host, doc, { embedded: true, preview: true, readOnly: true, toast: toast }), r = inst.ratio(); insts.push(inst);
-    if (r) x.style.height = Math.max(140, Math.min(760, Math.round(x.clientWidth * r))) + "px";
-    var out = function () { x.classList.remove("full"); var b = $(".big", x); if (b) b.remove(); inst.preview(true); document.removeEventListener("keydown", esc2, true); }, esc2 = function (e) { if (e.key === "Escape") out(); };
-    x.addEventListener("click", function (e) { if (e.target.closest(".big")) return out(); if (x.classList.contains("full")) return; x.classList.add("full"); inst.preview(false); var b = document.createElement("button"); b.className = "big"; b.type = "button"; b.textContent = "Close"; x.appendChild(b); document.addEventListener("keydown", esc2, true); });
+    var inst = NoteCanvas.mount(host, doc, { embedded: true, preview: true, readOnly: !edit, toast: toast, onChange: function (d) { if (editor) editor.draw(bid, d); } }), size = function () { var r = inst.ratio(); if (r || edit) x.style.height = (r ? Math.max(140, Math.min(760, Math.round(x.clientWidth * r))) : 170) + "px"; }; insts.push(inst); size();
+    var key = function (e) { if (e.key === "Escape" && !(edit && inst.busy())) x._full(false); };
+    x._full = function (on) {
+      x.classList.toggle("full", on); inst.preview(!on); if (on && edit) inst.focus(); document[on ? "addEventListener" : "removeEventListener"]("keydown", key, true); var b = $(".big", x); if (b) b.remove(); if (!on && edit) size(); if (edit) { b = $("[data-emb=full]", x); if (b) { b.setAttribute("aria-label", on ? "Close" : "Open to edit"); b.setAttribute("data-tip", on ? "Close" : "Open to edit"); } return; }
+      if (on) { b = document.createElement("button"); b.className = "big"; b.type = "button"; b.textContent = "Close"; x.appendChild(b); }
+    };
+    x.addEventListener("click", function (e) { if (e.target.closest(".big")) return x._full(false); if (!x.classList.contains("full") && !e.target.closest(".emb-bar")) x._full(true); });
   }
   function fetchNote() { return fetch(adm ? "/api/admin/note" + location.search : "/api/share?id=" + encodeURIComponent(id), { cache: "no-store" }); }
   function load(quiet) {
@@ -103,8 +113,8 @@
       return r.json().then(function (n) {
         if (note && quiet && n.rev === note.rev && n.updated === note.updated) return; if (editor) return editor.take(n);
         show(n); if (quiet) return; if (adm) return; $(".tools").hidden = false; ShareTools.note = slides; ShareTools.wake();
-        if (n.edit) editor = ShareEdit.start({ id: id, ed: ed, title: $("#title"), note: function () { return note; }, set: function (x) { note = Object.assign({}, note, x); heads(note); }, show: show, whole: whole, dress: dress, toast: toast, svg: svg, esc: esc, fetchNote: fetchNote, pop: pop, close: shut, name: $(".ro") });
-        else { $(".ro").textContent = "Read only"; $("[data-tool=look]").hidden = true; reader = ShareRead.start({ id: id, ed: ed, toast: toast, clip: clip, pop: pop, close: shut, look: function () { return L; }, setLook: setLook, openLook: openLook, strip: strip, span: span, after: function () { if (code) code.refresh(); if (!fb.hidden) run(true); } }); }
+        if (n.edit) editor = ShareEdit.start({ id: id, ed: ed, title: $("#title"), note: function () { return note; }, set: function (x) { note = Object.assign({}, note, x); heads(note); }, show: show, whole: whole, dress: dress, toast: toast, svg: svg, esc: esc, fetchNote: fetchNote, close: shut, url: shareUrl, look: function () { return L; }, setLook: setLook, name: $(".ro") });
+        else { $(".ro").textContent = "Read only"; reader = ShareRead.start({ id: id, ed: ed, toast: toast, clip: clip, pop: pop, close: shut, look: function () { return L; }, setLook: setLook, openLook: openLook, strip: strip, span: span, after: function () { if (code) code.refresh(); if (!fb.hidden) run(true); } }); }
         HubLive.open({ share: id, on: function (m) { if (m.t === "link") return location.reload(); if (m.t === "note" && m.by !== HubLive.id) later(); if (m.t === "who" && editor) editor.who(m.list); if (m.t === "hello" && hello++) later(); } });
       });
     }).catch(function () { if (!quiet) gone("The note couldn\u2019t be opened", "Check your connection and refresh the page."); });
@@ -135,8 +145,8 @@
     var io = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { io.unobserve(x.target); NoteFonts.load(NoteFonts.of(x.target.dataset.f)); } }); }, { root: $(".fl", p) }); all("[data-f]", p).forEach(function (x) { io.observe(x); }); var on = $("[aria-selected=true]", p); if (on) $(".fl", p).scrollTop = on.offsetTop - 80;
   }
   function openMore(b) {
-    var p = pop(b, "pop-menu", '<div class="apps">' + ShareTools.list.map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("") + '</div><div class="zm"><span>Zoom</span><button type="button" data-z="-1" aria-label="Zoom out">\u2212</button><button type="button" data-z="0" aria-label="Back to 100%"></button><button type="button" data-z="1" aria-label="Zoom in">+</button></div>' + [["keep", "Save to my Studio"], ["pdf", "Save as PDF"], ["print", "Print"], ["copy", "Copy the text"], ["link", "Copy the link"]].concat(document.fullscreenEnabled ? [["full", "Full screen"]] : []).map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("")); if (!p) return; var pz = function () { $("[data-z=\"0\"]", p).textContent = Math.round((L.z || 1) * 100) + "%"; }; pz();
-    p.addEventListener("click", function (e) { var x = e.target.closest("button"); if (!x) return; if (x.dataset.z) { zoom(+x.dataset.z, true); return pz(); } var a = x.dataset.a; shut(); if (x.closest(".apps")) return tool(a, b); if (a === "full") { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {}); } if (a === "keep") keep(); if (a === "pdf") pdf(); if (a === "print") print(); if (a === "copy") clip(($("#title").textContent + "\n\n" + ed.innerText).trim(), "Copied"); if (a === "link") clip(location.href, "Link copied"); });
+    var p = pop(b, "pop-menu", '<div class="apps">' + ShareTools.list.map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("") + '</div><div class="zm"><span>Zoom</span><button type="button" data-z="-1" aria-label="Zoom out">\u2212</button><button type="button" data-z="0" aria-label="Back to 100%"></button><button type="button" data-z="1" aria-label="Zoom in">+</button></div>' + (editor ? [["wide", "Full width"], ["page", "Page colours"]] : []).concat([["keep", "Save to my Studio"], ["pdf", "Save as PDF"], ["print", "Print"], ["copy", "Copy the text"], ["link", "Copy the link"]]).concat(document.fullscreenEnabled ? [["full", "Full screen"]] : []).map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("")); if (!p) return; var pz = function () { $("[data-z=\"0\"]", p).textContent = Math.round((L.z || 1) * 100) + "%"; }; pz(); if (editor) { var wd = $("[data-a=wide]", p); wd.setAttribute("aria-pressed", !!L.full); editor.extra(p); }
+    p.addEventListener("click", function (e) { var x = e.target.closest("button"); if (!x) return; if (x.dataset.z) { zoom(+x.dataset.z, true); return pz(); } var a = x.dataset.a; shut(); if (x.closest(".apps")) return tool(a, b); if (a === "wide") setLook("full", !L.full); if (a === "page") openLook(b, "t"); if (a === "full") { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {}); } if (a === "keep") keep(); if (a === "pdf") pdf(); if (a === "print") print(); if (a === "copy") clip(($("#title").textContent + "\n\n" + ed.innerText).trim(), "Copied"); if (a === "link") clip(location.href, "Link copied"); });
   }
   function tool(k, b) { ShareTools.open(k, b).catch(function (e) { if (e) console.error(e); toast("That couldn\u2019t be opened. Check your connection."); }); }
   /* the note as slides (present.js), with this reader's own choices */
@@ -175,9 +185,10 @@
   fi.addEventListener("input", function () { run(); }); fi.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go(e.shiftKey ? -1 : 1); } });
   fb.addEventListener("click", function (e) { var x = e.target.closest("[data-g]"); if (!x) return; if (x.dataset.g === "x") findOff(); else go(+x.dataset.g); });
   all("[data-i]").forEach(function (b) { b.innerHTML = svg(b.dataset.i) + b.innerHTML; });
-  $(".tools").addEventListener("click", function (e) { var b = e.target.closest("[data-tool]"); if (!b || !note) return; ({ find: function () { fb.hidden ? findOn() : findOff(); }, look: openLook, more: openMore })[b.dataset.tool](b); });
+  $(".tools").addEventListener("click", function (e) { var b = e.target.closest("[data-tool]"); if (!b || !note) return; ({ find: function () { fb.hidden ? findOn() : findOff(); }, more: openMore })[b.dataset.tool](b); });
   document.head.appendChild(Object.assign(document.createElement("style"), { textContent: NoteFonts.css() }));
 
+  window.NotesFonts = { list: NoteFonts.list, of: NoteFonts.of, load: NoteFonts.load, lazy: function (box) { all("[data-fv]", box).forEach(function (x) { NoteFonts.load(NoteFonts.of(x.getAttribute("data-fv"))); }); } }; /* a canvas uses the same fonts */
   look(); load();
   document.addEventListener("visibilitychange", function () { if (!adm && !document.hidden && note && !$(".emb.full,.cr-out")) { if (editor) editor.pull(); else load(true); } }); /* back on the page: show the newest version */
 })();

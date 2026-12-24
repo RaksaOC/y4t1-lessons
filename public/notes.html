@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap">
 <link rel="stylesheet" href="app-ui.css">
+<link rel="stylesheet" href="note-bar.css">
 <style>
 /* The workspace: a sidebar of notes and a paper to write on. Colours, buttons, the frame, menus and dialogs are in app-ui.css, shared with the admin panel. */
 
@@ -79,24 +80,13 @@
 .ai-btn[aria-pressed="true"] svg{color:inherit}
 
 /* toolbar */
-.toolbar{display:flex;align-items:center;gap:2px;padding:6px 10px;border-bottom:1px solid var(--nb);overflow-x:auto;scrollbar-width:none;flex:none;background:var(--bg)}
-.toolbar::-webkit-scrollbar{display:none}
-.tb-b{height:32px;min-width:32px;padding:0 7px;border:0;background:transparent;border-radius:var(--rad-in);display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;color:var(--ink);font-size:13px;font-weight:600;flex:none;position:relative}
-.tb-b:hover{background:var(--surface-2)}
-.tb-b.on{background:color-mix(in srgb,var(--acc) 18%,var(--surface-2));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
-.tb-b:disabled{opacity:.35;cursor:default;background:transparent}
-.tb-b svg{width:17px;height:17px}
-.tb-b .car{width:10px;height:10px;opacity:.6}
-.tb-b .sw{position:absolute;left:8px;right:8px;bottom:4px;height:3px;border-radius:2px}
-.tb-sep{width:1px;height:20px;background:var(--nb);margin:0 5px;flex:none}
-.tb-sp{flex:1;min-width:8px}
 
 /* paper */
 .scroller{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;position:relative;scroll-padding:80px}
 .paper{max-width:var(--paper-w,780px);margin:0 auto;padding:38px 48px 30vh;transition:max-width .2s}
 .app.wide{--paper-w:1180px}
-.title{width:100%;border:0;outline:none;background:transparent;font-family:var(--ed-font);font-weight:800;font-size:clamp(1.9rem,3.8vw,2.6rem);line-height:1.12;letter-spacing:-.015em;padding:0;margin:0 0 10px;resize:none;overflow:hidden;display:block}
-.title::placeholder{color:color-mix(in srgb,var(--ink) 30%,transparent)}
+textarea.title{width:100%;border:0;outline:none;background:transparent;font-family:var(--ed-font);font-weight:800;font-size:clamp(1.9rem,3.8vw,2.6rem);line-height:1.12;letter-spacing:-.015em;padding:0;margin:0 0 10px;resize:none;overflow:hidden;display:block}
+textarea.title::placeholder{color:color-mix(in srgb,var(--ink) 30%,transparent)}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:12.5px;color:var(--muted);padding-bottom:16px;margin-bottom:22px;border-bottom:1px solid var(--nb)}
 .meta .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--nb);border-radius:999px;padding:2px 4px 2px 10px;background:var(--bg)}
 .meta .chip i{width:8px;height:8px;border-radius:50%}
@@ -240,58 +230,13 @@
 @keyframes dt{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:none}}
 
 /* popovers */
-.bubble{display:flex;align-items:center;gap:1px;padding:3px}
-.bubble .tb-b{height:30px;min-width:30px}
-.bubble .tb-sep{height:18px;margin:0 3px}
-.bubble .ai-mini{color:var(--acc);font-weight:700;gap:5px}
-.sw-grid{display:grid;grid-template-columns:repeat(4,30px);gap:6px;padding:8px}
-.sw-b{width:30px;height:30px;border-radius:7px;border:1px solid var(--nb);cursor:pointer;display:grid;place-items:center;font-weight:800;font-size:14px}
-.sw-b:hover{transform:scale(1.08)}
-.linkp{display:flex;gap:6px;padding:6px;align-items:center}
-.linkp input{width:260px;border:1px solid var(--nb);border-radius:6px;padding:6px 8px;background:var(--bg);outline:none;font-size:13px}
-.linkp input:focus{border-color:var(--acc)}
-.linkp a{font-size:12.5px;color:var(--link,var(--acc));max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
 .tbl-tools{display:flex;gap:2px;padding:3px}
 .tbl-tools .tb-b{height:28px;font-size:12px;padding:0 8px}
 
 /* dropdowns: the app's own select (button + listbox) */
-.dd{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 8px 0 10px;border:1px solid var(--nb);background:var(--bg);border-radius:var(--rad-in);cursor:pointer;color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap;min-width:0;flex:none;text-align:left;transition:border-color .12s,box-shadow .12s}
-.dd:hover{background:var(--surface-2)}
-.dd:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.dd[aria-expanded="true"]{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
-.dd .dd-l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.dd .dd-car{width:13px;height:13px;opacity:.6;transition:transform .16s}
-.dd[aria-expanded="true"] .dd-car{transform:rotate(180deg)}
-.dd .dd-ic{width:14px;height:14px;opacity:.7}
-.dd-dot{width:8px;height:8px;border-radius:50%;flex:none}
-.dd-tb{width:132px}
-.dd-sm{height:26px;font-size:12px;padding:0 6px 0 8px;gap:5px}
-.dd-chip{height:auto;border-radius:999px;padding:3px 7px 3px 10px;font-size:12.5px;font-weight:700}
-.dd-ft{height:auto;border:0;padding:2px 5px;font-size:12px;font-weight:500;color:var(--muted);background:none;gap:4px}
-.dd-ft:hover{color:var(--ink)}
 .dd-lang{flex:1;height:34px}
-.dd-list{min-width:180px}
-.dd-opt{padding:7px 10px}
-.dd-opt .dd-ol{flex:1;min-width:0;display:block}
-.dd-opt .dd-ol small{display:block;font-size:11.5px;color:var(--muted);font-weight:400;margin-top:1px}
-.dd-opt .k{margin-left:12px}
-.dd-ck{width:16px;height:16px;display:grid;place-items:center;opacity:0;color:var(--acc);flex:none;margin-left:6px}
-.dd-ck svg{width:15px;height:15px;opacity:1}
-.dd-opt.on .dd-ck{opacity:1}
-.dd-opt.on{font-weight:700}
-.dd-opt:focus{outline:none}
-.ft-size{font-variant-numeric:tabular-nums;min-width:36px;text-align:center;font-size:12.5px;font-weight:700;color:var(--muted)}
-.tb-type{display:inline-flex;align-items:center;gap:2px;flex:none}
-.tb-type .tb-wide{font-size:12.5px;font-weight:700;padding:0 9px}
-.dd-ft .dd-l{max-width:13ch;overflow:hidden;text-overflow:ellipsis}
 
 /* tooltips */
-.tip{position:fixed;z-index:100;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:7px;font-size:12px;line-height:1.35;max-width:260px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:2px 10px;animation:tip-in .12s ease-out}
-.tip b{font-weight:700}
-.tip kbd{background:color-mix(in srgb,var(--bg) 20%,transparent);border:0;color:inherit;font-size:11px;padding:1px 5px;justify-self:end}
-.tip small{grid-column:1 / -1;opacity:.72;font-size:11.5px}
-@keyframes tip-in{from{opacity:0;transform:translateY(-2px)}}
-@media (prefers-reduced-motion: reduce){.tip{animation:none}}
 
 /* find bar */
 .find{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px;margin:0 auto;max-width:var(--paper-w,780px);background:var(--bg);border-bottom:1px solid var(--nb)}
@@ -521,11 +466,14 @@ body.resizing iframe{pointer-events:none}
 .fv-other svg{width:56px;height:56px}
 .fv-load{padding:40px;text-align:center;color:var(--muted);font-size:13px}
 .app.dropping-files .tree{outline:2px dashed var(--acc);outline-offset:-6px;border-radius:12px}
-.dd-icon .dd-l,.dd-icon .dd-car{display:none}.dd-icon button,.dd-icon.dd-b{padding:0 6px!important}
 .fv-head h2,:root[data-app] .fv-head h2{font-size:16px!important;font-weight:800;letter-spacing:0;line-height:1.3;font-family:var(--f-body,system-ui)}
 .fv-head .btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;font-size:13px}
 .fv-head .btn svg{width:15px;height:15px}.fv-head .ib svg{width:18px;height:18px}
 .app.file-mode #ai{display:none!important}
+.app.deck-mode .toolbar,.app.deck-mode .scroller,.app.deck-mode .foot,.app.deck-mode #ai,.app.deck-mode #outline,.app.deck-mode #ai-btn,.app.deck-mode #ol-btn{display:none!important}
+.app.deck-mode .top-r{margin-left:auto}
+.deck-host{flex:1;min-height:0;min-width:0;position:relative}.deck-host[hidden]{display:none}
+.deck-w{margin:0;padding:80px 20px;text-align:center;color:var(--muted)}
 .app.file-mode .top-r,.app.no-note .top-r{margin-left:auto}
 .emb-bar b,.emb-bar span{font-family:var(--f-body,system-ui)}
 .fv-body.fv-edit{padding:0;overflow:hidden;display:flex;flex-direction:column}
@@ -572,19 +520,6 @@ body.resizing iframe{pointer-events:none}
 .tr-row.flash{animation:tr-flash 1.6s ease}
 @keyframes tr-flash{0%,35%{background:color-mix(in srgb,var(--acc) 38%,transparent);box-shadow:inset 0 0 0 1px var(--acc)}100%{background:transparent}}
 /* text size: − 17 + */
-.ft-sz{display:inline-flex;align-items:center;gap:1px;border-radius:9px}
-.ft-sz .tb-b{width:26px;font-size:16px;font-weight:600}
-input.ft-size{width:34px;height:28px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--ink);text-align:center;font:600 13px/1 var(--f-body,system-ui);padding:0;outline:0;font-variant-numeric:tabular-nums}
-input.ft-size:hover{border-color:var(--nb)}
-input.ft-size:focus{border-color:var(--acc);background:var(--bg)}
-.sz-menu{padding:6px!important;border-radius:14px!important}
-.sz-menu .menu{min-width:132px;max-height:min(60vh,440px);overflow-y:auto;gap:0;scrollbar-width:thin}
-.sz-menu .mi{justify-content:flex-start;font-variant-numeric:tabular-nums;font-size:14.5px;padding:10px 14px;border-radius:8px}
-.sz-menu .mi.on{background:var(--surface-2);font-weight:600}
-.sz-menu .mi .sz-tick{margin-left:auto;width:18px;height:18px;opacity:1;color:var(--ink)}
-.ft-sz{display:inline-flex;align-items:center;gap:0;border:1px solid var(--nb);border-radius:9px;padding:1px;height:32px;box-sizing:border-box}
-.ft-sz .tb-b{width:26px;height:28px;border-radius:7px}
-.ft-sz input.ft-size{width:36px;height:26px}
 /* pictures: their own line; from the files list, the same look plus a faint "show in files" */
 .ed .emb.emb-img{border:0;background:transparent;overflow:visible;margin:1em 0}
 .emb-img .emb-body{display:block}
@@ -631,15 +566,6 @@ input.ft-size:focus{border-color:var(--acc);background:var(--bg)}
 .ah-it:hover .ah-x{opacity:1}.ah-x:hover{color:var(--ink);background:var(--bg)}.ah-x svg{width:13px;height:13px}
 .ah-none{font-size:13px;color:var(--muted);padding:20px 8px;text-align:center}
 /* spacing pop: sliders with a number, and a segmented text position */
-.spc-pop{padding:16px 16px 14px;width:290px}
-.spc{display:grid;gap:8px}
-.spc-l{font-size:13px;font-weight:650;color:var(--ink)}
-.spc-r{display:flex;align-items:center;gap:12px;margin-bottom:6px}
-.spc-r input[type=range]{flex:1;accent-color:var(--acc);height:20px}
-.spc-n{width:54px;height:34px;border:1px solid var(--nb);border-radius:10px;background:var(--bg);color:var(--ink);text-align:center;font:600 13px/1 var(--f-body,system-ui);outline:0}
-.spc-n:focus{border-color:var(--acc)}
-.spc-sep{height:1px;background:var(--nb);margin:4px 0 6px}
-.seg sup,.seg sub{font-size:.68em}
 /* a canvas in the note: only the drawing; hover shows Open and Remove, click opens the editor */
 .ed .emb[data-kind="board"]:not(.full) .emb-bar{position:absolute;top:8px;right:8px;z-index:5;border:0;padding:3px;gap:2px;border-radius:10px;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(0,0,0,.18);opacity:0;transition:opacity .15s}
 .ed .emb[data-kind="board"]:not(.full):hover .emb-bar,.ed .emb[data-kind="board"].on:not(.full) .emb-bar{opacity:1}
@@ -697,7 +623,7 @@ input.ft-size:focus{border-color:var(--acc);background:var(--bg)}
 }
 @media (max-width:560px){
   .paper{padding:16px 14px 30vh}
-  .title{font-size:clamp(24px,7vw,32px)}
+  textarea.title{font-size:clamp(24px,7vw,32px)}
   .tpl-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .ai{width:100vw}
 }
@@ -719,14 +645,9 @@ input.ft-size:focus{border-color:var(--acc);background:var(--bg)}
 /* dragging a panel edge past its smallest size: the handle turns red, let go to fold it away */
 .rz.fold,.rz.fold:hover{background:color-mix(in srgb,#e03131 55%,transparent)!important}
 /* toolbar groups and the ... overflow */
-.tb-g{display:inline-flex;align-items:center;gap:2px;flex:none}
-.tb-g[hidden]{display:none}
 .top .toolbar{overflow:hidden}
 #more-btn.has-ovf{position:relative}
 #more-btn.has-ovf::after{content:"";position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
-.tb-ovf{display:grid;gap:4px;padding:0 4px 2px}
-.tb-ovf-g{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:9px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.tb-ovf .tb-b{position:relative}
 /* side view: panels stacked in one scroll */
 .split .sp-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px;display:flex;flex-direction:column;gap:10px;scroll-snap-type:y proximity}
 .sp-list{display:flex;flex-direction:column;gap:10px}
@@ -825,9 +746,6 @@ input.ft-size:focus{border-color:var(--acc);background:var(--bg)}
 .sh-l{display:flex;align-items:center;gap:6px;margin-top:16px}.sh-l input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--nb);border-radius:9px;background:var(--surface-2);color:var(--ink);font:13px var(--f-mono,monospace);text-overflow:ellipsis}.sh-l[hidden],.sh-c[hidden],.sh-n:empty{display:none!important}
 .sh-dlg .sh-c{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:46px;margin-top:12px;font-size:15px}.sh-c svg{width:18px;height:18px}.sh-c:disabled{opacity:.5;cursor:default}.sh-dlg .sh-n{margin:12px 0 0;font-size:13px;color:var(--muted)}
 .ai-out .emb:empty{padding:9px 12px;border:1px dashed var(--nb);border-radius:10px;color:var(--muted);font-size:12.5px;margin:8px 0}.ai-out .emb:empty::before{content:"Your file stays here"}.ai-out .emb[data-kind=board]:empty::before{content:"Your canvas stays here"}.ai-out .emb[data-kind=diagram]:empty::before{content:"Your diagram stays here"}
-.tip:not([hidden]):not(:has(kbd)){display:block;text-align:center}
-.dd-q{position:sticky;top:0;z-index:2;display:block;width:calc(100% - 8px);box-sizing:border-box;margin:2px 4px 6px;padding:8px 11px;border:1px solid var(--nb);border-radius:9px;background:var(--bg);color:var(--ink);font:13px var(--f-body,system-ui);outline:none}.dd-q:focus{border-color:var(--acc)}
-.dd-opt[hidden],.dd-list .mh[hidden]{display:none}
 /* AI suggestions in the note */
 .ai-old{display:none!important}.ed .ai-dim{opacity:.35;transition:opacity .2s}
 .ai-sug{position:relative;margin:1em 0;padding:12px 16px 10px;border-radius:14px;background:color-mix(in srgb,#2f9e44 7%,var(--bg));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#2f9e44 45%,transparent);cursor:default;user-select:text;-webkit-user-select:text}
@@ -910,6 +828,7 @@ html,body{overscroll-behavior-x:none}
 <script src="focus-timer.js" defer></script>
 <script src="tidy-sort.js" defer></script>
 <script src="note-sort.js" defer></script>
+<script src="note-bar.js" defer></script>
 <script src="notes.js" defer></script>
 <script src="offline.js" defer></script>
 </head><body>
@@ -952,6 +871,7 @@ html,body{overscroll-behavior-x:none}
     </div>
     <footer class="foot" id="foot"></footer>
     <div class="viewer" id="viewer" hidden></div>
+    <div class="deck-host" id="deck" hidden></div>
     <div class="blank" id="blank" hidden></div>
   </section>
 

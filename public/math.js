@@ -27,6 +27,59 @@
     if (!m.previousSibling || m.previousSibling.nodeType !== 3) m.before(document.createTextNode("\u200b"));
   }
   function drawAll(root, editable) { [].forEach.call(root.querySelectorAll(".math"), function (m) { draw(m); if (editable) pad(m); }); }
+  /* An equation as drawing steps, for the canvas: KaTeX lays it out off screen, big, and every letter, line and curve is written down with its
+     place. pic(tex, then) gives { ok, bad, w, h, em, ready }; not there yet: then() is called when it is. paint() draws it, sharp at any size. */
+  var PIC = {}, BIG = 160, pen = document.createElement("canvas").getContext("2d");
+  function sheet() { var l = document.querySelector('link[href="' + base + 'viewers/katex/katex.min.css"]'); return !l || l.sheet ? Promise.resolve() : new Promise(function (ok) { l.addEventListener("load", ok, { once: true }); l.addEventListener("error", ok, { once: true }); }); }
+  function pic(tex, then) {
+    var e = PIC[tex];
+    if (!e) {
+      e = PIC[tex] = { on: [] };
+      e.ready = load().then(sheet).then(function () { return steps(tex); }).then(function (r) { Object.assign(e, r); e.ok = true; }, function () { e.bad = true; if (!kP) delete PIC[tex]; }).then(function () { e.on.forEach(function (f) { f(); }); e.on = []; });
+    }
+    if (!e.ok && !e.bad && then && e.on.indexOf(then) < 0) e.on.push(then); return e;
+  }
+  async function steps(tex) {
+    var host = document.createElement("div"), ops = []; host.setAttribute("aria-hidden", "true"); host.style.cssText = "position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;width:max-content;white-space:nowrap;line-height:1.2;letter-spacing:0;color:rgb(1,2,3);font-size:" + BIG + "px";
+    host.innerHTML = K.html(tex, true); [].forEach.call(host.querySelectorAll(".katex-html > .katex-tag"), function (t) { t.style.cssText += ";position:static;margin-left:2em"; }); document.body.appendChild(host);
+    try {
+      var words = [], tw = document.createTreeWalker(host, 4), fontOf = function (c) { return c.fontStyle + " " + c.fontWeight + " " + c.fontSize + " " + c.fontFamily; };
+      while (tw.nextNode()) if (tw.currentNode.nodeValue.replace(/[\u200b\u2060\ufeff]/g, "").trim()) words.push(tw.currentNode);
+      await Promise.all(words.map(function (n) { return document.fonts.load(fontOf(getComputedStyle(n.parentNode)), n.nodeValue).catch(function () {}); }));
+      /* a base is as wide as its part of the equation, and its strut as tall */
+      var B = [].slice.call(host.querySelectorAll(".katex-html > .katex-base,.katex-html > .katex-tag")).map(function (x) { var r = x.getBoundingClientRect(), t = x.querySelector(".katex-strut"), q = t ? t.getBoundingClientRect() : r; return { left: r.left, right: r.right, top: q.top, bottom: q.bottom }; }); if (!B.length) B = [host.getBoundingClientRect()];
+      var P = BIG * 0.08, X = Math.min.apply(null, B.map(function (r) { return r.left; })) - P, Y = Math.min.apply(null, B.map(function (r) { return r.top; })) - P, W = Math.max.apply(null, B.map(function (r) { return r.right; })) + P - X, H = Math.max.apply(null, B.map(function (r) { return r.bottom; })) + P - Y;
+      var col = function (c) { return c === "rgb(1, 2, 3)" ? "" : c; }, clear = function (c) { return c === "transparent" || /^rgba\(.*, 0\)$/.test(c); }, box = function (r, c) { if (r[2] > 0 && r[3] > 0 && !clear(c)) ops.push({ r: [r[0] - X, r[1] - Y, r[2], r[3]], c: col(c) }); };
+      var walk = function (n, clip) {
+        if (n.nodeType === 3) {
+          var s = n.nodeValue.replace(/[\u200b\u2060\ufeff]/g, ""); if (!s.trim()) return; var c = getComputedStyle(n.parentNode), g = document.createRange(); if (clear(c.color)) return; g.selectNodeContents(n); var q = g.getBoundingClientRect();
+          pen.font = fontOf(c); var m = pen.measureText("x"), up = m.fontBoundingBoxAscent, dn = m.fontBoundingBoxDescent; ops.push({ t: s, f: pen.font, x: q.left - X, y: q.top + (q.height - up - dn) / 2 + up - Y, c: col(c.color) }); return;
+        }
+        if (n.nodeType !== 1) return; var r = n.getBoundingClientRect(), cs = getComputedStyle(n);
+        if (n.tagName.toLowerCase() === "svg") {
+          var vb = n.viewBox.baseVal, cl = { l: Math.max(r.left, clip.l), t: Math.max(r.top, clip.t), r: Math.min(r.right, clip.r), b: Math.min(r.bottom, clip.b) }, has = vb && vb.width > 0, sx = has ? r.width / vb.width : 1, sy = has ? r.height / vb.height : 1, ar = n.getAttribute("preserveAspectRatio") || "xMidYMid meet", ox = r.left, oy = r.top;
+          if (has && !/none/.test(ar)) { var k = /slice/.test(ar) ? Math.max(sx, sy) : Math.min(sx, sy); sx = sy = k; ox += (r.width - vb.width * k) * (/xMin/.test(ar) ? 0 : /xMax/.test(ar) ? 1 : 0.5); oy += (r.height - vb.height * k) * (/YMin/.test(ar) ? 0 : /YMax/.test(ar) ? 1 : 0.5); }
+          [].forEach.call(n.querySelectorAll("path,line"), function (p) {
+            var o = { k: [cl.l - X, cl.t - Y, cl.r - cl.l, cl.b - cl.t], c: col(cs.color) };
+            if (p.tagName === "path") { o.p = new Path2D(p.getAttribute("d")); o.m = [sx, sy, ox - (has ? vb.x * sx : 0) - X, oy - (has ? vb.y * sy : 0) - Y]; } else o.l = [p.x1.baseVal.value + r.left - X, p.y1.baseVal.value + r.top - Y, p.x2.baseVal.value + r.left - X, p.y2.baseVal.value + r.top - Y, parseFloat(getComputedStyle(p).strokeWidth) || 2];
+            ops.push(o);
+          }); return;
+        }
+        if (n.classList.contains("katex-mathml")) return; if (cs.overflowX !== "visible" || cs.overflowY !== "visible") clip = { l: cs.overflowX === "visible" ? clip.l : Math.max(clip.l, r.left), t: cs.overflowY === "visible" ? clip.t : Math.max(clip.t, r.top), r: cs.overflowX === "visible" ? clip.r : Math.min(clip.r, r.right), b: cs.overflowY === "visible" ? clip.b : Math.min(clip.b, r.bottom) };
+        box([r.left, r.top, r.width, r.height], cs.backgroundColor); var bw = function (q) { return cs["border" + q + "Style"] === "none" ? 0 : parseFloat(cs["border" + q + "Width"]) || 0; }, T = bw("Top"), R = bw("Right"), D = bw("Bottom"), L = bw("Left");
+        if (T) box([r.left, r.top, r.width, T], cs.borderTopColor); if (D) box([r.left, r.bottom - D, r.width, D], cs.borderBottomColor); if (L) box([r.left, r.top, L, r.height], cs.borderLeftColor); if (R) box([r.right - R, r.top, R, r.height], cs.borderRightColor);
+        [].forEach.call(n.childNodes, function (x) { walk(x, clip); });
+      };
+      walk(host, { l: -1e6, t: -1e6, r: 1e6, b: 1e6 }); return { ops: ops, w: W, h: H, em: BIG };
+    } finally { host.remove(); }
+  }
+  function paint(c, e, x, y, k, color) {
+    c.save(); c.translate(x, y); c.scale(k, k); c.textAlign = "left"; c.textBaseline = "alphabetic"; c.setLineDash([]);
+    e.ops.forEach(function (o) {
+      c.fillStyle = c.strokeStyle = o.c || color; if (o.r) return c.fillRect(o.r[0], o.r[1], o.r[2], o.r[3]); if (o.t) { c.font = o.f; return c.fillText(o.t, o.x, o.y); }
+      c.save(); c.beginPath(); c.rect(o.k[0], o.k[1], o.k[2], o.k[3]); c.clip(); if (o.p) { c.translate(o.m[2], o.m[3]); c.scale(o.m[0], o.m[1]); c.fill(o.p); } else { c.lineWidth = o.l[4]; c.beginPath(); c.moveTo(o.l[0], o.l[1]); c.lineTo(o.l[2], o.l[3]); c.stroke(); } c.restore();
+    }); c.restore();
+  }
   /* back to the plain span that is saved */
   function undraw(root) {
     [].forEach.call(root.querySelectorAll(".math"), function (m) {
@@ -119,7 +172,7 @@
     close();
     var box = document.createElement("div"); box.className = "mk"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Equation");
     var block = !!o.block, raw = false, tab = 0, field = null;
-    box.innerHTML = '<div class="mk-top"><b>Equation</b><span class="mk-seg" role="group" aria-label="Where it goes"><button type="button" data-b="0">In the line</button><button type="button" data-b="1">On its own line</button></span>' +
+    box.innerHTML = '<div class="mk-top"><b>Equation</b>' + (o.alone ? "" : '<span class="mk-seg" role="group" aria-label="Where it goes"><button type="button" data-b="0">In the line</button><button type="button" data-b="1">On its own line</button></span>') +
       '<span class="mk-seg"><button type="button" data-raw aria-pressed="false" title="Type LaTeX code instead">LaTeX</button></span>' + (o.onSmart ? '<button type="button" class="mk-sm" data-sm title="Type it in your own words, the AI writes it">' + svg("spark") + "Smart</button>" : "") +
       (o.onDelete ? '<button type="button" class="mk-ib" data-del aria-label="Delete the equation" title="Delete">' + svg("trash") + "</button>" : "") + '<button type="button" class="mk-ib" data-x aria-label="Close" title="Close (Esc)">' + svg("x") + "</button></div>" +
       '<div class="mk-box"><div class="mk-f"><textarea class="mk-tex ta-plain" rows="2" spellcheck="false" aria-label="LaTeX" placeholder="\\frac{a}{b}"></textarea></div><button type="button" class="mk-ok">' + (o.tex ? "Done" : "Insert") + "</button></div>" +
@@ -171,5 +224,5 @@
       field.setValue(o.tex || ""); field.addEventListener("input", sync); if (!raw) field.focus(); sync();
     }, function () { box.querySelector("[data-raw]").click(); });
   }
-  window.HubMath = { load: load, draw: draw, pad: pad, drawAll: drawAll, undraw: undraw, fromAi: fromAi, toAi: toAi, edit: edit, close: close, span: span, isOpen: function () { return !!open; }, html: function (t, b) { return K ? K.html(t, b) : ""; }, mathml: function (t, b) { return K ? K.mathml(t, b) : esc(t); } };
+  window.HubMath = { pic: pic, paint: paint, load: load, draw: draw, pad: pad, drawAll: drawAll, undraw: undraw, fromAi: fromAi, toAi: toAi, edit: edit, close: close, span: span, isOpen: function () { return !!open; }, html: function (t, b) { return K ? K.html(t, b) : ""; }, mathml: function (t, b) { return K ? K.mathml(t, b) : esc(t); } };
 })();

@@ -12,6 +12,14 @@
     if (img) return /^data:image\/(png|jpe?g|gif|webp|avif);base64,[a-z0-9+\/=\s]+$/i.test(u) || /^https?:\/\//i.test(u);
     return /^(https?:|mailto:|#)/i.test(u);
   }
+  /* the pictures in a paste. Words win only when what came with them is a picture of those words (Word, Excel) */
+  function pics(cd) {
+    var f = [].slice.call(cd.files || []), h = cd.getData("text/html"), t = cd.getData("text/plain").trim(), m;
+    if (!f.length) f = [].filter.call(cd.items || [], function (x) { return x.kind === "file"; }).map(function (x) { return x.getAsFile(); }).filter(Boolean); f = f.filter(function (x) { return /^image\//.test(x.type); });
+    if (!f.length && (m = /^data:(image\/(?:png|jpe?g|gif|webp|avif));base64,([a-z0-9+\/=\s]+)$/i.exec(t))) { try { f = [new File([Uint8Array.from(atob(m[2].replace(/\s/g, "")), function (c) { return c.charCodeAt(0); })], "pasted." + m[1].split("/")[1], { type: m[1].toLowerCase() })]; } catch (e) {} return f; }
+    if (f.length && h && !/<img[\s>]|v:imagedata/i.test(h)) { var d = new DOMParser().parseFromString(h, "text/html"); [].forEach.call(d.querySelectorAll("style,script,title"), function (x) { x.remove(); }); var w = d.body.textContent.trim(); if (w && !/^(https?|file):\S+$/i.test(w) && !f.some(function (x) { return x.name === w; })) return []; }
+    return f;
+  }
   /* own: content from this editor (keep its colours and alignment). Otherwise (paste, import, AI) drop colours. */
   /* a cropped picture remembers the whole one (a file on this device) and the part that is showing */
   function orig(from, to) {
@@ -133,5 +141,5 @@
     var d = new DOMParser().parseFromString("<body>" + html.replace(/<\/(p|h[1-6]|li|div|pre|blockquote|td|th|tr)>|<br\s*\/?>/gi, " $&"), "text/html");
     return (d.body.textContent || "").replace(/\s+/g, " ").trim();
   }
-  window.NoteClean = { clean: clean, textOf: textOf, safeUrl: safeUrl, mathNode: mathNode, look: look, fxCss: fxCss };
+  window.NoteClean = { pics: pics, noPic: "That picture can\u2019t be pasted. Right-click it and choose Copy image.", clean: clean, textOf: textOf, safeUrl: safeUrl, mathNode: mathNode, look: look, fxCss: fxCss };
 })();

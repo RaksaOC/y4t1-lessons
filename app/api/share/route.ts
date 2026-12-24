@@ -4,6 +4,7 @@ import { publish, noteRoom } from "@/lib/bus";
 import { getDb } from "@/lib/db";
 import { json, originAllowed, rateLimited } from "@/lib/guard";
 import { cleanHtml } from "@/lib/note-html";
+import { cleanBoard } from "@/lib/note-board";
 import { MAX_FILES } from "@/lib/files";
 import { getNote, history, MAX_NOTE, newId, putNote, type Note } from "@/lib/notes";
 
@@ -13,8 +14,9 @@ import { getNote, history, MAX_NOTE, newId, putNote, type Note } from "@/lib/not
    GET    ?id=<link>            the note (anyone with the link)
    GET    ?id=<link>&file=<id>  a picture in it
    GET                          my own links
-   PUT    ?id=<link>  { rev, title, html, c }   an edit, on a link that allows it. rev is the version it was made from: if the note
-                                has moved on, the answer is 409 with the newest one, and the page puts the two together
+   PUT    ?id=<link>  { rev, title, html, boards?, c }   an edit, on a link that allows it. rev is the version it was made from: if the
+                                note has moved on, the answer is 409 with the newest one, and the page puts the two together. boards:
+                                the canvases that were drawn on, { id: drawing }
    POST   ?copy=<link>          a copy of the note, with its pictures, for my own Studio
    POST   { note, edit? }       make a link for my note (or get the one it has); edit: people with the link can change it
    POST   ?id=<link>&file=<id>  body = a picture, for a note that uses one from my files; without file, on an edit link: a new picture
@@ -65,11 +67,16 @@ export async function PUT(req: Request): Promise<Response> {
   if (!s || !got) return json({ error: "gone" }, 404);
   if (!s.edit) return json({ error: "read only" }, 403);
   if (Number(req.headers.get("content-length")) > MAX_NOTE) return json({ error: "too large" }, 413);
-  let b: { rev?: number; title?: string; html?: string; c?: string };
+  let b: { rev?: number; title?: string; html?: string; c?: string; boards?: Record<string, unknown> };
   try { b = await req.json(); } catch { return json({ error: "bad request" }, 400); }
   if (typeof b.html !== "string" || typeof b.title !== "string" || b.html.length > MAX_NOTE) return json({ error: "bad request" }, 400);
   if (b.rev !== got.rev) return json(asText(got.note, got.rev), 409);
   const n: Note = { ...got.note, title: b.title.replace(/\s+/g, " ").trim().slice(0, 300), html: cleanHtml(b.html), updated: Date.now() };
+  if (b.boards && typeof b.boards === "object") { // the canvases they drew on: only ones that are in the note
+    const boards: Record<string, unknown> = { ...(got.note.boards ?? {}) };
+    for (const [k, v] of Object.entries(b.boards).slice(0, 50)) if (NOTE.test(k) && n.html.includes(`data-board="${k}"`)) { const d = cleanBoard(v); if (!d) return json({ error: "bad request" }, 400); boards[k] = d; }
+    n.boards = boards;
+  }
   if (!putNote(s.user_id, n, String(b.c ?? ""), "", history(s.user_id, got.note, 0, 10 * 60_000))) return json({ error: "storage full" }, 413);
   return json({ rev: readNote(s.user_id, s.note_id)?.rev ?? 0, updated: n.updated });
 }

@@ -230,7 +230,7 @@ export const TOOLS: Tool[] = [
     }, ["id"]),
     run: (a, me) => {
       const { note: n, rev } = note(me, need(a, "id")); if (n.trashed) no("This note is in the trash. Restore it first with organize_notes.");
-      const E = a.edits === undefined ? [] : Array.isArray(a.edits) && a.edits.length <= 100 ? (a.edits as Args[]) : no("edits must be a list."), t = str(a, "title"), v = int(a, "version"); if (!E.length && t === undefined) no("Nothing to change: give edits or a title.");
+      const E = a.edits === undefined ? [] : Array.isArray(a.edits) && a.edits.length <= 100 ? (a.edits as Args[]) : no("edits must be a list."), t = str(a, "title"), v = int(a, "version"); if (!E.length && t === undefined) no("Nothing to change: give edits or a title."); if (E.length && n.kind === "deck") no("This is a presentation: its slides can only be changed in Studio. You can read it and rename it.");
       if (v !== undefined && v !== rev) no(`The note has changed since you read it (it is at version ${rev} now). Read it again, then send the edits for what it says now.`);
       const B = blocks(n.html), before = B.map(() => [] as El[]), after = B.map(() => [] as El[]), self: (El[] | null)[] = B.map(() => null), head: El[] = [], tail: El[] = [];
       E.forEach((e, i) => {
@@ -296,7 +296,7 @@ export const TOOLS: Tool[] = [
       } } }),
     }, ["note", "items"]),
     run: (a, me) => {
-      const { note: n } = note(me, need(a, "note")), cv = str(a, "canvas"), H = int(a, "height"); if (n.trashed) no("This note is in the trash.");
+      const { note: n } = note(me, need(a, "note")), cv = str(a, "canvas"), H = int(a, "height"); if (n.trashed) no("This note is in the trash."); if (n.kind === "deck") no("This is a presentation: its slides can only be changed in Studio.");
       const doc = cv ? own(n, cv) : { v: 1, board: "white", items: [] as Item[] }, board = one(a.board, BOARDS, String(doc.board ?? "white")), have = bool(a, "clear") ? [] : (doc.items ?? []), made = draw(a.items, board === "dark" || board === "chalk", have, me);
       if (have.length + made.length > 2000) no("There are too many things on this canvas.");
       const id = cv ?? newId(), boards = { ...(n.boards ?? {}), [id]: { ...doc, board, items: [...have, ...made] } }, ys = made.flatMap((i) => (typeof i.y === "number" ? [i.y, i.y + (i.h as number)] : [])), tall = Math.max(260, Math.min(1200, H ?? (ys.length ? Math.max(...ys) - Math.min(...ys) + 80 : 420)));
