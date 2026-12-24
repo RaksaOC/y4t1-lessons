@@ -612,15 +612,16 @@
       saveFolders(); renderSide();
     });
   }
-  /* Tidy, in the sort menu: loose notes into folders by subject. note-sort.js shows the plan, this moves what was left ticked */
+  /* Tidy, in the sort menu: loose notes into folders by what they say. note-sort.js shows the plan and the sorting, this moves what was left ticked */
   function tidyUp() {
     save();
     NoteSort.open({
-      el: el, esc: esc, ic: ic, plural: plural, path: pathText, move: moveSorted,
-      folders: FOLDERS.map(function (f) { return { id: f.id, name: f.n, parent: f.parent }; }),
-      notes: Object.keys(N).map(function (k) { return N[k]; }).filter(function (n) { return !n.trashed; }).map(function (n) { return { id: n.id, title: n.title, text: noteText(n), folder: liveFolder(n.folder), subject: n.subject ? subj(n.subject).n : "" }; })
+      el: el, esc: esc, ic: ic, plural: plural, path: pathText, move: moveSorted, show: openNote, toast: toast, colors: F_COLORS,
+      folders: FOLDERS.map(function (f) { return { id: f.id, name: f.n, parent: f.parent, color: f.c }; }),
+      notes: Object.keys(N).map(function (k) { return N[k]; }).filter(function (n) { return !n.trashed; }).map(function (n) { return { id: n.id, title: n.title, text: noteText(n), folder: liveFolder(n.folder), html: n.html, deck: n.kind === "deck" }; })
     });
   }
+  /* gives back which notes moved, whether the browser ran out of room, and undo() */
   function moveSorted(groups) {
     save();
     var made = [], moved = [], full = false;
@@ -630,7 +631,7 @@
       if (!to) {
         var same = FOLDERS.filter(function (f) { return !f.parent && f.n.toLowerCase() === g.name.toLowerCase(); })[0];
         if (same) to = same.id;
-        else { var f = { id: uid(), n: g.name, c: F_COLORS[FOLDERS.length % F_COLORS.length], parent: "" }; FOLDERS.push(f); made.push(f.id); to = f.id; saveFolders(); }
+        else { var f = { id: uid(), n: g.name, c: g.color || F_COLORS[FOLDERS.length % F_COLORS.length], parent: "" }; FOLDERS.push(f); made.push(f.id); to = f.id; saveFolders(); }
       }
       ids.forEach(function (id) {
         if (full) return;
@@ -640,13 +641,13 @@
       folderPath(to).forEach(function (f) { U.open[f.id] = true; });
     });
     var paint = function () { saveU(); renderSide(); paintMeta(); paintCrumb(); paintFoot(); };
-    paint(); if (full || !moved.length) return;
-    toast("Moved " + plural(moved.length, "note"), "Undo", function () {
+    paint();
+    return { moved: moved.map(function (m) { return m.id; }), full: full, undo: function () {
       save();
       moved.forEach(function (m) { var n = N[m.id]; if (n && n.folder === m.to) { n.folder = m.was; persist(n); } });
       FOLDERS = FOLDERS.filter(function (f) { var k = kids(f.id); return made.indexOf(f.id) < 0 || k.fo.length + k.no.length + k.fi.length; }); saveFolders();
       paint();
-    });
+    } };
   }
   function folderMenu(anchor, id) {
     var f = folderById(id); if (!f) return;
