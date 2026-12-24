@@ -13,7 +13,7 @@
   var LS; try { LS = window.localStorage; LS.getItem("x"); } catch (e) { return; }
   var P = Storage.prototype, raw = { get: P.getItem, set: P.setItem, rem: P.removeItem, clear: P.clear, key: P.key };
   var META = "sync:meta", DIRTY = "sync:dirty", USER = "sync:user", SINCE = "sync:since", WHEN = "sync:when";
-  var SKIP = /^sync:|^hub-focus-run|gemini-key|token|secret|password/i;
+  var SKIP = /^sync:|^hub-focus-run|^hub-web-|gemini-key|token|secret|password/i;
   var API = "/api/", api = window.StudyHubSync = { push: function (k) { return push(k); }, pull: function () { return pull(); }, user: function () { return user; }, hook: null };
 
   function rd(k) { return raw.get.call(LS, k); }
