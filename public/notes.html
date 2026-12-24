@@ -316,7 +316,7 @@ kbd{font-family:var(--f-mono);font-size:11.5px;background:var(--surface-2);borde
 :root .brand h1{font-family:"Anton","Oswald","Impact","Arial Narrow",sans-serif!important;font-weight:400!important;text-transform:uppercase!important;letter-spacing:.01em!important}
 .brand h1{font-size:20px;display:flex;align-items:center;gap:10px;min-width:0}.brand a.lp-br{--h:38px;--n:29px;--g:9px;opacity:1;color:var(--ink)}.brand a.lp-br:hover{text-decoration:none}.brand .sb-ico{width:auto;height:var(--h)}.sb-ico{width:50px;height:34px;flex:none;display:block}
 .tree-head{display:flex;align-items:center;gap:2px;padding:8px 10px 4px 14px;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.tree-head .th-l{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+.tree-head .th-l{flex:1;display:flex;align-items:center;gap:6px;min-width:0}.tree-head .th-p{font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tree-head .ib{width:26px;height:26px}.tree-head .ib svg{width:15px;height:15px}
 .tree-head .th-back{border:0;background:none;color:var(--ink);font:inherit;font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:3px 6px 3px 2px;border-radius:6px}
 .tree-head .th-back:hover{background:var(--surface-2,rgba(128,128,128,.14))}
@@ -849,7 +849,7 @@ html,body{overscroll-behavior-x:none}
   <div class="scrim" id="scrim"></div>
   <aside class="side" id="side" aria-label="Your notes and files">
     <div class="side-top">
-      <div class="brand"><h1><a class="lp-br" href="/landing.html" aria-label="Spacebar, front page"><img class="sb-ico" alt="" width="50" height="34" src="logo.svg"><b aria-hidden="true"><span>Space</span><i></i>Bar</b></a></h1></div>
+      <div class="brand"><h1><a class="lp-br" href="projects.html" aria-label="Spacebar, all projects"><img class="sb-ico" alt="" width="50" height="34" src="logo.svg"><b aria-hidden="true"><span>Space</span><i></i>Bar</b></a></h1></div>
       <label class="srch"><span class="sr">Search your notes and files</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="q" type="search" placeholder="Search" autocomplete="off" title="Search" data-hint="Searches note titles and text, and file names. Enter opens the first"></label>
     </div>
     <div class="tree-head" id="tree-head"></div>

@@ -14,7 +14,7 @@
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var LS = window.localStorage;
   var app = $("#app"), paper = $("#paper"), scroller = $("#scroller"), titleEl = $("#title"), ed = $("#ed");
-  var PFX = "hub-note-", HPFX = "hub-notehist-", DPFX = "hub-deck-", UIK = "hub-notes-ui", FK = "hub-notes-folders";
+  var PFX = "hub-note-", HPFX = "hub-notehist-", DPFX = "hub-deck-", UIK = "hub-notes-ui", FK = "hub-notes-folders", HOMEK = "hub-project-home";
   var MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   var MOD = MAC ? "⌘" : "Ctrl+";
 
@@ -381,7 +381,7 @@
   var layoutMine = false, LAYOUT = ["split", "panes", "splitW"];
   function saveLayout() { layoutMine = true; saveU(); }
   function saveU() { var o = uiObj(); if (!layoutMine) { var old = jget(UIK, {}); LAYOUT.forEach(function (k) { o[k] = old[k]; }); } jset(UIK, o); }
-  function uiObj() { return ({ folder: U.folder, sort: U.sort, sel: U.sel, side: U.side, wide: U.wide, hLine: U.hLine || undefined, font: U.font, size: U.size, ai: U.ai, open: U.open, cwd: U.cwd, pinOnly: U.pinOnly, sideW: U.sideW, aiW: U.aiW,
+  function uiObj() { return ({ folder: U.folder, sort: U.sort, sel: U.sel, side: U.side, wide: U.wide, hLine: U.hLine || undefined, font: U.font, size: U.size, ai: U.ai, open: U.open, cwd: U.cwd, proj: U.proj, last: U.last, pinOnly: U.pinOnly, sideW: U.sideW, aiW: U.aiW,
     zoom: U.zoom, recent: U.recent, recentOpen: U.recentOpen, aiView: U.aiView, aiFloat: U.aiFloat, ls: U.ls, lh: U.lh, spell: U.spell, gram: U.gram,
     split: U.split, sideTab: U.sideTab, pinH: U.pinH, splitW: U.splitW, panes: Array.isArray(U.panes) ? U.panes.map(function (p) { return { k: p.k, t: p.t, id: p.id, url: p.url, tabs: p.t === "web" && Array.isArray(p.tabs) && p.tabs.length > 1 ? p.tabs.map(function (x) { return { url: x.url, z: x.z }; }) : undefined, at: p.t === "web" && p.tabs && p.tabs.length > 1 ? p.at : undefined, c: p.c || undefined, p: p.p || undefined, z: p.z || undefined, h: p.h || undefined, text: p.t === "text" ? String(p.text || "").slice(0, 200000) : undefined, name: p.name || undefined, y: p.y || undefined }; }) : undefined }); }
   U.outline = false; if (U.folder !== "trash") U.folder = "all";
@@ -408,18 +408,26 @@
   function loadFolders() {
     var a = jget(FK, []);
     FOLDERS = Array.isArray(a) ? a.filter(function (f) { return f && f.id && typeof f.n === "string"; }) : [];
-    FOLDERS.forEach(function (f) { f.parent = f.parent || ""; if (f.parent && !FOLDERS.some(function (x) { return x.id === f.parent; })) f.parent = ""; });
+    FOLDERS.forEach(function (f) { f.parent = f.parent || ""; if (f.parent && !FOLDERS.some(function (x) { return x.id === f.parent; })) f.parent = ""; if (f.parent) delete f.p; });
   }
   function saveFolders() { jset(FK, FOLDERS); }
   function folderById(id) { for (var i = 0; i < FOLDERS.length; i++) if (FOLDERS[i].id === id) return FOLDERS[i]; return null; }
-  function folderPath(id) { var out = [], f = folderById(id), guard = 0; while (f && guard++ < 50) { out.unshift(f); f = folderById(f.parent); } return out; }
+  function folderPath(id) { var out = [], f = folderById(id), guard = 0; while (f && !f.p && guard++ < 50) { out.unshift(f); f = folderById(f.parent); } return out; }
+  /* projects (projects.html makes and sorts them): a folder at the top marked p, and everything of one project is inside it. What is in none
+     belongs to the first project, "home", which has no folder of its own. The sidebar shows one project at a time, U.proj */
+  function root() { var f = folderById(U.proj); return f && f.p ? f.id : ""; }
+  function projOf(fid) { var f = folderById(fid), guard = 0; while (f && f.parent && guard++ < 50) f = folderById(f.parent); return f && f.p ? f.id : ""; }
+  function here(x) { return projOf(x.folder) === root(); }
+  function spot(id) { return id === "home" ? "" : liveFolder(id) || root(); } /* where something goes: the folder asked for, or the top of the open project */
+  function projName(id) { var f = folderById(id), h = jget(HOMEK, null); return f ? f.n : (h && h.n) || "My notes"; }
+  function toProject(id) { id = id || ""; if (id === root()) { U.proj = id; return; } U.proj = id; U.cwd = id; U.pinOnly = false; qEl.value = ""; }
   function isInside(fid, maybeParent) { var f = folderById(fid), guard = 0; while (f && guard++ < 50) { if (f.id === maybeParent) return true; f = folderById(f.parent); } return false; }
   var F_COLORS = ["#4c6ef5", "#12b886", "#fab005", "#f76707", "#e64980", "#7950f2", "#15aabf", "#82c91e"];
   var fEdit = null; /* { id: "new" or a folder id, parent } while a name is being typed */
   if (!U.open || typeof U.open !== "object") U.open = {};
   function liveFolder(id) { return id && folderById(id) ? id : ""; }
   function moveNode(k, id, to) {
-    to = liveFolder(to);
+    to = spot(to); var from = k === "folder" ? id : ((k === "note" ? N : FILES)[id] || {}).folder, away = projOf(from) !== projOf(to);
     if (k === "note") { var n = N[id]; if (!n || n.folder === to) return; n.folder = to; persist(n); }
     else if (k === "file") { var fm = FILES[id]; if (!fm || fm.folder === to) return; fm.folder = to; fileMeta(fm); }
     else if (k === "folder") {
@@ -428,7 +436,7 @@
     }
     if (to) U.open[to] = true;
     saveU(); renderSide(); paintFoot();
-    var t = folderById(to); toast(t ? "Moved to " + t.n : "Moved to the top level");
+    var t = folderById(to); toast(away ? "Moved to " + projName(projOf(to)) : t && !t.p ? "Moved to " + t.n : "Moved to the top level");
   }
   function moveToFolder(id, fid) { moveNode("note", id, fid); }
   function noteSort(x, y) {
@@ -440,13 +448,13 @@
   function filtered() {
     var q = qEl.value.trim().toLowerCase(), qs = q ? q.split(/\s+/) : [];
     return Object.keys(N).map(function (k) { return N[k]; }).filter(function (n) {
-      if (!inFolder(n, U.folder === "trash" ? "trash" : U.pinOnly ? "pinned" : "all")) return false;
+      if (!inFolder(n, U.folder === "trash" ? "trash" : U.pinOnly ? "pinned" : "all") || (U.folder !== "trash" && !here(n))) return false;
       if (qs.length) { var hay = (n.title + " " + noteText(n)).toLowerCase(); for (var i = 0; i < qs.length; i++) if (hay.indexOf(qs[i]) < 0) return false; }
       return true;
     }).sort(noteSort);
   }
   function kids(pid) {
-    var fo = FOLDERS.filter(function (f) { return f.parent === pid; }).sort(function (a, b) { return a.n.localeCompare(b.n); });
+    var fo = FOLDERS.filter(function (f) { return f.parent === pid && !f.p; }).sort(function (a, b) { return a.n.localeCompare(b.n); });
     var no = Object.keys(N).map(function (k) { return N[k]; }).filter(function (n) { return !n.trashed && liveFolder(n.folder) === pid; }).sort(noteSort);
     var fi = Object.keys(FILES).map(function (k) { return FILES[k]; }).filter(function (f) { return !f.att && !f.trashed && liveFolder(f.folder) === pid; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
     return { fo: fo, no: no, fi: fi };
@@ -481,7 +489,7 @@
   }
   function fileRow(f, d, withPath) {
     var K = fileKind(f.name, f.type);
-    return '<div class="tr-row tr-file' + (U.sel === "file:" + f.id ? " on" : "") + '" role="treeitem" tabindex="-1" data-k="file" data-id="' + f.id + '" style="--d:' + d + '"' + (f.trashed ? "" : ' draggable="true"') + ' data-tip="' + esc(f.name) + '" data-hint="' + esc(KIND_NAME[K] + " · " + bytes(f.size) + (withPath && f.folder ? " · " + pathText(f.folder) : "")) + '">' +
+    return '<div class="tr-row tr-file' + (U.sel === "file:" + f.id ? " on" : "") + '" role="treeitem" tabindex="-1" data-k="file" data-id="' + f.id + '" style="--d:' + d + '"' + (f.trashed ? "" : ' draggable="true"') + ' data-tip="' + esc(f.name) + '" data-hint="' + esc(KIND_NAME[K] + " · " + bytes(f.size) + (withPath && pathText(f.folder) ? " · " + pathText(f.folder) : "")) + '">' +
       fileIcon(K, "fi") + '<span class="nm">' + esc(f.name) + "</span>" +
       '<span class="tr-tools">' + (f.trashed ? '<button type="button" data-act="frestore" aria-label="Restore">' + ic("restore") + '</button><button type="button" data-act="fpurge" aria-label="Delete forever">' + ic("x") + "</button>" : '<button type="button" data-act="fmenu" aria-label="More">' + ic("more") + "</button>") + "</span></div>";
   }
@@ -510,8 +518,8 @@
     var box = $("#recent"); if (!box) return;
     var items = (U.recent || []).map(function (k) {
       var id = k.slice(5);
-      if (k.indexOf("note:") === 0) { var n = N[id]; return n && !n.trashed ? { k: k, on: cur && cur.id === id, icon: iconOf(n), name: n.title.trim() || "Untitled" } : null; }
-      var f = FILES[id]; return f && !f.trashed && !f.att ? { k: k, on: U.sel === k, icon: fileIcon(fileKind(f.name, f.type), "fi"), name: f.name } : null;
+      if (k.indexOf("note:") === 0) { var n = N[id]; return n && !n.trashed && here(n) ? { k: k, on: cur && cur.id === id, icon: iconOf(n), name: n.title.trim() || "Untitled" } : null; }
+      var f = FILES[id]; return f && !f.trashed && !f.att && here(f) ? { k: k, on: U.sel === k, icon: fileIcon(fileKind(f.name, f.type), "fi"), name: f.name } : null;
     }).filter(Boolean).slice(0, 6);
     box.hidden = !items.length || U.folder === "trash" || !!qEl.value.trim();
     if (box.hidden) return;
@@ -533,7 +541,7 @@
         (trashCount() ? '<button type="button" class="ib" data-th="empty" data-tip="Empty the trash" data-hint="Deletes everything in it for good">' + ic("trash") + "</button>" : "");
       return;
     }
-    th.innerHTML = '<span class="th-l">' + (qEl.value.trim() ? "Results" : "Browser") + '</span>' +
+    th.innerHTML = '<span class="th-l">' + (qEl.value.trim() ? "Results" : '<b class="th-p">' + esc(projName(root())) + "</b>") + '</span>' +
       '<button type="button" class="ib" data-th="new" aria-haspopup="menu" aria-label="New note" data-tip="New note" data-hint="Blank or from a template, inside the folder you have open. Drag files from your computer onto the list to add them">' + ic("fileplus") + "</button>" +
       '<button type="button" class="ib" data-th="folder" aria-label="New folder" data-tip="New folder" data-hint="Inside the folder you have open">' + ic("folderPlus") + "</button>" +
       '<span id="sort"></span>';
@@ -541,7 +549,7 @@
   }
   function trashCount() { return Object.keys(N).filter(function (k) { return N[k].trashed; }).length + Object.keys(FILES).filter(function (k) { return FILES[k].trashed && !FILES[k].att; }).length; }
   function renderPinRow() {
-    var pr = $("#pin-row"), c = Object.keys(N).filter(function (k) { return N[k].pinned && !N[k].trashed; }).length;
+    var pr = $("#pin-row"), c = Object.keys(N).filter(function (k) { return N[k].pinned && !N[k].trashed && here(N[k]); }).length;
     if (!c || U.folder === "trash") { pr.hidden = true; if (U.pinOnly && !c) U.pinOnly = false; return; }
     pr.hidden = false;
     pr.innerHTML = '<button type="button" class="pin-tg" aria-pressed="' + !!U.pinOnly + '" data-tip="Only pinned notes" data-hint="Switch on to show just the notes you pinned">' + ic("pin") + 'Pinned <span class="ct">' + c + '</span><span class="sw-tg"></span></button>';
@@ -559,19 +567,19 @@
     }
     if (q || U.pinOnly) {
       var ns = filtered(), lq = q.toLowerCase();
-      var fs = q ? Object.keys(FILES).map(function (k) { return FILES[k]; }).filter(function (f) { return !f.att && !f.trashed && f.name.toLowerCase().indexOf(lq) >= 0; }) : [];
-      var fos = q ? FOLDERS.filter(function (f) { return f.n.toLowerCase().indexOf(lq) >= 0; }) : [];
+      var fs = q ? Object.keys(FILES).map(function (k) { return FILES[k]; }).filter(function (f) { return !f.att && !f.trashed && here(f) && f.name.toLowerCase().indexOf(lq) >= 0; }) : [];
+      var fos = q ? FOLDERS.filter(function (f) { return !f.p && projOf(f.id) === root() && f.n.toLowerCase().indexOf(lq) >= 0; }) : [];
       h = fos.map(function (f) { return '<div class="tr-row tr-fold" role="treeitem" tabindex="-1" data-k="folder" data-id="' + f.id + '" data-jump="1" style="--d:0">' + ic("folder", ' class="fi" style="color:' + f.c + '"') + '<span class="nm">' + esc(pathText(f.id)) + "</span></div>"; }).join("") +
         ns.map(function (n) { return noteRow(n, 0, q, true); }).join("") + fs.map(function (f) { return fileRow(f, 0, true); }).join("");
       treeEl.innerHTML = h || '<div class="tr-empty">' + (q ? "Nothing matches “" + esc(q) + "”." : "No pinned notes.") + "</div>";
       return;
     }
-    h = level("", 0);
+    h = level(root(), 0);
     treeEl.innerHTML = h || '<div class="tr-empty">Nothing here yet.<br><button type="button" data-th="newnote">Write a note</button>, make a <button type="button" data-th="folder">folder</button> or drop files here.</div>';
   }
   function renderSide() { HubGuest.paint(); renderTree(); renderRecent(); }
   function finishFolderEdit(inp, keep) {
-    var id = inp.getAttribute("data-fname"), parent = liveFolder(inp.getAttribute("data-parent") || ""), name = inp.value.replace(/\s+/g, " ").trim().slice(0, id === "newfile" ? 120 : 60);
+    var id = inp.getAttribute("data-fname"), parent = spot(inp.getAttribute("data-parent")), name = inp.value.replace(/\s+/g, " ").trim().slice(0, id === "newfile" ? 120 : 60);
     fEdit = null;
     if (id === "newfile") { renderSide(); if (keep && name) createFile(name, parent); return; }
     if (keep && name) {
@@ -581,7 +589,7 @@
     renderSide(); paintFoot();
   }
   function newFolder(parent, kind) {
-    parent = liveFolder(parent == null ? U.cwd : parent);
+    parent = spot(parent == null ? U.cwd : parent);
     if (parent) U.open[parent] = true;
     U.folder = "all"; qEl.value = ""; U.pinOnly = false;
     fEdit = { id: kind || "new", parent: parent }; renderSide();
@@ -625,8 +633,8 @@
     save();
     NoteSort.open({
       el: el, esc: esc, ic: ic, plural: plural, path: pathText, move: moveSorted, show: openNote, toast: toast, colors: F_COLORS,
-      folders: FOLDERS.map(function (f) { return { id: f.id, name: f.n, parent: f.parent, color: f.c }; }),
-      notes: Object.keys(N).map(function (k) { return N[k]; }).filter(function (n) { return !n.trashed; }).map(function (n) { return { id: n.id, title: n.title, text: noteText(n), folder: liveFolder(n.folder), html: n.html, deck: n.kind === "deck" }; })
+      folders: FOLDERS.filter(function (f) { return !f.p && projOf(f.id) === root(); }).map(function (f) { return { id: f.id, name: f.n, parent: f.parent === root() ? "" : f.parent, color: f.c }; }),
+      notes: Object.keys(N).map(function (k) { return N[k]; }).filter(function (n) { return !n.trashed && here(n); }).map(function (n) { return { id: n.id, title: n.title, text: noteText(n), folder: spot(n.folder) === root() ? "" : n.folder, html: n.html, deck: n.kind === "deck" }; })
     });
   }
   /* gives back which notes moved, whether the browser ran out of room, and undo() */
@@ -634,12 +642,12 @@
     save();
     var made = [], moved = [], full = false;
     groups.forEach(function (g) {
-      var ids = g.notes.filter(function (id) { return N[id] && !N[id].trashed && !liveFolder(N[id].folder); }), to = g.folder;
+      var ids = g.notes.filter(function (id) { return N[id] && !N[id].trashed && liveFolder(N[id].folder) === root(); }), to = g.folder;
       if (!ids.length || full || (to && !folderById(to))) return;
       if (!to) {
-        var same = FOLDERS.filter(function (f) { return !f.parent && f.n.toLowerCase() === g.name.toLowerCase(); })[0];
+        var same = FOLDERS.filter(function (f) { return f.parent === root() && !f.p && f.n.toLowerCase() === g.name.toLowerCase(); })[0];
         if (same) to = same.id;
-        else { var f = { id: uid(), n: g.name, c: g.color || F_COLORS[FOLDERS.length % F_COLORS.length], parent: "" }; FOLDERS.push(f); made.push(f.id); to = f.id; saveFolders(); }
+        else { var f = { id: uid(), n: g.name, c: g.color || F_COLORS[FOLDERS.length % F_COLORS.length], parent: root() }; FOLDERS.push(f); made.push(f.id); to = f.id; saveFolders(); }
       }
       ids.forEach(function (id) {
         if (full) return;
@@ -667,10 +675,11 @@
       null,
       ["edit", "Rename", function () { renameFolder(id); }, "F2"],
       ["color", "Colour", function () { f.c = F_COLORS[(F_COLORS.indexOf(f.c) + 1) % F_COLORS.length]; saveFolders(); renderSide(); }],
-      ["upload", "Move to the top level", function () { moveNode("folder", id, ""); }],
+      f.parent === projOf(id) ? 0 : ["upload", "Move to the top level", function () { moveNode("folder", id, projOf(id) || "home"); }],
+      otherProjects(projOf(id)).length ? ["folder", "Move to a project\u2026", function () { menuAt(anchor, ["Move to project"].concat(otherProjects(projOf(id)).map(function (p) { return ["folder", p[1], function () { moveNode("folder", id, p[0]); }]; })), { right: true, focus: true }); }] : 0,
       null,
       ["trash", "Delete folder", function () { deleteFolder(id); }]
-    ], { right: true });
+    ].filter(function (x) { return x !== 0; }), { right: true });
   }
   function fileMenu(anchor, id) {
     var f = FILES[id]; if (!f) return;
@@ -765,7 +774,7 @@
   treeEl.addEventListener("dragend", function () { dragNode = null; app.classList.remove("dragging-note"); $$(".dragging,.drop-in", treeEl).forEach(function (x) { x.classList.remove("dragging", "drop-in"); }); treeEl.classList.remove("drop-root"); });
   function dropTarget(e) {
     var r = e.target.closest(".tr-row");
-    if (r) { var k = r.getAttribute("data-k"), id = r.getAttribute("data-id"); if (k === "folder") return { el: r, to: id }; var p = k === "note" ? (N[id] && N[id].folder) : (FILES[id] && FILES[id].folder); var pr = p && $('.tr-fold[data-id="' + p + '"]', treeEl); return { el: pr || null, to: liveFolder(p) }; }
+    if (r) { var k = r.getAttribute("data-k"), id = r.getAttribute("data-id"); if (k === "folder") return { el: r, to: id }; var p = k === "note" ? (N[id] && N[id].folder) : (FILES[id] && FILES[id].folder); var pr = p && $('.tr-fold[data-id="' + p + '"]', treeEl); return { el: pr || null, to: liveFolder(p) === root() ? "" : liveFolder(p) }; }
     return { el: null, to: "" };
   }
   function dragKinds(e) { var t = [].slice.call(e.dataTransfer.types || []); return { node: t.indexOf("text/x-node") >= 0, files: t.indexOf("Files") >= 0 }; }
@@ -923,7 +932,7 @@
     arr = arr.filter(function (f) { return f.size <= MAX_FILE; });
     if (big.length) toast(plural(big.length, "file") + " over 1 GB " + (big.length > 1 ? "were" : "was") + " skipped.");
     if (!arr.length || !HubGuest.room("files", arr.length)) return;
-    folder = liveFolder(folder); var bz = null, tm = setTimeout(function () { bz = busy(arr.length > 1 ? "Adding " + plural(arr.length, "file") : "Adding " + arr[0].name.slice(0, 40)); }, 250), n = 0;
+    folder = spot(folder); var bz = null, tm = setTimeout(function () { bz = busy(arr.length > 1 ? "Adding " + plural(arr.length, "file") : "Adding " + arr[0].name.slice(0, 40)); }, 250), n = 0;
     Promise.all(arr.map(function (f) { return saveBlob(f, { folder: folder }).then(function (m) { n++; if (bz && arr.length > 1) bz.set(n / arr.length); return m; }); })).finally(function () { clearTimeout(tm); if (bz) bz.done(); }).then(function (ms) {
       if (folder) U.open[folder] = true;
       U.folder = "all"; saveU(); renderSide();
@@ -931,7 +940,7 @@
     }).catch(function () { toast("Your browser wouldn't save that. It may be out of space."); });
   }
   var pickFolder = "";
-  function pickFiles(folder) { pickFolder = liveFolder(folder); $("#file-up").click(); }
+  function pickFiles(folder) { pickFolder = spot(folder); $("#file-up").click(); }
   $("#file-up").addEventListener("change", function (e) { addFiles(e.target.files, pickFolder); e.target.value = ""; });
   function downloadFile(id) {
     var m = FILES[id]; if (!m) return;
@@ -1076,7 +1085,7 @@
         return filePut(r).then(function () {
           var f = FILES[m.id]; if (f) { f.size = r.size; f.updated = r.updated; }
           var sz = $('.tr-file[data-id="' + m.id + '"] .sz', treeEl); if (sz) sz.textContent = bytes(r.size);
-          var sm = $("#viewer .fv-head small"); if (sm && !dead) sm.textContent = KIND_NAME[K] + " · " + bytes(r.size) + (m.folder ? " · " + pathText(m.folder) : "");
+          var sm = $("#viewer .fv-head small"); if (sm && !dead) sm.textContent = KIND_NAME[K] + " · " + bytes(r.size) + (pathText(m.folder) ? " · " + pathText(m.folder) : "");
           if (!dead) state("Saved");
         });
       }).catch(function () { state("Couldn\u2019t save"); });
@@ -1119,11 +1128,11 @@
     var m = FILES[id]; if (!m) return; if (cur) backNote = cur.id;
     if (cur) leaveCurrent();
     cur = null; teardownEmbeds(); closeViewer(); closeFind && closeFind();
-    addRecent("file:" + id); U.sel = "file:" + id; U.cwd = liveFolder(m.folder); folderPath(m.folder).forEach(function (f) { U.open[f.id] = true; }); saveU();
+    addRecent("file:" + id); U.sel = "file:" + id; if (!m.att && !m.trashed) toProject(projOf(m.folder)); lastIn("file:" + id); U.cwd = spot(m.folder); folderPath(m.folder).forEach(function (f) { U.open[f.id] = true; }); saveU();
     $("#blank").hidden = true; app.classList.remove("no-note"); app.classList.add("file-mode");
     var K = fileKind(m.name, m.type), v = $("#viewer");
     v.hidden = false;
-    v.innerHTML = '<div class="fv-head">' + fileIcon(K, "fi") + '<h2 data-fv="name" data-tip="Rename">' + esc(m.name) + "</h2><small>" + esc(KIND_NAME[K]) + " · " + bytes(m.size) + (m.folder ? " · " + esc(pathText(m.folder)) : "") + '</small><span class="sp"></span>' +
+    v.innerHTML = '<div class="fv-head">' + fileIcon(K, "fi") + '<h2 data-fv="name" data-tip="Rename">' + esc(m.name) + "</h2><small>" + esc(KIND_NAME[K]) + " · " + bytes(m.size) + (pathText(m.folder) ? " · " + esc(pathText(m.folder)) : "") + '</small><span class="sp"></span>' +
             '<button type="button" class="ib" data-fv="download" aria-label="Download" data-tip="Download">' + ic("download") + "</button>" +
       '<button type="button" class="ib" data-fv="more" aria-label="More" data-tip="More">' + ic("more") + '</button><button type="button" class="ib" data-fv="close" aria-label="Close" data-tip="Close (Esc)">' + ic("x") + '</button></div><div class="fv-body"></div>';
     var editable = (K === "code" || K === "md") && m.size < 5e6;
@@ -1241,6 +1250,7 @@
   /* shows a folder, note or file in the list on the left and lights it up */
   function reveal(k, id) {
     var x = k === "folder" ? folderById(id) : k === "note" ? N[id] : FILES[id]; if (!x) return;
+    if (!x.trashed) toProject(k === "folder" ? projOf(id) : projOf(x.folder));
     folderPath(k === "folder" ? x.parent : x.folder).forEach(function (f) { U.open[f.id] = true; });
     U.folder = "all"; qEl.value = ""; U.pinOnly = false; saveU();
     if (small()) app.classList.add("side-open"); else if (!U.side) toggleSide();
@@ -1345,7 +1355,7 @@
     opt = opt || {};
     var t = TPL.filter(function (x) { return x.id === tplId; })[0] || TPL[0], now = Date.now();
     var sj = opt.subject != null ? opt.subject : "";
-    var fid = liveFolder(opt.folder != null ? opt.folder : U.cwd);
+    var fid = spot(opt.folder != null ? opt.folder : U.cwd);
     if (!HubGuest.room("notes")) return null;
     var html = (opt.html != null ? opt.html : t.html).replace(/data-board="NEW"/g, function () { return 'data-board="' + uid() + '"'; });
     var n = { id: uid(), title: opt.title != null ? opt.title : (t.title || ""), html: html, subject: sj, folder: fid, tags: [], pinned: false, created: now, updated: now, trashed: 0 };
@@ -1362,14 +1372,22 @@
     closeDeck(); save();
     if (isBlank(cur) && N[cur.id]) dropNote(cur.id);
   }
+  /* each project comes back at what was open in it */
+  function lastIn(sel) { if (!U.last || typeof U.last !== "object") U.last = {}; var was = U.last; U.last = {}; Object.keys(was).forEach(function (k) { if (k === "home" || folderById(k)) U.last[k] = was[k]; }); U.last[root() || "home"] = sel; }
+  function openProject(id) {
+    toProject(id); U.folder = "all"; saveU(); var s = String((U.last || {})[id || "home"] || ""), n = N[s];
+    if (n && !n.trashed && here(n)) return openNote(s);
+    if (s.indexOf("file:") === 0) { U.sel = s; if (filesReady) { var m = FILES[s.slice(5)]; if (m && !m.trashed && here(m)) return openFile(m.id); } else if (!filtered().length) { showBlank(); U.sel = s; return; } }
+    pickNext();
+  }
   function openNote(id, fresh) {
     sugClose(); lastSpot = null; if (!cur || cur.id !== id) { DOM.u = []; DOM.r = []; } if (IMG) IMG.pick(null); if (TBL) TBL.clear();
     if (cur && cur.id !== id) leaveCurrent();
     var n = N[id]; if (!n) return showBlank();
-    cur = n; U.sel = id; saveU(); dirty = false; firstEdit = true;
+    cur = n; U.sel = id; if (!n.trashed) { toProject(projOf(n.folder)); lastIn(id); } saveU(); dirty = false; firstEdit = true;
     $("#blank").hidden = true; app.classList.remove("no-note");
     teardownEmbeds(); closeViewer(); boardsDirty = false;
-    U.cwd = liveFolder(n.folder); folderPath(n.folder).forEach(function (f) { U.open[f.id] = true; }); addRecent("note:" + id);
+    U.cwd = spot(n.folder); folderPath(n.folder).forEach(function (f) { U.open[f.id] = true; }); addRecent("note:" + id);
     closeFind(); closePops();
     titleEl.value = n.title; sizeTitle();
     var fr = ed.cloneNode(false); ed.replaceWith(fr); ed = fr; if (SPELL) SPELL.at(ed); /* a fresh editor: the undo history starts with this note */
@@ -1404,8 +1422,8 @@
     teardownEmbeds(); closeViewer();
     cur = null; U.sel = null; saveU(); liveRoom();
     var b = $("#blank"); b.hidden = false; app.classList.add("no-note");
-    var any = Object.keys(N).some(function (k) { return !N[k].trashed; });
-    b.innerHTML = '<div class="blank-in"><h2>' + (any ? "Pick a note" : "Your notes") + "</h2><p>" +
+    var any = Object.keys(N).some(function (k) { return !N[k].trashed && here(N[k]); });
+    b.innerHTML = '<div class="blank-in"><h2>' + (any ? "Pick a note" : esc(projName(root()))) + "</h2><p>" +
       (any ? "Choose one from the list, or start a new one." : "Write lecture notes, revision sheets and to-do lists. AI can tidy, fix and quiz you on them.") +
       '</p><div class="tpl-grid">' + TPL.map(function (t) { return '<button type="button" class="tpl" data-tpl="' + t.id + '">' + ic(t.icon) + "<b>" + esc(t.n) + "</b><small>" + esc(t.d) + "</small></button>"; }).join("") + "</div></div>";
     renderSide(); paintCrumb();
@@ -1484,7 +1502,7 @@
   function paintCrumb() {
     var c = $("#crumb");
     if (!cur) { var fl = U.folder === "trash" ? "Trash" : U.folder && U.folder !== "all" && folderById(U.folder) ? folderById(U.folder).n : "Spacebar"; c.innerHTML = "<span>" + esc(fl) + "</span>"; return; }
-    var fo = cur.folder ? folderById(cur.folder) : null;
+    var fo = cur.folder ? folderById(cur.folder) : null; if (fo && fo.p) fo = null;
     c.innerHTML = (fo ? '<button type="button" class="crumb-b" data-crumb="f:' + fo.id + '" data-tip="' + esc(fo.n) + '" data-hint="Show every note in this folder">' + ic("folder", ' width="14" height="14" style="color:' + fo.c + '"') + esc(fo.n) + '</button><span aria-hidden="true">/</span>' : "") +
       '<span class="crumb-t">' + esc(cur.title || "Untitled") + "</span>"; if (isDeck()) HubDeck.retitle(cur.title);
   }
@@ -1499,11 +1517,11 @@
       '<span class="tag-ed">' + cur.tags.map(function (t) { return '<span class="tg">#' + esc(t) + '<button type="button" data-untag="' + esc(t) + '" aria-label="Remove tag ' + esc(t) + '" data-tip="Remove #' + esc(t) + '">×</button></span>'; }).join("") +
       '<input data-meta="tag" placeholder="' + (cur.tags.length ? "+ tag" : "+ Add a tag") + '" aria-label="Add a tag" maxlength="24" data-tip="Add a tag" data-hint="Type a word and press Enter. Tags group notes across folders"></span>' +
       '<span title="Created ' + esc(fullDate(cur.created)) + '">Edited ' + esc(ago(cur.updated)) + "</span>" + (cur.pinned ? "<span>· Pinned</span>" : "");
-    if (cur.trashed || !FOLDERS.length) { $("#fo-slot").remove(); return; }
+    var mineF = FOLDERS.filter(function (f) { return !f.p && projOf(f.id) === projOf(cur.folder); }); if (cur.trashed || !mineF.length) { $("#fo-slot").remove(); return; }
     var id = cur.id;
-    var fd = Dropdown({ items: [{ v: "", l: "No folder", icon: "folder" }].concat(FOLDERS.map(function (f) { return { v: f.id, l: f.n, c: f.c }; })),
-      value: folderById(cur.folder) ? cur.folder : "", label: "Folder", tip: "Folder", hint: "Which of your folders this note is in", cls: "dd-chip",
-      onChange: function (v) { moveToFolder(id, v); } });
+    var fd = Dropdown({ items: [{ v: "", l: "No folder", icon: "folder" }].concat(mineF.map(function (f) { return { v: f.id, l: f.n, c: f.c }; })),
+      value: folderPath(cur.folder).length ? cur.folder : "", label: "Folder", tip: "Folder", hint: "Which of your folders this note is in", cls: "dd-chip",
+      onChange: function (v) { moveToFolder(id, v || projOf(N[id].folder) || "home"); } });
     $("#fo-slot").replaceWith(fd.el);
   }
   var metaEl = $("#meta");
@@ -3593,7 +3611,7 @@
         if (/\.html?$/i.test(x.f.name)) { var tm = x.t.match(/<title>([^<]*)<\/title>/i); if (tm) title = tm[1]; var bm = x.t.match(/<body[^>]*>([\s\S]*)<\/body>/i); html = clean(bm ? bm[1] : x.t); }
         else { var md = x.t, h1 = md.match(/^\s*#\s+(.+)\n/); if (h1) { title = h1[1].trim(); md = md.replace(/^\s*#\s+.+\n/, ""); } html = clean(mdToHtml(md, /\.txt$/i.test(x.f.name))); }
         var hd = document.createElement("div"); hd.innerHTML = html; var h1e = hd.firstElementChild; if (h1e && h1e.tagName === "H1" && h1e.textContent.trim() === title.trim()) { h1e.remove(); html = hd.innerHTML; }
-        var now = Date.now(), n = { id: uid(), title: title.slice(0, 200), html: html, subject: U.folder.indexOf("s:") === 0 ? U.folder.slice(2) : "", tags: [], pinned: false, created: now, updated: now, trashed: 0 };
+        var now = Date.now(), n = { id: uid(), title: title.slice(0, 200), html: html, subject: U.folder.indexOf("s:") === 0 ? U.folder.slice(2) : "", folder: root(), tags: [], pinned: false, created: now, updated: now, trashed: 0 };
         N[n.id] = n; if (persist(n)) { made++; lastId = n.id; }
       });
       if (lastId) openNote(lastId);
@@ -3604,7 +3622,7 @@
   $("#backup-btn").addEventListener("click", function () {
     save();
     var all = Object.keys(N).map(function (k) { return N[k]; });
-    download("spacebar-notes-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ app: "spacebar-notes", v: 1, saved: Date.now(), notes: all, folders: FOLDERS, decks: all.reduce(function (o, n) { var d = jget(DPFX + n.id, null); if (d) o[n.id] = d; return o; }, {}) }, null, 1), "application/json");
+    download("spacebar-notes-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ app: "spacebar-notes", v: 1, saved: Date.now(), notes: all, folders: FOLDERS, home: jget(HOMEK, undefined) || undefined, decks: all.reduce(function (o, n) { var d = jget(DPFX + n.id, null); if (d) o[n.id] = d; return o; }, {}) }, null, 1), "application/json");
     toast("Backup downloaded: " + plural(all.length, "note"));
   });
   $("#restore-btn").addEventListener("click", function () { $("#file-bak").click(); });
@@ -3621,7 +3639,7 @@
         if (N[n.id] && N[n.id].updated >= (+n.updated || 0)) { kept++; return; }
         N[n.id] = n; persist(n); added++; if (j.decks && j.decks[n.id] && Array.isArray(j.decks[n.id].pages)) jset(DPFX + n.id, j.decks[n.id]);
       });
-      if (Array.isArray(j.folders)) { j.folders.forEach(function (f) { if (f && /^[\w-]{4,40}$/.test(f.id) && typeof f.n === "string" && !folderById(f.id)) FOLDERS.push({ id: f.id, n: f.n.slice(0, 80), parent: String(f.parent || ""), c: /^#[0-9a-f]{6}$/i.test(f.c || "") ? f.c : F_COLORS[FOLDERS.length % F_COLORS.length] }); }); saveFolders(); loadFolders(); }
+      if (Array.isArray(j.folders)) { j.folders.forEach(function (f) { if (f && /^[\w-]{4,40}$/.test(f.id) && typeof f.n === "string" && !folderById(f.id)) FOLDERS.push({ id: f.id, n: f.n.slice(0, 80), parent: String(f.parent || ""), c: /^#[0-9a-f]{6}$/i.test(f.c || "") ? f.c : F_COLORS[FOLDERS.length % F_COLORS.length], p: f.p ? 1 : undefined }); }); saveFolders(); loadFolders(); }
       renderSide(); toast("Restored " + plural(added, "note") + (kept ? " (" + kept + " newer here kept)" : ""));
     });
   });
@@ -3746,7 +3764,7 @@
     var all = [].slice.call(list || []), arr = all.filter(function (f) { return f.size <= MAX_FILE; });
     if (arr.length < all.length) toast((all.length - arr.length === 1 ? "\u201c" + all.filter(function (f) { return f.size > MAX_FILE; })[0].name + "\u201d is" : (all.length - arr.length) + " files are") + " over " + bytes(MAX_FILE) + ", too big to keep in the browser.");
     if (!arr.length || !HubGuest.room("files", arr.length)) return;
-    Promise.all(arr.map(function (f) { return saveBlob(f, { name: f.name, type: f.type, folder: "" }); })).then(function (ms) {
+    Promise.all(arr.map(function (f) { return saveBlob(f, { name: f.name, type: f.type, folder: root() }); })).then(function (ms) {
       ms.forEach(function (m, i) { if (i === 0 && slot) { slot.t = "file"; slot.id = m.id; } else panes().push({ k: uid(), t: "file", id: m.id }); });
       saveLayout(); renderSide(); renderPanes(); toast(ms.length > 1 ? ms.length + " files added to your files" : "Added to your files");
     }).catch(function () { toast("Your browser wouldn't save that. It may be out of space."); });
@@ -4076,13 +4094,16 @@
     }).catch(function () { toast("Use " + MOD + "V to paste here."); });
     else navigator.clipboard.readText().then(function (t) { go("", t); }).catch(function () { toast("Use " + MOD + "V to paste here."); });
   }
+  /* [id or "home", name] of every project but this one */
+  function otherProjects(but) { return [["home", projName("")]].concat(FOLDERS.filter(function (f) { return f.p; }).map(function (f) { return [f.id, f.n]; })).filter(function (p) { return p[0] !== (but || "home"); }); }
   function noteMenuItems(id, at) {
     var n = N[id]; if (!n) return [];
     if (n.trashed) return [n.title || "Untitled", ["restore", "Restore", function () { n.trashed = 0; persist(n); renderSide(); toast("Note restored"); }]];
     /* most of these work on the open note: open it first, and give its pictures and canvases a moment to draw */
     var on = function (fn) { return function () { var same = cur && cur.id === id; if (!same) openNote(id); setTimeout(function () { if (cur && cur.id === id) fn(); }, same ? 0 : 450); }; };
     var r = at && at.getBoundingClientRect(), spot = { getBoundingClientRect: function () { return r; } }, next = function (items) { return function () { menuAt(at ? spot : $("#more-btn"), items, { focus: true }); }; };
-    var into = FOLDERS.filter(function (f) { return f.id !== n.folder; }).map(function (f) { return ["folder", folderPath(f.id).map(function (x) { return x.n; }).join(" / "), function () { moveNode("note", id, f.id); }]; }); if (n.folder) into.unshift(["upload", "Top level", function () { moveNode("note", id, ""); }]);
+    var np = projOf(n.folder), into = FOLDERS.filter(function (f) { return !f.p && f.id !== n.folder && projOf(f.id) === np; }).map(function (f) { return ["folder", pathText(f.id), function () { moveNode("note", id, f.id); }]; }); if (folderPath(n.folder).length) into.unshift(["upload", "Top level", function () { moveNode("note", id, np || "home"); }]);
+    var oth = otherProjects(np).map(function (p) { return ["folder", p[1], function () { moveNode("note", id, p[0]); }]; }); if (oth.length) into = into.concat(into.length ? [null] : [], [["folder", "Another project\u2026", next(["Move to project"].concat(oth))]]);
     return [n.title || "Untitled",
       ["notes", "Open", function () { openNote(id); }],
       ["edit", "Rename", function () { renameHere("note", id); }, "F2"],
@@ -4247,7 +4268,7 @@
   /* another tab changed notes */
   window.addEventListener("storage", function (e) {
     if (e.key === UIK && e.newValue) { var o = null; try { o = JSON.parse(e.newValue); } catch (x) {} if (o) if ("split" in o) layoutMine = false; ["split", "panes", "splitW", "recent", "recentOpen", "aiView", "aiFloat", "ls", "lh"].forEach(function (k) { if (k in o) U[k] = o[k]; }); return; }
-    if (e.key === FK) { loadFolders(); renderSide(); paintMeta(); return; }
+    if (e.key === FK || e.key === HOMEK) { loadFolders(); renderSide(); paintMeta(); return; }
     if (cur && e.key === DPFX + cur.id && e.newValue) return deckArrived();
     if (!e.key || e.key.indexOf(PFX) !== 0) return;
     var id = e.key.slice(PFX.length);
@@ -4281,7 +4302,7 @@
       return keys.filter(function (k) {
         if (k.indexOf(PFX) === 0) { arrived(k.slice(PFX.length), LS.getItem(k)); return false; }
         if (cur && k === DPFX + cur.id) { deckArrived(); return false; }
-        if (k === FK) { loadFolders(); renderSide(); paintMeta(); paintCrumb(); return false; }
+        if (k === FK || k === HOMEK) { loadFolders(); renderSide(); paintMeta(); paintCrumb(); return false; }
         return k !== UIK && k.indexOf(HPFX) !== 0 && k.indexOf(DPFX) !== 0;
       });
     }
@@ -4348,13 +4369,14 @@
   app.classList.toggle("no-side", !U.side && !small());
   if (U.outline) togglePane("outline", true);
   if (U.ai && !small()) togglePane("ai", true); else U.ai = false;
-  var params = new URLSearchParams(location.search), want = params.get("subject"), wantNote = params.get("note");
+  var params = new URLSearchParams(location.search), want = params.get("subject"), wantNote = params.get("note"), wantP = params.get("project");
   if (want != null && SUBJ.some(function (s) { return s.id === want; })) {
     U.folder = "all"; U.tag = "";
     var mine = Object.keys(N).map(function (k) { return N[k]; }).filter(function (n) { return !n.trashed && (n.subject || "") === want; }).sort(function (a, b) { return b.updated - a.updated; });
     if (mine.length) openNote(mine[0].id); else newNote("blank", { subject: want });
     history.replaceState(null, "", location.pathname);
   } else if (wantNote && N[wantNote]) { openNote(wantNote); history.replaceState(null, "", location.pathname); }
+  else if (wantP && (wantP === "home" || projOf(wantP) === wantP)) { history.replaceState(null, "", location.pathname); openProject(wantP === "home" ? "" : wantP); }
   else if (U.sel && N[U.sel] && inFolder(N[U.sel], U.folder)) openNote(U.sel);
   else { var first = filtered()[0]; if (first) openNote(first.id); else showBlank(); }
   paintTools();

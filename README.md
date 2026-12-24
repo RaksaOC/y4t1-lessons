@@ -24,6 +24,7 @@ The files inside `public/`:
 | File | What it is |
 |---|---|
 | `landing.html`, `landing.js`, `landing.css` | The landing page. |
+| `projects.html`, `projects.js`, `projects.css` | All projects, behind the logo in Spacebar. A project is a top-level folder marked `p`; what is in none belongs to the first one. |
 | `notes.html`, `notes.js` | The app: notes, canvases and slides. |
 | `keys.css` | Makes every button a key: the cap, the edge under it and the press. |
 | `brand.css`, `brand.js` | The logo, and what it does when you point at it. |
