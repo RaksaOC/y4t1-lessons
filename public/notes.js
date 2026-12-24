@@ -103,7 +103,6 @@
     chev: '<path d="M9.5 6l6 6-6 6"/>', chevL: '<path d="M14.5 6l-6 6 6 6"/>',
     folderOpen: '<path d="M3.5 18.5V6a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h7a1.5 1.5 0 0 1 1.5 1.5v1.5"/><path d="M3.5 18.5l2.6-7.3a1.5 1.5 0 0 1 1.4-1h12.4a1 1 0 0 1 .9 1.4l-2.6 6.9H3.5z"/>',
     folderPlus: '<path d="M3.5 18V6a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8a1.5 1.5 0 0 1 1.5 1.5V18a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z"/><path d="M12 10.5v6M9 13.5h6"/>',
-    folderIn: '<path d="M3.5 18V6a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8a1.5 1.5 0 0 1 1.5 1.5V18a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z"/><path d="M12 10v6M9.3 13.5l2.7 2.7 2.7-2.7"/>',
     collapse: '<path d="M7 4.5l5 4.5 5-4.5M7 19.5l5-4.5 5 4.5"/>', fileplus: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/>', more: '<circle cx="5.5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18.5" cy="12" r="1.2" fill="currentColor"/>',
     attach: '<path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4"/>',
     expand: '<path d="M14.5 4.5h5v5M9.5 19.5h-5v-5M19.5 4.5l-6 6M4.5 19.5l6-6"/>',
@@ -564,7 +563,6 @@
     th.innerHTML = '<span class="th-l">' + (qEl.value.trim() ? "Results" : "Browser") + '</span>' +
       '<button type="button" class="ib" data-th="new" aria-haspopup="menu" aria-label="New note" data-tip="New note" data-hint="Blank or from a template, inside the folder you have open. Drag files from your computer onto the list to add them">' + ic("fileplus") + "</button>" +
       '<button type="button" class="ib" data-th="folder" aria-label="New folder" data-tip="New folder" data-hint="Inside the folder you have open">' + ic("folderPlus") + "</button>" +
-      '<button type="button" class="ib" data-th="sort" aria-label="Sort into folders" data-tip="Sort into folders" data-hint="Puts loose notes about the same subject together. You see it first">' + ic("folderIn") + "</button>" +
       '<span id="sort"></span>';
     mountSort();
   }
@@ -649,8 +647,8 @@
       saveFolders(); renderSide();
     });
   }
-  /* loose notes into folders by subject: note-sort.js shows the plan, this moves what was left ticked */
-  function sortFolders() {
+  /* Tidy, in the sort menu: loose notes into folders by subject. note-sort.js shows the plan, this moves what was left ticked */
+  function tidyUp() {
     save();
     NoteSort.open({
       el: el, esc: esc, ic: ic, plural: plural, path: pathText, move: moveSorted,
@@ -773,7 +771,6 @@
   function headAct(a) {
     if (a === "folder") newFolder();
     if (a === "newnote") newNote("blank");
-    if (a === "sort") sortFolders();
     if (a === "upload") pickFiles(U.cwd);
     if (a === "collapse") { U.open = {}; saveU(); renderSide(); }
     if (a === "back") { U.folder = "all"; saveU(); renderSide(); }
@@ -821,8 +818,9 @@
   var sortDD = null;
   function mountSort() {
     var slot = $("#sort"); if (!slot) return;
-    sortDD = Dropdown({ items: [{ v: "edited", l: "Last edited" }, { v: "created", l: "Created" }, { v: "title", l: "Title" }],
-      value: U.sort, label: "Sort notes", tip: "Sort notes", hint: "Pinned notes always stay on top", cls: "dd-sm dd-icon", icon: "sort", right: true,
+    sortDD = Dropdown({ items: [{ v: "edited", l: "Last edited" }, { v: "created", l: "Created" }, { v: "title", l: "Title" },
+        { v: "tidy", l: "Tidy", img: "tidy.svg", hint: "Sort loose notes into folders", cls: "dd-tidy", run: tidyUp }],
+      value: U.sort, label: "Sort notes", tip: "Sort notes", hint: "Or let Tidy put loose notes into folders", cls: "dd-sm dd-icon", icon: "sort", right: true,
       onChange: function (v) { U.sort = v; saveU(); renderSide(); } });
     slot.replaceWith(sortDD.el);
   }
@@ -2106,7 +2104,7 @@
     return p;
   }
   /* ================================================================ dropdown: the app's own select
-     o: { items: [{ v, l, g (group), c (colour dot), icon, hint, k (shortcut), html, short }], value, onChange(v),
+     o: { items: [{ v, l, g (group), c (colour dot), icon, hint, k (shortcut), html, short, img, cls, run() (does something instead of being chosen) }], value, onChange(v),
           label, tip, hint, cls, keepSel (keep the editor's selection, for the toolbar), right, keep } */
   function Dropdown(o) {
     var b = el("button", "dd " + (o.cls || "")); b.type = "button";
@@ -2126,6 +2124,7 @@
       api.chose = true;
       toggleOff(b);
       if (saved) { ed.focus(); sel().removeAllRanges(); sel().addRange(saved); saved = null; }
+      var pick = find(v); if (pick && pick.run) return pick.run();
       var changed = v !== api.value; api.value = v; paint();
       if (changed || o.always) o.onChange(v);
       if (!o.keepSel) b.focus();
@@ -2138,7 +2137,7 @@
       api.items.forEach(function (it) {
         if (it.g != null && it.g !== g) { g = it.g; if (g) list.appendChild(el("div", "mh", esc(g))); }
         var on = it.v === api.value;
-        var x = el("button", "mi dd-opt" + (on ? " on" : ""), (it.c ? '<i class="dd-dot" style="background:' + it.c + '"></i>' : "") + (it.icon ? ic(it.icon) : "") +
+        var x = el("button", "mi dd-opt" + (on ? " on" : "") + (it.cls ? " " + it.cls : ""), (it.img ? '<img src="' + it.img + '" alt="">' : "") + (it.c ? '<i class="dd-dot" style="background:' + it.c + '"></i>' : "") + (it.icon ? ic(it.icon) : "") +
           '<span class="dd-ol">' + (it.html || esc(it.l)) + (it.hint ? "<small>" + esc(it.hint) + "</small>" : "") + "</span>" + (it.k ? '<span class="k">' + esc(it.k) + "</span>" : "") + '<span class="dd-ck">' + ic("tick") + "</span>");
         x.type = "button"; x.tabIndex = -1; x.setAttribute("role", "option"); x.setAttribute("aria-selected", on ? "true" : "false");
         x.addEventListener("mousedown", function (e) { e.preventDefault(); });

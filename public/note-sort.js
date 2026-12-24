@@ -1,4 +1,4 @@
-/* Sort into folders: groups the notes that aren't in a folder yet, shows where each would go, and moves the ones left ticked.
+/* Tidy: groups the notes that aren't in a folder yet, shows where each would go, and moves the ones left ticked.
    tidy-sort.js decides (it runs here, in the browser: no AI, nothing sent). Nothing moves before "Move" is pressed.
    NoteSort.open(o): notes [{ id, title, text, folder, subject }], folders [{ id, name, parent }], path(folderId), move(groups),
    where groups is [{ folder: id or null for a new one, name, notes: [ids] }]. */
@@ -19,8 +19,8 @@
     var r = TidySort.sortNotes(o.notes, o.folders, SUBJECTS), left = r.left.length;
     var name = function (n) { return n.title.trim() || n.text.trim().replace(/\s+/g, " ").slice(0, 60) || "Untitled"; };
     var d = el("dialog", "dlg ns-dlg");
-    d.setAttribute("aria-label", "Sort into folders");
-    d.innerHTML = '<div class="dlg-h"><h3>Sort into folders</h3><button class="ib" type="button" data-x aria-label="Close">' + ic("x") + '</button></div><div class="dlg-b">' +
+    d.setAttribute("aria-label", "Tidy");
+    d.innerHTML = '<div class="dlg-h"><h3><img src="tidy.svg" alt="">Tidy</h3><button class="ib" type="button" data-x aria-label="Close">' + ic("x") + '</button></div><div class="dlg-b">' +
       (r.groups.length ? r.groups.map(function (g, i) {
         return '<section data-g="' + i + '"><div class="ns-g"><input type="checkbox" data-all checked aria-label="' + esc("All notes for " + g.name) + '">' + ic(g.folder ? "folder" : "folderPlus") +
           (g.folder ? "<b>" + esc(o.path(g.folder)) + "</b>" : '<input type="text" maxlength="60" aria-label="Name of the new folder" value="' + esc(g.name) + '"><span class="ns-new">New</span>') + "</div>" +
