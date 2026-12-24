@@ -819,7 +819,7 @@
       ["download", "Back up all notes", function () { $("#backup-btn").click(); }, "", "Notes and folders in one file. Files stay on this device"],
       ["restore", "Restore a backup", function () { $("#restore-btn").click(); }],
       null,
-      ["spark", "Connect an agent", function () { window.open("/connect", "_blank", "noopener"); }],
+      ["spark", "Connect an agent", function () { StudyHubSync.agents(); }],
     ].concat(window.HubApp ? HubApp.items() : [], [["keys", "Keyboard shortcuts", showKeys]]), { up: true });
   });
   function emptyTrash() {
