@@ -112,7 +112,7 @@
     /* 1. what goes where */
     function plan(r) {
       var left = r.left.length, fresh = 0, used = o.folders.map(function (f) { return f.color; }), free = o.colors.filter(function (c) { return used.indexOf(c) < 0; }).concat(o.colors);
-      if (!r.groups.length) return show(left ? scene("ask", "No groups yet", plural(left, W) + " with nothing in common") : scene("empty", "Every " + W + " is in a folder"));
+      if (!r.groups.length) return show(left ? scene("ask", "No groups yet", left === 1 ? "Only 1 " + W + " to sort" : plural(left, W) + " with nothing in common") : scene("empty", o.notes.length ? "Every " + W + " is in a folder" : "No " + W + "s to sort yet"));
       r.groups.forEach(function (g) { var f = g.folder && o.folders.filter(function (x) { return x.id === g.folder; })[0]; g.color = f ? f.color : free[fresh++ % free.length]; });
       var kinds = []; r.groups.forEach(function (g) { g.notes.forEach(function (id) { kinds.push(byId[id].kind); }); }); Object.keys(KIND).forEach(function (k) { if (kinds.length < 9 && kinds.indexOf(k) < 0) kinds.push(k); });
       var fall = ""; for (var i = 0; i < 10; i++) { var k = kinds[i * 4 % kinds.length]; fall += '<span class="ns-fall" style="left:' + (i * 77 - 12) + "px;background:" + KIND[k][0] + ";--tilt:" + [-16, 12, -8, 18, -12][i % 5] + "deg;animation-duration:" + (5 + i * 7 % 5 * 0.55) + "s;animation-delay:-" + (i * 1.7 % 5.5) + 's">' + art(k, 74) + "</span>"; }
