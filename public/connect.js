@@ -22,24 +22,24 @@
     add(M, el("p", "", a.place.kind === "local" ? "It runs on this computer." : a.place.kind === "app" ? "You\u2019ll go back to the app \u201c" + a.place.name + "\u201d." : "You\u2019ll go back to " + a.place.name + "."));
     if (!a.user) { add(M, button("Sign in with Google", signIn, "big"), el("p", "note", "Only go on if you started this yourself.")); return; }
     var set = el("fieldset", "opt"); set.setAttribute("aria-label", "What it can do");
-    [["write", "Read and change", "Notes, folders and files it adds. Changes can be taken back."], ["read", "Only read", "Look at notes and folders, change nothing."]].forEach(function (o) { if (o[0] === "write" && a.scope === "read") return; var l = el("label"), i = el("input"); i.type = "radio"; i.name = "s"; i.value = o[0]; i.checked = !set.firstChild; add(set, add(l, i, add(el("span"), el("b", "", o[1]), el("small", "", o[2])))); }); add(M, set);
+    [["write", "Can edit"], ["read", "Can read"]].forEach(function (o) { if (o[0] === "write" && a.scope === "read") return; var l = el("label"), i = el("input"); i.type = "radio"; i.name = "s"; i.value = o[0]; i.checked = !set.firstChild; add(set, add(l, i, el("b", "", o[1]))); }); add(M, set);
     add(M, add(el("div", "who"), face(a.user), add(el("span"), el("b", "", a.user.name), el("small", "", a.user.email)), button("Switch", signIn)));
     var err = el("p", "note err"), go = el("div", "go"), decide = function (yes) { [].forEach.call(go.children, function (b) { b.disabled = true; }); err.textContent = "";
       send("/api/oauth/ask" + Q, "POST", { yes: yes, scope: (set.querySelector(":checked") || {}).value, user: a.user.id }).then(function (j) { location.replace(j.to); setTimeout(function () { stop(yes ? "Connected" : "Not connected", a.place.kind === "app" ? "You can close this page and go back to the app." : "You can close this page."); }, 2500); }, function (e) { err.textContent = e.message; [].forEach.call(go.children, function (b) { b.disabled = false; }); }); };
-    add(M, add(go, button("Cancel", function () { decide(false); }), button("Connect", function () { decide(true); })), err, el("p", "note", "Only connect if you started this yourself. You can remove it at any time."));
+    add(M, add(go, button("Cancel", function () { decide(false); }), button("Connect", function () { decide(true); })), err, el("p", "note", "Only connect if you started this yourself."));
   }
 
   /* ---------- the ones that can get in ---------- */
   function copy(text) { var d = el("div", "copy"); return add(d, el("code", "", text), button("Copy", function (b) { navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1600); }); })); }
   function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 2 ? "now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); }
   function list(j) {
-    M.className = "wide"; M.textContent = ""; var back = el("a", "back", "\u2190 Studio"); back.href = "/notes.html"; add(M, back, el("h1", "", "Agents"), el("p", "", "Let Claude or another AI agent write notes, make folders and add files in your Studio."));
+    M.className = "wide"; M.textContent = ""; var back = el("a", "back", "\u2190 Studio"); back.href = "/notes.html"; add(M, back, el("h1", "", "Agents"));
     if (!j.agents) add(M, button("Sign in with Google", signIn, "big"));
     else if (j.agents.length) {
       add(M, el("h2", "", "Connected"));
-      j.agents.forEach(function (a) { var r = el("div", "ag"); add(M, add(r, el("i", "", a.name[0].toUpperCase()), add(el("span"), el("b", "", a.name), el("small", "", (/write/.test(a.scope) ? "Reads and changes" : "Only reads") + " \u00b7 used " + ago(a.used))), button("Remove", function (b) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Remove?"; setTimeout(function () { delete b.dataset.sure; b.textContent = "Remove"; }, 3500); return; } b.disabled = true; send("/api/agents", "DELETE", { id: a.id }).then(load, function (e) { b.disabled = false; b.textContent = e.message; }); }))); });
+      j.agents.forEach(function (a) { var r = el("div", "ag"); add(M, add(r, el("i", "", a.name[0].toUpperCase()), add(el("span"), el("b", "", a.name), el("small", "", (/write/.test(a.scope) ? "Can edit" : "Can read") + " \u00b7 used " + ago(a.used))), button("Remove", function (b) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Remove?"; setTimeout(function () { delete b.dataset.sure; b.textContent = "Remove"; }, 3500); return; } b.disabled = true; send("/api/agents", "DELETE", { id: a.id }).then(load, function (e) { b.disabled = false; b.textContent = e.message; }); }))); });
     }
-    add(M, el("h2", "", "Claude Code"), copy("claude mcp add --transport http spacebar " + j.address), el("h2", "", "Claude, and other apps"), copy(j.address), el("p", "note", "In Claude: Settings, Connectors, Add custom connector, then paste this address. A page here will ask you before anything is connected."));
+    add(M, el("h2", "", "Claude Code"), copy("claude mcp add --transport http spacebar " + j.address), el("h2", "", "Claude and other apps"), copy(j.address));
   }
   function load() { return get("/api/agents").then(list, function (e) { if (e.status === 401) list(e.body); else stop("That didn\u2019t load", e.message); }); }
   if (asking) get("/api/oauth/ask" + Q).then(ask, function (e) { stop("This can\u2019t be connected", e.message); }); else load();

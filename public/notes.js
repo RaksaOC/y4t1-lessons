@@ -55,6 +55,7 @@
     pet: '<ellipse cx="7" cy="9" rx="2" ry="2.6"/><ellipse cx="12" cy="6.500" rx="2" ry="2.600"/><ellipse cx="17" cy="9" rx="2" ry="2.600"/><path d="M12 11.500c-3 0-5.500 3-5.500 5.300 0 1.700 1.300 2.700 2.800 2.700 1.100 0 1.700-.5 2.700-.5s1.600.5 2.700.5c1.500 0 2.800-1 2.800-2.700 0-2.300-2.500-5.300-5.500-5.300z"/>'.replace(/\.(\d)00/g, ".$1"), scene: '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><circle cx="15.500" cy="9.500" r="1.800"/><path d="M4 16.500l5-5 4 4 2.500-2 4.500 4"/>'.replace(/\.(\d)00/g, ".$1"), present: '<rect x="3.500" y="4" width="17" height="11.500" rx="1.800"/><path d="M12 15.500V20M8 20.500h8M10.500 7.500l4 2.300-4 2.300z"/>'.replace(/\.(\d)00/g, ".$1"), phone: '<rect x="6.500" y="3" width="11" height="18" rx="2.500"/><path d="M11 18h2"/>'.replace(/\.(\d)00/g, ".$1"), wrap: '<path d="M12 3l1.900 4.900L19 9.500l-4.200 3 .7 5.500L12 15l-3.500 3 .7-5.500L5 9.500l5.100-1.600z"/><path d="M4 20.500h16"/>'.replace(/\.(\d)00/g, ".$1"),
     calc: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>',
     grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
     globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/>',
     left: '<path d="M19 12H5M11 6l-6 6 6 6"/>', right: '<path d="M5 12h14M13 6l6 6-6 6"/>', music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>', yt: '<rect x="3" y="5.5" width="18" height="13" rx="3.5"/><path d="M10.500 9.500l4.500 2.500-4.500 2.500z" fill="currentColor"/>'.replace(/\.500/g, ".5"), crop: '<path d="M7 2.5V17h14.5M2.5 7H17v14.5"/>',
     sigma: '<path d="M17.5 7.5V5H6l6.5 7L6 19h11.5v-2.5"/>', diagram: '<rect x="8.5" y="3.5" width="7" height="5" rx="1.2"/><rect x="3" y="15.5" width="7" height="5" rx="1.2"/><rect x="14" y="15.5" width="7" height="5" rx="1.2"/><path d="M12 8.5V12M6.5 15.5V12h11v3.5"/>',
@@ -2071,7 +2072,7 @@
     hideTip();
     var p = el("div", "pop " + (opt.cls || "")); p.appendChild(node);
     if (anchor && anchor.nodeType === 1) p._anchor = anchor;
-    document.body.appendChild(p); pops.push(p);
+    (anchor && anchor.closest && anchor.closest("dialog[open]") || document.body).appendChild(p); pops.push(p); /* a dialog covers the page, so its menus go inside it */
     var r = anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : anchor;
     var w = p.offsetWidth, h = p.offsetHeight, x = opt.right ? r.right - w : r.left, y = r.bottom + 6;
     if (opt.above || y + h > innerHeight - 8) y = Math.max(8, r.top - h - 6);
@@ -3469,29 +3470,31 @@
     return push.then(function () { return api("POST", "", { note: n.id }); }).catch(function (e) { if (e.status === 409 && tries > 0) return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return makeLink(n, tries - 1); }); throw e; });
   }
   var shareSoon = debounce(function () { var n = cur; if (n && SHARED && SHARED[n.id] && /data-kind="file"/.test(n.html)) api("POST", "", { note: n.id }).then(function (j) { return sharePics(n, j.id, j.files); }).catch(function () {}); }, 4000);
+  /* opening it makes the link; one menu says what people can do with it */
+  var SHOFF = {};
   function shareNote() {
-    var n = cur; if (!n || n.trashed) return;
-    var d = el("dialog", "dlg sh-dlg", '<div class="dlg-h"><h3>Share this note</h3><button class="ib" type="button" data-x aria-label="Close">' + ic("x") + '</button></div><div class="dlg-b" aria-live="polite"><p class="sh-w">Checking\u2026</p></div>'), b = $(".dlg-b", d);
-    var fail = function (e) { b.innerHTML = "<p>" + (e && e.status === 401 ? "Sign in again to share notes." : !navigator.onLine ? "You're offline. Sharing needs the internet." : e && e.status === 409 ? "This note hasn't been saved to your account yet. Try again in a moment." : "That didn't work. Try again in a moment.") + "</p>"; };
-    var off = function () {
-      b.innerHTML = '<p>Make a link to <b>' + esc(n.title.trim() || "Untitled") + "</b>. Nobody needs an account to open it.</p><button type=\"button\" class=\"btn primary\" data-s=\"on\">" + ic("link") + "Make a link</button>";
-    };
-    var on = function (id) {
-      var u = location.origin + "/s/" + id;
-      var E = !!SHEDIT[n.id];
-      b.innerHTML = '<div class="seg sh-seg" role="radiogroup" aria-label="What people with the link can do"><button type="button" role="radio" data-s="read" aria-checked="' + !E + '">Can read</button><button type="button" role="radio" data-s="edit" aria-checked="' + E + '">Can edit</button></div><p>' + (E ? "Anyone with this link can write in the note with you. You see each other live." : "Anyone with this link can read the note. Your edits show up there live.") + '</p><div class="sh-l"><input readonly aria-label="Link" value="' + esc(u) + '"><button type="button" class="btn primary" data-s="copy">' + ic("copy") + 'Copy link</button></div><div class="sh-f"><a class="btn" target="_blank" rel="noopener" href="' + esc(u) + '">' + ic("ext") + "See what they see</a>" + (navigator.share ? '<button type="button" class="btn" data-s="send">' + ic("share") + "Send\u2026</button>" : "") + '<span class="sp"></span><button type="button" class="btn sh-off" data-s="off">Turn the link off</button></div>' +
-        (/data-kind="file"/.test(n.html) ? '<p class="sh-n">Pictures come along. Other files (PDF, Word and so on) stay on your device and aren\u2019t included.</p>' : "");
-    };
-    document.body.appendChild(d); d.showModal(); d.addEventListener("close", function () { d.remove(); });
-    loadShared().then(function (S) { if (S[n.id]) on(S[n.id]); else off(); }, fail);
+    var n = cur; if (!n || n.trashed) return; var wait = false;
+    var d = el("dialog", "dlg sh-dlg", '<div class="dlg-h"><h3>Share</h3><button class="ib" type="button" data-x aria-label="Close">' + ic("x") + '</button></div><div class="dlg-b"><div class="sh-w"><i>' + ic("globe") + '</i><span></span></div><div class="sh-l"><input readonly aria-label="Link" placeholder="Making the link\u2026"><a class="ib" target="_blank" rel="noopener" aria-label="Open the link" title="Open the link">' + ic("ext") + "</a>" + (navigator.share ? '<button type="button" class="ib" data-s="send" aria-label="Send" title="Send">' + ic("share") + "</button>" : "") + '</div><button type="button" class="btn primary sh-c" data-s="copy">' + ic("link") + 'Copy link</button><p class="sh-n" aria-live="polite"></p></div>');
+    var inp = $("input", d), copy = $("[data-s=copy]", d), note = $(".sh-n", d), other = $$('.emb[data-kind="file"]', el("div", "", n.html)).some(function (x) { var f = FILES[x.getAttribute("data-file")]; return f && fileKind(f.name, f.type) !== "image"; });
+    var dd = Dropdown({ items: [{ v: "read", l: "Can read" }, { v: "edit", l: "Can edit" }, { v: "off", l: "Link off" }], value: "read", label: "People with the link", cls: "sh-dd", right: true, onChange: set }); $(".sh-w", d).appendChild(dd.el);
+    function paint() {
+      var id = SHARED && SHARED[n.id], off = !id && !wait; inp.value = id ? location.origin + "/s/" + id : ""; $(".sh-w span", d).textContent = off ? "Only you" : "Anyone with the link"; $(".sh-w i", d).innerHTML = ic(off ? "lock" : "globe"); dd.set(off ? "off" : SHEDIT[n.id] ? "edit" : "read"); dd.el.disabled = wait; $(".sh-l", d).hidden = off; copy.hidden = off; copy.disabled = !id;
+      var a = $(".sh-l a", d); if (id) a.href = inp.value; else a.removeAttribute("href"); note.textContent = !off && other ? "PDFs and other files aren\u2019t included." : "";
+    }
+    function fail(e) { wait = false; paint(); note.textContent = e && e.status === 401 ? "Sign in again to share notes." : !navigator.onLine ? "You\u2019re offline. Sharing needs the internet." : e && e.status === 409 ? "This note hasn\u2019t been saved to your account yet. Try again in a moment." : "That didn\u2019t work. Try again in a moment."; }
+    function done() { wait = false; paint(); liveRoom(); }
+    function set(v) {
+      wait = true; paint(); dd.set(v);
+      if (v === "off") return api("DELETE", "", { note: n.id }).then(function () { SHOFF[n.id] = true; delete SHARED[n.id]; delete SHEDIT[n.id]; done(); }, fail);
+      delete SHOFF[n.id]; return (SHARED[n.id] ? Promise.resolve() : makeLink(n, 4).then(function (j) { return sharePics(n, j.id, j.files).then(function () { SHARED[n.id] = j.id; SHEDIT[n.id] = !!j.edit; }); })).then(function () { if ((v === "edit") !== !!SHEDIT[n.id]) return api("POST", "", { note: n.id, edit: v === "edit" }).then(function (j) { SHEDIT[n.id] = !!j.edit; }); }).then(done, fail);
+    }
+    document.body.appendChild(d); d.showModal(); d.addEventListener("close", function () { closePops(); d.remove(); }); wait = true; paint();
+    loadShared().then(function (S) { if (S[n.id] || SHOFF[n.id]) { wait = false; paint(); } else return set("read"); }).catch(fail).then(function () { if (d.isConnected && !copy.hidden && !copy.disabled) copy.focus(); });
+    inp.addEventListener("focus", function () { inp.select(); });
     d.addEventListener("click", function (e) {
-      if (e.target === d || e.target.closest("[data-x]")) return d.close();
-      var x = e.target.closest("[data-s]"); if (!x) return; var a = x.dataset.s, inp = $("input", d);
-      if (a === "on") { x.disabled = true; makeLink(n, 4).then(function (j) { SHARED[n.id] = j.id; return sharePics(n, j.id, j.files).then(function () { on(j.id); }); }).catch(fail); }
-      if (a === "copy") { var ok = function () { x.innerHTML = ic("tick") + "Copied"; setTimeout(function () { if (x.isConnected) x.innerHTML = ic("copy") + "Copy link"; }, 1600); }; navigator.clipboard ? navigator.clipboard.writeText(inp.value).then(ok, function () { inp.select(); }) : inp.select(); }
-      if ((a === "read" || a === "edit") && (a === "edit") !== !!SHEDIT[n.id]) { x.disabled = true; api("POST", "", { note: n.id, edit: a === "edit" }).then(function (j) { SHEDIT[n.id] = !!j.edit; on(j.id); liveRoom(); }, fail); }
-      if (a === "send") navigator.share({ title: n.title || "Note", url: inp.value }).catch(function () {});
-      if (a === "off") { x.disabled = true; api("DELETE", "", { note: n.id }).then(function () { delete SHARED[n.id]; delete SHEDIT[n.id]; liveRoom(); off(); toast("The link no longer works"); }, fail); }
+      if (e.target === d || e.target.closest("[data-x]")) return d.close(); var x = e.target.closest("[data-s]"); if (!x || !inp.value) return;
+      if (x.dataset.s === "copy") { var ok = function () { x.innerHTML = ic("tick") + "Copied"; setTimeout(function () { x.innerHTML = ic("link") + "Copy link"; }, 1600); }; if (navigator.clipboard) navigator.clipboard.writeText(inp.value).then(ok, function () { inp.focus(); inp.select(); }); else inp.select(); }
+      if (x.dataset.s === "send") navigator.share({ title: n.title || "Note", url: inp.value }).catch(function () {});
     });
   }
 
@@ -3591,7 +3594,7 @@
     var mp = menuAt(b, [
       ["pin", cur.pinned ? "Unpin" : "Pin to top", function () { cur.pinned = !cur.pinned; persist(cur); renderSide(); paintMeta(); }],
       ["copy", "Duplicate", duplicate],
-      ["share", "Share a link", shareNote],
+      ["share", "Share", shareNote],
       ["history", "Version history", showHistory],
       ["search", "Find and replace", function () { openFind(true); }, MOD + "F"],
       ["grid", "Files in this note", showParts],
@@ -4028,7 +4031,7 @@
       into.length ? ["folder", "Move to\u2026", next(["Move to"].concat(into))] : 0,
       null,
       ["present", "Present", on(presentNote)],
-      ["share", "Share a link", on(shareNote)],
+      ["share", "Share", on(shareNote)],
       ["history", "Version history", on(showHistory)],
       ["grid", "Files in this note", on(showParts)],
       ["print", "Print", on(function () { exportAs("print"); })],
