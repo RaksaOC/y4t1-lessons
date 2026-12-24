@@ -139,6 +139,8 @@ textarea.title::placeholder{color:color-mix(in srgb,var(--ink) 30%,transparent)}
 .ed[data-empty="true"]::before{content:attr(data-placeholder);color:color-mix(in srgb,var(--ink) 32%,transparent);position:absolute;pointer-events:none}
 .ed .ph-line:empty::before,.ed p.ph:only-child::before{content:attr(data-ph);color:color-mix(in srgb,var(--ink) 32%,transparent);pointer-events:none}
 .ed sub,.ed sup{font-size:.72em}
+::highlight(nt-sp){text-decoration:underline wavy #e03131 1.5px;text-underline-offset:.16em}
+::highlight(nt-gr){text-decoration:underline wavy #3b8cff 1.5px;text-underline-offset:.16em}
 ::highlight(nf){background:rgba(255,212,59,.55);color:inherit}
 ::highlight(nf-cur){background:#ff922b;color:#000}
 
@@ -470,7 +472,13 @@ body.resizing iframe{pointer-events:none}
 .fv-head .btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;font-size:13px}
 .fv-head .btn svg{width:15px;height:15px}.fv-head .ib svg{width:18px;height:18px}
 .app.file-mode #ai{display:none!important}
-.app.deck-mode .toolbar,.app.deck-mode .scroller,.app.deck-mode .foot,.app.deck-mode #ai,.app.deck-mode #outline,.app.deck-mode #ai-btn,.app.deck-mode #ol-btn{display:none!important}
+/* the assistant beside a canvas: with text picked there, only the tools that rewrite text */
+.ai.box-on .ai-a:not([data-box]),.ai.box-on .ai-a[data-box="code"],.ai.box-code .ai-a{display:none}.ai.box-code .ai-a[data-box="code"]{display:inline-flex}
+.app.ai-board #ai{position:fixed!important;z-index:85!important;margin:0!important;visibility:visible!important}.app.ai-board:not(.ai-float) #ai{top:0;right:0;bottom:0}.app.ai-board #ai .pane-h{display:flex!important}
+.app.ai-board .emb.full{right:var(--ai-room,0px)!important}body:has(.app.ai-board) .pop{z-index:95}body:has(.app.ai-board) .dck:not(.in){right:var(--ai-room,0px)}
+.cv-ask svg{color:var(--acc)}
+.menu .mh.say{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;line-height:1.4;max-width:260px;white-space:normal}
+.app.deck-mode .toolbar,.app.deck-mode .scroller,.app.deck-mode .foot,.app.deck-mode:not(.ai-over) #ai,.app.deck-mode #outline,.app.deck-mode #ai-btn,.app.deck-mode #ol-btn{display:none!important}
 .app.deck-mode .top-r{margin-left:auto}
 .deck-host{flex:1;min-height:0;min-width:0;position:relative}.deck-host[hidden]{display:none}
 .deck-w{margin:0;padding:80px 20px;text-align:center;color:var(--muted)}
@@ -799,6 +807,7 @@ html,body{overscroll-behavior-x:none}
 <script src="note-media.js" defer></script>
 <script src="coderun.js" defer></script>
 <script src="note-diff.js" defer></script>
+<script src="note-spell.js" defer></script>
 <script src="note-code.js" defer></script>
 <script src="note-table.js" defer></script>
 <script src="note-image.js" defer></script>

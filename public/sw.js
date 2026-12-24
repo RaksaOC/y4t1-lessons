@@ -3,7 +3,7 @@
    shared notes always go to the server. offline.js asks for the full set of files; offline.json says what they are. */
 const PAGES = "hub-pages", CDN = "hub-cdn", KEEP = new Set([PAGES, CDN]);
 const CDN_HOST = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net\/npm)\//;
-const FIXED = /^\/(viewers\/(chunks|katex)|lab3d\/scenes\/chunks)\//; // named by their content: they never change
+const FIXED = /^\/(viewers\/(chunks|katex|harper)|lab3d\/scenes\/chunks)\//; // named by their content: they never change
 const MATHJAX = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js";
 
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(PAGES).then((c) => c.addAll(["/offline.html", "/favicon.svg"])).then(() => self.skipWaiting())); });
