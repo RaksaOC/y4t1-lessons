@@ -846,6 +846,11 @@ html,body{overscroll-behavior-x:none}
 .ed [data-fs]{line-height:1.35}
 @media print{.split,.fz,.hm,.hm-p,.ni-b,.ni-c,.nt-l{display:none!important}}
 .menu.has-tools{min-width:288px;max-height:min(78vh,620px)}.hub-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:4px 4px 2px}.hub-tools button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:62px;padding:7px 2px;border:0;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);font:600 11px/1.15 var(--f-body,system-ui);cursor:pointer;text-align:center}.hub-tools button:hover,.hub-tools button:focus-visible{background:color-mix(in srgb,var(--acc) 20%,transparent)}.hub-tools svg{width:20px;height:20px;color:var(--acc)}
+.ns-dlg{width:min(560px,94vw)!important}.ns-dlg section+section{margin-top:18px}.ns-dlg section.off{opacity:.55}.ns-dlg p{margin:0}
+.ns-g,.ns-dlg label{display:flex;align-items:center;gap:9px;min-height:32px}.ns-g svg{width:18px;height:18px;flex:none;color:var(--acc)}.ns-g b,.ns-dlg label span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ns-dlg label{padding-left:27px;font-size:14px;cursor:pointer}.ns-dlg [type=checkbox]{width:17px;height:17px;margin:0;flex:none;accent-color:var(--acc);cursor:pointer}
+.ns-g [type=text]{flex:1;min-width:0;height:32px;padding:0 9px;border:1px solid var(--nb);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700}.ns-g [type=text]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}.ns-new{font-size:12px;color:var(--muted)}
+.ns-f{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-top:1px solid var(--nb);font-size:13px;color:var(--muted)}.ns-f .btn:disabled{opacity:.45;cursor:default}
 .hist-dlg{width:min(1060px,95vw)!important}.hist-r{min-width:0;display:flex;flex-direction:column}.hist-r .pv{flex:none;height:min(52vh,620px);max-height:none!important;box-sizing:border-box}.hist-f{display:flex;justify-content:flex-end;margin-top:10px}.hist-f .btn:disabled{opacity:.45;cursor:default}.hist ul{max-height:min(68vh,760px)!important}
 .hub-tools button.on{background:color-mix(in srgb,var(--acc) 24%,transparent)}
 /* split view: the pinned panel, tabs with the AI, the browser */
@@ -890,6 +895,8 @@ html,body{overscroll-behavior-x:none}
 <script src="wrapped.js" defer></script>
 <script src="calculator.js" defer></script>
 <script src="focus-timer.js" defer></script>
+<script src="tidy-sort.js" defer></script>
+<script src="note-sort.js" defer></script>
 <script src="notes.js" defer></script>
 <script src="offline.js" defer></script>
 </head><body>
