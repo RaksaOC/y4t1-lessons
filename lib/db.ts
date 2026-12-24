@@ -2,11 +2,14 @@
    DATA_DIR is a volume on the server, so it outlives the container; locally it is .data/.
    users    a Google account (id = Google's "sub", which never changes)
    sessions who is signed in where: only a hash of the cookie's token is kept
-   shares   notes someone made a read-only link for. Only which note it is: the page always shows the note as last synced
+   shares   notes someone made a link for. Only which note it is, and if the link lets people edit (edit = 1): the page always
+            shows the note as last synced
    share_files  small copies of the pictures in those notes that live on the owner's device only
    kv       everything the pages keep in localStorage, per user: key, value (null = deleted), when it changed on the
             device (t, decides which copy wins) and when the server got it (st, what "changed since" asks about,
             so a device whose clock is off still gets every change)
+   files    files an agent put in someone's workspace: kept here so every device can fetch them (app/api/files)
+   agents, oauth_clients, oauth_codes   apps and agents a user connected, and the ones waiting to be (lib/oauth.ts)
    admins, admin_sessions, admin_log   the admin panel's own accounts, and what they did (lib/admin.ts)
    ai_log, req_log   how much the AI tools and the pages are used, never what was written (lib/usage.ts) */
 import { DatabaseSync } from "node:sqlite";
@@ -43,6 +46,18 @@ export function getDb(): DatabaseSync {
     CREATE TABLE IF NOT EXISTS share_files (
       share_id TEXT NOT NULL REFERENCES shares(id) ON DELETE CASCADE, file_id TEXT NOT NULL, type TEXT NOT NULL, data BLOB NOT NULL,
       PRIMARY KEY (share_id, file_id));
+    CREATE TABLE IF NOT EXISTS files (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, type TEXT NOT NULL, folder TEXT NOT NULL,
+      size INTEGER NOT NULL, created INTEGER NOT NULL, data BLOB NOT NULL);
+    CREATE INDEX IF NOT EXISTS files_user ON files(user_id);
+    CREATE TABLE IF NOT EXISTS oauth_clients (id TEXT PRIMARY KEY, name TEXT NOT NULL, redirects TEXT NOT NULL, created INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS oauth_codes (
+      hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, client TEXT NOT NULL, name TEXT NOT NULL, redirect TEXT NOT NULL,
+      challenge TEXT NOT NULL, scope TEXT NOT NULL, expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS agents (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, client TEXT NOT NULL, name TEXT NOT NULL, scope TEXT NOT NULL,
+      access TEXT UNIQUE, access_exp INTEGER NOT NULL, refresh TEXT UNIQUE, refresh_old TEXT, created INTEGER NOT NULL, used INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS agents_user ON agents(user_id);
     CREATE TABLE IF NOT EXISTS admins (email TEXT PRIMARY KEY, hash TEXT NOT NULL, created INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS admin_sessions (
       hash TEXT PRIMARY KEY, email TEXT NOT NULL REFERENCES admins(email) ON DELETE CASCADE, created INTEGER NOT NULL, expires INTEGER NOT NULL);
@@ -56,5 +71,7 @@ export function getDb(): DatabaseSync {
       h INTEGER NOT NULL, route TEXT NOT NULL, n INTEGER NOT NULL, err INTEGER NOT NULL, ms INTEGER NOT NULL, bytes INTEGER NOT NULL,
       PRIMARY KEY (h, route)) WITHOUT ROWID;
   `);
+  /* added later: older databases get the column here */
+  if (!(db.prepare("PRAGMA table_info(shares)").all() as { name: string }[]).some((c) => c.name === "edit")) db.exec("ALTER TABLE shares ADD COLUMN edit INTEGER NOT NULL DEFAULT 0");
   return db;
 }

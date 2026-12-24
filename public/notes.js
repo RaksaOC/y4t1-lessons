@@ -14,7 +14,7 @@
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var LS = window.localStorage;
   var app = $("#app"), paper = $("#paper"), scroller = $("#scroller"), titleEl = $("#title"), ed = $("#ed");
-  var PFX = "hub-note-", HPFX = "hub-notehist-", UIK = "hub-notes-ui", FK = "hub-notes-folders";
+  var PFX = "hub-note-", HPFX = "hub-notehist-", DPFX = "hub-deck-", UIK = "hub-notes-ui", FK = "hub-notes-folders";
   var MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   var MOD = MAC ? "⌘" : "Ctrl+";
 
@@ -68,6 +68,8 @@
     reload: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>',
     copy: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5v-3a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/>',
     download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    fit: '<rect x="3.5" y="6" width="17" height="12" rx="1.5"/><path d="M9 9.5L6.5 12 9 14.5M15 9.5l2.5 2.5-2.5 2.5"/>',
+    filters: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
     upload: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
     print: '<path d="M7 9V4h10v5M7 17H5a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 5 9h14a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 19 17h-2M7 14h10v6H7z"/>',
     history: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4.5l3 2"/>',
@@ -144,13 +146,24 @@
   function fullDate(t) { return new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }); }
   var toastT;
   function toast(msg, action, fn) {
-    var old = $(".toast"); if (old) old.remove(); clearTimeout(toastT);
+    var old = $(".toast:not(.busy)"); if (old) old.remove(); clearTimeout(toastT);
     var t = el("div", "toast"); t.setAttribute("role", "status"); t.appendChild(document.createTextNode(msg));
     if (action) { var b = el("button", "", esc(action)); b.type = "button"; b.addEventListener("click", function () { t.remove(); fn(); }); t.appendChild(b); }
     document.body.appendChild(t); toastT = setTimeout(function () { t.remove(); }, action ? 6000 : 3000);
   }
+  /* something that takes a while: a spinner, what it's doing and a bar. b.set(0..1, text), then b.done(text) or b.fail(text) */
+  function busy(msg) {
+    var old = $(".toast.busy"); if (old) old.remove();
+    var t = el("div", "toast busy any", "<i></i><span></span><small></small><u><s></s></u>"), at = Date.now(), over = false; t.setAttribute("role", "status"); $("span", t).textContent = msg; document.body.appendChild(t);
+    var end = function (m, action, fn) { if (over) return; over = true; setTimeout(function () { t.remove(); if (m) toast(m, action, fn); }, Math.max(0, 350 - (Date.now() - at))); };
+    return { set: function (p, m) { if (over) return; t.classList.toggle("any", p == null); if (p != null) { $("s", t).style.width = Math.round(p * 100) + "%"; $("small", t).textContent = Math.round(p * 100) + "%"; } if (m) $("span", t).textContent = m; }, done: end, fail: end };
+  }
+  /* gone at once, with a few seconds to take it back: no "are you sure" */
+  var dying = null;
+  function forever(msg, undo, really) { if (dying) dying(); var on = true, go = function () { if (!on) return; on = false; clearTimeout(tm); if (dying === go) dying = null; really(); }, tm = setTimeout(go, 6200); dying = go; toast(msg, "Undo", function () { if (!on) return; on = false; clearTimeout(tm); if (dying === go) dying = null; undo(); }); }
+  addEventListener("pagehide", function () { if (dying) dying(); });
   function download(name, text, type) {
-    var b = new Blob([text], { type: type || "text/plain" }), a = el("a"); a.href = URL.createObjectURL(b); a.download = name;
+    var b = text instanceof Blob ? text : new Blob([text], { type: type || "text/plain" }), a = el("a"); a.href = URL.createObjectURL(b); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
   function slug(s) { return (String(s || "note").toLowerCase().replace(/[^\w\u1780-\u17ff]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60)) || "note"; }
@@ -368,6 +381,10 @@
   /* ================================================================ storage */
   var N = {};
   function validNote(n) { return n && typeof n === "object" && typeof n.id === "string"; }
+  function tidyNote(n) {
+    n.title = String(n.title || ""); n.html = String(n.html || ""); n.tags = Array.isArray(n.tags) ? n.tags : [];
+    n.created = +n.created || Date.now(); n.updated = +n.updated || n.created; n.trashed = +n.trashed || 0; n.subject = n.subject || ""; n.folder = n.folder || ""; return n;
+  }
   function loadAll() {
     N = {};
     for (var i = 0; i < LS.length; i++) {
@@ -375,8 +392,7 @@
       if (!k || k.indexOf(PFX) !== 0) continue;
       var n = jget(k, null);
       if (!validNote(n)) continue;
-      n.title = String(n.title || ""); n.html = String(n.html || ""); n.tags = Array.isArray(n.tags) ? n.tags : [];
-      n.created = +n.created || Date.now(); n.updated = +n.updated || n.created; n.trashed = +n.trashed || 0; n.subject = n.subject || ""; n.folder = n.folder || "";
+      tidyNote(n);
       if (n.kind === "canvas") { var bk = uid(); n.boards = {}; n.boards[bk] = n.canvas || null; n.html = '<div class="emb" data-kind="board" data-board="' + bk + '" data-h="520"></div>' + n.html; delete n.kind; delete n.canvas; }
       if (n.boards && typeof n.boards !== "object") n.boards = {};
       N[n.id] = n;
@@ -388,7 +404,7 @@
     if (!jset(PFX + n.id, n)) { toast("Your browser is out of room. Delete some images or old notes, or download a backup."); return false; }
     return true;
   }
-  function dropNote(id) { LS.removeItem(PFX + id); LS.removeItem(HPFX + id); delete N[id]; delete txtCache[id]; }
+  function dropNote(id) { LS.removeItem(PFX + id); LS.removeItem(HPFX + id); LS.removeItem(DPFX + id); delete N[id]; delete txtCache[id]; }
   var txtCache = {};
   function noteText(n) { var c = txtCache[n.id]; if (c && c.u === n.updated && c.h === n.html.length) return c.t; var t = textOf(n.html); txtCache[n.id] = { u: n.updated, h: n.html.length, t: t }; return t; }
   function isBlank(n) { return n && !n.title.trim() && !noteText(n) && !/<(img|table|hr)\b|class="emb"/i.test(n.html); }
@@ -403,7 +419,7 @@
   function saveU() { var o = uiObj(); if (!layoutMine) { var old = jget(UIK, {}); LAYOUT.forEach(function (k) { o[k] = old[k]; }); } jset(UIK, o); }
   function uiObj() { return ({ folder: U.folder, sort: U.sort, sel: U.sel, side: U.side, wide: U.wide, hLine: U.hLine || undefined, font: U.font, size: U.size, ai: U.ai, open: U.open, cwd: U.cwd, pinOnly: U.pinOnly, sideW: U.sideW, aiW: U.aiW,
     zoom: U.zoom, recent: U.recent, recentOpen: U.recentOpen, aiView: U.aiView, aiFloat: U.aiFloat, ls: U.ls, lh: U.lh,
-    split: U.split, sideTab: U.sideTab, pinH: U.pinH, splitW: U.splitW, panes: Array.isArray(U.panes) ? U.panes.map(function (p) { return { k: p.k, t: p.t, id: p.id, url: p.url, c: p.c || undefined, p: p.p || undefined, z: p.z || undefined, h: p.h || undefined, text: p.t === "text" ? String(p.text || "").slice(0, 200000) : undefined, name: p.name || undefined, y: p.y || undefined }; }) : undefined }); }
+    split: U.split, sideTab: U.sideTab, pinH: U.pinH, splitW: U.splitW, panes: Array.isArray(U.panes) ? U.panes.map(function (p) { return { k: p.k, t: p.t, id: p.id, url: p.url, tabs: p.t === "web" && Array.isArray(p.tabs) && p.tabs.length > 1 ? p.tabs.map(function (x) { return { url: x.url, z: x.z }; }) : undefined, at: p.t === "web" && p.tabs && p.tabs.length > 1 ? p.at : undefined, c: p.c || undefined, p: p.p || undefined, z: p.z || undefined, h: p.h || undefined, text: p.t === "text" ? String(p.text || "").slice(0, 200000) : undefined, name: p.name || undefined, y: p.y || undefined }; }) : undefined }); }
   U.outline = false; if (U.folder !== "trash") U.folder = "all";
   var cur = null, dirty = false, firstEdit = true;
   function small() { return matchMedia("(max-width:900px)").matches; }
@@ -598,6 +614,22 @@
     fEdit = { id: kind || "new", parent: parent }; renderSide();
     var i = $("[data-fname]", treeEl); if (i) { i.focus(); i.scrollIntoView({ block: "nearest" }); }
   }
+  /* a file or a note takes its new name right in the list, or in the bar of an open file: Enter keeps it, Esc doesn't */
+  function setName(k, id, v) {
+    v = v.trim(); if (k === "note") { var n = N[id]; if (!n || v === n.title) return; v = v.slice(0, 300); if (cur && cur.id === id) { titleEl.value = v; onEdit(); save(); } else { n.title = v; n.updated = Date.now(); persist(n); } }
+    else { var f = FILES[id]; if (!f || !v || v === f.name) return; var was = extOf(f.name); if (was && !/\.[a-z0-9]{1,8}$/i.test(v)) v += "." + was; f.name = v.slice(0, 200); fileMeta(f); if (U.sel === "file:" + id) { var h = $(".fv-head h2"); if (h) h.textContent = f.name; } $$('.emb[data-file="' + id + '"]', ed).forEach(function (x) { x.setAttribute("data-name", f.name); var b = $(".emb-bar b", x); if (b) b.textContent = f.name; }); }
+  }
+  function nameBox(k, id, host, done) {
+    var x = k === "note" ? N[id] : FILES[id], name = k === "note" ? x.title : x.name, i = el("input", "nm-in"), over = false; i.value = name; i.placeholder = k === "note" ? "Untitled" : "File name"; i.maxLength = 200; i.spellcheck = false; i.setAttribute("aria-label", "New name");
+    var end = function (keep) { if (over) return; over = true; i.remove(); if (keep) setName(k, id, i.value); done(); };
+    i.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.isComposing) return; if (e.key === "Enter") { e.preventDefault(); end(true); } if (e.key === "Escape") { e.preventDefault(); end(false); } }); i.addEventListener("blur", function () { end(true); });
+    ["click", "dblclick", "pointerdown", "mousedown", "contextmenu"].forEach(function (t) { i.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    host.replaceChildren(i); i.focus({ preventScroll: true }); var dot = k === "file" ? name.lastIndexOf(".") : -1; i.setSelectionRange(0, dot > 0 ? dot : name.length);
+  }
+  function renameHere(k, id) {
+    var x = k === "note" ? N[id] : FILES[id]; if (!x || x.trashed) return; var find = function () { return $$(".tr-" + k, treeEl).filter(function (r) { return r.getAttribute("data-id") === id; })[0]; }, r = find(); if (!r || !r.offsetParent) { reveal(k, id); r = find(); } if (!r) return;
+    var t = $(k === "note" ? ".t" : ".nm", r), svg = $("svg", t); r.draggable = false; r.classList.add("naming"); r.scrollIntoView({ block: "nearest" }); nameBox(k, id, t, function () { renderSide(); }); if (svg) t.prepend(svg);
+  }
   function renameFolder(id) { var f = folderById(id); if (!f) return; fEdit = { id: id, parent: f.parent }; renderSide(); var i = $("[data-fname]", treeEl); if (i) { i.focus(); i.select(); } }
   function deleteFolder(id) {
     var f = folderById(id); if (!f) return;
@@ -637,7 +669,7 @@
       ["split", "Open in split view", function () { openSide("file", id); }],
       ["attach", "Put in the open note", function () { if (!cur) return toast("Open a note first."); embedFile(id); }],
       ["download", "Download", function () { downloadFile(id); }],
-      ["edit", "Rename", function () { var nn = prompt("New name", f.name); if (nn && nn.trim()) { f.name = nn.trim().slice(0, 200); fileMeta(f); renderSide(); if (U.sel === "file:" + id) openFile(id); } }],
+      ["edit", "Rename", function () { renameHere("file", id); }, "F2"],
       null,
       ["trash", "Move to trash", function () { trashFile(id); }]
     ], { right: true });
@@ -655,12 +687,12 @@
     else if (e.key === "ArrowUp" && rows[i - 1]) { rows[i - 1].focus(); e.preventDefault(); }
     else if (k === "folder" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { U.open[id] = e.key === "ArrowRight"; saveU(); renderSide(); var r2 = $('.tr-row[data-id="' + id + '"]', treeEl); if (r2) r2.focus(); e.preventDefault(); }
     else if (e.key === "Enter") { row.click(); e.preventDefault(); }
-    else if (e.key === "F2" && k === "folder") { renameFolder(id); e.preventDefault(); }
+    else if (e.key === "F2") { if (k === "folder") renameFolder(id); else renameHere(k, id); e.preventDefault(); }
     else if (e.key === "Delete" && k === "note") trashNote(id);
     else if (e.key === "Delete" && k === "file") trashFile(id);
   });
   treeEl.addEventListener("focusout", function (e) { var inp = e.target.closest("[data-fname]"); if (inp && fEdit) setTimeout(function () { if (fEdit && inp.isConnected) finishFolderEdit(inp, true); }, 0); });
-  treeEl.addEventListener("dblclick", function (e) { var r = e.target.closest('.tr-fold[data-id]'); if (r && !e.target.closest(".tr-tools") && !r.hasAttribute("data-jump")) renameFolder(r.getAttribute("data-id")); });
+  treeEl.addEventListener("dblclick", function (e) { var o = e.target.closest(".tr-note,.tr-file"); if (o && !e.target.closest(".acts,.tr-tools,input")) { var ox = o.getAttribute("data-k") === "note" ? N[o.getAttribute("data-id")] : FILES[o.getAttribute("data-id")]; if (ox && !ox.trashed) return renameHere(o.getAttribute("data-k"), o.getAttribute("data-id")); } var r = e.target.closest('.tr-fold[data-id]'); if (r && !e.target.closest(".tr-tools") && !r.hasAttribute("data-jump")) renameFolder(r.getAttribute("data-id")); });
   treeEl.addEventListener("contextmenu", function (e) {
     var r = e.target.closest(".tr-row"); if (!r) return;
     var k = r.getAttribute("data-k"), id = r.getAttribute("data-id");
@@ -696,8 +728,8 @@
       var r2 = $('.tr-row[data-k="folder"][data-id="' + id + '"]', treeEl); if (r2) r2.focus({ preventScroll: true });
       return;
     }
-    if (k === "file") { if (FILES[id] && !FILES[id].trashed) openFile(id); return; }
-    openNote(id);
+    if (k === "file") { if (FILES[id] && !FILES[id].trashed) { if (U.sel !== "file:" + id) openFile(id); else if (small()) app.classList.remove("side-open"); } return; }
+    if (!cur || cur.id !== id) openNote(id); /* already open: leave it as it is (a double-click renames it) */
     if (small()) app.classList.remove("side-open");
   });
   function headAct(a) {
@@ -767,15 +799,13 @@
       ["download", "Back up all notes", function () { $("#backup-btn").click(); }, "", "Notes and folders in one file. Files stay on this device"],
       ["restore", "Restore a backup", function () { $("#restore-btn").click(); }],
       null,
+      ["spark", "Connect an agent", function () { window.open("/connect", "_blank", "noopener"); }],
     ].concat(window.HubApp ? HubApp.items() : [], [["keys", "Keyboard shortcuts", showKeys]]), { up: true });
   });
   function emptyTrash() {
-    var b = $('[data-th="empty"]');
-    if (b && !b.dataset.sure) { b.dataset.sure = 1; b.style.color = "#e03131"; toast("Click again to delete everything in the trash. This can't be undone."); setTimeout(function () { if (b) { delete b.dataset.sure; b.style.color = ""; } }, 3000); return; }
-    Object.keys(N).forEach(function (k) { if (N[k].trashed) dropNote(k); });
-    Object.keys(FILES).forEach(function (k) { if (FILES[k].trashed && !FILES[k].att) { fileDel(k); delete FILES[k]; } });
-    if (cur && !N[cur.id]) { cur = null; pickNext(); }
-    renderSide(); toast("Trash emptied");
+    var ns = {}, fs = {}; Object.keys(N).forEach(function (k) { if (N[k].trashed) { ns[k] = N[k]; delete N[k]; } }); Object.keys(FILES).forEach(function (k) { if (FILES[k].trashed && !FILES[k].att) { fs[k] = FILES[k]; delete FILES[k]; } });
+    if (cur && !N[cur.id]) { cur = null; pickNext(); } renderSide();
+    forever("Trash emptied", function () { Object.assign(N, ns); Object.assign(FILES, fs); renderSide(); }, function () { Object.keys(ns).forEach(function (k) { N[k] = ns[k]; dropNote(k); }); Object.keys(fs).forEach(fileDel); renderSide(); });
   }
 
   /* ================================================================ resizable sidebar and AI panel */
@@ -882,8 +912,8 @@
     arr = arr.filter(function (f) { return f.size <= MAX_FILE; });
     if (big.length) toast(plural(big.length, "file") + " over 1 GB " + (big.length > 1 ? "were" : "was") + " skipped.");
     if (!arr.length) return;
-    folder = liveFolder(folder);
-    Promise.all(arr.map(function (f) { return saveBlob(f, { folder: folder }); })).then(function (ms) {
+    folder = liveFolder(folder); var bz = null, tm = setTimeout(function () { bz = busy(arr.length > 1 ? "Adding " + plural(arr.length, "file") : "Adding " + arr[0].name.slice(0, 40)); }, 250), n = 0;
+    Promise.all(arr.map(function (f) { return saveBlob(f, { folder: folder }).then(function (m) { n++; if (bz && arr.length > 1) bz.set(n / arr.length); return m; }); })).finally(function () { clearTimeout(tm); if (bz) bz.done(); }).then(function (ms) {
       if (folder) U.open[folder] = true;
       U.folder = "all"; saveU(); renderSide();
       if (ms.length === 1) openFile(ms[0].id); else toast("Added " + plural(ms.length, "file"));
@@ -904,8 +934,7 @@
     toast("Moved to trash", "Undo", function () { m.trashed = 0; fileMeta(m); renderSide(); });
   }
   function purgeFile(id, btn) {
-    if (btn && !btn.dataset.sure) { btn.dataset.sure = 1; btn.style.color = "#e03131"; toast("Click again to delete it forever. This can't be undone."); return; }
-    fileDel(id); delete FILES[id]; renderSide();
+    var m = FILES[id]; if (!m) return; delete FILES[id]; renderSide(); forever("Deleted for good", function () { FILES[id] = m; renderSide(); }, function () { fileDel(id); if (m.agent) fetch("/api/files", { method: "DELETE", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: id }) }).catch(function () {}); });
   }
 
   /* render any file into a box. Returns a function that frees what it used */
@@ -933,7 +962,10 @@
       if (K === "image") host.innerHTML = '<img class="fv-media" src="' + url + '" alt="' + esc(m.name) + '">';
       else if (K === "video") kills.push(HubPlayer.mount(host, { url: url, kind: "video", title: m.name, onError: fail }));
       else if (K === "audio") kills.push(HubPlayer.mount(host, { url: url, kind: "audio", title: m.name, onError: fail }));
-      else if (K === "pdf") host.innerHTML = '<iframe class="fv-pdf" title="' + esc(m.name) + '" src="' + url + '"></iframe>';
+      else if (K === "pdf") {
+        host.innerHTML = '<div class="fv-pdf"><div class="fv-load">Opening…</div></div>';
+        import("./viewers/pdf.js").then(function (v) { if (dead) return; return v.mount($(".fv-pdf", host), blob, { compact: !!compact, name: m.name, onError: fail }).then(function (p) { if (dead) p.destroy(); else kills.push(p.destroy); }); }).catch(fail);
+      }
       else if (K === "model") {
         host.innerHTML = '<div class="fv-model"><span class="fv-hint">' + (compact ? "Drag to turn · right-drag to move · open full size to zoom" : "Drag to turn · scroll to zoom · right-drag to move") + "</span></div>";
         var box = host.firstChild;
@@ -1079,7 +1111,7 @@
     $("#blank").hidden = true; app.classList.remove("no-note"); app.classList.add("file-mode");
     var K = fileKind(m.name, m.type), v = $("#viewer");
     v.hidden = false;
-    v.innerHTML = '<div class="fv-head">' + fileIcon(K, "fi") + "<h2>" + esc(m.name) + "</h2><small>" + esc(KIND_NAME[K]) + " · " + bytes(m.size) + (m.folder ? " · " + esc(pathText(m.folder)) : "") + '</small><span class="sp"></span>' +
+    v.innerHTML = '<div class="fv-head">' + fileIcon(K, "fi") + '<h2 data-fv="name" data-tip="Rename">' + esc(m.name) + "</h2><small>" + esc(KIND_NAME[K]) + " · " + bytes(m.size) + (m.folder ? " · " + esc(pathText(m.folder)) : "") + '</small><span class="sp"></span>' +
             '<button type="button" class="ib" data-fv="download" aria-label="Download" data-tip="Download">' + ic("download") + "</button>" +
       '<button type="button" class="ib" data-fv="more" aria-label="More" data-tip="More">' + ic("more") + '</button><button type="button" class="ib" data-fv="close" aria-label="Close" data-tip="Close (Esc)">' + ic("x") + '</button></div><div class="fv-body"></div>';
     var editable = (K === "code" || K === "md") && m.size < 5e6;
@@ -1096,6 +1128,7 @@
     if (a === "close") return leaveFile();
     if (a === "download") downloadFile(id);
     if (a === "more") fileMenu(b, id);
+    if (a === "name") { var h2 = b, nm = FILES[id]; if (nm && !nm.trashed) nameBox("file", id, h2, function () { h2.textContent = (FILES[id] || nm).name; renderSide(); }); return; }
     if (a === "mdview") {
       var body = $("#viewer .fv-body"), prev = b.dataset.on === "1";
       if (viewerKill) viewerKill();
@@ -1178,7 +1211,7 @@
         if (dead || !r || !r.blob) return;
         url = URL.createObjectURL(r.blob);
         var pic = document.createElement("img"); pic.src = url; pic.alt = im0.name; pic.draggable = true;
-        var pw = parseInt(el.getAttribute("data-pw"), 10), wrap = $(".ei-wrap", el); if (pw) { wrap.style.width = pw + "%"; el.style.setProperty("--pw", pw + "%"); }
+        NoteClean.look(pic, el); var pw = parseInt(el.getAttribute("data-pw"), 10), wrap = $(".ei-wrap", el); if (pw) { wrap.style.width = pw + "%"; el.style.setProperty("--pw", pw + "%"); }
         wrap.insertBefore(pic, wrap.firstChild);
       });
       el.addEventListener("click", function (e) { if (e.target.tagName === "IMG") pickImg(e.target); });
@@ -1224,7 +1257,7 @@
   function watchEmbeds() {
     if (embObs) embObs.disconnect();
     embObs = new MutationObserver(function (ms) {
-      code.refresh(); if (IMG) { IMG.place(); TBL.refresh(); }
+      code.refresh(); if (IMG) { IMG.place(); TBL.refresh(); COL.refresh(); }
       ms.forEach(function (m) {
         [].forEach.call(m.addedNodes, function (n) { if (n.nodeType !== 1 || (m.target.closest && m.target.closest(".math"))) return; (n.classList.contains("math") ? [n] : $$(".math", n)).forEach(function (x) { HubMath.draw(x); HubMath.pad(x); }); });
         [].forEach.call(m.addedNodes, function (n) { if (n.nodeType !== 1) return; if (n.classList.contains("emb")) hydrate(n); else $$(".emb", n).forEach(hydrate); });
@@ -1333,13 +1366,13 @@
     paintMeta(); paintCrumb(); paintEmpty(); paintFoot(); renderOutline(); renderSide(); paintStatus();
     scroller.scrollTop = 0;
     if (fresh) { if (n.title) placeCaret(ed, true); else titleEl.focus(); }
-    if (AI.note !== id) { if (AI.ctrl) AI.ctrl.abort(); AI.ctrl = null; AI.busy = false; AI.msgs = []; AI.note = id; renderChat(); }
+    liveRoom(); if (AI.note !== id) { if (AI.ctrl) AI.ctrl.abort(); AI.ctrl = null; AI.busy = false; AI.msgs = []; AI.note = id; renderChat(); }
     if (U.ai) paintScope(); if (window.HubPhone && HubPhone.on() && !HubPresent.on()) HubPhone.state();
   }
   function showBlank() {
     if (cur) leaveCurrent();
     teardownEmbeds(); closeViewer();
-    cur = null; U.sel = null; saveU();
+    cur = null; U.sel = null; saveU(); liveRoom();
     var b = $("#blank"); b.hidden = false; app.classList.add("no-note");
     var any = Object.keys(N).some(function (k) { return !N[k].trashed; });
     b.innerHTML = '<div class="blank-in"><h2>' + (any ? "Pick a note" : "Your notes") + "</h2><p>" +
@@ -1359,6 +1392,7 @@
     $$("[data-ph]", c).forEach(function (x) { x.removeAttribute("data-ph"); x.classList.remove("ph"); if (!x.className) x.removeAttribute("class"); });
     $$("colgroup", c).forEach(function (x) { x.remove(); }); $$(".nt-sel,.ni-out", c).forEach(function (x) { x.classList.remove("nt-sel", "ni-out"); if (!x.className) x.removeAttribute("class"); });
     $$(".pics", c).forEach(function (x) { x.removeAttribute("contenteditable"); x.removeAttribute("style"); [].forEach.call(x.children, function (y) { y.style.removeProperty("--ar"); if (!y.getAttribute("style")) y.removeAttribute("style"); }); });
+    $$(".cols[style]", c).forEach(function (x) { x.removeAttribute("style"); });
     HubMath.undraw(c); $$("pre[style]", c).forEach(function (x) { x.removeAttribute("style"); }); /* the space a code block keeps for its output */
     var h = c.innerHTML.replace(/\u200b/g, "");
     if (/^(<p>(<br>)?<\/p>|<br>)?$/.test(h.trim())) h = "";
@@ -1378,11 +1412,12 @@
   }
   var saveSoon = debounce(save, 600);
   /* tables and pictures have their own tools (note-table.js, note-image.js); they change the note through change(), so each step can be undone */
-  var IMG = null, TBL = null;
+  var IMG = null, TBL = null, COL = null;
   setTimeout(function () {
     var base = { ed: function () { return ed; }, paper: $("#paper"), scroller: scroller, esc: esc, toast: toast, change: change, before: serialize, done: done, bare: bare, locked: function () { return !cur || !!cur.trashed; } };
     IMG = NoteImage.attach(Object.assign({}, base, { align: imgAlign, setAlign: setImgAlign, wrap: setImgWrap, width: imgWidth, blob: function (id) { return fileGet(id).then(function (r) { return r && r.blob; }); }, cropped: imgCropped, open: openFile, onPick: function (im) { selImg = im; setTimeout(paintImgTools, 0); } }));
     TBL = NoteTable.attach(Object.assign({}, base, { cell: function () { var r = rangeIn(); return r ? cellOf(r.startContainer) : null; }, caret: placeCaret, bar: tableBar, closeBar: barOff, hush: hideBubble, pop: function (a, n, k) { popAt(a, n, { keep: k }); }, menu: function (a, i, k) { menuAt(a, i, { keep: k }); } }));
+    COL = NoteCols.attach(Object.assign({}, base, { block: function (c) { var r = rangeIn(), n = r && nodeEl(r.startContainer); while (n && n.parentNode !== c) n = n === ed ? null : n.parentNode; return n; } })); NoteCols.watch(paper);
     IMG.refresh(); TBL.refresh();
   }, 0);
   /* code blocks: a bar with Run on each one, output underneath (coderun.js) */
@@ -1399,8 +1434,8 @@
     toast("Moved to trash", "Undo", function () { n.trashed = 0; persist(n); renderSide(); openNote(id); });
   }
   function purgeNote(id, btn) {
-    if (btn && !btn.dataset.sure) { btn.dataset.sure = 1; btn.title = "Click again to delete forever"; btn.style.color = "#e03131"; toast("Click again to delete it forever. This can't be undone."); return; }
-    dropNote(id); if (cur && cur.id === id) { cur = null; pickNext(); } renderSide();
+    var n = N[id]; if (!n) return; delete N[id]; if (cur && cur.id === id) { cur = null; pickNext(); } renderSide();
+    forever("Deleted for good", function () { N[id] = n; renderSide(); }, function () { N[id] = n; dropNote(id); renderSide(); });
   }
   function pickNext() { var f = filtered()[0]; if (f) openNote(f.id); else showBlank(); }
   function duplicate() {
@@ -1460,105 +1495,8 @@
     var h = ed.innerHTML.trim(), empty = !h || h === "<p><br></p>" || h === "<br>" || h === "<p></p>";
     ed.setAttribute("data-empty", empty ? "true" : "false");
   }
-  /* the note's typeface: its own list, loaded from Google Fonts when picked, never taken from the site theme.
-     Every stack falls back to Noto Sans Khmer, whose files only download when Khmer text shows up. */
-  var KHM = "'Noto Sans Khmer'";
-  var F_END = { Sans: "sans-serif", Serif: "Georgia,serif", Mono: "ui-monospace,monospace", Handwriting: "cursive", Display: "sans-serif", Khmer: "sans-serif" };
-  function F(v, l, g, css, hint) { return { v: v, l: l, g: g, css: css, stack: "'" + l + "'," + (g === "Khmer" ? "" : KHM + ",") + F_END[g], hint: hint }; }
-  var FONTS = [
-    { v: "inter", l: "Inter", g: "Sans", css: "Inter:ital,wght@0,400;0,600;0,800;1,400", stack: "'Inter'," + KHM + ",system-ui,sans-serif", hint: "Clean and modern" },
-    { v: "atkinson", l: "Atkinson Hyperlegible", g: "Sans", css: "Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400", stack: "'Atkinson Hyperlegible'," + KHM + ",sans-serif", hint: "Designed to be easy to read" },
-    { v: "lexend", l: "Lexend", g: "Sans", css: "Lexend:wght@400;600;800", stack: "'Lexend'," + KHM + ",sans-serif", hint: "Wide and calm, easy on tired eyes" },
-    { v: "nunito", l: "Nunito", g: "Sans", css: "Nunito:ital,wght@0,400;0,700;0,800;1,400", stack: "'Nunito'," + KHM + ",sans-serif", hint: "Soft and rounded" },
-    F("roboto", "Roboto", "Sans", "Roboto:ital,wght@0,400;0,700;1,400", "Familiar, from Android"),
-    F("open-sans", "Open Sans", "Sans", "Open+Sans:ital,wght@0,400;0,700;1,400", "Open and friendly"),
-    F("lato", "Lato", "Sans", "Lato:ital,wght@0,400;0,700;1,400", "Warm and tidy"),
-    F("poppins", "Poppins", "Sans", "Poppins:ital,wght@0,400;0,700;1,400", "Round and geometric"),
-    F("montserrat", "Montserrat", "Sans", "Montserrat:ital,wght@0,400;0,700;1,400", "Wide, good for titles"),
-    F("work-sans", "Work Sans", "Sans", "Work+Sans:ital,wght@0,400;0,700;1,400", "Made for screens"),
-    F("dm-sans", "DM Sans", "Sans", "DM+Sans:ital,wght@0,400;0,700;1,400", "Simple and geometric"),
-    F("figtree", "Figtree", "Sans", "Figtree:ital,wght@0,400;0,700;1,400", "Clean but friendly"),
-    F("manrope", "Manrope", "Sans", "Manrope:wght@400;700", "Modern and even"),
-    F("jakarta", "Plus Jakarta Sans", "Sans", "Plus+Jakarta+Sans:ital,wght@0,400;0,700;1,400", "Fresh and modern"),
-    F("rubik", "Rubik", "Sans", "Rubik:ital,wght@0,400;0,700;1,400", "Soft corners"),
-    F("outfit", "Outfit", "Sans", "Outfit:wght@400;700", "Neat circles"),
-    F("raleway", "Raleway", "Sans", "Raleway:ital,wght@0,400;0,700;1,400", "Thin and stylish"),
-    F("noto-sans", "Noto Sans", "Sans", "Noto+Sans:ital,wght@0,400;0,700;1,400", "Covers almost every language"),
-    F("plex-sans", "IBM Plex Sans", "Sans", "IBM+Plex+Sans:ital,wght@0,400;0,700;1,400", "Technical and clear"),
-    F("quicksand", "Quicksand", "Sans", "Quicksand:wght@400;700", "Very round"),
-    F("mulish", "Mulish", "Sans", "Mulish:ital,wght@0,400;0,700;1,400", "Minimal"),
-    F("urbanist", "Urbanist", "Sans", "Urbanist:ital,wght@0,400;0,700;1,400", "Light and modern"),
-    F("space-grotesk", "Space Grotesk", "Sans", "Space+Grotesk:wght@400;700", "A bit quirky"),
-    F("barlow", "Barlow", "Sans", "Barlow:ital,wght@0,400;0,700;1,400", "Slightly narrow, fits more"),
-    F("ubuntu", "Ubuntu", "Sans", "Ubuntu:ital,wght@0,400;0,700;1,400", "Distinct curves"),
-    F("fira-sans", "Fira Sans", "Sans", "Fira+Sans:ital,wght@0,400;0,700;1,400", "Clear at small sizes"),
-    F("karla", "Karla", "Sans", "Karla:ital,wght@0,400;0,700;1,400", "Compact"),
-    { v: "source-serif", l: "Source Serif", g: "Serif", css: "Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,400", stack: "'Source Serif 4'," + KHM + ",Georgia,serif", hint: "Like a printed book" },
-    { v: "lora", l: "Lora", g: "Serif", css: "Lora:ital,wght@0,400;0,700;1,400", stack: "'Lora'," + KHM + ",Georgia,serif", hint: "Elegant, for long reading" },
-    { v: "merriweather", l: "Merriweather", g: "Serif", css: "Merriweather:ital,wght@0,400;0,700;1,400", stack: "'Merriweather'," + KHM + ",Georgia,serif", hint: "Sturdy and clear on screens" },
-    F("playfair", "Playfair Display", "Serif", "Playfair+Display:ital,wght@0,400;0,700;1,400", "High contrast, for titles"),
-    F("garamond", "EB Garamond", "Serif", "EB+Garamond:ital,wght@0,400;0,700;1,400", "A classic book face"),
-    F("baskerville", "Libre Baskerville", "Serif", "Libre+Baskerville:ital,wght@0,400;0,700;1,400", "Traditional"),
-    F("crimson", "Crimson Pro", "Serif", "Crimson+Pro:ital,wght@0,400;0,700;1,400", "Like an old textbook"),
-    F("pt-serif", "PT Serif", "Serif", "PT+Serif:ital,wght@0,400;0,700;1,400", "Plain and solid"),
-    F("noto-serif", "Noto Serif", "Serif", "Noto+Serif:ital,wght@0,400;0,700;1,400", "Covers many languages"),
-    F("bitter", "Bitter", "Serif", "Bitter:ital,wght@0,400;0,700;1,400", "Thick feet, easy on screens"),
-    F("cormorant", "Cormorant Garamond", "Serif", "Cormorant+Garamond:ital,wght@0,400;0,700;1,400", "Delicate"),
-    F("spectral", "Spectral", "Serif", "Spectral:ital,wght@0,400;0,700;1,400", "For long documents"),
-    F("literata", "Literata", "Serif", "Literata:ital,wght@0,400;0,700;1,400", "Made for e-books"),
-    F("newsreader", "Newsreader", "Serif", "Newsreader:ital,wght@0,400;0,700;1,400", "Like a newspaper"),
-    F("roboto-slab", "Roboto Slab", "Serif", "Roboto+Slab:wght@400;700", "Square feet"),
-    F("zilla", "Zilla Slab", "Serif", "Zilla+Slab:ital,wght@0,400;0,700;1,400", "Sturdy"),
-    { v: "jetbrains", l: "JetBrains Mono", g: "Mono", css: "JetBrains+Mono:ital,wght@0,400;0,700;1,400", stack: "'JetBrains Mono'," + KHM + ",ui-monospace,monospace", hint: "Every letter the same width" },
-    F("fira-code", "Fira Code", "Mono", "Fira+Code:wght@400;700", "For code, with joined arrows"),
-    F("source-code", "Source Code Pro", "Mono", "Source+Code+Pro:ital,wght@0,400;0,700;1,400", "Clear code"),
-    F("plex-mono", "IBM Plex Mono", "Mono", "IBM+Plex+Mono:ital,wght@0,400;0,700;1,400", "Typewriter feel"),
-    F("space-mono", "Space Mono", "Mono", "Space+Mono:ital,wght@0,400;0,700;1,400", "Retro"),
-    F("roboto-mono", "Roboto Mono", "Mono", "Roboto+Mono:ital,wght@0,400;0,700;1,400", "Neutral"),
-    F("inconsolata", "Inconsolata", "Mono", "Inconsolata:wght@400;700", "Narrow code"),
-    F("courier-prime", "Courier Prime", "Mono", "Courier+Prime:ital,wght@0,400;0,700;1,400", "A film script"),
-    { v: "patrick", l: "Patrick Hand", g: "Handwriting", css: "Patrick+Hand", stack: "'Patrick Hand'," + KHM + ",cursive", hint: "Neat handwriting" },
-    { v: "kalam", l: "Kalam", g: "Handwriting", css: "Kalam:wght@400;700", stack: "'Kalam'," + KHM + ",cursive", hint: "Casual handwriting" },
-    F("caveat", "Caveat", "Handwriting", "Caveat:wght@400;700", "Quick notes"),
-    F("shadows", "Shadows Into Light", "Handwriting", "Shadows+Into+Light", "Loose and light"),
-    F("indie", "Indie Flower", "Handwriting", "Indie+Flower", "Playful"),
-    F("architects", "Architects Daughter", "Handwriting", "Architects+Daughter", "Like plans on paper"),
-    F("gochi", "Gochi Hand", "Handwriting", "Gochi+Hand", "A marker"),
-    F("handlee", "Handlee", "Handwriting", "Handlee", "Neat and round"),
-    F("dancing", "Dancing Script", "Handwriting", "Dancing+Script:wght@400;700", "Bouncy script"),
-    F("satisfy", "Satisfy", "Handwriting", "Satisfy", "Brush script"),
-    F("great-vibes", "Great Vibes", "Handwriting", "Great+Vibes", "Formal script"),
-    F("marker", "Permanent Marker", "Handwriting", "Permanent+Marker", "Thick marker"),
-    F("bebas", "Bebas Neue", "Display", "Bebas+Neue", "Tall capitals"),
-    F("anton", "Anton", "Display", "Anton", "Heavy poster"),
-    F("oswald", "Oswald", "Display", "Oswald:wght@400;700", "Narrow and strong"),
-    F("archivo-black", "Archivo Black", "Display", "Archivo+Black", "Very bold"),
-    F("fredoka", "Fredoka", "Display", "Fredoka:wght@400;700", "Bubbly"),
-    F("comfortaa", "Comfortaa", "Display", "Comfortaa:wght@400;700", "Round and wide"),
-    F("lobster", "Lobster", "Display", "Lobster", "Bold script"),
-    F("righteous", "Righteous", "Display", "Righteous", "Seventies"),
-    F("abril", "Abril Fatface", "Display", "Abril+Fatface", "Elegant and heavy"),
-    { v: "kantumruy", l: "Kantumruy Pro", g: "Khmer", css: "Kantumruy+Pro:ital,wght@0,400;0,600;0,700;1,400", stack: "'Kantumruy Pro'," + KHM + ",sans-serif", hint: "Made for Khmer and English together" },
-    F("noto-khmer", "Noto Sans Khmer", "Khmer", "Noto+Sans+Khmer:wght@400;700", "អក្សរ clean and modern"),
-    F("noto-serif-khmer", "Noto Serif Khmer", "Khmer", "Noto+Serif+Khmer:wght@400;700", "អក្សរ like print"),
-    F("battambang", "Battambang", "Khmer", "Battambang:wght@400;700", "អក្សរ everyday text"),
-    F("siemreap", "Siemreap", "Khmer", "Siemreap", "អក្សរ easy to read"),
-    F("hanuman", "Hanuman", "Khmer", "Hanuman:wght@400;700", "អក្សរ traditional text"),
-    F("suwannaphum", "Suwannaphum", "Khmer", "Suwannaphum:wght@400;700", "អក្សរ round"),
-    F("koulen", "Koulen", "Khmer", "Koulen", "អក្សរ bold titles"),
-    F("moul", "Moul", "Khmer", "Moul", "អក្សរ formal titles"),
-    F("bokor", "Bokor", "Khmer", "Bokor", "អក្សរ shop signs"),
-    F("dangrek", "Dangrek", "Khmer", "Dangrek", "អក្សរ thick strokes")
-  ];
-  var OLD_FONT = { sans: "inter", serif: "source-serif", mono: "jetbrains" };
-  var fontLinks = {};
-  function fontOf(v) { v = OLD_FONT[v] || v; for (var i = 0; i < FONTS.length; i++) if (FONTS[i].v === v) return FONTS[i]; return FONTS[0]; }
-  function loadFont(f) {
-    if (!f || fontLinks[f.v]) return; fontLinks[f.v] = 1;
-    var l = document.createElement("link"); l.rel = "stylesheet";
-    l.href = "https://fonts.googleapis.com/css2?family=" + f.css + "&display=swap";
-    document.head.appendChild(l);
-  }
+  /* the note's typeface: its own list (note-fonts.js), never taken from the site theme */
+  var FONTS = NoteFonts.list, fontOf = NoteFonts.of, loadFont = NoteFonts.load;
   loadFont({ v: "khmer", css: "Noto+Sans+Khmer:wght@400;700" });
   /* in a list of fonts, each one downloads only when its row scrolls into view */
   function lazyFonts(box) {
@@ -1595,7 +1533,7 @@
         U.font = v; saveU(); applyEdPrefs();
       } });
     /* each font's own class, for text that has a font of its own */
-    var fcss = el("style"); fcss.textContent = FONTS.map(function (f) { return '.ed [data-font="' + f.v + '"]{font-family:' + f.stack + "}"; }).join("") + '.ed font[face="fpv-x"]{font-family:var(--fpv)!important}';
+    var fcss = el("style"); fcss.textContent = NoteFonts.css() + '.ed font[face="fpv-x"]{font-family:var(--fpv)!important}';
     document.head.appendChild(fcss);
     $("#font-slot").replaceWith(fontDD.el);
     box.addEventListener("click", function (e) {
@@ -1774,8 +1712,9 @@
   function colsNow() { var r = sizeSpot(), c = r && closestIn(".cols", r.startContainer); return c ? +c.getAttribute("data-n") || 2 : 1; }
   function setCols(n) {
     var r = sizeSpot(); if (!r || !cur || cur.trashed) return; var c = closestIn(".cols", r.startContainer);
-    if (c) return change(function () { if (n > 1) c.setAttribute("data-n", n); else { var f = c.firstChild; while (c.firstChild) c.before(c.firstChild); c.remove(); if (f && f.nodeType === 1) placeCaret(f, true); } });
-    if (n < 2) return; if (r.collapsed) return toast("Select the text you want in columns first.");
+    if (c) return change(function () { if (n > 1) c.setAttribute("data-n", n); else { var f = c.firstChild; $$("[data-br]", c).forEach(function (x) { x.removeAttribute("data-br"); }); while (c.firstChild) c.before(c.firstChild); c.remove(); if (f && f.nodeType === 1) placeCaret(f, true); } });
+    if (n < 2) return; if (r.collapsed) return change(function () { /* nothing selected: empty columns, ready to write in */
+      var w = el("div", "cols", "<p><br></p>" + '<p data-br="1"><br></p>'.repeat(n - 1)), t = topBlock(r.startContainer); w.setAttribute("data-n", n); if (t && t.tagName === "P" && !t.textContent.replace(/\u200b/g, "").trim() && !t.querySelector("img,.math,.emb")) t.replaceWith(w); else if (t) t.after(w); else ed.appendChild(w); if (!w.nextElementSibling) w.after(el("p", "", "<br>")); placeCaret(w.firstElementChild, true); lastSpot = rangeIn() && rangeIn().cloneRange(); });
     var a = topBlock(r.startContainer) || ed.children[r.startOffset], b = topBlock(r.endContainer) || ed.children[r.endOffset - 1] || a; if (!a) return;
     change(function () { var w = el("div", "cols"); w.setAttribute("data-n", n); a.before(w); for (var x = a; x;) { var nx = x.nextElementSibling; if (x.classList.contains("cols")) { while (x.firstChild) w.appendChild(x.firstChild); x.remove(); } else w.appendChild(x); if (x === b) break; x = nx; } if (!w.nextElementSibling) w.after(el("p", "", "<br>")); placeCaret(w.lastElementChild, false); lastSpot = rangeIn() && rangeIn().cloneRange(); });
   }
@@ -1816,13 +1755,12 @@
     var r = rangeIn(); if (!r) { placeCaret(ed, false); r = rangeIn(); }
     var tb = r && topBlock(r.startContainer); if (tb && tb.classList.contains("cols")) { var inn = nodeEl(r.startContainer); while (inn && inn.parentNode !== tb && inn !== tb) inn = inn.parentNode; if (inn && inn !== tb) tb = inn; }
     var empty = tb && tb.tagName === "P" && !tb.textContent.trim() && !tb.querySelector("img");
-    var hold = document.createElement("div"); hold.innerHTML = h + "<p><br></p>";
+    var nx = tb && tb.nextElementSibling, on = nx && /^(P|H1|H2|H3|UL|OL|BLOCKQUOTE)$/.test(nx.tagName) && !nx.querySelector("img") ? nx : null, hold = document.createElement("div"); hold.innerHTML = h + (on ? "" : "<p><br></p>");
     var nodes = [].slice.call(hold.childNodes);
     if (tb && empty) { tb.replaceWith.apply(tb, nodes); }
     else if (tb) { var after = tb.nextSibling; nodes.forEach(function (n) { tb.parentNode.insertBefore(n, after); }); }
     else nodes.forEach(function (n) { ed.appendChild(n); });
-    var last = nodes[nodes.length - 1]; if (last && last.nextSibling && last.tagName === "P" && !last.textContent.trim() && last.nextSibling.tagName === "P") { /* keep it */ }
-    placeCaret(nodes[nodes.length - 1], true);
+    placeCaret(on || nodes[nodes.length - 1], true);
     onEdit();
   }
   function insertCallout(kind) {
@@ -1840,16 +1778,37 @@
   function insertMath() {
     if (!cur || cur.trashed) return;
     if (!rangeIn()) placeCaret(ed, false);
-    var r = rangeIn().cloneRange(), tb = topBlock(r.startContainer), picked = r.collapsed ? "" : r.toString().trim();
-    HubMath.edit({ tex: "", block: !!(tb && tb.tagName === "P" && !tb.textContent.replace(/\u200b/g, "").trim()), onDone: function (tex, block) {
+    var r = rangeIn().cloneRange(), tb = topBlock(r.startContainer), pf = document.createElement("div"); pf.appendChild(r.cloneContents()); $$(".math", pf).forEach(function (m) { m.textContent = m.getAttribute("data-tex"); }); var picked = r.collapsed ? "" : pf.textContent.replace(/\u200b/g, "").trim();
+    if (picked.length > 400) picked = "";
+    HubMath.edit({ onSmart: function (v) { ed.focus(); if (ed.contains(r.startContainer)) { sel().removeAllRanges(); sel().addRange(r); } insertSmart(v !== MathRead.guess(picked) ? v : undefined); }, tex: MathRead.guess(picked), block: !!(tb && tb.tagName === "P" && !tb.textContent.replace(/\u200b/g, "").trim()), onDone: function (tex, block) {
       ed.focus(); if (ed.contains(r.startContainer)) { sel().removeAllRanges(); sel().addRange(r); } else placeCaret(ed, false);
       if (block) insertBlockHTML("<p>" + HubMath.span(tex, true) + "</p>"); else { insertHTML(HubMath.span(tex) + "&nbsp;"); onEdit(); }
     }, onCancel: function () { ed.focus(); if (ed.contains(r.startContainer)) { sel().removeAllRanges(); sel().addRange(r); } } });
-    if (picked) toast("Tip: AI \u2192 Clean up equations turns typed maths into equations for you.");
   }
-  function editMath(m) {
-    HubMath.edit({ tex: m.getAttribute("data-tex"), block: m.hasAttribute("data-block"), target: m,
-      onDone: function (tex, block) { if (!m.isConnected) return; m.setAttribute("data-tex", tex); if (block) m.setAttribute("data-block", "1"); else m.removeAttribute("data-block"); HubMath.draw(m); HubMath.pad(m); onEdit(); },
+  /* a smart equation (smart-eq.js): a box in the note for maths in your own words. What is selected becomes its text */
+  function insertSmart(src) {
+    if (!cur || cur.trashed) return; if (!rangeIn()) placeCaret(ed, false); var r = rangeIn();
+    if (!r.collapsed) { if (typeof src !== "string") { var pf = document.createElement("div"); pf.appendChild(r.cloneContents()); $$(".math", pf).forEach(function (m) { m.textContent = m.getAttribute("data-src") || m.getAttribute("data-tex"); }); pf.innerHTML = pf.innerHTML.replace(/<br[^>]*>|<\/(p|li|h\d|div|tr|pre)>/gi, "\n"); src = pf.textContent.replace(/\u200b/g, "").replace(/\n{2,}/g, "\n").trim().slice(0, 2000); } document.execCommand("delete", false, null); }
+    src = typeof src === "string" ? src : ""; insertBlockHTML('<p><span class="math" data-new="1" data-block="1" data-tex="' + esc(MathRead.lines(src)) + '" data-src="' + esc(src) + '"></span></p>');
+    var m = $(".math[data-new]", ed); if (m) { m.removeAttribute("data-new"); editSmart(m); }
+  }
+  function editSmart(m) {
+    var ctrl = null, near = m.closest("p,li,td") || m;
+    SmartEq.open(m, {
+      ask: function (text, bad) {
+        ctrl = new AbortController(); var q = { out: "", last: { action: "smarteq" } }, i = [].indexOf.call(ed.children, topBlock(m)), about = [].slice.call(ed.children, Math.max(0, i - 4), i).map(function (x) { return textOf(HubMath.toAi(bare(x).outerHTML || "")); }).join("\n").slice(-1200);
+        return aiFetch(q, ctrl, "/api/notes-ai", { action: "smarteq", html: text, title: titleEl.value, ask: about, bad: bad }).then(function () { return q.out; });
+      },
+      stop: function () { if (ctrl) ctrl.abort(); }, save: function () { onEdit(); },
+      gone: function (x) { var p = x.parentNode; x.remove(); if (p && p.tagName === "P" && !p.textContent.replace(/\u200b/g, "").trim() && !p.children.length) p.innerHTML = "<br>"; onEdit(); ed.focus(); if (p && p.isConnected) placeCaret(p, true); },
+      after: function () { var tb = topBlock(m), nx = near.nextElementSibling || tb && tb.nextElementSibling; ed.focus({ preventScroll: true }); if (nx && !nx.matches(".emb,.pics,table,hr")) placeCaret(nx, true); },
+      keys: function (x, cl) { if (cl) cl(); if (x.isConnected) editMath(x, true); else insertMath(); }
+    });
+  }
+  function editMath(m, keys) {
+    if (m.hasAttribute("data-src") && !keys) return editSmart(m);
+    HubMath.edit({ onSmart: function (v) { change(function () { m.setAttribute("data-tex", v); if (!m.getAttribute("data-src")) m.setAttribute("data-src", v); m.setAttribute("data-block", "1"); }); editSmart(m); }, tex: m.getAttribute("data-tex"), block: m.hasAttribute("data-block"), target: m,
+      onDone: function (tex, block) { if (!m.isConnected) return; if (tex !== m.getAttribute("data-tex")) m.removeAttribute("data-src"); m.setAttribute("data-tex", tex); if (block) m.setAttribute("data-block", "1"); else m.removeAttribute("data-block"); HubMath.draw(m); HubMath.pad(m); onEdit(); },
       onDelete: function () { m.remove(); onEdit(); ed.focus(); } });
     m.scrollIntoView({ block: "center", behavior: "smooth" });
   }
@@ -1865,7 +1824,7 @@
     HubDiagram.edit({ onDone: function (src) { ed.focus(); if (ed.contains(r.startContainer)) { sel().removeAllRanges(); sel().addRange(r); } insertBlockHTML('<div class="emb" data-kind="diagram" data-src="' + esc(src) + '"></div>'); onEdit(); } });
   }
   function editDiagram(x) { HubDiagram.edit({ src: x.getAttribute("data-src"), onDone: function (src) { if (!x.isConnected) return; x.setAttribute("data-src", src); HubDiagram.draw($(".dg", x), src); onEdit(); } }); }
-  paper.addEventListener("click", function (e) { var m = e.target.closest && e.target.closest(".math"); if (m && ed.contains(m) && cur && !cur.trashed) { e.preventDefault(); editMath(m); } });
+  paper.addEventListener("click", function (e) { var m = e.target.closest && e.target.closest(".math"); if (m && !m.classList.contains("smart-on") && ed.contains(m) && cur && !cur.trashed) { e.preventDefault(); editMath(m); } });
   function insertDate() { insertHTML(esc(new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" }))); }
   function clearFormat() { exec("removeFormat"); var b = curBlock(); if (b && /^H[1-3]$|^PRE$|^BLOCKQUOTE$/.test(b.tagName)) exec("formatBlock", "<p>"); }
 
@@ -2418,9 +2377,11 @@
     ["q", "Question", "callout", "A purple question box", function () { insertCallout("q"); }, "callout ask box"],
     ["table", "Table", "table", "3 × 3 table", function () { insertTable(3, 3); }, "grid"],
     ["math", "Equation", "sigma", "Maths, with its own keyboard", insertMath, "math formula latex equation"],
+    ["smarteq", "Smart equation", "spark", "Type maths your own way", function () { insertSmart(); }, "math formula ai words equation smart"],
     ["diagram", "Diagram", "diagram", "Flowchart, timeline and more, from text", insertDiagram, "mermaid flowchart chart"],
     ["yt", "YouTube video", "yt", "Or just paste its link", askYt, "video embed"],
-    ["cols2", "2 columns", "wide", "For the selected text", function () { ed.focus(); setCols(2); }, "columns split"],
+    ["cols2", "2 columns", "wide", "Side by side", function () { ed.focus(); setCols(2); }, "columns split layout"],
+    ["cols3", "3 columns", "wide", "Side by side", function () { ed.focus(); setCols(3); }, "columns split layout"],
     ["hr", "Divider", "hr", "A line across", function () { insertBlockHTML("<hr>"); }, "line rule separator"],
     ["image", "Image", "image", "Upload a picture", function () { $("#file-img").click(); }, "picture photo"],
     ["link", "Link", "link", "Add a web link", function () { openLink(); }, "url"],
@@ -2587,7 +2548,7 @@
         if (atEnd && !/\n$/.test(t)) { var s2 = sel(); s2.modify && s2.modify("move", "backward", "character"); }
         return;
       }
-      if (b.tagName === "P" && /^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(b.textContent)) { e.preventDefault(); var hr = document.createElement("hr"), np = el("p", "", "<br>"); b.replaceWith(hr); hr.after(np); placeCaret(np, true); onEdit(); return; }
+      if (b.tagName === "P" && /^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(b.textContent)) { e.preventDefault(); var hr = document.createElement("hr"), np = b.nextElementSibling; b.replaceWith(hr); if (!np || !/^(P|H1|H2|H3|UL|OL)$/.test(np.tagName)) { np = el("p", "", "<br>"); hr.after(np); } placeCaret(np, true); onEdit(); return; }
       if (/^H[1-3]$/.test(b.tagName) && r.collapsed && caretAtEnd(b, r)) { e.preventDefault(); var np2 = el("p", "", "<br>"); b.after(np2); placeCaret(np2, true); onEdit(); return; }
       var cl = b.closest(".callout,.cols");
       if (cl && b.tagName === "P" && !b.textContent.trim() && b === cl.lastElementChild && cl.children.length > 1) { e.preventDefault(); b.remove(); var np3 = el("p", "", "<br>"); cl.after(np3); placeCaret(np3, true); onEdit(); return; }
@@ -2631,6 +2592,11 @@
           exec(num ? "insertOrderedList" : "insertUnorderedList"); var st0 = parseInt(k, 10), ol0 = num && curBlock() && curBlock().closest("ol"); if (ol0 && st0 > 1 && ol0.children.length === 1) ol0.setAttribute("start", st0); return;
         }
       }
+    }
+    var dm = ch === "$" && /(\$\$?)([^\s$](?:[^$]*[^\s$])?)\1$/.exec(head); /* $x^2$ in the line, $$x^2$$ on its own */
+    if (dm && head.charAt(head.length - dm[0].length - 1) !== "$" && /[a-zA-Z=\\]/.test(dm[2]) && off >= dm[0].length) {
+      var dr = document.createRange(); dr.setStart(n, off - dm[0].length); dr.setEnd(n, off); s.removeAllRanges(); s.addRange(dr);
+      if (dm[1] === "$$" && top && b.textContent.replace(/\u200b/g, "").trim() === dm[0]) { document.execCommand("delete", false, null); insertBlockHTML("<p>" + HubMath.span(MathRead.guess(dm[2]), true) + "</p>"); } else insertHTML(HubMath.span(MathRead.guess(dm[2])) + "\u200b"); onEdit(); return;
     }
     if (ch === "`" && top && /^```$/.test(head)) { strip(); exec("formatBlock", "<pre>"); return; }
     if (ch === " ") {
@@ -2683,6 +2649,7 @@
       }
       if (c.trim()) { document.execCommand("insertHTML", false, c); onEdit(); return; }
     }
+    if (/\\\(|\\\[|\$\$|\$[^$\n]*[\\^_=][^$\n]*\$/.test(text)) { document.execCommand("insertHTML", false, clean(HubMath.fromAi(mdToHtml(text, true)))); onEdit(); return; }
     var lines = text.split(/\r?\n/), mdish = lines.filter(function (l) { return /^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s|```|\|.*\|)/.test(l) || /\*\*[^*]+\*\*/.test(l); }).length;
     if (mdish >= 2 || (mdish >= 1 && lines.length >= 3)) { document.execCommand("insertHTML", false, clean(mdToHtml(text, true))); onEdit(); return; }
     if (/^https?:\/\/\S+$/.test(text.trim()) && r && !r.collapsed) { exec("createLink", text.trim()); return; }
@@ -3220,6 +3187,8 @@
   function fromAi(html, m) {
     html = html.replace(/^\s*```(?:html)?\s*/i, "").replace(/\s*```\s*$/i, "");
     html = clean(HubMath.fromAi(html));
+    /* a long run of equals signs in one line is set out step by step, whatever the AI did */
+    if (/class="math"/.test(html) && !(m && m.last && /^(fix|layout)$/.test(m.last.action))) { var md = document.createElement("div"); md.innerHTML = html; $$(".math", md).forEach(function (x) { var t = x.getAttribute("data-tex"); if (MathRead.steps(t, true) && !x.closest("td,th,li,h1,h2,h3")) { x.setAttribute("data-tex", MathRead.steps(t)); x.setAttribute("data-block", "1"); } }); html = md.innerHTML; }
     return html.replace(/<img data-ref="(i\d+)"[^>]*>/g, function (x, k) { return (m && m.refs && m.refs[k]) || ""; });
   }
   /* pictures, canvases, files and diagrams the AI left out of its answer: they go back at the end, never lost */
@@ -3447,10 +3416,10 @@
     d.addEventListener("close", function () { if (tm) tm.stop(); d.remove(); });
   }
 
-  /* ================================================================ a read-only link to a note */
-  var SHARED = null; /* note id -> link id, for my notes that have one */
+  /* ================================================================ a link to a note, to read or to edit */
+  var SHARED = null, SHEDIT = {}; /* note id -> link id, for my notes that have one; and which of them people can edit */
   function api(method, path, body) { return fetch("/api/share" + path, { method: method, credentials: "same-origin", headers: body && !(body instanceof Blob) ? { "content-type": "application/json" } : {}, body: body ? (body instanceof Blob ? body : JSON.stringify(body)) : undefined }).then(function (r) { if (!r.ok) { var e = new Error(String(r.status)); e.status = r.status; throw e; } return r.json(); }); }
-  function loadShared() { return SHARED ? Promise.resolve(SHARED) : api("GET", "").then(function (j) { SHARED = {}; j.links.forEach(function (l) { SHARED[l.note] = l.id; }); return SHARED; }); }
+  function loadShared() { return SHARED ? Promise.resolve(SHARED) : api("GET", "").then(function (j) { SHARED = {}; j.links.forEach(function (l) { SHARED[l.note] = l.id; SHEDIT[l.note] = !!l.edit; }); return SHARED; }); }
   /* pictures picked from the files list live only in this browser: the link needs small copies of them */
   function sharePics(n, id, have) {
     var d = document.createElement("div"); d.innerHTML = n.html;
@@ -3467,11 +3436,12 @@
     var d = el("dialog", "dlg sh-dlg", '<div class="dlg-h"><h3>Share this note</h3><button class="ib" type="button" data-x aria-label="Close">' + ic("x") + '</button></div><div class="dlg-b" aria-live="polite"><p class="sh-w">Checking\u2026</p></div>'), b = $(".dlg-b", d);
     var fail = function (e) { b.innerHTML = "<p>" + (e && e.status === 401 ? "Sign in again to share notes." : !navigator.onLine ? "You're offline. Sharing needs the internet." : e && e.status === 409 ? "This note hasn't been saved to your account yet. Try again in a moment." : "That didn't work. Try again in a moment.") + "</p>"; };
     var off = function () {
-      b.innerHTML = '<p>Make a link that lets anyone read <b>' + esc(n.title.trim() || "Untitled") + "</b>. They can\u2019t edit it, and they don\u2019t need an account.</p><button type=\"button\" class=\"btn primary\" data-s=\"on\">" + ic("link") + "Make a link</button>";
+      b.innerHTML = '<p>Make a link to <b>' + esc(n.title.trim() || "Untitled") + "</b>. Nobody needs an account to open it.</p><button type=\"button\" class=\"btn primary\" data-s=\"on\">" + ic("link") + "Make a link</button>";
     };
     var on = function (id) {
       var u = location.origin + "/s/" + id;
-      b.innerHTML = '<p>Anyone with this link can read the note. They can\u2019t change it, and your edits show up there by themselves.</p><div class="sh-l"><input readonly aria-label="Link" value="' + esc(u) + '"><button type="button" class="btn primary" data-s="copy">' + ic("copy") + 'Copy link</button></div><div class="sh-f"><a class="btn" target="_blank" rel="noopener" href="' + esc(u) + '">' + ic("ext") + "See what they see</a>" + (navigator.share ? '<button type="button" class="btn" data-s="send">' + ic("share") + "Send\u2026</button>" : "") + '<span class="sp"></span><button type="button" class="btn sh-off" data-s="off">Turn the link off</button></div>' +
+      var E = !!SHEDIT[n.id];
+      b.innerHTML = '<div class="seg sh-seg" role="radiogroup" aria-label="What people with the link can do"><button type="button" role="radio" data-s="read" aria-checked="' + !E + '">Can read</button><button type="button" role="radio" data-s="edit" aria-checked="' + E + '">Can edit</button></div><p>' + (E ? "Anyone with this link can write in the note with you. You see each other live." : "Anyone with this link can read the note. Your edits show up there live.") + '</p><div class="sh-l"><input readonly aria-label="Link" value="' + esc(u) + '"><button type="button" class="btn primary" data-s="copy">' + ic("copy") + 'Copy link</button></div><div class="sh-f"><a class="btn" target="_blank" rel="noopener" href="' + esc(u) + '">' + ic("ext") + "See what they see</a>" + (navigator.share ? '<button type="button" class="btn" data-s="send">' + ic("share") + "Send\u2026</button>" : "") + '<span class="sp"></span><button type="button" class="btn sh-off" data-s="off">Turn the link off</button></div>' +
         (/data-kind="file"/.test(n.html) ? '<p class="sh-n">Pictures come along. Other files (PDF, Word and so on) stay on your device and aren\u2019t included.</p>' : "");
     };
     document.body.appendChild(d); d.showModal(); d.addEventListener("close", function () { d.remove(); });
@@ -3481,31 +3451,40 @@
       var x = e.target.closest("[data-s]"); if (!x) return; var a = x.dataset.s, inp = $("input", d);
       if (a === "on") { x.disabled = true; makeLink(n, 4).then(function (j) { SHARED[n.id] = j.id; return sharePics(n, j.id, j.files).then(function () { on(j.id); }); }).catch(fail); }
       if (a === "copy") { var ok = function () { x.innerHTML = ic("tick") + "Copied"; setTimeout(function () { if (x.isConnected) x.innerHTML = ic("copy") + "Copy link"; }, 1600); }; navigator.clipboard ? navigator.clipboard.writeText(inp.value).then(ok, function () { inp.select(); }) : inp.select(); }
+      if ((a === "read" || a === "edit") && (a === "edit") !== !!SHEDIT[n.id]) { x.disabled = true; api("POST", "", { note: n.id, edit: a === "edit" }).then(function (j) { SHEDIT[n.id] = !!j.edit; on(j.id); liveRoom(); }, fail); }
       if (a === "send") navigator.share({ title: n.title || "Note", url: inp.value }).catch(function () {});
-      if (a === "off") { x.disabled = true; api("DELETE", "", { note: n.id }).then(function () { delete SHARED[n.id]; off(); toast("The link no longer works"); }, fail); }
+      if (a === "off") { x.disabled = true; api("DELETE", "", { note: n.id }).then(function () { delete SHARED[n.id]; delete SHEDIT[n.id]; liveRoom(); off(); toast("The link no longer works"); }, fail); }
     });
   }
 
   /* ================================================================ export, import, backup */
   /* printing (and Save as PDF): the note alone, on a clean white page of its own, never the workspace around it */
   function printNote() {
-    save(); var title = cur.title.trim() || "Untitled", f = fontOf(U.font), fr = document.createElement("iframe"), c = ed.cloneNode(true), live = $$(".emb", ed); fr.style.cssText = "position:fixed;left:-10000px;top:0;width:800px;height:1100px;border:0"; fr.setAttribute("aria-hidden", "true");
+    if (!cur) return; noteSheet("print").then(function (o) { var was = document.title, w = o.fr.contentWindow, end = function () { document.title = was; setTimeout(function () { o.fr.remove(); }, 500); }; document.title = o.title; w.addEventListener("afterprint", end, { once: true }); w.focus(); if (window.__noPrint) return window.__noPrint(o.fr); w.print(); setTimeout(end, 120000); });
+  }
+  function savePdf() {
+    if (!cur) return; var b = busy("Making the PDF"), fr = null;
+    noteSheet("pdf").then(function (o) { fr = o.fr; return HubPdf.fromPage(fr.contentDocument, { title: o.title, onStep: function (i, n) { b.set(i / n, n > 1 ? "Page " + Math.min(n, i + 1) + " of " + n : "Making the PDF"); } }).then(function (blob) { download((o.title.replace(/[\\/:*?"<>|]+/g, "-").slice(0, 90) || "note") + ".pdf", blob); b.done("PDF saved"); }); })
+      .catch(function (e) { console.error(e); b.fail("The PDF couldn't be made", "Print instead", printNote); }).then(function () { if (fr) fr.remove(); });
+  }
+  /* the note laid out on white paper in a hidden frame, ready to be printed or drawn */
+  function noteSheet(how) {
+    save(); var title = cur.title.trim() || "Untitled", f = fontOf(U.font), fr = document.createElement("iframe"), c = ed.cloneNode(true), live = $$(".emb", ed); fr.style.cssText = "position:fixed;left:-10000px;top:0;width:" + (how === "pdf" ? 794 : 800) + "px;height:1100px;border:0"; fr.setAttribute("aria-hidden", "true");
     $$(".emb", c).forEach(function (x, i) {
       var k = x.getAttribute("data-kind"), L = live[i], cv = L && L.querySelector("canvas"), g = L && L.querySelector(".dg svg"), im = L && L.querySelector(".ei-wrap img"), o = null;
       if (k === "board" && cv) { o = new Image(); try { o.src = cv.toDataURL("image/png"); } catch (e) {} o.style.width = "100%"; } else if (k === "diagram" && g) { o = el("div", "emb dg"); o.appendChild(g.cloneNode(true)); }
-      else if (im) { o = new Image(); o.src = im.src; if (!x.closest(".pics")) { o.style.width = (x.getAttribute("data-pw") || 78) + "%"; if (x.getAttribute("data-wrap")) o.setAttribute("data-wrap", x.getAttribute("data-wrap")); } else o.style.setProperty("--ar", x.style.getPropertyValue("--ar")); }
+      else if (im) { o = new Image(); o.src = im.src; NoteClean.look(o, x); if (!x.closest(".pics")) { o.style.width = (x.getAttribute("data-pw") || 78) + "%"; if (x.getAttribute("data-wrap")) o.setAttribute("data-wrap", x.getAttribute("data-wrap")); } else o.style.setProperty("--ar", x.style.getPropertyValue("--ar")); }
       else { o = el("p", "fc"); o.textContent = k === "yt" ? "Video: https://www.youtube.com/watch?v=" + x.getAttribute("data-id") : "File: " + (x.getAttribute("data-name") || "attachment"); } x.replaceWith(o);
     });
     $$(".ai-sug,colgroup._", c).forEach(function (x) { x.remove(); }); $$(".ai-old,.ai-dim,.nt-sel,.cur,.sel", c).forEach(function (x) { x.classList.remove("ai-old", "ai-dim", "nt-sel", "cur", "sel"); }); $$("pre", c).forEach(function (x) { x.style.marginBottom = ""; }); $$("[contenteditable]", c).forEach(function (x) { x.removeAttribute("contenteditable"); });
     var base = location.href.replace(/[^/]*([?#].*)?$/, ""), fonts = [f].concat($$("[data-font]", c).map(function (x) { return fontOf(x.getAttribute("data-font")); })).filter(function (x, i, a) { return a.indexOf(x) === i; });
     fr.srcdoc = '<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><title>' + esc(title) + '</title><base href="' + esc(base) + '"><link rel="stylesheet" href="share.css"><link rel="stylesheet" href="note-extra.css"><link rel="stylesheet" href="viewers/katex/katex.min.css">' + fonts.map(function (x) { return '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' + esc(x.css) + '&display=swap">'; }).join("") +
-      "<style>@page{margin:18mm 16mm}html,body{background:#fff}main{max-width:none;padding:0}.ed{font-family:" + f.stack + ";font-size:" + U.size * 0.8 + "px;line-height:" + (U.lh || 1.6) + (U.ls ? ";letter-spacing:" + U.ls / 1000 + "em" : "") + "}h1#title{font-size:26px;margin-bottom:18px}.math{display:inline-block}.math[data-block]{display:block;text-align:center}.ed pre{white-space:pre-wrap;font-size:11.5px}.ed table{display:table;table-layout:fixed}.fc{padding:8px 12px}" + fonts.map(function (x) { return '[data-font="' + x.v + '"]{font-family:' + x.stack + "}"; }).join("") + (U.hLine ? ".ed h2{padding-bottom:.2em;border-bottom:1px solid #ddd}" : "") + '</style></head><body><main><h1 id="title">' + esc(title) + '</h1><article class="ed">' + c.innerHTML + "</article></main></body></html>";
-    var was = document.title, end = function () { document.title = was; setTimeout(function () { fr.remove(); }, 500); };
-    fr.addEventListener("load", function () {
-      var d = fr.contentDocument, w = fr.contentWindow, wait = $$("img", d).map(function (im) { return im.complete ? null : new Promise(function (ok) { im.onload = im.onerror = ok; }); }); if (d.fonts) wait.push(d.fonts.ready); if (window.HubHl) HubHl.paint($$("pre", d), HubCode.langOf, w);
-      Promise.race([Promise.all(wait), new Promise(function (ok) { setTimeout(ok, 6000); })]).then(function () { document.title = title; w.addEventListener("afterprint", end, { once: true }); w.focus(); if (window.__noPrint) { window.__noPrint(fr); return; } w.print(); setTimeout(end, 120000); });
-    }, { once: true });
-    document.body.appendChild(fr);
+      "<style>@page{margin:18mm 16mm}html,body{background:#fff}main{max-width:none;padding:" + (how === "pdf" ? "0 60px" : "0") + "}.ed{font-family:" + f.stack + ";font-size:" + U.size * 0.8 + "px;line-height:" + (U.lh || 1.6) + (U.ls ? ";letter-spacing:" + U.ls / 1000 + "em" : "") + "}h1#title{font-size:26px;margin-bottom:18px}.math{display:inline-block}.math[data-block]{display:block;text-align:center}.ed pre{white-space:pre-wrap;font-size:11.5px}.ed table{display:table;table-layout:fixed}.fc{padding:8px 12px}" + fonts.map(function (x) { return '[data-font="' + x.v + '"]{font-family:' + x.stack + "}"; }).join("") + (U.hLine ? ".ed h2{padding-bottom:.2em;border-bottom:1px solid #ddd}" : "") + '</style></head><body><main><h1 id="title">' + esc(title) + '</h1><article class="ed">' + c.innerHTML + "</article></main></body></html>";
+    var p = new Promise(function (ready) { fr.addEventListener("load", function () {
+      var d = fr.contentDocument, w = fr.contentWindow, wait = $$("img", d).map(function (im) { return im.complete ? null : new Promise(function (ok) { im.onload = im.onerror = ok; }); }); if (d.fonts) wait.push(d.fonts.ready); if (window.HubHl) HubHl.paint($$("pre", d), HubCode.langOf, w); $$(".cols", d).forEach(function (x) { x.removeAttribute("style"); }); NoteCols.fit(d); Promise.all(wait).then(function () { NoteCols.fit(d); });
+      Promise.race([Promise.all(wait), new Promise(function (ok) { setTimeout(ok, 6000); })]).then(function () { NoteCols.fit(d); ready({ fr: fr, title: title }); });
+    }, { once: true }); });
+    document.body.appendChild(fr); return p;
   }
   /* a page that stands on its own: equations as MathML and diagrams as pictures, which browsers show without our scripts */
   function exportHtml() {
@@ -3520,8 +3499,11 @@
     if (kind === "md") download(name + ".md", "# " + title + "\n\n" + toMd(ed), "text/markdown");
     if (kind === "txt") download(name + ".txt", title + "\n\n" + (ed.innerText || ""), "text/plain");
     if (kind === "html") download(name + ".html", '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>body{max-width:760px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#111}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid #ddd;padding-bottom:.2em}pre{background:#f4f4f4;padding:12px 14px;border-radius:6px;overflow:auto}code{background:#f4f4f4;padding:.1em .3em;border-radius:4px}blockquote{border-left:3px solid #999;margin:1em 0;padding-left:1em;color:#555}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px 9px;text-align:left}th{background:#f4f4f4}img{max-width:100%}ul.checklist{list-style:none;padding-left:.2em}ul.checklist li::before{content:"☐ "}ul.checklist li[data-checked=true]::before{content:"☑ "}.callout{border:1px solid #cfd8e3;background:#f3f7fb;border-radius:6px;padding:10px 14px;margin:1em 0}</style></head><body><h1>' + esc(title) + "</h1>" + exportHtml() + "</body></html>", "text/html");
-    if (kind === "pdf") printNote();
+    if (kind === "pdf") savePdf(); if (kind === "print") printNote();
     if (kind === "copy") { var md = "# " + title + "\n\n" + toMd(ed); (navigator.clipboard ? navigator.clipboard.writeText(md) : Promise.reject()).then(function () { toast("Copied as Markdown"); }, function () { toast("Couldn't copy"); }); }
+  }
+  function showParts() {
+    if (cur) NoteParts.open({ ed: function () { return ed; }, esc: esc, ic: ic, toast: toast, bytes: bytes, file: function (id) { return FILES[id]; }, kind: function (m) { return fileKind(m.name, m.type); }, kindName: function (k) { return KIND_NAME[k]; }, fileIcon: fileIcon, openFile: openFile, download: downloadFile, savePic: function (im) { IMG.save(im); }, openBoard: toggleFull, openDiagram: function (x) { if (!cur.trashed) editDiagram(x); }, boardPng: function (x) { x._inst.exportPng(); } });
   }
   function importFiles(files) {
     var list = [].slice.call(files || []); if (!list.length) return;
@@ -3543,7 +3525,7 @@
   $("#backup-btn").addEventListener("click", function () {
     save();
     var all = Object.keys(N).map(function (k) { return N[k]; });
-    download("studio-notes-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ app: "spacebar-notes", v: 1, saved: Date.now(), notes: all }, null, 1), "application/json");
+    download("studio-notes-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ app: "spacebar-notes", v: 1, saved: Date.now(), notes: all, folders: FOLDERS, decks: all.reduce(function (o, n) { var d = jget(DPFX + n.id, null); if (d) o[n.id] = d; return o; }, {}) }, null, 1), "application/json");
     toast("Backup downloaded: " + plural(all.length, "note"));
   });
   $("#restore-btn").addEventListener("click", function () { $("#file-bak").click(); });
@@ -3557,8 +3539,9 @@
         if (!validNote(n) || !/^[\w-]{4,40}$/.test(n.id)) return;
         n.html = clean(String(n.html || ""), true); n.title = String(n.title || "").slice(0, 300); n.tags = Array.isArray(n.tags) ? n.tags.map(String).slice(0, 12) : [];
         if (N[n.id] && N[n.id].updated >= (+n.updated || 0)) { kept++; return; }
-        N[n.id] = n; persist(n); added++;
+        N[n.id] = n; persist(n); added++; if (j.decks && j.decks[n.id] && Array.isArray(j.decks[n.id].pages)) jset(DPFX + n.id, j.decks[n.id]);
       });
+      if (Array.isArray(j.folders)) { j.folders.forEach(function (f) { if (f && /^[\w-]{4,40}$/.test(f.id) && typeof f.n === "string" && !folderById(f.id)) FOLDERS.push({ id: f.id, n: f.n.slice(0, 80), parent: String(f.parent || ""), c: /^#[0-9a-f]{6}$/i.test(f.c || "") ? f.c : F_COLORS[FOLDERS.length % F_COLORS.length] }); }); saveFolders(); loadFolders(); }
       renderSide(); toast("Restored " + plural(added, "note") + (kept ? " (" + kept + " newer here kept)" : ""));
     });
   });
@@ -3573,11 +3556,13 @@
       ["share", "Share a link", shareNote],
       ["history", "Version history", showHistory],
       ["search", "Find and replace", function () { openFind(true); }, MOD + "F"],
+      ["grid", "Files in this note", showParts],
       null, "Export",
+      ["download", "PDF (.pdf)", function () { exportAs("pdf"); }],
       ["download", "Markdown (.md)", function () { exportAs("md"); }],
       ["download", "Web page (.html)", function () { exportAs("html"); }],
       ["download", "Plain text (.txt)", function () { exportAs("txt"); }],
-      ["print", "Print or save as PDF", function () { exportAs("pdf"); }, MOD + "P"],
+      ["print", "Print", function () { exportAs("print"); }, MOD + "P"],
       ["copy", "Copy as Markdown", function () { exportAs("copy"); }],
       ["upload", "Import files", function () { $("#file-imp").click(); }],
       null,
@@ -3607,10 +3592,18 @@
     });
     $$(".ai-sug", c).forEach(function (x) { x.remove(); }); $$(".ai-old,.ai-dim,.nt-sel,.cur,.sel", c).forEach(function (x) { x.classList.remove("ai-old", "ai-dim", "nt-sel", "cur", "sel"); }); $$("pre", c).forEach(function (x) { x.style.marginBottom = ""; }); $$("[contenteditable]", c).forEach(function (x) { x.removeAttribute("contenteditable"); }); $$("img", c).forEach(function (x) { if (!x.closest(".pics")) x.style.width = ""; x.removeAttribute("data-w"); x.removeAttribute("data-wrap"); }); return c;
   }
-  function presentNote() {
-    if (!cur) return; save(); closePops(); hideBubble(); var n = cur, me = {}; try { me = window.StudyHubSync && StudyHubSync.user() || {}; } catch (e) {}
+  /* a note's slides as pages to edit (deck.js). They are kept beside the note, so the note itself stays as it is */
+  function pagesOf(n, at) {
+    HubDeck.open({ title: n.title.trim() || "Untitled", deck: jget(DPFX + n.id, null), at: at || 0, toast: toast, busy: busy, file: function (b, name) { download(name, b); }, save: function (d) { if (!N[n.id]) return; if (!jset(DPFX + n.id, d)) toast("Your browser is out of room. Use fewer or smaller pictures."); },
+      present: function (d, i) { HubDeck.pages(d).then(function (p) { HubPresent.play({ title: n.title.trim() || "Untitled", pages: p, at: i, notes: Object.assign({}, n.pn || {}), save: function (pn) { keepPn(n, pn); }, onEnd: function () { HubPhone.state(); } }); }); }, again: function () { slidesOf(n); } });
+  }
+  function keepPn(n, pn) { if (!N[n.id]) return; Object.keys(pn).forEach(function (k) { if (!pn[k]) delete pn[k]; }); N[n.id].pn = pn; persist(N[n.id]); }
+  function presentNote() { if (!cur) return; save(); closePops(); hideBubble(); if (jget(DPFX + cur.id, null)) pagesOf(cur); else slidesOf(cur); }
+  function slidesOf(n) {
+    var me = {}; try { me = window.StudyHubSync && StudyHubSync.user() || {}; } catch (e) {}
     HubPresent.start({ title: n.title.trim() || "Untitled", by: me.name || "", date: new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }), root: stillCopy(), pr: n.pr, savePr: function (q) { if (!N[n.id]) return; if (Object.keys(q).length) N[n.id].pr = q; else delete N[n.id].pr; persist(N[n.id]); }, notes: Object.assign({}, n.pn || {}), langOf: HubCode.langOf,
-      save: function (pn) { if (!N[n.id]) return; Object.keys(pn).forEach(function (k) { if (!pn[k]) delete pn[k]; }); N[n.id].pn = pn; persist(N[n.id]); }, onEnd: function () { HubPhone.state(); if (window.HubHl && cur) HubHl.paint($$("pre", ed), HubCode.langOf); } });
+      edit: function (slides, look, tidy) { var J = busy("Making the pages"), old = jget(DPFX + n.id, null); HubDeck.make(slides, look, tidy, function (p) { J.set(p); }).then(function (d) { if (!N[n.id]) return J.done(); if (!jset(DPFX + n.id, d)) return J.fail("There\u2019s no room for the pages. Use fewer or smaller pictures."); pagesOf(n); if (old) J.done("New pages made from the note", "Undo", function () { HubDeck.drop(); jset(DPFX + n.id, old); pagesOf(n); }); else J.done(); }, function () { J.fail("The pages couldn\u2019t be made."); }); },
+      save: function (pn) { keepPn(n, pn); }, onEnd: function () { HubPhone.state(); if (window.HubHl && cur) HubHl.paint($$("pre", ed), HubCode.langOf); } });
   }
   /* take a photo out again when the phone asks: from the open note (it can be undone), or from the note it went to */
   var PHONED = {};
@@ -3799,7 +3792,7 @@
     pin = [pin]; if (at > 0) pin.push(["up", "Move up", function () { spPlace(it.k, at - 1); }]); if (at >= 0 && at < L.length - 1) pin.push(["down", "Move down", function () { spPlace(it.k, at + 1); }]);
     if (it.t === "file") return pin.concat([null, full, ["folderOpen", "Show in files", function () { revealFile(it.id); }]]);
     if (it.t === "hub") return pin.concat([null, full, ["reload", "Spacebar home", function () { it.url = ""; fr.src = "index.html"; }], ["ext", "Open in a new tab", function () { var u = "index.html"; try { u = fr.contentWindow.location.href; } catch (x) {} window.open(u, "_blank", "noopener"); }]]);
-    if (it.t === "web") return pin.concat([null, full], it.url ? [["grid", "Start page", function () { card._home(); }], ["ext", "Open in a new tab", function () { window.open(it.url, "_blank", "noopener"); }], ["copy", "Copy the link", function () { if (navigator.clipboard) navigator.clipboard.writeText(it.url).then(function () { toast("Copied"); }); }]] : []);
+    if (it.t === "web") return pin.concat([null, full, ["plus", "New tab", function () { card._newTab(); }]], it.url ? [["grid", "Start page", function () { card._home(); }], ["ext", "Open in a new tab", function () { window.open(it.url, "_blank", "noopener"); }], ["copy", "Copy the link", function () { if (navigator.clipboard) navigator.clipboard.writeText(it.url).then(function () { toast("Copied"); }); }]] : []);
     return pin.concat([null, full, ["copy", "Copy the text", function () { if (navigator.clipboard) navigator.clipboard.writeText(it.text || "").then(function () { toast("Copied"); }); }],
       ["notes", "Save as a note", function () { var body = String(it.text || ""); newNote("blank"); setTimeout(function () { if (!cur) return; var lines = body.split("\n"); $("#title").value = (it.name || lines[0] || "Pasted text").slice(0, 80); $("#title").dispatchEvent(new Event("input", { bubbles: true })); ed.innerHTML = body.split(/\n{2,}/).map(function (p) { return "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>"; }).join("") || "<p><br></p>"; onEdit(); toast("Saved as a note"); }, 80); }]]);
   }
@@ -3816,26 +3809,45 @@
     return "https://www.google.com/search?igu=1&q=" + encodeURIComponent(t);
   }
   function webSays(u) { try { var x = new URL(u), q = /(^|\.)google\./.test(x.hostname) && x.searchParams.get("q"); return { q: q || "", bar: q || (/igu=1/.test(x.search) ? "" : x.host.replace(/^www\./, "") + (x.pathname === "/" ? "" : x.pathname) + x.search), name: q || x.hostname.replace(/^www\./, "") }; } catch (e) { return { q: "", bar: "", name: "Browser" }; } }
+  /* the browser: tabs, each with its own page, history and size. it.tabs = [{ url, z }], it.at = the one in front (its url and size are also it.url, it.z) */
   function webPanel(card, it) {
-    var bar = $(".sp-url", card), box = $(".sp-page", card), nm = $(".sp-tn", card), bk = $('[data-web="back"]', card), past = [], turn = 0, loads = 0, ZS = [30, 40, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200];
+    var bar = $(".sp-url", card), wrap = $(".sp-page", card), nm = $(".sp-tn", card), bk = $('[data-web="back"]', card), ZS = [30, 40, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200], strip = el("div", "sp-tabs"), T = [], at = 0;
+    strip.setAttribute("role", "tablist"); $(".sp-nav", card).before(strip);
+    var keep = function () { var a = T[at]; it.tabs = T.map(function (t) { return t.d; }); it.at = at; it.url = a ? a.d.url : ""; it.z = a ? a.d.z : undefined; saveLayout(); };
     /* a smaller page also gets more room, so a site can show its wide layout in a narrow panel */
-    var scale = function () { var z = (it.z || 100) / 100, f = $("iframe", box); $(".sp-zoom .z", card).textContent = Math.round(z * 100) + "%"; $(".sp-zoom", card).hidden = !it.url; if (f) { f.style.width = f.style.height = 100 / z + "%"; f.style.transform = z === 1 ? "" : "scale(" + z + ")"; } }, zoom = function (d) { var z = it.z || 100, n = d ? ZS.filter(function (x) { return d > 0 ? x > z : x < z; }) : [100]; if (!n.length) return; it.z = d < 0 ? n[n.length - 1] : n[0]; if (it.z === 100) delete it.z; scale(); saveLayout(); };
-    var head = function () { var s = webSays(it.url); if (document.activeElement !== bar) bar.value = s.bar; nm.textContent = it.url ? s.name : "Browser"; bk.disabled = !past.length && loads < 2; scale(); };
-    var say = function (h, b, u) { box.innerHTML = '<div class="sp-say">' + ic("globe") + "<b>" + esc(h) + "</b><span>" + esc(b) + "</span>" + (u ? '<button type="button" class="btn primary" data-web="out">Open in a new tab</button>' : "") + "</div>"; };
-    var show = function (src) { var f = document.createElement("iframe"); f.className = "sp-frame"; f.title = "Web page"; f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-presentation"); f.allow = "fullscreen; clipboard-write; encrypted-media; picture-in-picture"; f.src = src; loads = 0; f.addEventListener("load", function () { loads++; card.classList.remove("sp-busy"); head(); }); box.replaceChildren(f); scale(); };
-    var go = function (u, back) {
-      var my = ++turn; if (!u) { it.url = ""; loads = 0; card.classList.remove("sp-busy"); box.innerHTML = '<div class="sp-home">' + WEB.map(function (w) { return '<button type="button" data-url="' + esc(w[0]) + '"><i>' + esc(w[1][0]) + "</i><span>" + esc(w[1]) + "</span></button>"; }).join("") + "</div>"; saveLayout(); return head(); }
-      var x = new URL(u), local = /^(localhost|127\.0\.0\.1)$/.test(x.hostname); if (x.host === location.host) { it.t = "hub"; it.url = x.pathname.replace(/^\//, "") + x.search; saveLayout(); return renderPanes(); }
-      if (x.protocol === "http:" && !local && location.protocol === "https:") { x.protocol = "https:"; u = x.href; } if (!back && it.url && it.url !== u) past.push(it.url); it.url = u; loads = 0; saveLayout(); head(); card.classList.add("sp-busy");
-      var yt = window.HubPlayer && HubPlayer.yt(u); if (yt) return show("https://www.youtube-nocookie.com/embed/" + encodeURIComponent(yt.id) + (yt.t ? "?start=" + parseInt(yt.t, 10) : "")); if (local) return show(u);
-      box.replaceChildren(); fetch("/api/frame", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: u }) }).then(function (r) { return r.ok ? r.json() : { ok: true }; }, function () { return navigator.onLine ? { ok: true } : { ok: false, why: "off" }; }).then(function (r) {
-        if (my !== turn) return; if (r.ok) return show(u); card.classList.remove("sp-busy"); if (r.why === "off") say("You\u2019re offline", "Pages need the internet."); else if (r.why === "missing") say("That address can\u2019t be found", "Check the spelling."); else say(webSays(u).name + " can\u2019t be shown here", "The site doesn\u2019t allow being opened inside other pages.", 1);
-      });
+    var scale = function () { var t = T[at], z = (t.d.z || 100) / 100, f = $("iframe", t.box); $(".sp-zoom .z", card).textContent = Math.round(z * 100) + "%"; $(".sp-zoom", card).hidden = !t.d.url; if (f) { f.style.width = f.style.height = 100 / z + "%"; f.style.transform = z === 1 ? "" : "scale(" + z + ")"; } };
+    var zoom = function (d) { var t = T[at], z = t.d.z || 100, n = d ? ZS.filter(function (x) { return d > 0 ? x > z : x < z; }) : [100]; if (!n.length) return; t.d.z = d < 0 ? n[n.length - 1] : n[0]; if (t.d.z === 100) delete t.d.z; scale(); keep(); };
+    var name = function (t) { return t.d.url ? webSays(t.d.url).name : "New tab"; };
+    var tabs = function () { var h = T.map(function (t, i) { return '<div class="sp-tb' + (i === at ? " on" : "") + (t.busy ? " busy" : "") + '" role="tab" tabindex="0" aria-selected="' + (i === at) + '" data-tab="' + i + '" data-tip="' + esc(name(t)) + '"><span>' + esc(name(t)) + '</span><button type="button" data-shut="' + i + '" aria-label="Close this tab">' + ic("x") + "</button></div>"; }).join("") + '<button type="button" class="ib" data-web="new" aria-label="New tab" data-tip="New tab">' + ic("plus") + "</button>"; if (h !== strip._h) strip.innerHTML = strip._h = h; /* the same strip stays: a click that takes the focus off the address must still land */ };
+    var head = function () { var t = T[at]; if (!t) return; if (document.activeElement !== bar) bar.value = webSays(t.d.url).bar; nm.textContent = T.length > 1 || !t.d.url ? "Browser" : name(t); bk.disabled = !t.past.length && t.loads < 2; card.classList.toggle("sp-busy", t.busy); scale(); tabs(); };
+    var front = function (i) { at = clamp(i, 0, T.length - 1); T.forEach(function (t, k) { t.box.hidden = k !== at; }); if (!T[at].fresh) { T[at].fresh = true; T[at].go(T[at].d.url || "", true); } head(); keep(); };
+    var open = function (u, z) {
+      var t = { d: { url: u || "", z: z }, past: [], loads: 0, busy: false, fresh: false, box: el("div", "sp-one") }, box = t.box, turn = 0; box.hidden = true; wrap.appendChild(box); T.push(t);
+      var paint = function () { if (T[at] === t) head(); else tabs(); };
+      var say = function (h, b, u) { box.innerHTML = '<div class="sp-say">' + ic("globe") + "<b>" + esc(h) + "</b><span>" + esc(b) + "</span>" + (u ? '<button type="button" class="btn primary" data-web="out">Open in a new tab</button>' : "") + "</div>"; };
+      var show = function (src) { var f = document.createElement("iframe"); f.className = "sp-frame"; f.title = "Web page"; f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-presentation"); f.allow = "fullscreen; clipboard-write; encrypted-media; picture-in-picture"; f.src = src; t.loads = 0; f.addEventListener("load", function () { t.loads++; t.busy = false; paint(); }); box.replaceChildren(f); paint(); };
+      t.go = function (u, back) {
+        var my = ++turn; if (!u) { t.d.url = ""; t.loads = 0; t.busy = false; box.innerHTML = '<div class="sp-home">' + WEB.map(function (w) { return '<button type="button" data-url="' + esc(w[0]) + '"><i>' + esc(w[1][0]) + "</i><span>" + esc(w[1]) + "</span></button>"; }).join("") + "</div>"; keep(); return paint(); }
+        var x = new URL(u), local = /^(localhost|127\.0\.0\.1)$/.test(x.hostname); if (x.host === location.host) { if (T.length > 1) return show(u); it.t = "hub"; it.url = x.pathname.replace(/^\//, "") + x.search; delete it.tabs; saveLayout(); return renderPanes(); }
+        if (x.protocol === "http:" && !local && location.protocol === "https:") { x.protocol = "https:"; u = x.href; } if (!back && t.d.url && t.d.url !== u) t.past.push(t.d.url); t.d.url = u; t.loads = 0; t.busy = true; keep(); paint();
+        var yt = window.HubPlayer && HubPlayer.yt(u); if (yt) return show("https://www.youtube-nocookie.com/embed/" + encodeURIComponent(yt.id) + (yt.t ? "?start=" + parseInt(yt.t, 10) : "")); if (local) return show(u);
+        box.replaceChildren(); fetch("/api/frame", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: u }) }).then(function (r) { return r.ok ? r.json() : { ok: true }; }, function () { return navigator.onLine ? { ok: true } : { ok: false, why: "off" }; }).then(function (r) {
+          if (my !== turn) return; if (r.ok) return show(u); t.busy = false; paint(); if (r.why === "off") say("You\u2019re offline", "Pages need the internet."); else if (r.why === "missing") say("That address can\u2019t be found", "Check the spelling."); else say(webSays(u).name + " can\u2019t be shown here", "The site doesn\u2019t allow being opened inside other pages.", 1);
+        });
+      };
+      return T.length - 1;
     };
-    card.addEventListener("click", function (e) { var t = e.target.closest("[data-url]"), b = e.target.closest("[data-web]"); if (t) return go(t.getAttribute("data-url")); if (!b) return; var w = b.getAttribute("data-web"); if (w === "back") { if (loads > 1) go(it.url, true); else go(past.pop() || "", true); } if (w === "again") go(it.url, true); if (w === "out-") zoom(-1); if (w === "in+") zoom(1); if (w === "z1") zoom(0); if (w === "out") window.open(it.url, "_blank", "noopener"); });
-    bar.addEventListener("focus", function () { bar.select(); }); bar.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); var u = webAddr(bar.value); bar.blur(); if (u) go(u); } if (e.key === "Escape") { bar.blur(); head(); } }); bar.addEventListener("blur", head);
-    card._home = function () { if (it.url) past.push(it.url); go(""); };
-    go(it.url || "", true);
+    var shut = function (i) { var t = T.splice(i, 1)[0]; t.box.remove(); if (!T.length) open(""); front(i < at ? at - 1 : Math.min(at, T.length - 1)); }, fresh = function (u) { if (T.length >= 12) return toast("That's a lot of tabs. Close one first."); front(open(u || "")); if (!u) bar.focus({ preventScroll: true }); };
+    card.addEventListener("click", function (e) {
+      var x = e.target.closest("[data-shut]"), g = e.target.closest("[data-tab]"), t = e.target.closest("[data-url]"), b = e.target.closest("[data-web]"), c = T[at]; if (x) return shut(+x.getAttribute("data-shut")); if (g) return front(+g.getAttribute("data-tab")); if (t) return e.metaKey || e.ctrlKey ? fresh(t.getAttribute("data-url")) : c.go(t.getAttribute("data-url")); if (!b) return;
+      var w = b.getAttribute("data-web"); if (w === "new") fresh(); if (w === "back") { if (c.loads > 1) c.go(c.d.url, true); else c.go(c.past.pop() || "", true); } if (w === "again") c.go(c.d.url, true); if (w === "out-") zoom(-1); if (w === "in+") zoom(1); if (w === "z1") zoom(0); if (w === "out") window.open(c.d.url, "_blank", "noopener");
+    });
+    strip.addEventListener("auxclick", function (e) { var g = e.target.closest("[data-tab]"); if (g && e.button === 1) { e.preventDefault(); shut(+g.getAttribute("data-tab")); } });
+    strip.addEventListener("keydown", function (e) { var g = e.target.closest("[data-tab]"); if (!g || e.target !== g) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); front(+g.getAttribute("data-tab")); } if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); front(at + (e.key === "ArrowRight" ? 1 : -1)); var n = $('[data-tab="' + at + '"]', strip); if (n) n.focus(); } if (e.key === "Delete") { e.preventDefault(); shut(+g.getAttribute("data-tab")); } });
+    bar.addEventListener("focus", function () { bar.select(); }); bar.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); var u = webAddr(bar.value), more = e.metaKey || e.ctrlKey || e.altKey; bar.blur(); if (u) { if (more) fresh(u); else T[at].go(u); } } if (e.key === "Escape") { bar.blur(); head(); } }); bar.addEventListener("blur", head);
+    card._home = function () { var c = T[at]; if (c.d.url) c.past.push(c.d.url); c.go(""); }; card._newTab = fresh;
+    var had = Array.isArray(it.tabs) ? it.tabs.filter(function (x) { return x && typeof x.url === "string"; }).slice(0, 12) : []; if (!had.length) had = [{ url: it.url || "", z: it.z }];
+    had.forEach(function (x) { open(/^https?:/.test(x.url) ? x.url : "", x.z); }); front(+it.at || 0);
   }
   /* draw the panels, keeping the ones already there (a Spacebar page keeps its place) */
   function renderPanes(scrollEnd) {
@@ -3972,7 +3984,7 @@
     var into = FOLDERS.filter(function (f) { return f.id !== n.folder; }).map(function (f) { return ["folder", folderPath(f.id).map(function (x) { return x.n; }).join(" / "), function () { moveNode("note", id, f.id); }]; }); if (n.folder) into.unshift(["upload", "Top level", function () { moveNode("note", id, ""); }]);
     return [n.title || "Untitled",
       ["notes", "Open", function () { openNote(id); }],
-      ["edit", "Rename", on(function () { var t = $("#title"); t.focus(); t.select(); })],
+      ["edit", "Rename", function () { renameHere("note", id); }, "F2"],
       ["pin", n.pinned ? "Unpin" : "Pin to top", function () { n.pinned = !n.pinned; persist(n); renderSide(); if (cur === n) paintMeta(); }],
       ["copy", "Duplicate", on(duplicate)],
       into.length ? ["folder", "Move to\u2026", next(["Move to"].concat(into))] : 0,
@@ -3980,7 +3992,9 @@
       ["present", "Present", on(presentNote)],
       ["share", "Share a link", on(shareNote)],
       ["history", "Version history", on(showHistory)],
-      ["download", "Export\u2026", next(["Export", ["download", "Markdown (.md)", on(function () { exportAs("md"); })], ["download", "Web page (.html)", on(function () { exportAs("html"); })], ["download", "Plain text (.txt)", on(function () { exportAs("txt"); })], ["print", "Print or save as PDF", on(function () { exportAs("pdf"); })], ["copy", "Copy as Markdown", on(function () { exportAs("copy"); })]])],
+      ["grid", "Files in this note", on(showParts)],
+      ["print", "Print", on(function () { exportAs("print"); })],
+      ["download", "Export\u2026", next(["Export", ["download", "PDF (.pdf)", on(function () { exportAs("pdf"); })], ["download", "Markdown (.md)", on(function () { exportAs("md"); })], ["download", "Web page (.html)", on(function () { exportAs("html"); })], ["download", "Plain text (.txt)", on(function () { exportAs("txt"); })], ["copy", "Copy as Markdown", on(function () { exportAs("copy"); })]])],
       null, ["trash", "Move to trash", function () { trashNote(id); }]].filter(function (x) { return x !== 0; });
   }
   document.addEventListener("contextmenu", function (e) {
@@ -4028,7 +4042,14 @@
         imgWrap(img) ? null : ["alignR", "Right", function () { imgDo(setImgAlign, img, "right"); }],
         null, "Size",
         ["minus", "Small", size(33)], ["wide", "Medium", size(60)], ["expand", "Full width", size(100)],
-        null, ["crop", "Crop", function () { IMG.crop(img); }], ["trash", "Delete picture", function () { IMG.remove(img); }]].filter(function (x, i, a) { return x !== null || (a[i - 1] !== null); }));
+        ["fit", "Its own shape", function () { IMG.shape(img); }],
+        null, ["crop", "Crop", function () { IMG.crop(img); }], ["filters", "Filters", function () { IMG.filters(img); }], ["download", "Download picture", function () { IMG.save(img); }], ["trash", "Delete picture", function () { IMG.remove(img); }]].filter(function (x, i, a) { return x !== null || (a[i - 1] !== null); }));
+    }
+    /* an equation */
+    var mt = t.closest(".math"); if (mt && inEd && !ro) {
+      var mtx = mt.getAttribute("data-tex"), mb = mt.hasAttribute("data-block"), redo = function (tex, blk) { change(function () { mt.setAttribute("data-tex", tex); var nxt = mt.nextSibling; if (blk && nxt && nxt.nodeType === 3) nxt.nodeValue = nxt.nodeValue.replace(/^[\s\u200b]+/, ""); if (blk) mt.setAttribute("data-block", "1"); else mt.removeAttribute("data-block"); HubMath.draw(mt); HubMath.pad(mt); }); };
+      return ctxAt(e, ["Equation", ["edit", "Edit", function () { editMath(mt); }], mt.hasAttribute("data-src") ? ["sigma", "Maths keyboard", function () { editMath(mt, true); }] : ["spark", "Smart equation", function () { mt.setAttribute("data-src", mtx); editSmart(mt); }], ["copy", "Copy as LaTeX", function () { navigator.clipboard && navigator.clipboard.writeText(mtx).then(function () { toast("Copied"); }); }],
+        mb ? ["text", "Put in the line", function () { redo(mtx, false); }] : ["alignC", "On its own line", function () { redo(mtx, true); }], MathRead.steps(mtx) !== mtx ? ["ol", "One step per line", function () { redo(MathRead.steps(mtx), true); }] : null, ["trash", "Delete", function () { change(function () { mt.remove(); }); }]].filter(Boolean));
     }
     /* a file or canvas card in the note */
     if (embEl && inEd && !ro) {
@@ -4084,7 +4105,7 @@
       ["Heading 1, 2, 3", MOD + (MAC ? "⌥" : "Alt+") + "1 / 2 / 3"], ["Text", MOD + (MAC ? "⌥" : "Alt+") + "0"], ["Bullet list", MOD + "Shift+8"], ["Numbered list", MOD + "Shift+7"], ["Checklist", MOD + "Shift+9"],
       ["Indent / outdent in lists", "Tab / Shift+Tab"], ["Next table cell", "Tab"], ["Undo / redo", MOD + "Z / " + (MAC ? "⇧⌘Z" : "Ctrl+Y")], ["Find and replace", MOD + "F"], ["AI assistant", MOD + "J"], ["New note", "Alt+N"],
       ["Show or hide the list", MOD + "\\"], ["Focus mode", MOD + "Shift+."], ["Blocks menu", "/"], ["Heading", "# then space"], ["Bullet list", "- then space"], ["Numbered list", "1. then space"], ["Checklist", "[] then space"],
-      ["Quote", "> then space"], ["Code block", "```"], ["Run a code block", MOD + "Enter"], ["Equation", MAC ? "⌥=" : "Alt+="], ["Divider", "--- then Enter"], ["Bold / italic", "**text** / _text_"], ["Code / highlight", "`text` / ==text=="]];
+      ["Quote", "> then space"], ["Code block", "```"], ["Run a code block", MOD + "Enter"], ["Equation", MAC ? "⌥=" : "Alt+="], ["Divider", "--- then Enter"], ["Bold / italic", "**text** / _text_"], ["Code / highlight", "`text` / ==text=="], ["Equation while typing", "$x^2$"]];
     var d = el("dialog", "dlg");
     d.innerHTML = '<div class="dlg-h"><h3>Keyboard shortcuts</h3><button class="ib" type="button" data-x aria-label="Close">' + ic("x") + '</button></div><div class="dlg-b"><div class="keys">' + K.map(function (k) { return "<div><span>" + esc(k[0]) + "</span><kbd>" + esc(k[1]) + "</kbd></div>"; }).join("") + "</div></div>";
     document.body.appendChild(d); d.showModal();
@@ -4127,12 +4148,66 @@
     if (e.key === FK) { loadFolders(); renderSide(); paintMeta(); return; }
     if (!e.key || e.key.indexOf(PFX) !== 0) return;
     var id = e.key.slice(PFX.length);
-    if (e.newValue === null) { delete N[id]; if (cur && cur.id === id) { cur = null; pickNext(); } renderSide(); return; }
-    var n = null; try { n = JSON.parse(e.newValue); } catch (x) {}
-    if (!validNote(n)) return;
-    N[id] = n; renderSide();
-    if (cur && cur.id === id && !dirty && document.activeElement !== ed && document.activeElement !== titleEl && !SUG && !$$(".emb", ed).some(function (x) { return x.contains(document.activeElement); })) openNote(id);
+    if (e.newValue === null) return arrived(id, null);
+    var v = e.newValue; if (cur && cur.id === id && dirty) { var mine = Object.assign({}, cur, { html: serialize(), title: titleEl.value.replace(/\s+/g, " ").trim(), updated: Date.now() }); v = NoteMerge.note(JSON.stringify(cur), JSON.stringify(mine), v); }
+    arrived(id, v); if (v !== e.newValue && N[id]) persist(N[id]);
   });
+
+  /* ================================================================ other devices, people and agents, as they write (note-live.js) */
+  function savedForm(x) { var c = document.createElement("div"); c.appendChild(x.cloneNode(true)); bare(c); return clean(c.innerHTML, true); }
+  /* a note was saved somewhere else (null: deleted). What is typed here has been put together with it already */
+  function arrived(id, str) {
+    var on = cur && cur.id === id, n = null; if (str === null) { if (!N[id]) return; delete N[id]; if (on) { cur = null; pickNext(); toast("This note was deleted on another device"); } renderSide(); return; }
+    try { n = JSON.parse(str); } catch (x) {} if (!validNote(n)) return; tidyNote(n); var old = N[id]; N[id] = n; renderSide(); if (!on) return;
+    if (!!n.trashed !== !!old.trashed) { cur = n; dirty = false; return openNote(id); }
+    var was = cur.html, bs = cur.boards || {}, sc = scroller.scrollTop; cur = n; dirty = false;
+    if (titleEl.value.replace(/\s+/g, " ").trim() !== n.title) { var a = titleEl.selectionStart, act = document.activeElement === titleEl; titleEl.value = n.title; sizeTitle(); if (act) titleEl.setSelectionRange(a, a); }
+    if (was !== n.html) {
+      var made = NoteMerge.patch(ed, n.html, { key: savedForm, draw: function (L) { L.forEach(function (x) { (x.classList.contains("math") ? [x] : $$(".math", x)).forEach(function (m) { HubMath.draw(m); HubMath.pad(m); }); (x.classList.contains("emb") ? [x] : $$(".emb", x)).forEach(hydrate); }); } });
+      if (made.length && made.length < 40 && !matchMedia("(prefers-reduced-motion:reduce)").matches) made.forEach(function (x) { if (x.animate) x.animate([{ backgroundColor: "color-mix(in srgb,var(--acc) 16%,transparent)" }, { backgroundColor: "transparent" }], { duration: 1400, easing: "ease-out" }); });
+      if (DOM.u.length + DOM.r.length <= 30 && n.html.length < 200000) [DOM.u, DOM.r].forEach(function (q) { q.forEach(function (h, i) { q[i] = NoteMerge.html(was, h, n.html); }); }); else { DOM.u = []; DOM.r = []; }
+      if (IMG) { IMG.refresh(); TBL.refresh(); } code.refresh(); $$("[data-font]", ed).forEach(function (x) { loadFont(fontOf(x.getAttribute("data-font"))); }); sharedPics();
+    }
+    Object.keys(n.boards || {}).forEach(function (k) { if (JSON.stringify(bs[k]) !== JSON.stringify(n.boards[k])) $$('.emb[data-board="' + k + '"]', ed).forEach(function (x) { unhydrate(x); x.innerHTML = ""; hydrate(x); }); });
+    scroller.scrollTop = sc; paintStatus(); paintMeta(); paintCrumb(); paintEmpty(); paintFootSoon(); outlineSoon(); HubLive.redraw();
+  }
+  if (window.StudyHubSync) StudyHubSync.hook = {
+    before: function (keys) { if (cur && keys.indexOf(PFX + cur.id) >= 0) save(); },
+    after: function (keys) {
+      return keys.filter(function (k) {
+        if (k.indexOf(PFX) === 0) { arrived(k.slice(PFX.length), LS.getItem(k)); return false; }
+        if (k === FK) { loadFolders(); renderSide(); paintMeta(); paintCrumb(); return false; }
+        return k !== UIK && k.indexOf(HPFX) !== 0 && k.indexOf(DPFX) !== 0;
+      });
+    }
+  };
+  /* who is in the note: only for notes with an edit link */
+  var liveEl = el("span", "live"), agentT = 0, faces = "", agent = ""; $(".top-r").prepend(liveEl);
+  function liveShow() { liveEl.innerHTML = (agent ? '<span class="live-a">' + ic("spark") + "<span>" + esc(agent) + "</span></span>" : "") + faces; }
+  function liveRoom() {
+    if (!window.HubLive) return; var on = cur && !cur.trashed && SHARED && SHARED[cur.id] && SHEDIT[cur.id];
+    if (on) { HubLive.join({ note: cur.id }); HubLive.carets(function () { return ed; }, paper); sharedPics(); } else { HubLive.leave(); HubLive.who([]); faces = ""; liveShow(); if (window.StudyHubSync) StudyHubSync.quick(false); }
+  }
+  document.addEventListener("selectionchange", function () { if (HubLive.here() && ed.contains(document.activeElement)) HubLive.at(NoteMerge.spot(ed)); });
+  /* pictures other people put in a shared note, and files an agent added: this device keeps its own copy */
+  var fetching = {};
+  function bring(url, name, extra) { if (fetching[extra.id] || FILES[extra.id]) return Promise.resolve(); fetching[extra.id] = 1; return fetch(url, { credentials: "same-origin" }).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return saveBlob(new File([b], name, { type: extra.type || b.type }), extra); }).then(function () { $$('.emb[data-file="' + extra.id + '"]', ed).forEach(function (x) { unhydrate(x); x.innerHTML = ""; hydrate(x); }); renderSide(); }).catch(function () {}).then(function () { delete fetching[extra.id]; }); }
+  function sharedPics() { if (!filesReady || !cur || !SHARED || !SHARED[cur.id]) return; var id = SHARED[cur.id]; $$('.emb[data-kind="file"]', ed).forEach(function (x) { var f = x.getAttribute("data-file"); if (!FILES[f]) bring("/api/share?id=" + id + "&file=" + f, "Picture", { id: f, att: true }); }); }
+  function agentFiles() {
+    if (!filesReady) return; fetch("/api/files", { credentials: "same-origin", cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      var have = {}; j.files.forEach(function (f) { have[f.id] = 1; }); Object.keys(FILES).forEach(function (k) { if (FILES[k].agent && !have[k]) { delete FILES[k]; fileDel(k); renderSide(); } });
+      return j.files.reduce(function (p, f) { return p.then(function () { return bring("/api/files?id=" + f.id, f.name, { id: f.id, type: f.type, folder: f.folder || "", created: f.created, agent: 1 }); }); }, Promise.resolve());
+    }).catch(function () {});
+  }
+  var pullSoon = debounce(function () { StudyHubSync.pull(); }, 80), hello = 0;
+  function liveMsg(m) {
+    if (m.t === "hello") { pullSoon(); if (hello++) agentFiles(); }
+    if (m.t === "keys" && m.by !== HubLive.id) pullSoon();
+    if (m.t === "files") agentFiles();
+    if (m.t === "who" && cur && m.note === cur.id) { var L = HubLive.who(m.list); faces = HubLive.faces(L); StudyHubSync.quick(L.length > 0); liveShow(); }
+    if (m.t === "agent") { agent = m.name + (m.does ? " " + m.does : ""); liveShow(); clearTimeout(agentT); agentT = setTimeout(function () { agent = ""; liveShow(); }, 7000); if (m.made && (!cur || cur.id !== m.made)) setTimeout(function () { if (N[m.made]) toast(m.name + " made \u201c" + (N[m.made].title.trim() || "Untitled").slice(0, 40) + "\u201d", "Open", function () { openNote(m.made); }); }, 900); }
+  }
+  setTimeout(function () { if (!window.StudyHubSync || !StudyHubSync.user()) return; HubLive.open({ on: liveMsg }); loadShared().then(liveRoom, function () {}); }, 0);
   /* once a minute: keep "edited 3 min ago" honest */
   setInterval(function () { if (!document.hidden && !pops.length) { renderSide(); } }, 60e3);
 
@@ -4156,6 +4231,7 @@
     filesReady = true; if (U.split) setSplit(true);
     renderSide();
     var fs = String(U.sel || ""); if (!cur && fs.indexOf("file:") === 0 && FILES[fs.slice(5)]) openFile(fs.slice(5));
+    agentFiles(); sharedPics();
     $$('.emb[data-kind="file"]', ed).forEach(function (x) { unhydrate(x); hydrate(x); }); /* the files were still loading when the note opened */
   });
   if (U.folder.indexOf("s:") === 0 || U.folder === "") U.folder = "all"; /* subjects are no longer shown: folders do the grouping */

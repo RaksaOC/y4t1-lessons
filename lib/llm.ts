@@ -139,7 +139,7 @@ async function toMessages(o: Opts, groqKey?: string): Promise<Msg[]> {
       if (typeof p.text === "string") bits.push(p.text);
       else if (p.inlineData?.mimeType === "audio/wav") {
         const said = groqKey ? await transcribe(p.inlineData.data, groqKey).catch(() => "") : "";
-        bits.push(said ? `(Spoken question, transcribed:) ${said}` : "(A spoken question that couldn't be heard: ask the student to type it.)");
+        bits.push(said ? `(Spoken question, transcribed:) ${said}` : "(A spoken question that couldn't be heard: ask them to type it.)");
       }
     }
     if (bits.length) out.push({ role: c.role === "model" ? "assistant" : "user", content: bits.join("\n") });

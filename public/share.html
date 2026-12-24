@@ -16,7 +16,12 @@
 <link rel="stylesheet" href="/share.css">
 <link rel="stylesheet" href="/note-extra.css">
 <script src="/share-theme.js"></script>
+<script src="/note-fonts.js" defer></script>
+<script src="/math-read.js" defer></script>
 <script src="/note-clean.js" defer></script>
+<script src="/note-live.js" defer></script>
+<script src="/pdf-make.js" defer></script>
+<script src="/note-cols.js" defer></script>
 <script src="/math.js" defer></script>
 <script src="/diagram.js" defer></script>
 <script src="/coderun.js" defer></script>
@@ -24,10 +29,12 @@
 <script src="/note-table.js" defer></script>
 <script src="/media-player.js" defer></script>
 <script src="/canvas.js" defer></script>
+<script src="/share-edit.js" defer></script>
 <script src="/share.js" defer></script>
 </head>
 <body>
-<header class="top"><a class="hub" href="/"><img src="/favicon.svg" alt="" width="24" height="24">Spacebar</a><span class="ro">Read only</span><button type="button" id="mode" aria-label="Light or dark"></button></header>
+<header class="top"><a class="hub" href="/"><img src="/favicon.svg" alt="" width="24" height="24">Spacebar</a><span class="ro"></span><span class="tools"><button type="button" data-tool="list" data-i="list" aria-label="Contents" title="Contents" aria-expanded="false"></button><button type="button" data-tool="find" data-i="find" aria-label="Find" title="Find"></button><button type="button" data-tool="look" aria-label="Typeface, size and colours" title="Typeface, size and colours" aria-expanded="false"><b class="aa">Aa</b></button><button type="button" data-tool="more" data-i="more" aria-label="More" title="More" aria-expanded="false"></button></span></header>
+<div id="sfind" role="search" hidden><input type="search" placeholder="Find" aria-label="Find in this note"><span aria-live="polite"></span><button type="button" data-g="-1" data-i="up" aria-label="Previous"></button><button type="button" data-g="1" data-i="down" aria-label="Next"></button><button type="button" data-g="x" data-i="x" aria-label="Close"></button></div>
 <main id="paper"><h1 id="title" hidden></h1><p id="when"></p><article class="ed" id="ed" aria-live="polite"><p class="wait">Opening the note…</p></article></main>
 <noscript><p style="text-align:center">This page needs JavaScript to show the note.</p></noscript>
 </body>

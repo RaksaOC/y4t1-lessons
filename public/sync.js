@@ -4,7 +4,8 @@
    - Every localStorage write is stamped (sync:meta, key -> ms). Signed out, nothing leaves the device.
    - Signed in: changed keys are sent to /api/sync a moment later (and on leaving the page); each page load asks for
      what changed elsewhere since the last time. The newer copy of a key wins. If another device changed something,
-     the page reloads once so it shows it.
+     the page reloads once so it shows it. Studio doesn't reload: it listens for changes (note-live.js) and shows them as they come
+     (StudyHubSync.hook), and a note changed in two places at once is put together from both.
    - The first sync after signing in merges: what's only here goes up, what's only in the account comes down.
    - Signing out removes this device's copy (it stays in the account), so the next person here starts clean.
    - Never synced: read-aloud's own Gemini key, the running focus timer, and this file's bookkeeping (sync:*). */
@@ -13,7 +14,7 @@
   var P = Storage.prototype, raw = { get: P.getItem, set: P.setItem, rem: P.removeItem, clear: P.clear, key: P.key };
   var META = "sync:meta", DIRTY = "sync:dirty", USER = "sync:user", SINCE = "sync:since", WHEN = "sync:when";
   var SKIP = /^sync:|^hub-focus-run|gemini-key|token|secret|password/i;
-  var API = "/api/";
+  var API = "/api/", api = window.StudyHubSync = { push: function (k) { return push(k); }, pull: function () { return pull(); }, user: function () { return user; }, hook: null };
 
   function rd(k) { return raw.get.call(LS, k); }
   function jget(k, d) { try { var v = rd(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -23,8 +24,12 @@
   if ((location.hostname === "spacebar.chanraksa.com" || window.HUB_CARRY) && window.top === window.self && rd("sync:carried") !== "1") addEventListener("load", function () { var c = document.createElement("script"); c.src = "/carry.js"; document.head.appendChild(c); });
 
   /* ---------- stamp every write ---------- */
-  function touch(k) {
+  /* notes: the version the server had when this page started changing one, so two sets of changes can be put together (note-live.js) */
+  var base = {}, quick = false, NOTE = /^hub-note-/;
+  window.HUB_PAGE = (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).slice(0, 20);
+  function touch(k, was) {
     var meta = jget(META, {}), t = Date.now();
+    if (user && NOTE.test(k) && was && meta[k] && !jget(DIRTY, {})[k]) base[k] = { v: was, t: meta[k] };
     if (meta[k] >= t) t = meta[k] + 1;
     meta[k] = t; jset(META, meta);
     if (user) { var d = jget(DIRTY, {}); d[k] = 1; jset(DIRTY, d); later(); }
@@ -32,9 +37,9 @@
   P.setItem = function (k, v) {
     if (this !== LS) return raw.set.call(this, k, v);
     k = String(k); v = String(v);
-    var same = rd(k) === v;
+    var was = rd(k), same = was === v;
     raw.set.call(this, k, v);
-    if (!same && !SKIP.test(k)) touch(k);
+    if (!same && !SKIP.test(k)) touch(k, was);
   };
   P.removeItem = function (k) {
     if (this !== LS) return raw.rem.call(this, k);
@@ -54,21 +59,29 @@
     return fetch(API + path, { method: method, credentials: "same-origin", keepalive: !!keep, cache: "no-store",
       headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
   }
-  /* put the server's copy here when it's newer; true if anything changed */
+  /* put the server's copy here when it's newer; answers with the keys that changed */
   function take(items) {
-    var meta = jget(META, {}), changed = false;
-    Object.keys(items || {}).forEach(function (k) {
-      var it = items[k];
-      if (SKIP.test(k) || !(it.t > (meta[k] || 0))) return;
-      if (it.v === null) { if (rd(k) !== null) { raw.rem.call(LS, k); changed = true; } }
-      else if (rd(k) !== it.v) { try { raw.set.call(LS, k, it.v); changed = true; } catch (e) { return; } }
+    var names = Object.keys(items || {}).filter(function (k) { return !SKIP.test(k); }), hook = api.hook, changed = [];
+    if (hook && names.length) hook.before(names); /* what is being typed right now is saved first, so it counts */
+    var meta = jget(META, {}), dirty = jget(DIRTY, {});
+    names.forEach(function (k) {
+      var it = items[k], b = base[k], mine = rd(k);
+      if (it.t !== meta[k] && b && dirty[k] && it.v !== null && mine !== null && window.NoteMerge) {
+        if (it.t === b.t) return; var both = NoteMerge.note(b.v, mine, it.v); base[k] = { v: it.v, t: it.t }; meta[k] = Math.max(Date.now(), it.t + 1);
+        if (both !== mine) { try { raw.set.call(LS, k, both); changed.push(k); } catch (e) {} } return;
+      }
+      if (!(it.t > (meta[k] || 0))) return; delete base[k];
+      if (it.v === null) { if (rd(k) !== null) { raw.rem.call(LS, k); changed.push(k); } }
+      else if (rd(k) !== it.v) { try { raw.set.call(LS, k, it.v); changed.push(k); } catch (e) { return; } }
       meta[k] = it.t;
     });
     jset(META, meta);
     return changed;
   }
+  /* show what changed: Studio does it in place, the other pages reload once */
+  function show(keys) { if (!keys.length) return; if (api.hook) keys = api.hook.after(keys); else if (onWs && !window.StudyHubNotes) return; if (keys.length) soon(); }
   var timer = 0, busy = false, again = false;
-  function later() { clearTimeout(timer); timer = setTimeout(push, 1200); }
+  function later() { clearTimeout(timer); timer = setTimeout(push, quick ? 250 : 1200); }
   /* send what changed here, in parts of up to ~3 MB */
   function push(keep) {
     if (!user) return Promise.resolve();
@@ -79,21 +92,24 @@
     names.forEach(function (k) {
       var v = rd(k), n = (v ? v.length : 0) + k.length + 40;
       if (size && size + n > 3e6) { parts.push(cur); cur = {}; size = 0; }
-      cur[k] = { v: v, t: meta[k] || 1 }; size += n;
+      cur[k] = { v: v, t: meta[k] || 1 }; if (v !== null && base[k]) cur[k].b = base[k].t; size += n;
     });
     parts.push(cur);
     busy = true;
     return parts.reduce(function (p, items) {
       return p.then(function () {
-        return req("POST", "sync", { items: items }, keep).then(function (r) {
+        return req("POST", "sync", { items: items, c: window.HUB_PAGE }, keep).then(function (r) {
           if (r.status === 401) { signedOut(); throw 0; }
           if (!r.ok) throw 0;
           return r.json();
         }).then(function (res) {
           var d = jget(DIRTY, {}), m = jget(META, {});
-          Object.keys(items).forEach(function (k) { if ((m[k] || 1) === items[k].t) delete d[k]; });
+          Object.keys(items).forEach(function (k) {
+            var no = res.refused && res.refused[k]; if (no && no.b) { again = true; return; } /* changed by someone else meanwhile: put together below, then sent again */
+            if ((m[k] || 1) === items[k].t) { delete d[k]; delete base[k]; } else if (NOTE.test(k) && items[k].v !== null && !no) base[k] = { v: items[k].v, t: items[k].t };
+          });
           jset(DIRTY, d);
-          if (take(res.refused)) soon();
+          show(take(res.refused));
           raw.set.call(LS, WHEN, String(Date.now())); paint();
         });
       });
@@ -117,7 +133,8 @@
       }
       raw.set.call(LS, SINCE, String(res.now));
       raw.set.call(LS, WHEN, String(Date.now()));
-      return push().then(function () { if (changed) soon(); paint(); });
+      if (api.hook) { show(changed); changed = []; } /* before anything else is typed */
+      return push().then(function () { show(changed); paint(); });
     }).catch(function () {});
   }
   /* another device changed what this page shows: reload once (not while typing) */
@@ -254,7 +271,7 @@
     menu.innerHTML = '<div class="acct-who"><b>' + esc(user.name) + "</b><small>" + esc(user.email) + '</small><button type="button" class="acct-wr" data-acct="wrap" title="Your year in study"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.3 6.2 6.2 2.3-6.2 2.3L12 19.5l-2.3-6.2L3.5 11l6.2-2.3z"/></svg>Wrapped</button></div>' +
       (window.HubFocus ? HubFocus.stats() : "") +
       '<div class="acct-ic"><button type="button" class="btn" data-acct="out" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h4M15 8l4 4-4 4M19 12H9.5"/></svg></button></div>' +
-      '<p class="acct-st" style="margin:0"><a href="privacy.html">Privacy</a> · <button type="button" class="acct-del" data-acct="del">Delete account</button></p>';
+      '<p class="acct-st" style="margin:0"><a href="/connect">Agents</a> · <a href="privacy.html">Privacy</a> · <button type="button" class="acct-del" data-acct="del">Delete account</button></p>';
     if (window.HubApp) HubApp.paint(); /* install and offline (offline.js) */
   }
   function toast(t) {
@@ -263,5 +280,5 @@
   }
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", build); else build();
 
-  window.StudyHubSync = { push: push, pull: pull, user: function () { return user; } };
+  api.quick = function (v) { quick = v; };
 })();
