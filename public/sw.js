@@ -6,7 +6,7 @@ const CDN_HOST = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.js
 const FIXED = /^\/(viewers\/(chunks|katex|harper)|lab3d\/scenes\/chunks)\//; // named by their content: they never change
 const MATHJAX = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js";
 
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(PAGES).then((c) => c.addAll(["/offline.html", "/favicon.svg"])).then(() => self.skipWaiting())); });
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(PAGES).then((c) => c.addAll(["/offline.html", "/favicon.svg", "/logo.svg"])).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^hub-(pages|cdn)/.test(k) && !KEEP.has(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 
 const keyOf = (url) => (url.pathname === "/" || url.pathname === "/index.html" ? "/index.html" : url.pathname);

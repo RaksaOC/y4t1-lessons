@@ -16,7 +16,7 @@
   /* ---------- the question ---------- */
   function ask(a) {
     M.textContent = ""; document.title = "Connect " + a.name + " \u00b7 Spacebar";
-    var pair = el("div", "pair"), me = el("img"), arrow = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path"); me.src = "/favicon.svg"; me.alt = "";
+    var pair = el("div", "pair"), me = el("img"), arrow = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path"); me.src = "/logo.svg"; me.className = "me"; me.alt = "";
     arrow.setAttribute("viewBox", "0 0 24 24"); arrow.setAttribute("fill", "none"); arrow.setAttribute("stroke", "currentColor"); arrow.setAttribute("stroke-width", "2"); arrow.setAttribute("stroke-linecap", "round"); arrow.setAttribute("stroke-linejoin", "round"); arrow.setAttribute("aria-hidden", "true"); path.setAttribute("d", "M4 9h15l-4-4M20 15H5l4 4"); arrow.appendChild(path);
     add(M, add(pair, el("i", "", a.name[0].toUpperCase()), arrow, me), el("h1", "", a.name + " wants to use your Studio"));
     add(M, el("p", "", a.place.kind === "local" ? "It runs on this computer." : a.place.kind === "app" ? "You\u2019ll go back to the app \u201c" + a.place.name + "\u201d." : "You\u2019ll go back to " + a.place.name + "."));

@@ -41,7 +41,7 @@ The files inside `public/`:
 | `quiz.js`, `quiz.css` | The quiz and exam engine: question types, the drag-and-drop circuit builder, marking and saved progress. |
 | `quizzes/` | The questions. `<subject>.js` holds the chapter quizzes and `<subject>-exam.js` holds the final exam. |
 | `exam-*.html` | One separate final exam page per subject. |
-| `favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`, `icon-*.png`, `site.webmanifest` | Site icons and the install manifest. |
+| `logo.svg`, `favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`, `icon-*.png`, `site.webmanifest` | Site icons and the install manifest. |
 | `robots.txt`, `sitemap.xml`, `assets/og/` | For search engines and link previews. Each page's description, canonical link and share image are in its `<head>`. |
 | `materials/` | The original course files offered for download at the end of each page (notebooks are zipped). |
 | `assets/` | Figures cropped from the slides and notebooks: `assets/ml`, `assets/ir`, `assets/qc`, `assets/dv`, `assets/rs`, `assets/aero`, `assets/sr`, `assets/sit`. Publish these along with the pages. |

@@ -15,32 +15,39 @@
   var saved="";try{saved=localStorage.getItem(KEY)||"";}catch(e){}
   var cur=find(saved);set(cur);
 
-  /* the tab icon: a ringed planet resting on a space bar, on a tile in the theme's accent, redrawn when the theme or light/dark changes */
   function hex(c){c=c.replace("#","");if(c.length===3)c=c.replace(/./g,"$&$&");return [0,2,4].map(function(i){return parseInt(c.substr(i,2),16);});}
   function mix(a,b,t){var x=hex(a),y=hex(b);return "#"+x.map(function(v,i){return ("0"+Math.round(v+(y[i]-v)*t).toString(16)).slice(-2);}).join("");}
   function lum(c){var x=hex(c);return (0.2126*x[0]+0.7152*x[1]+0.0722*x[2])/255;}
-  var lastIcon="";
+  /* the logo: a note-taker's helmet with a planet's ring, resting on a space bar. No background. Its colours all come from one accent:
+     t = { l: outlines, m: visor, s: ears, r: ring and space bar, q: shade on the helmet, v: the writing }. tiny = the bolder drawing for a browser tab */
+  function logo(t,tiny){
+    var w=tiny?14:9,k=tiny?13:10,o=' stroke="'+t.l+'" stroke-width="'+w+'" stroke-linejoin="round"',far='<ellipse cx="120" cy="129" rx="129" ry="36"',near='<path d="M',line=' fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(tiny?"-32 14 304 210":"-26 20 292 198")+'"><g transform="rotate(-8 120 129)" fill="none">'+far+' stroke="'+t.l+'" stroke-width="'+(k+w*2)+'"/>'+far+' stroke="'+t.r+'" stroke-width="'+k+'"/></g>'+
+      '<g fill="'+t.s+'"'+o+'><rect x="26" y="92" width="30" height="52" rx="12"/><rect x="184" y="92" width="30" height="52" rx="12"/></g>'+
+      '<circle cx="120" cy="112" r="82" fill="#fff"/><path d="M162.600 41.900A82 82 0 1 1 61 169A82 82 0 0 0 162.600 41.900Z" fill="'+t.q+'"/><circle cx="120" cy="112" r="82" fill="none"'+o+'/>'+
+      '<rect x="62" y="66" width="116" height="88" rx="36" fill="'+t.m+'"'+o+'/><path d="'+(tiny?"M91 96H131M91 122H149":"M86 94H122M86 112H154M86 130H138")+'"'+line+t.v+'" stroke-width="'+(tiny?14:9)+'"/>'+
+      '<rect x="58" y="174" width="124" height="34" rx="13" fill="'+t.r+'"'+o+'/>'+(tiny?"":'<path d="M100 187v10h40v-10"'+line+t.l+'" stroke-width="7"/>')+
+      '<g transform="rotate(-8 120 129)" fill="none">'+near+'-7.400 134.600A129 36 0 0 0 247.400 134.600" stroke="'+t.l+'" stroke-width="'+(k+w*2)+'"/>'+near+'-9 129.600A129 36 0 0 0 249 129.600" stroke="'+t.r+'" stroke-width="'+k+'"/></g></svg>';
+  }
+  /* c = a look's swatch: [page, accent, second]. A look without a colour of its own (black and white) gets greys */
+  function tones(c,dark){
+    var a=c[1],x=hex(a),grey=Math.max.apply(null,x)-Math.min.apply(null,x)<24;if(grey)a=dark?"#74747e":"#55555f";
+    var l=dark?mix(c[0],"#000000",.25):mix(a,"#0a0b10",grey?.8:.84);
+    return {l:l,m:a,s:mix(a,"#000000",.3),r:mix(a,"#ffffff",dark?.55:.5),q:mix(a,"#ffffff",.76),v:lum(a)>.6?mix(a,"#0a0b10",.84):"#ffffff"};
+  }
+  /* the tab icon and the logo on the page, redrawn when the theme or light/dark changes */
+  var lastIcon="",big="";
   function favicon(){
-    var c=cur.sw[isDark()?"d":"l"],a=c[1];
-    if(lum(a)>.72||lum(a)<.08)a=lum(a)>.72?"#3b3b44":"#26262c";
-    var b=mix(a,"#000000",.5),p=mix(a,"#ffffff",.62);
-    var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs>'+
-      '<linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+mix(a,"#ffffff",.12)+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>'+
-      '<radialGradient id="p" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="'+p+'"/><stop offset="1" stop-color="'+mix(a,"#ffffff",.3)+'"/></radialGradient></defs>'+
-      '<rect width="64" height="64" rx="15" fill="url(#t)"/>'+
-      '<g transform="rotate(-20 32 27)"><ellipse cx="32" cy="27" rx="23" ry="7.4" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.8"/></g>'+
-      '<circle cx="32" cy="27" r="12" fill="url(#p)"/>'+
-      '<g transform="rotate(-20 32 27)"><path d="M9 27A23 7.4 0 0 0 55 27" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></g>'+
-      '<path d="M15 47v4.5h34V47" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    if(svg===lastIcon)return;lastIcon=svg;
+    var dark=isDark(),t=tones(cur.sw[dark?"d":"l"],dark),svg=logo(t,true),full=logo(t);
+    if(full===lastIcon)return;lastIcon=full;big="data:image/svg+xml,"+encodeURIComponent(full);
     var url="data:image/svg+xml,"+encodeURIComponent(svg);
     [].slice.call(document.querySelectorAll('link[rel~="icon"]')).forEach(function(l){if(!l.hasAttribute("data-live"))l.remove();});
     var ln=document.querySelector("link[data-live]");
     if(!ln){ln=document.createElement("link");ln.rel="icon";ln.type="image/svg+xml";ln.setAttribute("data-live","");document.head.appendChild(ln);}
     ln.href=url;logos();
   }
-  /* the same picture as the logo on the page (img.sb-ico: the home page's bar, the workspace's sidebar) */
-  function logos(){var ln=document.querySelector("link[data-live]");if(ln)[].forEach.call(document.querySelectorAll("img.sb-ico"),function(im){if(im.getAttribute("src")!==ln.href)im.setAttribute("src",ln.href);});}
+  /* the logo on the page: img.sb-ico in the home page's bar, Studio's sidebar and the admin panel */
+  function logos(){if(big)[].forEach.call(document.querySelectorAll("img.sb-ico"),function(im){if(im.getAttribute("src")!==big)im.src=big;});}
   document.addEventListener("DOMContentLoaded",logos);
   if(window.MutationObserver)new MutationObserver(favicon).observe(root,{attributes:true,attributeFilter:["data-theme","data-look"]});
   if(window.matchMedia){var mq=matchMedia("(prefers-color-scheme: dark)");if(mq.addEventListener)mq.addEventListener("change",favicon);}
