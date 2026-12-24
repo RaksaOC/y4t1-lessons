@@ -5,21 +5,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <script>try{var t=localStorage.getItem("qc-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
-<style>
-:root{color-scheme:light;--bg:#fff;--ink:#16171a;--mut:#5c5f68;--line:#e3e5ea;--soft:#f4f5f8;--acc:#0b62d6}
-:root[data-theme=dark]{color-scheme:dark;--bg:#000;--ink:#f4f5f7;--mut:#a2a6b0;--line:#26282d;--soft:#131417;--acc:#4aa3ff}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#000;--ink:#f4f5f7;--mut:#a2a6b0;--line:#26282d;--soft:#131417;--acc:#4aa3ff}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,-apple-system,"Segoe UI",system-ui,"Noto Sans Khmer",sans-serif}
-main{max-width:800px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 34px) 24px 96px}
-a{color:var(--acc);text-underline-offset:3px}.back{display:inline-block;font-weight:600;text-decoration:none;color:var(--mut)}.back:hover{color:var(--ink)}
-h1{font-size:clamp(2.4rem,7vw,3.6rem);line-height:1.04;letter-spacing:-.03em;margin:34px 0 14px}
-.lead{font-size:1.22rem;line-height:1.5;margin:0;max-width:34em;text-wrap:pretty}.date{color:var(--mut);font-size:.9rem;margin:16px 0 0}
-h2{font-size:1.5rem;line-height:1.2;letter-spacing:-.015em;margin:64px 0 10px}h2+p{margin-top:0}p{margin:0 0 14px;max-width:40em}
-dl{margin:20px 0 0;border-top:1px solid var(--line)}dl>div{display:grid;grid-template-columns:200px minmax(0,1fr);gap:4px 28px;padding:16px 0;border-bottom:1px solid var(--line)}dt{font-weight:600}dd{margin:0;color:var(--mut)}dd b{color:var(--ink);font-weight:600}
-.dev{margin-top:44px;padding:24px 26px;border-radius:20px;background:var(--soft);display:flex;align-items:center;gap:20px 34px;flex-wrap:wrap}.dev b{display:block;font-size:1.7rem;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.dev span{color:var(--mut);font-size:.92rem}
-.dev button{margin-left:auto;height:46px;padding:0 20px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}:root[data-theme=dark] .dev button{color:#00142b}.dev button:hover{filter:brightness(1.08)}button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
-@media (max-width:600px){dl>div{grid-template-columns:1fr}.dev button{margin:0;width:100%}h2{margin-top:52px}}
-</style></head><body><main>
+<link rel="stylesheet" href="/info.css"></head><body><main>
 <a class="back" href="index.html">← Spacebar</a>
 <h1>Privacy</h1>
 <p class="lead">Your work stays in your browser unless you sign in, share it, or use a tool that needs the internet. There are no ads and no trackers.</p>
@@ -58,6 +44,7 @@ dl{margin:20px 0 0;border-top:1px solid var(--line)}dl>div{display:grid;grid-tem
 <div><dt>Delete your account</dt><dd>Open the account menu (your name) and choose <b>Delete account</b>. Your details, saved work and share links are deleted from the database straight away.</dd></div>
 <div><dt>Google access</dt><dd>You can remove Spacebar’s access at any time from your <a href="https://myaccount.google.com/connections" rel="noopener">Google account</a>.</dd></div>
 </dl>
+<nav class="ft" aria-label="More pages"><a href="/about.html">About</a><a href="/faq.html">Questions</a><a href="/privacy.html" aria-current="page">Privacy</a><a href="/terms.html">Terms</a><a href="/credits.html">Credits</a></nav>
 </main>
 <script>
 /* reads this browser only; nothing here is sent */
