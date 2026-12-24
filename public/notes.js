@@ -62,6 +62,7 @@
     map: '<circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="6" r="2"/><circle cx="19.5" cy="6" r="2"/><circle cx="4.5" cy="18" r="2"/><circle cx="19.5" cy="18" r="2"/><path d="M6.2 7.2l3.5 2.8M17.8 7.2L14.3 10M6.2 16.8l3.5-2.8M17.8 16.8L14.3 14"/>',
     timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5M12 3v3"/>', share: '<path d="M12 15V4M8 7.5L12 3.5l4 4"/><path d="M6 11.5H5a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 5 20.5h14a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5h-1"/>',
     paste: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 9h6M9 13h6M9 17h3"/>',
+    askall: '<path d="M4 5.5h16v11H11l-4.5 3.5v-3.5H4z"/><circle cx="11.4" cy="10.4" r="2.4"/><path d="M13.2 12.2l1.8 1.8"/>',
     split: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M12 4v16"/>',
     ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
     selall: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
@@ -561,6 +562,7 @@
       return;
     }
     th.innerHTML = '<span class="th-l">' + (qEl.value.trim() ? "Results" : "Browser") + '</span>' +
+      '<button type="button" class="ib" data-th="ask" aria-label="Ask all my notes" data-tip="Ask all my notes" data-hint="An answer from every note and lesson, with links">' + ic("askall") + "</button>" +
       '<button type="button" class="ib" data-th="new" aria-haspopup="menu" aria-label="New note" data-tip="New note" data-hint="Blank or from a template, inside the folder you have open. Drag files from your computer onto the list to add them">' + ic("fileplus") + "</button>" +
       '<button type="button" class="ib" data-th="folder" aria-label="New folder" data-tip="New folder" data-hint="Inside the folder you have open">' + ic("folderPlus") + "</button>" +
       '<span id="sort"></span>';
@@ -770,6 +772,7 @@
   });
   function headAct(a) {
     if (a === "folder") newFolder();
+    if (a === "ask") AskAll.open();
     if (a === "newnote") newNote("blank");
     if (a === "upload") pickFiles(U.cwd);
     if (a === "collapse") { U.open = {}; saveU(); renderSide(); }
