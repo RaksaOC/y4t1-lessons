@@ -1,30 +1,21 @@
-/* Every button is a key off a keyboard, like the space bar on the front page: a cap with a darker edge under it, and it goes down when pressed.
+/* Every regular button is a key off a keyboard, like the space bar on the front page: a cap with a darker edge under it, and it goes down when pressed.
    The edge is the bottom border, so a key takes no more room than the button did; pressed, the cap drops onto it. Colours come from the look.
    This file only shapes them: what a button does and how big it is stays where it was. Loaded after the page's own styles win or not, hence :root three times. */
-:root{--kc:color-mix(in srgb,var(--ink) 7%,var(--bg));--ks:color-mix(in srgb,var(--ink) 25%,var(--bg));--kc2:color-mix(in srgb,var(--ink) 5%,var(--bg));--ks2:color-mix(in srgb,var(--ink) 17%,var(--bg));--kf:var(--fill,var(--ink));--kfs:color-mix(in srgb,var(--kf) 62%,#000);--kon:var(--on-fill,var(--bg));--ka:var(--hi,var(--ink));--kr:9px;
+:root{--kc:color-mix(in srgb,var(--ink) 7%,var(--bg));--ks:color-mix(in srgb,var(--ink) 25%,var(--bg));--kf:var(--fill,var(--ink));--kfs:color-mix(in srgb,var(--kf) 62%,#000);--kon:var(--on-fill,var(--bg));--ka:var(--hi,var(--ink));--kr:9px;
   --br-key:var(--hi,#54a9ff);--br-side:color-mix(in srgb,var(--br-key) 60%,#000);--br-ink:var(--on-hi,#04162b)}
-:root[data-theme="dark"]{--kc:color-mix(in srgb,var(--ink) 22%,var(--bg));--ks:color-mix(in srgb,var(--ink) 11%,var(--bg));--kc2:color-mix(in srgb,var(--ink) 15%,var(--bg));--ks2:color-mix(in srgb,var(--ink) 7%,var(--bg))}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--kc:color-mix(in srgb,var(--ink) 22%,var(--bg));--ks:color-mix(in srgb,var(--ink) 11%,var(--bg));--kc2:color-mix(in srgb,var(--ink) 15%,var(--bg));--ks2:color-mix(in srgb,var(--ink) 7%,var(--bg))}}
+:root[data-theme="dark"]{--kc:color-mix(in srgb,var(--ink) 22%,var(--bg));--ks:color-mix(in srgb,var(--ink) 11%,var(--bg))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--kc:color-mix(in srgb,var(--ink) 22%,var(--bg));--ks:color-mix(in srgb,var(--ink) 11%,var(--bg))}}
 
-/* the big ones: words on them */
-:root:root:root:root :is(.btn,.dd:not(:where(.dd-ft,.dd-tidy)),.hd-btn,.fvc-b,.ai-rb,.ai-a,.dck-b,.qd-end,.tpl,.gst-p,.cv-pill-b,.wh-b){border:0 solid var(--ks);border-bottom-width:3px;border-radius:var(--kr);background:var(--kc);background-clip:padding-box;color:var(--ink);box-shadow:none;transform:none;transition:translate .1s,background .12s,border-color .1s,filter .12s}
-:root:root:root:root :is(.btn,.dd:not(:where(.dd-ft,.dd-tidy)),.hd-btn,.fvc-b,.ai-rb,.ai-a,.dck-b,.qd-end,.tpl,.gst-p,.cv-pill-b,.wh-b):hover{background:color-mix(in srgb,var(--ink) 6%,var(--kc));background-clip:padding-box;transform:none;box-shadow:none}
+/* buttons with words on them. The icons in the toolbars stay flat: many keys side by side is too much */
+:root:root:root:root :is(.btn,.dd:not(:where(.dd-ft,.dd-tidy)),.hd-btn,.fvc-b,.ai-rb,.ai-a,.dck-b,.qd-end,.tpl,.gst-p,.wh-b){border:0 solid var(--ks);border-bottom-width:3px;border-radius:var(--kr);background:var(--kc);background-clip:padding-box;color:var(--ink);box-shadow:none;transform:none;transition:translate .1s,background .12s,border-color .1s,filter .12s}
+:root:root:root:root :is(.btn,.dd:not(:where(.dd-ft,.dd-tidy)),.hd-btn,.fvc-b,.ai-rb,.ai-a,.dck-b,.qd-end,.tpl,.gst-p,.wh-b):hover{background:color-mix(in srgb,var(--ink) 6%,var(--kc));background-clip:padding-box;transform:none;box-shadow:none}
 :root:root:root:root :is(.btn.primary,.btn.on,.hd-btn.pri,.fvc-b.pri,.ai-rb.pri,.dck-go,.ai-send){background:var(--kf);background-clip:padding-box;color:var(--kon);border-color:var(--kfs)}
 :root:root:root:root :is(.btn.primary,.btn.on,.hd-btn.pri,.fvc-b.pri,.ai-rb.pri,.dck-go,.ai-send):hover{background:var(--kf);background-clip:padding-box;filter:brightness(1.08)}
-/* the small ones: a picture on them */
-:root:root:root:root :is(.ib,.tb-b,.cv-b){border:0 solid var(--ks2);border-bottom-width:2px;border-radius:7px;background:var(--kc2);background-clip:padding-box;transition:translate .1s,background .12s,border-color .1s}
-:root:root:root:root :is(.ib,.tb-b,.cv-b):hover:not(:disabled){background:var(--kc);background-clip:padding-box}
-:root:root:root:root :is(.ib,.tb-b,.cv-b):is(.on,[aria-pressed="true"],[aria-expanded="true"]){background:color-mix(in srgb,var(--ka) 30%,var(--bg));background-clip:padding-box;border-color:color-mix(in srgb,var(--ka) 62%,var(--bg));box-shadow:none;color:var(--ink)}
-/* the page behind a share link */
-:root:root:root:root :is(.tools button,#sfind button,.ebar button,.bub button,.st button):not([data-s=font]){border:0 solid var(--ks2);border-bottom-width:2px;border-radius:9px;background-color:var(--kc2);background-clip:padding-box;transition:translate .1s,background .12s,border-color .1s}
-:root:root:root:root :is(.tools button,#sfind button,.ebar button,.bub button,.st button):hover:not(:disabled){background-color:var(--kc)}
-:root:root:root:root :is(.tools button,#sfind button,.ebar button,.bub button,.st button):active:not(:disabled){translate:0 2px;border-color:transparent;transition-duration:.02s}
 /* answers keep the colours that say right and wrong */
 :root:root:root:root :is(.xq-opt,.q button.opt){border-bottom-width:4px;border-radius:12px;transition:translate .1s,background .12s,border-color .1s}:root:root:root:root :is(.xq-opt,.q button.opt):active:not(:disabled){translate:0 2px}
 :root:root:root:root .ai-send{border:0 solid var(--kfs);border-bottom-width:3px;border-radius:var(--kr);transition:translate .1s}:root:root:root:root .ai-send:active{translate:0 3px;border-color:transparent}
 /* down */
-:root:root:root:root :is(.btn,.dd:not(:where(.dd-ft,.dd-tidy)),.hd-btn,.fvc-b,.ai-rb,.ai-a,.dck-b,.qd-end,.tpl,.gst-p,.cv-pill-b,.wh-b):active:not(:disabled){translate:0 3px;border-color:transparent;transition-duration:.02s}
-:root:root:root:root :is(.ib,.tb-b,.cv-b):active:not(:disabled){translate:0 2px;border-color:transparent;transition-duration:.02s}
+:root:root:root:root :is(.btn,.dd:not(:where(.dd-ft,.dd-tidy)),.hd-btn,.fvc-b,.ai-rb,.ai-a,.dck-b,.qd-end,.tpl,.gst-p,.wh-b):active:not(:disabled){translate:0 3px;border-color:transparent;transition-duration:.02s}
 :root:root:root:root .dd-tidy{border-bottom:3px solid #131c18;background-clip:padding-box;transition:translate .1s}:root:root:root:root .dd-tidy:active{translate:0 3px;border-color:transparent}
 
 /* the note, file or folder you are on */
@@ -40,7 +31,7 @@
 :root:root:root:root .seg button[aria-checked="true"]{border:0 solid var(--ks);border-bottom-width:2px;background:var(--bg);background-clip:padding-box;box-shadow:none}
 :root[data-theme="dark"]:root:root .seg button[aria-checked="true"]{background:var(--kc);background-clip:padding-box}
 :root:root:root:root .seg button:active{translate:0 1px}
-@media (prefers-reduced-motion:reduce){:root:root:root:root :is(.btn,.dd,.hd-btn,.fvc-b,.ai-rb,.tpl,.ib,.tb-b,.cv-b,.dck-b,.ai-a,.xq-opt,.tr-row,.rc-it,.fold){transition:none}}
+@media (prefers-reduced-motion:reduce){:root:root:root:root :is(.btn,.dd,.hd-btn,.fvc-b,.ai-rb,.tpl,.dck-b,.ai-a,.xq-opt,.tr-row,.rc-it,.fold){transition:none}}
 
 /* the guest's count, and the window that offers an account (guest.js) */
 .gst-p{position:relative;overflow:hidden;width:100%;min-height:34px;font:600 13px/1 var(--f-body,system-ui);cursor:pointer}.gst-p::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:var(--p,0%);background:var(--ka)}
