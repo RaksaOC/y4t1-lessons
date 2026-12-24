@@ -2843,8 +2843,8 @@
     quiz: "Questions with answers to test yourself", flashcards: "A front-and-back table to revise from", table: "Puts the facts in rows and columns", diagram: "A flowchart, timeline or other picture of it. Type what you want first, or it draws the note", continue: "Writes the next paragraph or two" };
   var REWRITES = { fix: 1, improve: 1, layout: 1, format: 1, simplify: 1, shorter: 1, longer: 1, equations: 1, table: 1, translate: 1 }; /* the answer is a new version of the text; anything else is added at the cursor */
   var AI_NAME = { voice: "Voice note", photo: "Text from the photo", conceptmap: "Concept map", equations: "Equations",  fix: "Fixed", improve: "Improved", layout: "Formatted", format: "Tidied", simplify: "Simpler", shorter: "Shorter", longer: "Longer", summary: "Summary", keyterms: "Key terms", quiz: "Practice questions", flashcards: "Flashcards", table: "Table", diagram: "Diagram", outline: "Outline", continue: "Next part", translate: "Translation", code: "Code", custom: "Result" };
-  var LANGS = ["Khmer", "English", "French", "Chinese", "Japanese", "Korean", "Thai", "Vietnamese", "Spanish"], lastLang = "Khmer";
-  var LANG_NATIVE = { Khmer: "ភាសាខ្មែរ", English: "English", French: "Français", Chinese: "中文", Japanese: "日本語", Korean: "한국어", Thai: "ไทย", Vietnamese: "Tiếng Việt", Spanish: "Español" };
+  var LANGS = ["Khmer", "English", "French", "Chinese", "Japanese", "Korean", "Vietnamese", "Spanish"], lastLang = "Khmer";
+  var LANG_NATIVE = { Khmer: "ភាសាខ្មែរ", English: "English", French: "Français", Chinese: "中文", Japanese: "日本語", Korean: "한국어", Vietnamese: "Tiếng Việt", Spanish: "Español" };
   /* turn into code: the languages a code block knows. The first lets the AI choose from what the text is about */
   var CODES = [["", "Best fit"], ["py", "Python"], ["js", "JavaScript"], ["ts", "TypeScript"], ["java", "Java"], ["c", "C"], ["cpp", "C++"], ["go", "Go"], ["rust", "Rust"], ["php", "PHP"], ["sql", "SQL"], ["sh", "Terminal"], ["html", "HTML"], ["css", "CSS"]], lastCode = "";
   function codeName(k) { return k ? (CODES.filter(function (c) { return c[0] === k; })[0] || [])[1] || "" : ""; }

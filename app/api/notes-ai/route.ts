@@ -72,7 +72,7 @@ const ACTIONS: Record<string, string> = {
     "[[cursor]] in the note marks where the new part will go; never write that mark yourself.",
 };
 
-const LANGS = new Set(["Khmer", "English", "French", "Chinese", "Japanese", "Korean", "Thai", "Vietnamese", "Spanish"]);
+const LANGS = new Set(["Khmer", "English", "French", "Chinese", "Japanese", "Korean", "Vietnamese", "Spanish"]);
 
 const CODE: Record<string, string> = { py: "Python", js: "JavaScript", ts: "TypeScript", java: "Java", c: "C", cpp: "C++", go: "Go", rust: "Rust", php: "PHP", sql: "SQL", sh: "a shell script (bash)", html: "one HTML page, with its CSS and JavaScript inside", css: "CSS" };
 

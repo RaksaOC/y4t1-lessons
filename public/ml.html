@@ -1359,12 +1359,12 @@ df[numeric_cols] = imp.fit_transform(df[numeric_cols])</pre>
       <h4 style="margin-top:0">One-hot encoding</h4>
       <p>Use it when there's no order: one new 0/1 column per value.</p>
       <div class="tbl" style="margin:.4rem 0"><table>
-        <thead><tr><th>Country</th><th class="num">_Cambodia</th><th class="num">_Thai</th><th class="num">_Lao</th></tr></thead>
-        <tbody><tr><td>Cambodia</td><td class="num">1</td><td class="num">0</td><td class="num">0</td></tr><tr><td>Thai</td><td class="num">0</td><td class="num">1</td><td class="num">0</td></tr><tr><td>Lao</td><td class="num">0</td><td class="num">0</td><td class="num">1</td></tr></tbody></table></div>
+        <thead><tr><th>Country</th><th class="num">_Cambodia</th><th class="num">_Vietnam</th><th class="num">_Lao</th></tr></thead>
+        <tbody><tr><td>Cambodia</td><td class="num">1</td><td class="num">0</td><td class="num">0</td></tr><tr><td>Vietnam</td><td class="num">0</td><td class="num">1</td><td class="num">0</td></tr><tr><td>Lao</td><td class="num">0</td><td class="num">0</td><td class="num">1</td></tr></tbody></table></div>
     </div>
   </div>
   <div class="call warn"><span class="tag">Careful</span>
-    <p>If you label-encode countries as Cambodia = 0, Thai = 1, Lao = 2, you've told a linear model that Lao is "twice" Thai and that the average of Cambodia and Lao is Thai. It will believe you. One-hot avoids that, at the cost of one column per value, which is why a column with thousands of values (like a city list) needs other methods such as hashing.</p>
+    <p>If you label-encode countries as Cambodia = 0, Vietnam = 1, Lao = 2, you've told a linear model that Lao is "twice" Vietnam and that the average of Cambodia and Lao is Vietnam. It will believe you. One-hot avoids that, at the cost of one column per value, which is why a column with thousands of values (like a city list) needs other methods such as hashing.</p>
   </div>
   <div class="refs"><span class="ref">ML 06 · s.41–43</span></div>
   </section>
