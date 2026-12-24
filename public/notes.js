@@ -820,7 +820,7 @@
   function mountSort() {
     var slot = $("#sort"); if (!slot) return;
     sortDD = Dropdown({ items: [{ v: "edited", l: "Last edited" }, { v: "created", l: "Created" }, { v: "title", l: "Title" },
-        { v: "tidy", l: "Tidy", img: "tidy.svg", hint: "Sort loose notes into folders", cls: "dd-tidy", run: tidyUp }],
+        { v: "tidy", l: "Tidy", img: "tidy.svg", cls: "dd-tidy", run: tidyUp }],
       value: U.sort, label: "Sort notes", tip: "Sort notes", hint: "Or let Tidy put loose notes into folders", cls: "dd-sm dd-icon", icon: "sort", right: true,
       onChange: function (v) { U.sort = v; saveU(); renderSide(); } });
     slot.replaceWith(sortDD.el);
