@@ -1,8 +1,8 @@
 /* The page behind a share link (/s/<id>): someone's note, to read or, if its owner allows it, to edit together (share-edit.js).
    The note comes from /api/share as it was last saved and goes through NoteClean before it is shown; the server also lets only this
    site's own script files run here. Changes arrive by themselves (note-live.js).
-   Reading tools: the reader's toolbar (share-read.js), find, Studio's own tools such as Present and Pets (share-tools.js), Save as PDF, and a
-   copy for your own Studio.
+   Reading tools: the reader's toolbar (share-read.js), find, Spacebar's own tools such as Present and Pets (share-tools.js), Save as PDF, and a
+   copy for your own Spacebar.
    The admin panel opens the same page (/admin/note?user=&id=) to show a user's note. */
 (function () {
   "use strict";
@@ -56,7 +56,7 @@
       if (k === "yt") { x.className = "emb dg"; x.style.overflow = "hidden"; x.appendChild(HubPlayer.ytFrame(x.getAttribute("data-id"), x.getAttribute("data-t"))); }
       else if (k === "diagram") { x.classList.add("dg"); var dg = x; if (note.edit) { dg = document.createElement("div"); dg.className = "emb-body dg"; x.appendChild(dg); } HubDiagram.draw(dg, x.getAttribute("data-src")); }
       else if (k === "board") board(x, note.boards && Object.prototype.hasOwnProperty.call(note.boards, x.getAttribute("data-board")) ? note.boards[x.getAttribute("data-board")] : null);
-      else if (note.files.indexOf(f) >= 0 && note.edit) { /* the way Studio has them, for its picture tools */
+      else if (note.files.indexOf(f) >= 0 && note.edit) { /* the way Spacebar has them, for its picture tools */
         var pi = document.createElement("img"), pb = document.createElement("div"), wr = document.createElement("div"), w = parseInt(x.getAttribute("data-pw"), 10); x.classList.add("emb-img"); pb.className = "emb-body"; wr.className = "ei-wrap"; pi.alt = ""; pi.draggable = true; pi.src = shareUrl(f); NoteClean.look(pi, x); if (w) { wr.style.width = w + "%"; x.style.setProperty("--pw", w + "%"); } wr.appendChild(pi); pb.appendChild(wr); x.appendChild(pb);
       }
       else if (note.files.indexOf(f) >= 0) { var im = document.createElement("img"), pw = parseInt(x.getAttribute("data-pw"), 10); im.alt = ""; im.loading = "lazy"; im.src = shareUrl(f); NoteClean.look(im, x); if (pw) im.style.width = x.hasAttribute("data-wrap") ? "100%" : pw + "%"; if (pw && x.hasAttribute("data-wrap")) x.style.width = pw + "%"; x.appendChild(im); }
@@ -146,7 +146,7 @@
     var io = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { io.unobserve(x.target); NoteFonts.load(NoteFonts.of(x.target.dataset.f)); } }); }, { root: $(".fl", p) }); all("[data-f]", p).forEach(function (x) { io.observe(x); }); var on = $("[aria-selected=true]", p); if (on) $(".fl", p).scrollTop = on.offsetTop - 80;
   }
   function openMore(b) {
-    var p = pop(b, "pop-menu", '<div class="apps">' + ShareTools.list.map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("") + '</div><div class="zm"><span>Zoom</span><button type="button" data-z="-1" aria-label="Zoom out">\u2212</button><button type="button" data-z="0" aria-label="Back to 100%"></button><button type="button" data-z="1" aria-label="Zoom in">+</button></div>' + (editor ? [["wide", "Full width"], ["page", "Page colours"]] : []).concat([["keep", "Save to my Studio"], ["pdf", "Save as PDF"], ["print", "Print"], ["copy", "Copy the text"], ["link", "Copy the link"]]).concat(document.fullscreenEnabled ? [["full", "Full screen"]] : []).map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("")); if (!p) return; var pz = function () { $("[data-z=\"0\"]", p).textContent = Math.round((L.z || 1) * 100) + "%"; }; pz(); if (editor) { var wd = $("[data-a=wide]", p); wd.setAttribute("aria-pressed", !!L.full); editor.extra(p); }
+    var p = pop(b, "pop-menu", '<div class="apps">' + ShareTools.list.map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("") + '</div><div class="zm"><span>Zoom</span><button type="button" data-z="-1" aria-label="Zoom out">\u2212</button><button type="button" data-z="0" aria-label="Back to 100%"></button><button type="button" data-z="1" aria-label="Zoom in">+</button></div>' + (editor ? [["wide", "Full width"], ["page", "Page colours"]] : []).concat([["keep", "Save to my Spacebar"], ["pdf", "Save as PDF"], ["print", "Print"], ["copy", "Copy the text"], ["link", "Copy the link"]]).concat(document.fullscreenEnabled ? [["full", "Full screen"]] : []).map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("")); if (!p) return; var pz = function () { $("[data-z=\"0\"]", p).textContent = Math.round((L.z || 1) * 100) + "%"; }; pz(); if (editor) { var wd = $("[data-a=wide]", p); wd.setAttribute("aria-pressed", !!L.full); editor.extra(p); }
     p.addEventListener("click", function (e) { var x = e.target.closest("button"); if (!x) return; if (x.dataset.z) { zoom(+x.dataset.z, true); return pz(); } var a = x.dataset.a; shut(); if (x.closest(".apps")) return tool(a, b); if (a === "wide") setLook("full", !L.full); if (a === "page") openLook(b, "t"); if (a === "full") { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {}); } if (a === "keep") keep(); if (a === "pdf") pdf(); if (a === "print") print(); if (a === "copy") clip(($("#title").textContent + "\n\n" + ed.innerText).trim(), "Copied"); if (a === "link") clip(location.href, "Link copied"); });
   }
   function tool(k, b) { ShareTools.open(k, b).catch(function (e) { if (e) console.error(e); toast("That couldn\u2019t be opened. Check your connection."); }); }
@@ -158,7 +158,7 @@
   }
   function clip(t, ok) { navigator.clipboard ? navigator.clipboard.writeText(t).then(function () { toast(ok); }, function () { toast("Couldn\u2019t copy"); }) : toast("Couldn\u2019t copy"); }
   function keep() {
-    var b = toast("Saving a copy\u2026", true); fetch("/api/share?copy=" + encodeURIComponent(id), { method: "POST" }).then(function (r) { if (r.status === 401) { b.done(); location.href = "/api/auth/login?next=" + encodeURIComponent(location.pathname); return; } if (!r.ok) throw 0; b.done("Saved to your Studio"); }).catch(function () { b.done("That didn\u2019t work. Try again in a moment."); });
+    var b = toast("Saving a copy\u2026", true); fetch("/api/share?copy=" + encodeURIComponent(id), { method: "POST" }).then(function (r) { if (r.status === 401) { b.done(); location.href = "/login?next=" + encodeURIComponent(location.pathname); return; } if (!r.ok) throw 0; b.done("Saved to your Spacebar"); }).catch(function () { b.done("That didn\u2019t work. Try again in a moment."); });
   }
   function pdf() {
     var b = toast("Making the PDF\u2026", true), t = $("#title").textContent.trim() || "Untitled", f = NoteFonts.of(L.f), fr = document.createElement("iframe"), c = ed.cloneNode(true), live = all(".emb", ed), base = location.origin + "/"; fr.setAttribute("aria-hidden", "true"); fr.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1100px;border:0";

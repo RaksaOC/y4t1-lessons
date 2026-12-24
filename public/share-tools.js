@@ -1,4 +1,4 @@
-/* Studio's own tools on a share page: Present, Timer, Music, Pets, Background and Calculator. Each one is fetched when it is first opened,
+/* Spacebar's own tools on a share page: Present, Timer, Music, Pets, Background and Calculator. Each one is fetched when it is first opened,
    or at once if this reader already has it on. ShareTools.open(name, button); ShareTools.list; ShareTools.note = function () -> what to present. */
 (function () {
   "use strict";

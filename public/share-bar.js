@@ -1,6 +1,6 @@
-/* The formatting bar on a share link that can be edited. It is Studio's own bar: the buttons, icons and menus come from note-bar.js and note-bar.css,
-   and tables, columns and pictures use Studio's tools (note-table.js, note-cols.js, note-image.js). What the buttons do here follows notes.js.
-   Typeface, page size and spacing without a selection are this reader's own view (o.look, o.setLook), as they are in Studio.
+/* The formatting bar on a share link that can be edited. It is Spacebar's own bar: the buttons, icons and menus come from note-bar.js and note-bar.css,
+   and tables, columns and pictures use Spacebar's tools (note-table.js, note-cols.js, note-image.js). What the buttons do here follows notes.js.
+   Typeface, page size and spacing without a selection are this reader's own view (o.look, o.setLook), as they are in Spacebar.
    ShareBar.start(o) -> what share-edit.js needs from it (the last lines); o is made in share-edit.js. */
 (function () {
   "use strict";
@@ -60,7 +60,7 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && pops.length) closePops(); });
     addEventListener("resize", function () { closePops(); fit(); }); addEventListener("scroll", function () { pops.slice().forEach(function (p) { if (p.dataset.float) dropPop(p); }); pops = pops.filter(function (p) { return p.isConnected; }); bubble = null; }, { passive: true });
 
-    /* the little name under a button, like Studio's */
+    /* the little name under a button, like Spacebar's */
     var tip = null, tipT = 0;
     function hideTip() { clearTimeout(tipT); if (tip) { tip.remove(); tip = null; } }
     document.addEventListener("pointerover", function (e) {
@@ -125,7 +125,7 @@
       var a = topBlock(r.startContainer) || ed.children[r.startOffset], b = topBlock(r.endContainer) || ed.children[r.endOffset - 1] || a; if (!a) return;
       change(function () { var w = el("div", "cols"); w.setAttribute("data-n", n); a.before(w); for (var x = a; x;) { var nx = x.nextElementSibling; if (x.classList.contains("cols")) { while (x.firstChild) w.appendChild(x.firstChild); x.remove(); } else w.appendChild(x); if (x === b) break; x = nx; } if (!w.nextElementSibling) w.after(el("p", "", "<br>")); placeCaret(w.lastElementChild, false); lastSpot = rangeIn() && rangeIn().cloneRange(); });
     }
-    /* equations and diagrams open Studio's own boxes */
+    /* equations and diagrams open Spacebar's own boxes */
     function here() { if (!rangeIn()) placeCaret(ed, false); return rangeIn().cloneRange(); }
     function back(r) { if (ed.contains(r.startContainer)) select(r); else placeCaret(ed, false); }
     function insertMath() {
@@ -136,7 +136,7 @@
     function insertDiagram() { var r = here(); HubDiagram.edit({ onDone: function (src) { back(r); change(function () { insertBlockHTML('<div class="emb" data-kind="diagram" data-src="' + esc(src) + '"></div>'); }); } }); }
     function editDiagram(x) { HubDiagram.edit({ src: x.getAttribute("data-src"), onDone: function (src) { if (!x.isConnected) return; change(function () { var n = el("div", "emb"); n.setAttribute("data-kind", "diagram"); n.setAttribute("data-src", src); x.replaceWith(n); }); } }); }
     function insertBoard() { change(function () { insertBlockHTML('<div class="emb" data-kind="board" data-board="' + uid() + '" data-h="520"></div>'); }); }
-    /* the bar on a canvas, diagram or video, as in Studio */
+    /* the bar on a canvas, diagram or video, as in Spacebar */
     function deck(x) {
       var k = x.getAttribute("data-kind"), N = { board: ["canvas", "Canvas"], diagram: ["diagram", "Diagram"], yt: ["yt", "YouTube"] }[k]; if (!N || $(":scope>.emb-bar", x)) return;
       var btn = function (a, icon, t) { return '<button type="button" data-emb="' + a + '" aria-label="' + t + '" data-tip="' + t + '">' + icon + "</button>"; }, b = el("div", "emb-bar", ic(N[0], ' class="fi"') + "<b>" + N[1] + '</b><span class="sp"></span>' + (k === "board" ? btn("full", ic("expand", ' class="i-open"') + ic("x", ' class="i-close"'), "Open to edit") : k === "diagram" ? btn("edit", ic("edit"), "Edit") : btn("ext", ic("ext"), "Open on YouTube")) + btn("del", ic("trash"), "Remove from the note")); x.insertBefore(b, x.firstChild); hold(b);
@@ -249,7 +249,7 @@
     }
     function uncur(x) { x.classList.remove("cur"); if (!x.className) x.removeAttribute("class"); }
 
-    /* ================================================================ pictures, tables and columns: Studio's tools */
+    /* ================================================================ pictures, tables and columns: Spacebar's tools */
     var top = function () { return $(".top").getBoundingClientRect().bottom; };
     /* they were made for a page that scrolls inside a box; here it's the window */
     var scroller = { addEventListener: function (t, f, q) { document.addEventListener(t, f, q); }, contains: function (n) { return document.contains(n); }, getBoundingClientRect: function () { var t = top(); return { left: 0, right: document.documentElement.clientWidth, top: t, bottom: innerHeight, width: document.documentElement.clientWidth, height: innerHeight - t }; } };

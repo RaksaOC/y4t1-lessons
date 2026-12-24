@@ -1,5 +1,5 @@
 <!doctype html><html lang="en" data-app="notes"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Studio · Spacebar</title>
+<title>Spacebar</title>
 <meta name="description" content="Your study notes: a full editor with headings, lists, checklists, tables, images and AI that fixes, formats and explains, kept in your browser and synced when you sign in.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap">
+<link rel="stylesheet" href="brand.css">
 <link rel="stylesheet" href="app-ui.css">
 <link rel="stylesheet" href="note-bar.css">
 <style>
@@ -313,7 +314,7 @@ kbd{font-family:var(--f-mono);font-size:11.5px;background:var(--surface-2);borde
 /* ===== workspace sidebar: a file tree ===== */
 .side{position:relative}
 :root .brand h1{font-family:"Anton","Oswald","Impact","Arial Narrow",sans-serif!important;font-weight:400!important;text-transform:uppercase!important;letter-spacing:.01em!important}
-.brand h1{font-size:20px;display:flex;align-items:center;gap:10px;min-width:0}.sb-ico{width:50px;height:34px;flex:none;display:block}
+.brand h1{font-size:20px;display:flex;align-items:center;gap:10px;min-width:0}.brand a.lp-br{--h:38px;--n:29px;--g:9px;opacity:1;color:var(--ink)}.brand a.lp-br:hover{text-decoration:none}.brand .sb-ico{width:auto;height:var(--h)}.sb-ico{width:50px;height:34px;flex:none;display:block}
 .tree-head{display:flex;align-items:center;gap:2px;padding:8px 10px 4px 14px;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .tree-head .th-l{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
 .tree-head .ib{width:26px;height:26px}.tree-head .ib svg{width:15px;height:15px}
@@ -796,6 +797,7 @@ html,body{overscroll-behavior-x:none}
 @media (pointer:coarse){.ib,.sp-ch .ib,.tree-head .ib,.tb-b{min-width:38px;min-height:38px}.mi{min-height:44px}.mi .k{display:none}.tr-row{min-height:42px}.tr-note{padding-top:9px;padding-bottom:9px}.tr-note .acts{top:3px}.tr-note .t{padding-right:40px}.tr-note .acts button,.tr-tools button{width:36px;height:36px}.tr-tools{display:flex}.tr-row .ct{display:none}.rc-head,.sf-home{min-height:40px}.ft-size,.toolbar .dd{min-height:38px}.sp-tabs button,.sp-zoom button{height:36px;min-width:36px}.rz-pin,.rz-card{height:20px}.cr-run{min-height:36px!important}}
 </style>
 <link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="keys.css">
 <link rel="stylesheet" href="note-extra.css">
 <script src="sync.js"></script>
 <script src="themes.js"></script>
@@ -838,6 +840,8 @@ html,body{overscroll-behavior-x:none}
 <script src="tidy-sort.js" defer></script>
 <script src="note-sort.js" defer></script>
 <script src="note-bar.js" defer></script>
+<script src="guest.js" defer></script>
+<script src="brand.js" defer></script>
 <script src="notes.js" defer></script>
 <script src="offline.js" defer></script>
 </head><body>
@@ -845,7 +849,7 @@ html,body{overscroll-behavior-x:none}
   <div class="scrim" id="scrim"></div>
   <aside class="side" id="side" aria-label="Your notes and files">
     <div class="side-top">
-      <div class="brand"><h1><img class="sb-ico" alt="" width="50" height="34" src="logo.svg">Studio</h1></div>
+      <div class="brand"><h1><a class="lp-br" href="/landing.html" aria-label="Spacebar, front page"><img class="sb-ico" alt="" width="50" height="34" src="logo.svg"><b aria-hidden="true"><span>Space</span><i></i>Bar</b></a></h1></div>
       <label class="srch"><span class="sr">Search your notes and files</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="q" type="search" placeholder="Search" autocomplete="off" title="Search" data-hint="Searches note titles and text, and file names. Enter opens the first"></label>
     </div>
     <div class="tree-head" id="tree-head"></div>
@@ -854,7 +858,7 @@ html,body{overscroll-behavior-x:none}
       <div class="tree" id="tree" role="tree" aria-label="Notes, folders and files"></div>
     </div>
     <div class="recent" id="recent" hidden></div>
-    <div class="side-foot"><div class="sf-row"><a class="sf-home" href="index.html" data-tip="Back to Spacebar" data-hint="Your subjects, quizzes and exams"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5M6.5 9.5V19h11V9.5"/></svg>Spacebar</a><button type="button" class="ib sf-more" id="sf-more" aria-label="More" data-tip="More" data-hint="Trash, backup, restore and import" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button><button type="button" id="backup-btn" hidden>Backup</button><button type="button" id="restore-btn" hidden>Restore</button></div><span class="hub-ctl" id="ctl"><button class="btn" id="theme-btn" type="button">Dark mode</button></span></div>
+    <div class="side-foot"><div class="sf-row"><a class="sf-home" href="index.html" data-tip="Lessons" data-hint="Subjects, quizzes and exams"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5M6.5 9.5V19h11V9.5"/></svg>Lessons</a><button type="button" class="ib sf-more" id="sf-more" aria-label="More" data-tip="More" data-hint="Trash, backup, restore and import" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button><button type="button" id="backup-btn" hidden>Backup</button><button type="button" id="restore-btn" hidden>Restore</button></div><span class="hub-ctl" id="ctl"><button class="btn" id="theme-btn" type="button">Dark mode</button></span></div>
     <div class="rz rz-side" id="rz-side" aria-hidden="true"></div>
   </aside>
 

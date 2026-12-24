@@ -3,7 +3,7 @@
    keys. Keys are random and only their SHA-256 is stored. The access key lasts an hour; the refresh key changes each time it is used,
    and using an old one again ends the connection, since that means a copy got out. */
 import { createHash, randomBytes } from "node:crypto";
-import { appUrl } from "./auth";
+import { appUrl, hereUrl, siteUrl } from "./auth";
 import { getDb } from "./db";
 import { newId } from "./notes";
 import { fetchJson } from "./net";
@@ -16,7 +16,9 @@ type Row = Agent & { client: string; access: string; access_exp: number; refresh
 
 const hash = (s: string): string => createHash("sha256").update(s).digest("hex");
 const key = (): string => randomBytes(32).toString("base64url");
-export const resource = (req: Request): string => `${appUrl(req)}/api/mcp`;
+export const resource = (req: Request): string => `${hereUrl(req)}/api/mcp`;
+/** Is this the door it asked for? Agents that connected before the app had its own address still name the old one. */
+export const ours = (req: Request, res: string): boolean => [appUrl(req), siteUrl(req)].some((u) => { const r = res.replace(/\/$/, ""); return r === u || r === `${u}/api/mcp`; });
 export const clientName = (s: unknown): string => String(s ?? "").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "An agent";
 
 const LOOP = /^(localhost|127\.0\.0\.1|\[::1\])$/, NEVER = /^(javascript|data|vbscript|blob|file|about|filesystem|view-source|ws|wss|ftp|mailto|tel):$/i;
@@ -69,7 +71,7 @@ export async function readAsk(req: Request, q: URLSearchParams): Promise<Ask | {
   const bad = (error: string) => ({ error, redirect, state });
   if (q.get("response_type") !== "code") return bad("unsupported_response_type");
   if (q.get("code_challenge_method") !== "S256" || !/^[\w-]{43}$/.test(q.get("code_challenge") ?? "")) return bad("invalid_request");
-  const res = q.get("resource"); if (res && res.replace(/\/$/, "") !== resource(req) && res.replace(/\/$/, "") !== appUrl(req)) return bad("invalid_target");
+  const res = q.get("resource"); if (res && !ours(req, res)) return bad("invalid_target");
   const want = (q.get("scope") ?? "").split(/\s+/).filter((s) => (SCOPES as readonly string[]).includes(s));
   return { client: c, redirect, state, challenge: q.get("code_challenge")!, scope: !want.length || want.includes("write") ? "read write" : "read" };
 }

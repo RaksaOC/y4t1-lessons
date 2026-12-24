@@ -36,7 +36,7 @@ function routeOf(url: string, status: number): string | null {
   if (/^\/(_next|admin|api\/admin)/.test(p) || p.startsWith("/__")) return null;
   if (status === 404 && !p.startsWith("/api/")) return "not found";
   if (p.startsWith("/api/")) return status === 404 && !/^\/api\/(share|phone)/.test(p) ? "not found" : p.split("/").slice(0, p.startsWith("/api/auth") ? 4 : 3).join("/");
-  if (p === "/") return "/index.html";
+  if (p === "/") return "/landing.html";
   if (p.startsWith("/s/")) return "/s (shared notes)";
   if (p.startsWith("/p/")) return "/p (phone)";
   return p.endsWith(".html") ? p : "files";

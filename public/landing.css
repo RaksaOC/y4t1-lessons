@@ -26,7 +26,6 @@ h2{font:400 clamp(54px,11.4vw,210px)/.94 var(--f-display);text-transform:upperca
 .lede{max-width:34em;margin-top:clamp(18px,2vw,30px);font-size:clamp(17px,1.45vw,22px);line-height:1.45;color:var(--muted);text-wrap:pretty}
 .lp-skip{position:fixed;left:12px;top:-60px;z-index:99;padding:10px 16px;background:var(--ink);color:var(--bg);border-radius:8px}.lp-skip:focus{top:12px}
 
-
 /* ---------- headings: one block of type. The small line is set in the same face, to the same width, so it belongs to the big one ---------- */
 .lock{width:min(100%,var(--lw,150svh));font-size:120px;line-height:1;letter-spacing:0;text-wrap:nowrap}
 .lock .ln{display:block;width:max-content;line-height:1.02;white-space:nowrap;perspective:4em}.lock .ln+.ln{margin-top:-.03em}
@@ -50,9 +49,9 @@ h2{font:400 clamp(54px,11.4vw,210px)/.94 var(--f-display);text-transform:upperca
 
 /* ---------- on top: the logo on the left, light and dark and the way in on the right. No bar ---------- */
 .lp-top{--b:var(--bg);--i:var(--ink);position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;gap:8px;padding:18px;pointer-events:none}.lp-top>*{pointer-events:auto}
-.lp-br{--h:46px;--g:12px;position:relative;isolation:isolate;display:flex;align-items:center;gap:var(--g);margin-right:auto;padding:0 6px;color:var(--i);text-decoration:none}.lp-br img{display:block;width:calc(var(--h)*1.475);height:var(--h);pointer-events:none}.lp-br b{position:relative;z-index:1;display:flex;font:400 31px/1 var(--f-display);text-transform:uppercase;letter-spacing:.01em}
-/* the key that opens between SPACE and BAR as the helmet flies past (landing.js moves it all) */
-.lp-br b span{display:block}.lp-br i{position:absolute;top:.09em;width:0;height:.8em;border-radius:5px;background:#54a9ff;box-shadow:0 3px 0 #1b63b0;opacity:0;overflow:hidden}.lp-br i::after{content:"";position:absolute;left:50%;bottom:7px;width:20px;height:5px;margin-left:-10px;border:solid #04162b;border-width:0 2.500px 2.500px}.lp-br.in i{animation:br-tap .28s .08s}@keyframes br-tap{50%{transform:translateY(3px);box-shadow:0 0 0 #1b63b0}}
+.lp-br{margin-right:auto;padding:0 6px;color:var(--i)}
+/* the logo in the corner is brand.css; here it only takes its place and its colour */
+
 .lp-ib{display:grid;place-items:center;width:50px;height:50px;padding:0;border:0;border-radius:50%;background:none;color:var(--i);transition:color .3s}.lp-ib svg{width:24px;height:24px;transition:transform .7s var(--out)}.lp-ib:hover svg{transform:rotate(180deg)}
 /* the button is a planet: point at it and it turns blue from where you came in, starts to spin, and a ring opens round it */
 .lp-go{position:relative;isolation:isolate;display:grid;place-items:center;height:50px;padding:0 26px;border-radius:25px;color:var(--b);font-weight:750;font-size:16px;text-decoration:none;white-space:nowrap;transform:perspective(420px) translate(var(--tx,0),var(--ty,0)) rotateX(var(--rx,0)) rotateY(var(--ry,0));transition:transform .5s var(--out),color .25s}
@@ -66,9 +65,10 @@ h2{font:400 clamp(54px,11.4vw,210px)/.94 var(--f-display);text-transform:upperca
 .lp-go.hot .tx b{animation:go-hop .55s cubic-bezier(.3,1.6,.5,1) calc(var(--n)*24ms);text-shadow:0 0 5px #fff,0 0 2px #fff,0 0 10px #d5eaff,0 0 16px #d5eaff}@keyframes go-hop{35%{transform:translateY(-9px) rotate(calc((var(--n) - 5)*2deg))}}
 .lp-go:active .pl{transform:scale(.96)}
 .lp-btn{display:inline-flex;align-items:center;justify-content:center;border:0;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;white-space:nowrap;transition:transform .15s}.lp-btn.big{height:58px;padding:0 30px;font-size:18px;border-radius:14px}.lp-btn:active{transform:translateY(1px)}
-@media (max-width:720px){:root{--nav:72px}.lp-top{padding:14px;gap:2px}.lp-br{--h:36px;--g:8px;padding:0}.lp-br b{font-size:24px;transition:opacity .3s}.lp-top.scrolled .lp-br b{opacity:0}.lp-ib{width:44px;height:44px}.lp-go{height:44px;padding:0 20px;font-size:15px}}
+@media (max-width:720px){:root{--nav:72px}.lp-top{padding:14px;gap:2px}.lp-br{--h:36px;--g:8px;padding:0}.lp-br b{--n:24px;transition:opacity .3s}.lp-top.scrolled .lp-br b{opacity:0}.lp-ib{width:44px;height:44px}.lp-go{height:44px;padding:0 20px;font-size:15px}}
 
 /* ---------- a key ---------- */
+.sp-sym{display:block;width:clamp(46px,5.4vw,84px);height:auto;overflow:visible}.sp-sym path{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .key{position:relative;display:block;padding:0 0 .055em;border:0;border-radius:.085em;background:var(--key-side);color:var(--key-ink);text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .key .cap{display:grid;place-items:end center;height:100%;border-radius:.085em;background:var(--key);transition:transform .16s var(--out),background .2s}
 .key em{font:600 clamp(13px,1.25vw,20px)/1 var(--f-mono);letter-spacing:0;text-transform:none;padding-bottom:clamp(10px,1.3vw,22px)}
@@ -100,7 +100,7 @@ h2{font:400 clamp(54px,11.4vw,210px)/.94 var(--f-display);text-transform:upperca
 .open-win figure{position:absolute;inset:0;opacity:0;transform:translateY(4%);transition:opacity .35s,transform .7s var(--out)}.open-win figure.on{opacity:1;transform:none}
 .open-win img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .open-win::after{content:"";position:absolute;inset:0;border:1.5px solid var(--line);border-radius:16px;pointer-events:none;opacity:var(--full,1)}
-.open-cap{position:absolute;inset:0;display:grid;place-items:end center;padding-bottom:2.6svh;background:var(--key);color:var(--key-ink);opacity:var(--co,0);pointer-events:none}.open-cap em{font:600 20px/1 var(--f-mono)}
+.open-cap{position:absolute;inset:0;display:grid;place-items:end center;padding-bottom:2.6svh;background:var(--key);color:var(--key-ink);opacity:var(--co,0);pointer-events:none}.hero-key .cap,.open-cap{place-items:center}.hero-key em{padding:0}
 @media (max-width:720px){.open-pin{--w:min(82vw,calc(70svh*.513));--r:.513}.open-win{border-radius:26px}.open-win::after{border-radius:26px;border-width:3px}.open-w b{font-size:min(29vw,20svh);bottom:calc(5svh + var(--w)/var(--r) + .04em)}}
 
 /* ---------- 3. write ---------- */
@@ -161,7 +161,6 @@ h2{font:400 clamp(54px,11.4vw,210px)/.94 var(--f-display);text-transform:upperca
 .qa{display:grid;gap:10px}.qa p{justify-self:start;max-width:92%;padding:10px 14px;border-radius:16px 16px 16px 4px;background:#1c241f;color:#f1cd75;font-size:clamp(14.500px,1.15vw,18px);font-weight:600;line-height:1.35}.qa p:first-child{justify-self:end;background:#fff7e0;color:#1c241f;border-radius:16px 16px 4px 16px}.js .qa:not(.on) p{opacity:0;transform:translateY(14px)}.qa.on p{transition:opacity .4s,transform .5s var(--out)}.qa.on p:last-child{transition-delay:.9s}
 .om{border-radius:16px;background:var(--bg);overflow:hidden;font-weight:600;font-size:clamp(15px,1.25vw,20px)}.om-b{display:flex;align-items:center;gap:12px;height:52px;padding:0 16px;border-bottom:1.5px solid var(--line)}.om-b svg{width:20px;height:20px;color:var(--muted)}.om-b span::after{content:"";display:inline-block;width:2px;height:1.1em;margin-left:2px;vertical-align:-.2em;background:var(--key)}.om ul{list-style:none;margin:0;padding:8px}.om li{padding:9px 14px;border-radius:10px;transition:opacity .3s,transform .4s var(--out);transition-delay:calc(var(--d,0)*60ms)}.om li:nth-child(2){--d:1}.om li:nth-child(3){--d:2}.om li:first-child{background:var(--surface-2)}.js .om:not(.on) li{opacity:0;transform:translateY(10px)}
 @media (max-width:860px){.bento{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;scrollbar-width:none;padding-top:80px}.bento::-webkit-scrollbar{display:none}.bx2{flex:none;width:80vw;height:300px;scroll-snap-align:center}.bx2 h3{font-size:42px}.tg,.hi{font-size:26px}.wb p,.qa p,.off,.om{font-size:16.5px}}
-
 
 /* one line of the rest. It runs as fast as you scroll */
 .band{margin:clamp(80px,12vw,170px) 0 clamp(60px,9vw,120px);overflow:hidden;padding:2.4vw 0;pointer-events:none}.band>div{width:106vw;margin-left:-3vw;rotate:-2deg;background:var(--ink);color:var(--bg);overflow:hidden}.band>div>div{display:flex;align-items:center;width:max-content;padding:.12em 0;font:400 clamp(38px,6.4vw,104px)/1.15 var(--f-display);text-transform:uppercase;white-space:nowrap;will-change:transform}
@@ -263,9 +262,9 @@ h2{font:400 clamp(54px,11.4vw,210px)/.94 var(--f-display);text-transform:upperca
 
 /* ---------- 10. the last press ---------- */
 .fin{height:100svh;min-height:640px;overflow:hidden;display:flex;align-items:flex-end}
-.fin-in{pointer-events:none;position:relative;z-index:1;width:100%;padding:0 var(--pad) clamp(24px,4svh,48px);text-align:center}.fin .lock{--lw:min(100%,118svh);--sub:var(--ink);margin-inline:auto}
+.fin-in{pointer-events:none;position:relative;z-index:1;width:100%;padding:0 var(--pad) clamp(24px,4svh,48px);text-align:center}.fin .lock{--lw:min(100%,76svh);--sub:var(--ink);margin-inline:auto}
 .fin-key{margin-top:clamp(18px,3svh,34px)}
-.fin-key{pointer-events:auto;height:clamp(110px,20svh,190px);font-size:clamp(120px,16vw,240px)}.fin-key .cap{place-items:center}.fin-key em{padding:0;font:400 clamp(30px,4.4vw,72px)/1 var(--f-display);text-transform:uppercase}
+.fin-key{pointer-events:auto;height:clamp(92px,15svh,150px);font-size:clamp(120px,16vw,240px)}.fin-key .cap{place-items:center}.fin-key em{padding:0;font:400 clamp(30px,4.4vw,72px)/1 var(--f-display);text-transform:uppercase}
 /* the asteroid belt between the big key and the small ones */
 .belt{display:block;width:100%;height:clamp(120px,19svh,190px);margin:clamp(-30px,-3svh,-14px) 0 clamp(-14px,-1svh,-6px);pointer-events:none}
 /* the small keys under the big one */
@@ -275,3 +274,8 @@ h2{font:400 clamp(54px,11.4vw,210px)/.94 var(--f-display);text-transform:upperca
 @media (max-width:720px){.lp-foot nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:16px 8px}.lp-foot a{grid-column:span 2;height:68px}.lp-foot a:nth-child(-n+2){grid-column:span 3}}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.md-p{--s:100%}}
+
+/* the small buttons are keys too: a cap, an edge, and down when pressed */
+.lp-go .pl,.lp-go .pl i::after{border-radius:14px}.lp-go .pl{box-shadow:0 4px 0 color-mix(in srgb,var(--i) 55%,var(--b));transition:background .3s,transform .1s,box-shadow .1s}.lp-go.hot .pl{box-shadow:0 4px 0 #1b63b0}.lp-go:active .pl{transform:translateY(4px);box-shadow:0 0 0 transparent}.lp-go .tx{transition:translate .1s}.lp-go:active .tx{translate:0 4px}
+.lp-btn{box-shadow:0 4px 0 color-mix(in srgb,var(--ink) 55%,var(--bg));transition:transform .1s,box-shadow .1s}.lp-btn:active{transform:translateY(4px);box-shadow:0 0 0 transparent}
+.wr-b button{border-bottom-width:4px;transition:translate .1s,background .15s,border-color .15s}.wr-b .pri{border-bottom-color:color-mix(in srgb,var(--ink) 55%,var(--bg))}.rw .wr-b .pri{border-bottom-color:#5c74ac}.wr-b button:active{translate:0 3px;border-bottom-color:transparent}

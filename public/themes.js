@@ -46,7 +46,7 @@
     if(!ln){ln=document.createElement("link");ln.rel="icon";ln.type="image/svg+xml";ln.setAttribute("data-live","");document.head.appendChild(ln);}
     ln.href=url;logos();
   }
-  /* the logo on the page: img.sb-ico in the home page's bar, Studio's sidebar and the admin panel */
+  /* the logo on the page: img.sb-ico in the home page's bar, Spacebar's sidebar and the admin panel */
   function logos(){if(big)[].forEach.call(document.querySelectorAll("img.sb-ico"),function(im){if(im.getAttribute("src")!==big)im.src=big;});}
   document.addEventListener("DOMContentLoaded",logos);
   if(window.MutationObserver)new MutationObserver(favicon).observe(root,{attributes:true,attributeFilter:["data-theme","data-look"]});

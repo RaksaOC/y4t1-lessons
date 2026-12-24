@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db";
 import { json, limit, originAllowed } from "@/lib/guard";
 import { resource } from "@/lib/oauth";
 
-/* The agents that can get into my Studio.   GET the list, and the address to give a new one     DELETE { id } its keys stop working at once */
+/* The agents that can get into my Spacebar.   GET the list, and the address to give a new one     DELETE { id } its keys stop working at once */
 export const dynamic = "force-dynamic";
 export function GET(req: Request): Response {
   const user = currentUser(req); if (!user) return json({ error: "signed out", address: resource(req) }, 401);

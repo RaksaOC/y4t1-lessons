@@ -1,4 +1,4 @@
-/* Studio: a full note-taking page (notes.html).
+/* Spacebar: a full note-taking page (notes.html).
    - Each note is one localStorage entry, "hub-note-<id>", so sync.js carries notes to every device when you sign in
      and two devices editing different notes never clash. Old versions: "hub-notehist-<id>" (up to 20 snapshots).
    - The editor is a contenteditable page using the browser's own editing commands, so Ctrl+Z works for everything.
@@ -529,7 +529,7 @@
   function renderTreeHead() {
     var th = $("#tree-head");
     if (U.folder === "trash") {
-      th.innerHTML = '<span class="th-l"><button type="button" class="th-back" data-th="back">' + ic("chevL", ' width="14" height="14"') + "Studio</button><span>· Trash</span></span>" +
+      th.innerHTML = '<span class="th-l"><button type="button" class="th-back" data-th="back">' + ic("chevL", ' width="14" height="14"') + "Notes</button><span>· Trash</span></span>" +
         (trashCount() ? '<button type="button" class="ib" data-th="empty" data-tip="Empty the trash" data-hint="Deletes everything in it for good">' + ic("trash") + "</button>" : "");
       return;
     }
@@ -569,7 +569,7 @@
     h = level("", 0);
     treeEl.innerHTML = h || '<div class="tr-empty">Nothing here yet.<br><button type="button" data-th="newnote">Write a note</button>, make a <button type="button" data-th="folder">folder</button> or drop files here.</div>';
   }
-  function renderSide() { renderTree(); renderRecent(); }
+  function renderSide() { HubGuest.paint(); renderTree(); renderRecent(); }
   function finishFolderEdit(inp, keep) {
     var id = inp.getAttribute("data-fname"), parent = liveFolder(inp.getAttribute("data-parent") || ""), name = inp.value.replace(/\s+/g, " ").trim().slice(0, id === "newfile" ? 120 : 60);
     fEdit = null;
@@ -922,7 +922,7 @@
     var arr = [].slice.call(list || []), big = arr.filter(function (f) { return f.size > MAX_FILE; });
     arr = arr.filter(function (f) { return f.size <= MAX_FILE; });
     if (big.length) toast(plural(big.length, "file") + " over 1 GB " + (big.length > 1 ? "were" : "was") + " skipped.");
-    if (!arr.length) return;
+    if (!arr.length || !HubGuest.room("files", arr.length)) return;
     folder = liveFolder(folder); var bz = null, tm = setTimeout(function () { bz = busy(arr.length > 1 ? "Adding " + plural(arr.length, "file") : "Adding " + arr[0].name.slice(0, 40)); }, 250), n = 0;
     Promise.all(arr.map(function (f) { return saveBlob(f, { folder: folder }).then(function (m) { n++; if (bz && arr.length > 1) bz.set(n / arr.length); return m; }); })).finally(function () { clearTimeout(tm); if (bz) bz.done(); }).then(function (ms) {
       if (folder) U.open[folder] = true;
@@ -1025,6 +1025,7 @@
   /* new code or text files, made from the tree */
   var TEXT_TYPE = { json: "application/json", html: "text/html", htm: "text/html", css: "text/css", js: "text/javascript", mjs: "text/javascript", md: "text/markdown", csv: "text/csv", xml: "application/xml", svg: "image/svg+xml" };
   function createFile(name, parent) {
+    if (!HubGuest.room("files")) return;
     name = name.replace(/[\\/:*?"<>|]/g, "-");
     if (!/\.[a-z0-9]+$/i.test(name)) name += ".txt";
     var type = TEXT_TYPE[extOf(name)] || "text/plain";
@@ -1149,7 +1150,7 @@
     }
     if (a === "embed") {
       var notes = Object.keys(N).map(function (k) { return N[k]; }).filter(function (n) { return !n.trashed; }).sort(noteSort).slice(0, 12);
-      menuAt(b, ["Put it in"].concat([["plus", "A new note", function () { var n = newNote("blank", { title: FILES[id].name.replace(/\.[^.]+$/, ""), folder: FILES[id].folder }); setTimeout(function () { if (cur && cur.id === n.id) embedFile(id); }, 0); }]]).concat(notes.map(function (n) { return ["notes", n.title || "Untitled", function () { openNote(n.id); embedFile(id); }]; })), { right: true });
+      menuAt(b, ["Put it in"].concat([["plus", "A new note", function () { var n = newNote("blank", { title: FILES[id].name.replace(/\.[^.]+$/, ""), folder: FILES[id].folder }); if (n) setTimeout(function () { if (cur && cur.id === n.id) embedFile(id); }, 0); }]]).concat(notes.map(function (n) { return ["notes", n.title || "Untitled", function () { openNote(n.id); embedFile(id); }]; })), { right: true });
     }
   });
 
@@ -1173,7 +1174,7 @@
     var arr = [].slice.call(list || []), pics = [], rest = [];
     arr.forEach(function (f) { if (/^image\/(png|jpe?g|webp|avif|bmp)$/.test(f.type) || (f.type === "image/gif" && f.size < 3e6)) pics.push(f); else rest.push(f); });
     if (pics.length) addImages(pics, range);
-    if (!rest.length) return;
+    if (!rest.length || !HubGuest.room("files", rest.length)) return;
     var noteId = cur.id;
     Promise.all(rest.filter(function (f) { return f.size <= MAX_FILE; }).map(function (f) { return saveBlob(f, { att: true, note: noteId }); })).then(function (ms) {
       if (!cur || cur.id !== noteId) return;
@@ -1345,6 +1346,7 @@
     var t = TPL.filter(function (x) { return x.id === tplId; })[0] || TPL[0], now = Date.now();
     var sj = opt.subject != null ? opt.subject : "";
     var fid = liveFolder(opt.folder != null ? opt.folder : U.cwd);
+    if (!HubGuest.room("notes")) return null;
     var html = (opt.html != null ? opt.html : t.html).replace(/data-board="NEW"/g, function () { return 'data-board="' + uid() + '"'; });
     var n = { id: uid(), title: opt.title != null ? opt.title : (t.title || ""), html: html, subject: sj, folder: fid, tags: [], pinned: false, created: now, updated: now, trashed: 0 };
     if (t.id === "deck") { var lk = jget("hub-present", {}) || {}; n.kind = "deck"; jset(DPFX + n.id, HubDeck.fresh(lk.tpl, lk.dark)); }
@@ -1404,7 +1406,7 @@
     var b = $("#blank"); b.hidden = false; app.classList.add("no-note");
     var any = Object.keys(N).some(function (k) { return !N[k].trashed; });
     b.innerHTML = '<div class="blank-in"><h2>' + (any ? "Pick a note" : "Your notes") + "</h2><p>" +
-      (any ? "Choose one from the list, or start a new one." : "Write lecture notes, revision sheets and to-do lists. They're kept in this browser, and on every device when you sign in. AI can tidy, fix and quiz you on them.") +
+      (any ? "Choose one from the list, or start a new one." : "Write lecture notes, revision sheets and to-do lists. AI can tidy, fix and quiz you on them.") +
       '</p><div class="tpl-grid">' + TPL.map(function (t) { return '<button type="button" class="tpl" data-tpl="' + t.id + '">' + ic(t.icon) + "<b>" + esc(t.n) + "</b><small>" + esc(t.d) + "</small></button>"; }).join("") + "</div></div>";
     renderSide(); paintCrumb();
   }
@@ -1467,7 +1469,7 @@
   }
   function pickNext() { var f = filtered()[0]; if (f) openNote(f.id); else showBlank(); }
   function duplicate() {
-    if (!cur) return; save();
+    if (!cur || !HubGuest.room("notes")) return; save();
     var n = JSON.parse(JSON.stringify(cur)); n.id = uid(); n.title = (cur.title || "Untitled") + " (copy)"; n.created = n.updated = Date.now(); n.pinned = false; HubDeck.flush();
     var dk = LS.getItem(DPFX + cur.id); if (dk) LS.setItem(DPFX + n.id, dk);
     N[n.id] = n; persist(n); openNote(n.id); toast("Duplicated");
@@ -1481,7 +1483,7 @@
   });
   function paintCrumb() {
     var c = $("#crumb");
-    if (!cur) { var fl = U.folder === "trash" ? "Trash" : U.folder && U.folder !== "all" && folderById(U.folder) ? folderById(U.folder).n : "Studio"; c.innerHTML = "<span>" + esc(fl) + "</span>"; return; }
+    if (!cur) { var fl = U.folder === "trash" ? "Trash" : U.folder && U.folder !== "all" && folderById(U.folder) ? folderById(U.folder).n : "Spacebar"; c.innerHTML = "<span>" + esc(fl) + "</span>"; return; }
     var fo = cur.folder ? folderById(cur.folder) : null;
     c.innerHTML = (fo ? '<button type="button" class="crumb-b" data-crumb="f:' + fo.id + '" data-tip="' + esc(fo.n) + '" data-hint="Show every note in this folder">' + ic("folder", ' width="14" height="14" style="color:' + fo.c + '"') + esc(fo.n) + '</button><span aria-hidden="true">/</span>' : "") +
       '<span class="crumb-t">' + esc(cur.title || "Untitled") + "</span>"; if (isDeck()) HubDeck.retitle(cur.title);
@@ -3321,6 +3323,7 @@
   /* one streamed answer, added to m.out as it arrives */
   function aiFetch(m, ctrl, url, body) {
     return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl && ctrl.signal, body: JSON.stringify(body) }).then(function (r) {
+      if (r.status === 401 && HubGuest.on()) HubGuest.gate("ai");
       if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error((j.error && j.error.message) || (r.status === 404 ? "AI only works on the Spacebar site." : "AI didn't answer (" + r.status + ").")); });
       var rd = r.body.getReader(), dec = new TextDecoder(), buf = "";
       var pump = function () {
@@ -3506,6 +3509,7 @@
   var shareSoon = debounce(function () { var n = cur; if (n && SHARED && SHARED[n.id] && /data-kind="file"/.test(n.html)) api("POST", "", { note: n.id }).then(function (j) { return sharePics(n, j.id, j.files); }).catch(function () {}); }, 4000);
   /* "Only you" until the link is created; then one menu says what people can do with it */
   function shareNote() {
+    if (HubGuest.on()) return HubGuest.gate("share");
     if (isDeck()) return toast("Presentations can\u2019t be shared by link yet. Use PDF.");
     var n = cur; if (!n || n.trashed) return; var wait = false, making = false;
     var d = el("dialog", "dlg sh-dlg", '<div class="dlg-h"><h3>Share</h3><button class="ib" type="button" data-x aria-label="Close">' + ic("x") + '</button></div><div class="dlg-b"><div class="sh-w"><i>' + ic("globe") + '</i><span></span></div><div class="sh-l"><input readonly aria-label="Link" placeholder="Making the link\u2026"><a class="ib" target="_blank" rel="noopener" aria-label="Open the link" title="Open the link">' + ic("ext") + "</a>" + (navigator.share ? '<button type="button" class="ib" data-s="send" aria-label="Send" title="Send">' + ic("share") + "</button>" : "") + '</div><button type="button" class="btn primary sh-c" data-s="copy"></button><p class="sh-n" aria-live="polite"></p></div>');
@@ -3581,7 +3585,7 @@
     if (cur) NoteParts.open({ ed: function () { return ed; }, esc: esc, ic: ic, toast: toast, bytes: bytes, file: function (id) { return FILES[id]; }, kind: function (m) { return fileKind(m.name, m.type); }, kindName: function (k) { return KIND_NAME[k]; }, fileIcon: fileIcon, openFile: openFile, download: downloadFile, savePic: function (im) { IMG.save(im); }, openBoard: toggleFull, openDiagram: function (x) { if (!cur.trashed) editDiagram(x); }, boardPng: function (x) { x._inst.exportPng(); } });
   }
   function importFiles(files) {
-    var list = [].slice.call(files || []); if (!list.length) return;
+    var list = [].slice.call(files || []); if (!list.length || !HubGuest.room("notes", list.length)) return;
     var made = 0, lastId = null;
     Promise.all(list.map(function (f) { return f.text().then(function (t) { return { f: f, t: t }; }); })).then(function (rs) {
       rs.forEach(function (x) {
@@ -3600,7 +3604,7 @@
   $("#backup-btn").addEventListener("click", function () {
     save();
     var all = Object.keys(N).map(function (k) { return N[k]; });
-    download("studio-notes-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ app: "spacebar-notes", v: 1, saved: Date.now(), notes: all, folders: FOLDERS, decks: all.reduce(function (o, n) { var d = jget(DPFX + n.id, null); if (d) o[n.id] = d; return o; }, {}) }, null, 1), "application/json");
+    download("spacebar-notes-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ app: "spacebar-notes", v: 1, saved: Date.now(), notes: all, folders: FOLDERS, decks: all.reduce(function (o, n) { var d = jget(DPFX + n.id, null); if (d) o[n.id] = d; return o; }, {}) }, null, 1), "application/json");
     toast("Backup downloaded: " + plural(all.length, "note"));
   });
   $("#restore-btn").addEventListener("click", function () { $("#file-bak").click(); });
@@ -3609,6 +3613,7 @@
     f.text().then(function (t) {
       var j; try { j = JSON.parse(t); } catch (x) { return toast("That isn't a notes backup file."); }
       if (!j || !/^(spacebar|study-hub)-notes$/.test(j.app) || !Array.isArray(j.notes)) return toast("That isn't a notes backup file.");
+      if (!HubGuest.room("notes", j.notes.length)) return;
       var added = 0, kept = 0;
       j.notes.forEach(function (n) {
         if (!validNote(n) || !/^[\w-]{4,40}$/.test(n.id)) return;
@@ -3722,7 +3727,7 @@
         document.execCommand("insertText", false, t); calcLast = t; onEdit(); toast("Added to your note"); } });
   }
   function openPhone() {
-    HubPhone.open({ title: function () { return cur && !cur.trashed ? cur.title.trim() || "Untitled" : ""; }, undo: phoneUndo, toast: toast, cmd: function (c) { if (HubPresent.on()) HubPresent.act(c); },
+    if (HubGuest.on()) return HubGuest.gate("phone"); HubPhone.open({ title: function () { return cur && !cur.trashed ? cur.title.trim() || "Untitled" : ""; }, undo: phoneUndo, toast: toast, cmd: function (c) { if (HubPresent.on()) HubPresent.act(c); },
       photo: function (f, read, n) { if (!cur || cur.trashed) { toast("Open a note to put the photo in."); return false; } var id = cur.id; PHONED[n] = { id: id }; if (read) readPhoto(f); else { addImages([f], noteSpot(), function (src) { PHONED[n] = { id: id, src: src }; }); toast("Photo from your phone"); } return true; }, show: phoneShow,
       text: function (t, n) { if (!cur || cur.trashed) { toast("Open a note to put the text in."); return false; } PHONED[n] = { id: cur.id, text: t.trim() }; var v = HubPlayer.yt(t), r = noteSpot(); ed.focus(); if (r) { sel().removeAllRanges(); sel().addRange(r); } else placeCaret(ed, false); if (v) insertYt(v); else if (/^https?:\/\/\S+$/.test(t.trim())) insertHTML('<a href="' + esc(t.trim()) + '">' + esc(t.trim()) + "</a>&nbsp;"); else document.execCommand("insertText", false, t); onEdit(); toast("Text from your phone"); return true; } });
   }
@@ -3740,7 +3745,7 @@
   function spSave(list, slot) {
     var all = [].slice.call(list || []), arr = all.filter(function (f) { return f.size <= MAX_FILE; });
     if (arr.length < all.length) toast((all.length - arr.length === 1 ? "\u201c" + all.filter(function (f) { return f.size > MAX_FILE; })[0].name + "\u201d is" : (all.length - arr.length) + " files are") + " over " + bytes(MAX_FILE) + ", too big to keep in the browser.");
-    if (!arr.length) return;
+    if (!arr.length || !HubGuest.room("files", arr.length)) return;
     Promise.all(arr.map(function (f) { return saveBlob(f, { name: f.name, type: f.type, folder: "" }); })).then(function (ms) {
       ms.forEach(function (m, i) { if (i === 0 && slot) { slot.t = "file"; slot.id = m.id; } else panes().push({ k: uid(), t: "file", id: m.id }); });
       saveLayout(); renderSide(); renderPanes(); toast(ms.length > 1 ? ms.length + " files added to your files" : "Added to your files");
@@ -3776,7 +3781,7 @@
         if (a === "tab-split" || a === "tab-ai") return sideTab(a.slice(4)); if (a === "aimenu") return aiChatMenu(b);
         if (a === "close") return app.classList.contains("tab-ai") ? togglePane("ai", false) : setSplit(false);
         if (a === "add" || a === "addtop") return menuAt(b, [
-          ["split", "Spacebar page", function () { P.push({ k: uid(), t: "hub" }); saveLayout(); renderPanes(true); }],
+          ["split", "A lesson", function () { P.push({ k: uid(), t: "hub" }); saveLayout(); renderPanes(true); }],
           ["globe", "Browser", function () { var w = { k: uid(), t: "web" }; P.push(w); saveLayout(); renderPanes(true); setTimeout(function () { var q = $('#split .sp-card[data-k="' + w.k + '"] .sp-url'); if (q) q.focus({ preventScroll: true }); }, 60); }],
           ["file", "A file (drop it in)", function () { P.push({ k: uid(), t: "drop" }); saveLayout(); renderPanes(true); }],
           ["upload", "Upload from this computer", function () { spPick(function (fl) { spSave(fl); }); }],
@@ -3882,10 +3887,10 @@
     var pin = [it.p ? "x" : "pin", it.p ? "Unpin" : "Pin to the top", function () { spPin(it, !it.p); }], fr = $("iframe", card), L = panes().filter(function (x) { return !x.p; }), at = L.indexOf(it), full = card.classList.contains("sp-full") ? ["expand", "Leave full screen", function () { if (bigPanel) bigPanel(); }] : ["expand", "Full screen", function () { spFull(card, it); }];
     pin = [pin]; if (at > 0) pin.push(["up", "Move up", function () { spPlace(it.k, at - 1); }]); if (at >= 0 && at < L.length - 1) pin.push(["down", "Move down", function () { spPlace(it.k, at + 1); }]);
     if (it.t === "file") return pin.concat([null, full, ["folderOpen", "Show in files", function () { revealFile(it.id); }]]);
-    if (it.t === "hub") return pin.concat([null, full, ["reload", "Spacebar home", function () { it.url = ""; fr.src = "index.html"; }], ["ext", "Open in a new tab", function () { var u = "index.html"; try { u = fr.contentWindow.location.href; } catch (x) {} window.open(u, "_blank", "noopener"); }]]);
+    if (it.t === "hub") return pin.concat([null, full, ["reload", "All lessons", function () { it.url = ""; fr.src = "index.html"; }], ["ext", "Open in a new tab", function () { var u = "index.html"; try { u = fr.contentWindow.location.href; } catch (x) {} window.open(u, "_blank", "noopener"); }]]);
     if (it.t === "web") return pin.concat([null, full, ["plus", "New tab", function () { card._newTab(); }], ["history", "History", function () { card._hist(); }], ["search", "Search suggestions", function () { return NoteWeb.hints(!NoteWeb.hints()); }, "", NoteWeb.hints()]], it.url ? [["grid", "Start page", function () { card._home(); }], ["ext", "Open in a new tab", function () { window.open(it.url, "_blank", "noopener"); }], ["copy", "Copy the link", function () { if (navigator.clipboard) navigator.clipboard.writeText(it.url).then(function () { toast("Copied"); }); }]] : []);
     return pin.concat([null, full, ["copy", "Copy the text", function () { if (navigator.clipboard) navigator.clipboard.writeText(it.text || "").then(function () { toast("Copied"); }); }],
-      ["notes", "Save as a note", function () { var body = String(it.text || ""); newNote("blank"); setTimeout(function () { if (!cur) return; var lines = body.split("\n"); $("#title").value = (it.name || lines[0] || "Pasted text").slice(0, 80); $("#title").dispatchEvent(new Event("input", { bubbles: true })); ed.innerHTML = body.split(/\n{2,}/).map(function (p) { return "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>"; }).join("") || "<p><br></p>"; onEdit(); toast("Saved as a note"); }, 80); }]]);
+      ["notes", "Save as a note", function () { var body = String(it.text || ""); if (newNote("blank")) setTimeout(function () { if (!cur) return; var lines = body.split("\n"); $("#title").value = (it.name || lines[0] || "Pasted text").slice(0, 80); $("#title").dispatchEvent(new Event("input", { bubbles: true })); ed.innerHTML = body.split(/\n{2,}/).map(function (p) { return "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>"; }).join("") || "<p><br></p>"; onEdit(); toast("Saved as a note"); }, 80); }]]);
   }
   /* one panel can be pinned: it stays on top (half the height, or as tall as you drag it), can fold but not close, and the rest scrolls under it */
   function spPin(it, on) { if (bigPanel) bigPanel(); panes().forEach(function (x) { delete x.p; }); if (on) { it.p = 1; it.c = false; } saveLayout(); renderPanes(); }
@@ -3959,7 +3964,7 @@
         var tools = (it.t === "drop" ? "" : '<button type="button" class="ib" data-sp="more" aria-label="Panel menu" aria-haspopup="menu">' + ic("more") + "</button>") + '<button type="button" class="ib sp-unpin" data-sp="pin" aria-label="Unpin" data-tip="Unpin">' + ic("pin") + '</button><button type="button" class="ib sp-small" data-sp="small" aria-label="Close full screen" data-tip="Close full screen">' + ic("x") + '</button><button type="button" class="ib" data-sp="x" aria-label="Close this panel" data-tip="Close">' + ic("x") + "</button>";
         var chev = '<button type="button" class="ib sp-fold" data-sp="fold" aria-label="Collapse or expand" data-tip="Collapse">' + ic("chev") + "</button>";
         if (it.t === "hub") {
-          card.innerHTML = '<div class="sp-ch">' + chev + ic("split") + '<b>Spacebar</b><span class="sp"></span>' + tools + '</div><div class="sp-cb"><iframe class="sp-frame" title="Spacebar" src="' + esc(it.url || "index.html") + '"></iframe></div>';
+          card.innerHTML = '<div class="sp-ch">' + chev + ic("split") + '<b>Lessons</b><span class="sp"></span>' + tools + '</div><div class="sp-cb"><iframe class="sp-frame" title="Lessons" src="' + esc(it.url || "index.html") + '"></iframe></div>';
           (function (it, fr) {
             var t0 = 0, note = function () { try { if (!fr.offsetHeight) return; var w = fr.contentWindow, l = w.location; if (!/^https?:$/.test(l.protocol)) return; var u = l.pathname.replace(/^\//, "") + l.search, y = Math.round(w.scrollY); if (it.url === u && it.y === y) return; it.url = u; it.y = y; saveLayout(); } catch (x) {} };
             var soon = function () { clearTimeout(t0); t0 = setTimeout(note, 400); };
@@ -4327,11 +4332,15 @@
     var ab = $(".acct-btn"); if (ab) { ab.setAttribute("data-tip", "Account"); ab.setAttribute("data-hint", "Signed in, your notes follow you to every device"); }
   }, 0);
   loadAll(); loadFolders(); applyWidths();
+  HubGuest.start(function () {
+    var u = { notes: 0, files: Object.keys(FILES).filter(function (k) { return !FILES[k].trashed; }).length, chars: 0 };
+    Object.keys(N).forEach(function (k) { var n = N[k], me = cur && cur.id === k && !isDeck(); if (n.trashed || (me ? !ed.textContent.trim() && !titleEl.value.trim() && isBlank(n) : isBlank(n))) return; u.notes++; u.chars += me ? ed.textContent.length : noteText(n).length; }); return u;
+  }, function (x) { return x === titleEl || (x && ed.contains(x)); });
   loadFiles().then(function () {
     filesReady = true; if (U.split) setSplit(true);
     renderSide();
     var fs = String(U.sel || ""); if (!cur && fs.indexOf("file:") === 0 && FILES[fs.slice(5)]) openFile(fs.slice(5));
-    agentFiles(); sharedPics();
+    if (!HubGuest.on()) agentFiles(); sharedPics();
     $$('.emb[data-kind="file"]', ed).forEach(function (x) { unhydrate(x); hydrate(x); }); /* the files were still loading when the note opened */
   });
   if (U.folder.indexOf("s:") === 0 || U.folder === "") U.folder = "all"; /* subjects are no longer shown: folders do the grouping */

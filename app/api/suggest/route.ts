@@ -1,6 +1,6 @@
 import { json, limit, originAllowed } from "@/lib/guard";
 
-/* What people often search for, while typing in Studio's browser panel: POST { q } -> { s: [{ q }] or [{ u, t }] }.
+/* What people often search for, while typing in Spacebar's browser panel: POST { q } -> { s: [{ q }] or [{ u, t }] }.
    Google gets the typed words from this server, so not who typed them. The words are never logged or stored: only the last answers wait in
    memory for ten minutes. (POST, because addresses end up in the proxy's log.) If Google says no, it isn't asked again for a while. */
 export const dynamic = "force-dynamic";

@@ -5,8 +5,9 @@ import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const PUB = path.join(import.meta.dirname, "..", "public"), SITE = "https://spacebar.chanraksa.com", NAME = "Spacebar";
+const PUB = path.join(import.meta.dirname, "..", "public"), SITE = "https://spacebar.chanraksa.com", APP = "https://app.spacebar.chanraksa.com", NAME = "Spacebar";
 const Y4 = "Undergraduate, year 4", FT = "Undergraduate, fast track";
+/* the landing page has its own tags, written by hand in landing.html; the lessons are on the app's address */
 /* page: [subject, title before " · Spacebar", description, level] */
 const LESSONS = {
   quantum: ["Quantum computing", "Quantum Computing Notes: From Bits to Shor", "Quantum computing explained from the first qubit to Shor's algorithm: gates, entanglement, Grover, the QFT and error correction, with live demos and quizzes.", Y4],
@@ -63,21 +64,23 @@ function write(file, o, priority) {
   if (priority) map.push([o.url, day(file), priority]);
   if (o.title.length > 66 || o.desc.length > 162) console.warn(`${file}: title ${o.title.length}, description ${o.desc.length} characters`);
 }
-const lessonUrl = (k) => `${SITE}/${k}.html`, og = (k) => `${SITE}/assets/og/${k}.png`;
-write("index.html", { title: HOME[0], desc: HOME[1], url: `${SITE}/`, img: og("home"), type: "website", graph: [
+const lessonUrl = (k) => `${APP}/${k}.html`, og = (k) => `${APP}/assets/og/${k}.png`;
+write("index.html", { title: HOME[0], desc: HOME[1], url: `${APP}/index.html`, img: og("home"), type: "website", graph: [
   { ...site, description: HOME[1], inLanguage: "en" },
   { "@type": "ItemList", name: "Subjects", itemListElement: Object.entries(LESSONS).map(([k, l], i) => ({ "@type": "ListItem", position: i + 1, url: lessonUrl(k), name: l[1] })) },
-] }, "1.0");
+] }, "0.9");
+map.unshift([`${SITE}/`, day("landing.html"), "1.0"]);
+for (const f of ["about", "faq", "terms", "credits"]) map.push([`${SITE}/${f}.html`, day(`${f}.html`), "0.3"]);
 for (const [k, [about, name, desc, level]] of Object.entries(LESSONS)) {
   write(`${k}.html`, { title: `${name} · ${NAME}`, desc, url: lessonUrl(k), img: og(k), type: "article", graph: [
     { "@type": "LearningResource", name, url: lessonUrl(k), description: desc, image: og(k), inLanguage: "en", educationalLevel: level, learningResourceType: "Lesson", about, isAccessibleForFree: true, ...(EXAMS[k] ? { hasPart: { "@type": "LearningResource", learningResourceType: "Quiz", name: `${EXAMS[k][0]} final exam`, url: lessonUrl(`exam-${k}`) } } : {}), isPartOf: { "@id": `${SITE}/#site` } },
-    site, crumbs([NAME, `${SITE}/`], [name, lessonUrl(k)]),
+    site, crumbs(["Lessons", `${APP}/index.html`], [name, lessonUrl(k)]),
   ] }, "0.8");
   if (!EXAMS[k]) continue;
   const [subject, n] = EXAMS[k], en = `${subject} Practice Exam`, ed = `A free timed practice exam for ${subject}: ${n} questions with matching, ordering and fill-in answers, a score and a full review.`, eu = lessonUrl(`exam-${k}`);
   write(`exam-${k}.html`, { title: `${en} · ${NAME}`, desc: ed, url: eu, img: og(k), type: "article", graph: [
     { "@type": "LearningResource", name: en, url: eu, description: ed, inLanguage: "en", educationalLevel: level, learningResourceType: "Quiz", about, isAccessibleForFree: true, isPartOf: { "@id": `${SITE}/#site` } },
-    site, crumbs([NAME, `${SITE}/`], [name, lessonUrl(k)], [en, eu]),
+    site, crumbs(["Lessons", `${APP}/index.html`], [name, lessonUrl(k)], [en, eu]),
   ] }, "0.6");
 }
 map.push([`${SITE}/privacy.html`, day("privacy.html"), "0.2"]);

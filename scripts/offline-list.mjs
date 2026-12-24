@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 const root = path.join(import.meta.dirname, "..", "public"), core = [], extra = [];
-const SKIP = /^(materials\/|assets\/og\/|offline\.json$|sw\.js$|share|phone\.|admin|connect\.|carry\.|viewers\/pdf\/(cmaps|wasm)\/|viewers\/harper\/|landing|assets\/landing\/|robots\.txt|sitemap\.xml|.*\.DS_Store$)/;
+const SKIP = /^(materials\/|assets\/og\/|offline\.json$|sw\.js$|share|phone\.|admin|connect\.|login\.|carry\.|viewers\/pdf\/(cmaps|wasm)\/|viewers\/harper\/|landing|assets\/landing\/|robots\.txt|sitemap\.xml|.*\.DS_Store$)/;
 (function walk(dir) {
   for (const f of readdirSync(dir).sort()) {
     const p = path.join(dir, f), rel = path.relative(root, p).split(path.sep).join("/");

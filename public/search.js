@@ -244,7 +244,7 @@
     { k: "v", el: function () { return $(".tts-vbtn"); }, label: "Voice" },
     { k: "a", el: function () { return $(".ann-go"); }, label: "Annotate" },
     { k: "n", el: function () { return $(".ann-listbtn"); }, label: "My notes" },
-    { k: "w", el: function () { var w = $(".toc .notes-btn"); return w && w.offsetParent ? w : null; }, label: "Studio" }
+    { k: "w", el: function () { var w = $(".toc .notes-btn"); return w && w.offsetParent ? w : null; }, label: "Notes" }
   ];
   /* the button you last clicked: Space shouldn't press it again (moving with Tab hands Space back to buttons) */
   var clicked = null;

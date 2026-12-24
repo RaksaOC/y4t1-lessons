@@ -1,4 +1,4 @@
-import { appUrl } from "@/lib/auth";
+import { appUrl, hereUrl } from "@/lib/auth";
 import { rateLimited, take } from "@/lib/guard";
 import { INSTRUCTIONS, Oops, toolsFor } from "@/lib/mcp";
 import { agentOf, cors, open } from "@/lib/oauth";
@@ -9,14 +9,14 @@ import { agentOf, cors, open } from "@/lib/oauth";
 export const dynamic = "force-dynamic";
 
 const NEW = "2026-07-28", OLD = ["2025-11-25", "2025-06-18", "2025-03-26"], ALL = [NEW, ...OLD], V = "io.modelcontextprotocol/";
-const SERVER = { name: "spacebar", title: "Spacebar Studio", version: "1.0.0" }, MAX = 6_000_000;
+const SERVER = { name: "spacebar", title: "Spacebar", version: "1.0.0" }, MAX = 6_000_000;
 type Msg = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> & { _meta?: Record<string, unknown> } };
 
 const fail = (id: Msg["id"], code: number, message: string, status = 200, data?: unknown): Response => open({ jsonrpc: "2.0", id: id ?? null, error: { code, message, ...(data ? { data } : {}) } }, status);
 /* a web page may only call from this site, an agent's own site, or a tool on the person's computer; programs send no Origin */
 function originOk(req: Request): boolean {
   const o = req.headers.get("origin"); if (!o) return true;
-  if (o === appUrl(req)) return true;
+  if (o === appUrl(req) || o === hereUrl(req)) return true;
   try { const u = new URL(o); return u.protocol === "https:" ? /(^|\.)(claude\.ai|claude\.com)$/.test(u.hostname) : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname); } catch { return false; }
 }
 async function text(req: Request): Promise<string | null> {
@@ -30,7 +30,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!me) {
     if (rateLimited(req, "mcp-anon", 120, 60_000)) return open({ error: "slow down" }, 429, { "retry-after": "60" });
     const has = !!req.headers.get("authorization");
-    return open({ error: has ? "invalid_token" : "unauthorized" }, 401, { "www-authenticate": `Bearer ${has ? 'error="invalid_token", ' : ""}resource_metadata="${appUrl(req)}/.well-known/oauth-protected-resource/api/mcp", scope="read write"` });
+    return open({ error: has ? "invalid_token" : "unauthorized" }, 401, { "www-authenticate": `Bearer ${has ? 'error="invalid_token", ' : ""}resource_metadata="${hereUrl(req)}/.well-known/oauth-protected-resource/api/mcp", scope="read write"` });
   }
   const wait = take(`mcp:${me.id}`, 240, 60_000); if (wait) return open({ error: "slow down" }, 429, { "retry-after": String(wait) });
   const raw = await text(req); if (raw === null) return fail(null, -32600, "Too big. Send files with the curl command from upload_file.", 413);

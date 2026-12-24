@@ -1,4 +1,4 @@
-/* The formatting bar and its menus, the same in Studio (notes.html) and on a share link that can be edited (share.html) */
+/* The formatting bar and its menus, the same in Spacebar (notes.html) and on a share link that can be edited (share.html) */
 .toolbar{display:flex;align-items:center;gap:2px;padding:6px 10px;border-bottom:1px solid var(--nb);overflow-x:auto;scrollbar-width:none;flex:none;background:var(--bg)}
 .toolbar::-webkit-scrollbar{display:none}
 .tb-b{height:32px;min-width:32px;padding:0 7px;border:0;background:transparent;border-radius:var(--rad-in);display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;color:var(--ink);font-size:13px;font-weight:600;flex:none;position:relative}

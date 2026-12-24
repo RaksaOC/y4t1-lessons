@@ -1,4 +1,4 @@
-/* The typefaces a note can use, shared by Studio and the page behind a share link.
+/* The typefaces a note can use, shared by Spacebar and the page behind a share link.
    NoteFonts.list, .of(id) -> font (Inter when it isn't one), .load(font) -> Promise, .css() -> the rules for text that has a font of its own */
 (function () {
   "use strict";

@@ -1,21 +1,29 @@
-/* Google sign-in and the session cookie.
+/* Signing in: the session cookie, and what Google needs. (Email and password: lib/accounts.ts.)
    The cookie holds a random token; the database keeps only its SHA-256, so a copy of the database can't sign anyone in. */
 import { createHash, randomBytes } from "node:crypto";
 import { getDb } from "./db";
 
-export const SESSION_COOKIE = "hub_session";
+const OLD_COOKIE = "hub_session", SHARED_COOKIE = "hub_sid";
 export const STATE_COOKIE = "hub_oauth";
 const SESSION_DAYS = 180;
 
 export type User = { id: string; email: string; name: string; picture: string };
 
-/** The site's own address: APP_URL on the server (https://spacebar.chanraksa.com), else the request's. */
+/** The app's own address: APP_URL on the server (https://app.spacebar.chanraksa.com), else the request's. */
 export function appUrl(req: Request): string {
   if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, "");
   const u = new URL(req.url);
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? u.host;
   const proto = req.headers.get("x-forwarded-proto") ?? u.protocol.replace(":", "");
   return `${proto}://${host}`;
+}
+/** The landing page's address: SITE_URL (https://spacebar.chanraksa.com), else the same as the app's. */
+export const siteUrl = (req: Request): string => (process.env.SITE_URL || appUrl(req)).replace(/\/$/, "");
+/** The one of the two this request came to. */
+export const hereUrl = (req: Request): string => { const s = siteUrl(req); try { return (req.headers.get("x-forwarded-host") ?? req.headers.get("host")) === new URL(s).host ? s : appUrl(req); } catch { return appUrl(req); } };
+/** Both addresses share one sign-in: when the app lives under the site's name, the cookie is for that name and everything under it. */
+function shared(): string {
+  try { const s = new URL(process.env.SITE_URL ?? "").hostname, a = new URL(process.env.APP_URL ?? "").hostname; return a.endsWith(`.${s}`) ? s : ""; } catch { return ""; }
 }
 export const redirectUri = (req: Request): string => `${appUrl(req)}/api/auth/callback`;
 export const googleConfigured = (): boolean => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -50,11 +58,19 @@ export function createSession(userId: string): string {
   db.prepare("INSERT INTO sessions (hash, user_id, created, expires) VALUES (?, ?, ?, ?)").run(hash(token), userId, now, now + SESSION_DAYS * 864e5);
   return token;
 }
-export const sessionMaxAge = SESSION_DAYS * 86400;
+const sessionMaxAge = SESSION_DAYS * 86400;
+/** The set-cookie headers that sign someone in (a token) or out (""). The name from before the app had its own address is cleared along the way. */
+export function sessionCookies(req: Request, token: string): string[] {
+  const d = shared(), age = token ? sessionMaxAge : 0;
+  return d ? [`${cookie(req, SHARED_COOKIE, token, age)}; Domain=${d}`, cookie(req, OLD_COOKIE, "", 0)] : [cookie(req, OLD_COOKIE, token, age)];
+}
+const sessionToken = (req: Request): string | null => (shared() ? readCookie(req, SHARED_COOKIE) || readCookie(req, OLD_COOKIE) : readCookie(req, OLD_COOKIE));
+/** Someone who signed in at the old address: the same session, in the cookie both addresses can read. */
+export const carriedCookies = (req: Request): string[] => { const old = readCookie(req, OLD_COOKIE); return shared() && old && !readCookie(req, SHARED_COOKIE) ? sessionCookies(req, old) : []; };
 
 /** The signed-in user, from the session cookie. */
 export function currentUser(req: Request): User | null {
-  const token = readCookie(req, SESSION_COOKIE);
+  const token = sessionToken(req);
   if (!token) return null;
   const row = getDb().prepare(`SELECT u.id, u.email, u.name, u.picture FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.hash = ? AND s.expires > ?`).get(hash(token), Date.now()) as User | undefined;
@@ -62,7 +78,7 @@ export function currentUser(req: Request): User | null {
 }
 
 export function endSession(req: Request): void {
-  const token = readCookie(req, SESSION_COOKIE);
+  const token = sessionToken(req);
   if (token) getDb().prepare("DELETE FROM sessions WHERE hash = ?").run(hash(token));
 }
 

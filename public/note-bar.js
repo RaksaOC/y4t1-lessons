@@ -1,5 +1,5 @@
 /* What the formatting bar looks like: its buttons and their order, icons, colours, sizes and menus.
-   Studio (notes.js) and share links that can be edited (share-bar.js) both build their bar from this, with note-bar.css, so the two are always the same. */
+   Spacebar (notes.js) and share links that can be edited (share-bar.js) both build their bar from this, with note-bar.css, so the two are always the same. */
 (function () {
   "use strict";
   var MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), MOD = MAC ? "\u2318" : "Ctrl+";

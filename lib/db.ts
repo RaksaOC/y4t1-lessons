@@ -1,6 +1,7 @@
 /* The accounts database: one SQLite file (Node's built-in node:sqlite, no native module to build).
    DATA_DIR is a volume on the server, so it outlives the container; locally it is .data/.
-   users    a Google account (id = Google's "sub", which never changes)
+   users    an account: from Google (id = Google's "sub", which never changes) or from an email address (id = e_…)
+   passwords, email_codes   the passwords of people who sign in by email, and the codes and links sent to them (lib/accounts.ts)
    sessions who is signed in where: only a hash of the cookie's token is kept
    shares   notes someone made a link for. Only which note it is, and if the link lets people edit (edit = 1): the page always
             shows the note as last synced
@@ -32,6 +33,12 @@ export function getDb(): DatabaseSync {
     PRAGMA busy_timeout = 3000;
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY, email TEXT, name TEXT, picture TEXT, created INTEGER NOT NULL, seen INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS users_email ON users(lower(email));
+    CREATE TABLE IF NOT EXISTS passwords (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, hash TEXT NOT NULL, changed INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS email_codes (
+      id TEXT PRIMARY KEY, kind TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, pass TEXT NOT NULL, code TEXT NOT NULL,
+      tries INTEGER NOT NULL DEFAULT 0, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions (
       hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       created INTEGER NOT NULL, expires INTEGER NOT NULL);

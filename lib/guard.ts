@@ -78,6 +78,13 @@ export function json(body: unknown, status = 200, more: Record<string, string> =
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...more } });
 }
 
+const GUEST_AI = 30;
+/** The AI in notes for someone without an account: a taste each day, then a sign-in. Counted by address. */
+export function guestLimit(req: Request): Response | null {
+  try { if (currentUser(req)) return null; } catch { return null; }
+  return take(`guest-ai:${visitorOf(req) || "local"}`, GUEST_AI, 864e5) ? json({ error: { message: "Sign in to keep using AI. It’s free." } }, 401) : null;
+}
+
 /** For the AI routes: the right site, not too often in a minute, and not too much in an hour over all the AI tools together
    (a recorded lecture sends a piece every minute, so voice has its own hour; a room of people who aren't signed in shares one address, so that gets more). */
 export function refuse(req: Request, bucket: string, max: number): Response | null {

@@ -17,7 +17,7 @@ import { getNote, history, MAX_NOTE, newId, putNote, type Note } from "@/lib/not
    PUT    ?id=<link>  { rev, title, html, boards?, c }   an edit, on a link that allows it. rev is the version it was made from: if the
                                 note has moved on, the answer is 409 with the newest one, and the page puts the two together. boards:
                                 the canvases that were drawn on, { id: drawing }
-   POST   ?copy=<link>          a copy of the note, with its pictures, for my own Studio
+   POST   ?copy=<link>          a copy of the note, with its pictures, for my own Spacebar
    POST   { note, edit? }       make a link for my note (or get the one it has); edit: people with the link can change it
    POST   ?id=<link>&file=<id>  body = a picture, for a note that uses one from my files; without file, on an edit link: a new picture
                                 someone puts in the note, the answer has its id

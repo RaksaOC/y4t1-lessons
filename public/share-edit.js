@@ -59,7 +59,7 @@
       if (e.key === "Enter" && !e.shiftKey && up(r.startContainer, "pre")) { e.preventDefault(); document.execCommand("insertText", false, "\n"); return; }
       if (e.key === "Enter" && !e.shiftKey && up(r.startContainer, "h1,h2,h3")) setTimeout(function () { var h = range() && up(range().startContainer, "h1,h2,h3"); if (h && !h.textContent.trim()) bar.exec("formatBlock", "<p>"); }, 0);
     });
-    /* "# ", "- ", "1. ", "[] " and "> " at the start of a line, like in Studio */
+    /* "# ", "- ", "1. ", "[] " and "> " at the start of a line, like in Spacebar */
     ed.addEventListener("beforeinput", function (e) {
       if (e.inputType !== "insertText" || e.data !== " ") return; var r = range(), p = r && r.collapsed && up(r.startContainer, "p"); if (!p || p.parentNode !== ed) return; var q = document.createRange(); q.selectNodeContents(p); q.setEnd(r.startContainer, r.startOffset); var t = q.toString().replace(/\u200b/g, ""), a = { "#": "h1", "##": "h2", "###": "h3", "-": "ul", "*": "ul", "1.": "ol", "[]": "check", ">": "quote" }[t]; if (!a) return;
       e.preventDefault(); sel().removeAllRanges(); sel().addRange(q); document.execCommand("delete"); if (a[0] === "h") bar.exec("formatBlock", "<" + a + ">"); else if (a === "quote") bar.setBlock("blockquote"); else bar.change(function () { /* made by hand: the browser would melt it into a list of another kind next to it */
@@ -89,7 +89,7 @@
     }
     function small(f) { return createImageBitmap(f).then(function (im) { var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); return new Promise(function (ok, no) { c.toBlob(function (b) { if (b && /webp/.test(b.type) && b.size < 1.4e6) return ok(b); var w = document.createElement("canvas"); w.width = c.width; w.height = c.height; var x = w.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w.width, w.height); x.drawImage(c, 0, 0); w.toBlob(function (j) { if (j) ok(j); else no(new Error("")); }, "image/jpeg", 0.8); }, "image/webp", 0.86); }); }); }
 
-    /* ================================================================ the bar: Studio's own (share-bar.js) */
+    /* ================================================================ the bar: Spacebar's own (share-bar.js) */
     var file = document.createElement("input"); file.type = "file"; file.accept = "image/*"; file.multiple = true; file.hidden = true; document.body.appendChild(file); file.addEventListener("change", function () { pictures(file.files); file.value = ""; });
     bar = ShareBar.start({ ed: ed, paper: document.getElementById("paper"), esc: o.esc, toast: o.toast, close: o.close, look: o.look, setLook: o.setLook, whole: o.whole, edited: edited, pick: function () { file.click(); }, upload: upload,
       put: function (html) { o.show(Object.assign({}, o.note(), { html: html })); }, blob: function (f) { return fetch(o.url(f)).then(function (r) { return r.ok ? r.blob() : null; }); }, open: function (f) { window.open(o.url(f), "_blank", "noopener"); } });

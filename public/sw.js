@@ -9,7 +9,7 @@ const MATHJAX = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js";
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(PAGES).then((c) => c.addAll(["/offline.html", "/favicon.svg", "/logo.svg"])).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^hub-(pages|cdn)/.test(k) && !KEEP.has(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 
-const keyOf = (url) => (url.pathname === "/" || url.pathname === "/index.html" ? "/index.html" : url.pathname);
+const keyOf = (url) => url.pathname;
 const put = async (name, key, res) => { try { await (await caches.open(name)).put(key, res); } catch { /* out of space: carry on without */ } };
 
 self.addEventListener("fetch", (e) => {
@@ -17,7 +17,7 @@ self.addEventListener("fetch", (e) => {
   if (r.method !== "GET" || r.headers.has("range")) return;
   if (CDN_HOST.test(r.url)) { e.respondWith(cdn(r)); return; }
   if (url.origin !== location.origin || /^\/(api|materials|_next)\//.test(url.pathname) || url.pathname === "/sw.js" || url.pathname === "/offline.json") return;
-  if (/^\/([sp]\/|admin|connect|\.well-known)/.test(url.pathname)) { if (r.mode === "navigate") e.respondWith(fetch(r).catch(() => caches.match("/offline.html"))); return; }
+  if (/^\/([sp]\/|admin|connect|login|\.well-known)/.test(url.pathname)) { if (r.mode === "navigate") e.respondWith(fetch(r).catch(() => caches.match("/offline.html"))); return; }
   e.respondWith(FIXED.test(url.pathname) ? saved(r, url) : fresh(r, url, e));
 });
 

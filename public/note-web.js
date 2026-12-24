@@ -1,4 +1,4 @@
-/* The address bar of Studio's browser panel, the way Chrome does it: what you opened and searched before, your open tabs and Google's suggestions
+/* The address bar of Spacebar's browser panel, the way Chrome does it: what you opened and searched before, your open tabs and Google's suggestions
    under the bar, the rest of an address you know filled in as you type, and a History page.
    NoteWeb.box(bar, host, o)     o: { addr(text) -> address, says(address) -> { q, bar }, sites, tabs() -> [{ i, url, name }], go(url, newTab), front(i), reset(), ic, esc }
    NoteWeb.visit(url)            remembers a page that was opened

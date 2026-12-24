@@ -1,4 +1,5 @@
-import { SESSION_COOKIE, STATE_COOKIE, appUrl, cookie, createSession, readCookie, redirectUri, safeNext, sessionMaxAge, upsertUser } from "@/lib/auth";
+import { accountFor } from "@/lib/accounts";
+import { STATE_COOKIE, appUrl, cookie, createSession, readCookie, redirectUri, safeNext, sessionCookies, upsertUser } from "@/lib/auth";
 import { rateLimited } from "@/lib/guard";
 
 /* Back from Google: check the state, trade the code for an ID token (straight from Google over TLS), keep the
@@ -38,7 +39,8 @@ export async function GET(req: Request): Promise<Response> {
     && (id.exp ?? 0) * 1000 > Date.now() && id.email_verified !== false;
   if (!ok) return back(req, `${next}${sep}signin=failed`, [clear]);
 
-  upsertUser({ id: id.sub!, email: id.email ?? "", name: id.name ?? id.email ?? "", picture: id.picture ?? "" });
-  const token = createSession(id.sub!);
-  return back(req, next, [clear, cookie(req, SESSION_COOKIE, token, sessionMaxAge)]);
+  /* someone who already made an account here with this address and a password: the same account */
+  const me = accountFor(id.sub!, id.email_verified === true ? id.email ?? "" : "");
+  upsertUser({ id: me, email: id.email ?? "", name: id.name ?? id.email ?? "", picture: id.picture ?? "" });
+  return back(req, next, [clear, ...sessionCookies(req, createSession(me))]);
 }
