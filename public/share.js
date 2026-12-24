@@ -107,8 +107,9 @@
   function load(quiet) {
     if (adm) root.classList.add("adm"); else if (!/^[\w-]{16,40}$/.test(id)) return gone("This link isn\u2019t complete", "Check that you copied all of it.");
     fetchNote().then(function (r) {
-      if (adm && !r.ok) return gone(r.status === 401 ? "Sign in again" : "This note is gone", "");
+      if (adm && !r.ok) return gone(r.status === 401 ? "Sign in again" : r.status === 404 ? "This note is gone" : r.status === 429 ? "Too many requests" : "The note couldn\u2019t be opened", "");
       if (r.status === 404) return gone("This note isn\u2019t shared any more", "The person who shared it turned the link off or deleted the note.");
+      if (r.status === 429 && !quiet) return gone("Too many people at once", "Wait a minute, then refresh the page.");
       if (!r.ok) throw 0;
       return r.json().then(function (n) {
         if (note && quiet && n.rev === note.rev && n.updated === note.updated) return; if (editor) return editor.take(n);

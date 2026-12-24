@@ -1,7 +1,7 @@
 import { currentUser } from "@/lib/auth";
 import { saved as tell } from "@/lib/bus";
 import { getDb } from "@/lib/db";
-import { json, originAllowed, rateLimited } from "@/lib/guard";
+import { json, limit, originAllowed } from "@/lib/guard";
 
 /* The signed-in user's saved data: everything the pages keep in localStorage (progress, notes, highlights, quiz
    answers, exam runs, quiz results, settings...), one row per key. public/sync.js keeps it in step.
@@ -19,7 +19,7 @@ type Item = { v: string | null; t: number; b?: number };
 export function GET(req: Request): Response {
   const user = currentUser(req);
   if (!user) return json({ error: "signed out" }, 401);
-  if (rateLimited(req, "sync-get", 240, 60_000)) return json({ error: "slow down" }, 429);
+  const slow = limit(req, "sync-get", 240); if (slow) return slow;
   const since = Number(new URL(req.url).searchParams.get("since")) || 0;
   const rows = getDb().prepare("SELECT key, value, t FROM kv WHERE user_id = ? AND st > ?").all(user.id, since) as { key: string; value: string | null; t: number }[];
   const items: Record<string, Item> = {};
@@ -31,7 +31,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
   const user = currentUser(req);
   if (!user) return json({ error: "signed out" }, 401);
-  if (rateLimited(req, "sync-post", 240, 60_000)) return json({ error: "slow down" }, 429);
+  const slow = limit(req, "sync-post", 240); if (slow) return slow;
   const raw = await req.text();
   if (raw.length > MAX_BODY) return json({ error: "too large" }, 413);
   let body: { items?: Record<string, Item>; c?: string };

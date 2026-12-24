@@ -100,6 +100,7 @@
       return p.then(function () {
         return req("POST", "sync", { items: items, c: window.HUB_PAGE }, keep).then(function (r) {
           if (r.status === 401) { signedOut(); throw 0; }
+          if (r.status === 429) { clearTimeout(timer); timer = setTimeout(push, (Math.min(300, +r.headers.get("retry-after") || 60) + Math.random() * 5) * 1000); }
           if (!r.ok) throw 0;
           return r.json();
         }).then(function (res) {

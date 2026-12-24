@@ -5,6 +5,7 @@ import http from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { currentUser } from "./auth";
 import { getDb } from "./db";
+import { take, visitor } from "./guard";
 
 const KEEP = 180 * 864e5;
 
@@ -40,7 +41,22 @@ function routeOf(url: string, status: number): string | null {
   if (p.startsWith("/p/")) return "/p (phone)";
   return p.endsWith(".html") ? p : "files";
 }
-/** Listens to every request the server finishes. Called once, from instrumentation.ts. */
+/* The most one address may ask for in a minute, everything together: room for a class behind one address, or a few people saving the whole
+   site for offline (about 750 files each), and far below what would wear the server out. Requests that say no address are this computer. */
+const CEILING = { api: 1500, page: 600, file: 8000 };
+function tooMuch(req: IncomingMessage, res: ServerResponse, url: string): boolean {
+  const ip = visitor((n) => { const v = req.headers[n]; return Array.isArray(v) ? v.join(",") : v; });
+  if (!ip) return false;
+  const p = url.split("?")[0], kind = /^\/(api|\.well-known)\//.test(p) ? "api" : p.endsWith("/") || p.endsWith(".html") || !/\.[a-z0-9]+$/i.test(p) ? "page" : "file";
+  const wait = take(`all-${kind}:${ip}`, CEILING[kind], 60_000);
+  if (!wait) return false;
+  const api = kind === "api";
+  res.writeHead(429, { "content-type": api ? "application/json" : "text/plain; charset=utf-8", "cache-control": "no-store", "retry-after": String(wait), connection: "close" });
+  res.end(api ? '{"error":"Too many requests. Wait a minute."}' : "Too many requests. Wait a minute, then refresh.");
+  req.resume();
+  return true;
+}
+/** Listens to every request: turns away an address that asks far too often, and counts the ones the server finishes. Called once, from instrumentation.ts. */
 export function watchRequests(): void {
   if (store.on) return;
   store.on = true;
@@ -58,6 +74,7 @@ export function watchRequests(): void {
         r.ms += Date.now() - t; r.bytes += Math.max(0, (sock?.bytesWritten ?? 0) - was);
         if (store.rows.size < 500 || store.rows.has(k)) store.rows.set(k, r);
       });
+      if (tooMuch(req, res, url)) return true;
     }
     return emit.apply(this, [ev, ...a] as Parameters<typeof emit>);
   } as typeof emit;

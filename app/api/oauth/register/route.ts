@@ -4,7 +4,7 @@ import { clientName, cors, open, redirectOk, register } from "@/lib/oauth";
 /* An agent says who it is and where to send answers (RFC 7591). It can do nothing with this until a person says yes. */
 export const dynamic = "force-dynamic";
 export async function POST(req: Request): Promise<Response> {
-  if (rateLimited(req, "oauth-reg", 20, 600_000)) return open({ error: "slow_down" }, 429);
+  if (rateLimited(req, "oauth-reg", 20, 600_000, { ip: true })) return open({ error: "slow_down" }, 429);
   const bad = (error: string, d: string) => open({ error, error_description: d }, 400);
   let b: { client_name?: unknown; redirect_uris?: unknown };
   try { const t = await req.text(); if (t.length > 20_000) throw 0; b = JSON.parse(t); if (!b || typeof b !== "object") throw 0; } catch { return bad("invalid_client_metadata", "Send a small JSON object."); }

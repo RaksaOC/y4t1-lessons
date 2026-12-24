@@ -1,4 +1,5 @@
 import { SESSION_COOKIE, STATE_COOKIE, appUrl, cookie, createSession, readCookie, redirectUri, safeNext, sessionMaxAge, upsertUser } from "@/lib/auth";
+import { rateLimited } from "@/lib/guard";
 
 /* Back from Google: check the state, trade the code for an ID token (straight from Google over TLS), keep the
    account, start a session and go back to the page the sign-in started from. */
@@ -20,7 +21,7 @@ export async function GET(req: Request): Promise<Response> {
   const state = dot > 0 ? saved.slice(0, dot) : "", next = safeNext(dot > 0 ? decodeURIComponent(saved.slice(dot + 1)) : "/");
   const code = url.searchParams.get("code");
   const sep = next.includes("?") ? "&" : "?";
-  if (url.searchParams.get("error") || !code || !state || url.searchParams.get("state") !== state) return back(req, `${next}${sep}signin=failed`, [clear]);
+  if (url.searchParams.get("error") || !code || !state || url.searchParams.get("state") !== state || rateLimited(req, "login-back", 40, 60_000, { ip: true })) return back(req, `${next}${sep}signin=failed`, [clear]);
 
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",

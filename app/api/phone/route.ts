@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import { appUrl, currentUser } from "@/lib/auth";
-import { json, originAllowed, rateLimited } from "@/lib/guard";
+import { json, limit, originAllowed } from "@/lib/guard";
 
 /* A phone as a remote for the open note. The workspace asks for a link and shows it as a QR code; whoever scans it can send photos and
    text to that note and turn slides, without signing in. The link is random, belongs to one signed-in person and dies 30 minutes after
@@ -47,7 +47,7 @@ function phoneBase(req: Request): string {
 }
 
 export async function GET(req: Request): Promise<Response> {
-  if (rateLimited(req, "phone-get", 240, 60_000)) return json({ error: "slow down" }, 429);
+  const slow = limit(req, "phone-get", 240, 60_000, { room: 5 }); if (slow) return slow;
   const q = new URL(req.url).searchParams, l = find(q.get("id"));
   if (!l) return json({ error: "gone" }, 404);
   if (q.get("desk")) {
@@ -66,7 +66,7 @@ export async function GET(req: Request): Promise<Response> {
 
 export async function POST(req: Request): Promise<Response> {
   if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
-  if (rateLimited(req, "phone-post", 120, 60_000)) return json({ error: "slow down" }, 429);
+  const slow = limit(req, "phone-post", 120); if (slow) return slow;
   const id = new URL(req.url).searchParams.get("id"), type = (req.headers.get("content-type") ?? "").split(";")[0];
 
   if (id && type in PICS) {
@@ -113,6 +113,7 @@ export async function POST(req: Request): Promise<Response> {
 
 export function DELETE(req: Request): Response {
   if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
+  const slow = limit(req, "phone-del", 60); if (slow) return slow;
   const l = find(new URL(req.url).searchParams.get("id"));
   if (l && currentUser(req)?.id === l.user) { links.delete(l.id); wake(l); }
   return json({ ok: true });

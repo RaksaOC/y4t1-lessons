@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { currentUser } from "@/lib/auth";
 import { publish, noteRoom } from "@/lib/bus";
 import { getDb } from "@/lib/db";
-import { json, originAllowed, rateLimited } from "@/lib/guard";
+import { json, limit, originAllowed } from "@/lib/guard";
 import { cleanHtml } from "@/lib/note-html";
 import { cleanBoard } from "@/lib/note-board";
 import { MAX_FILES } from "@/lib/files";
@@ -41,7 +41,7 @@ const agentPics = (user: string, html: string): string[] => {
 
 export function GET(req: Request): Response {
   const q = new URL(req.url).searchParams, id = q.get("id");
-  if (rateLimited(req, "share-get", 240, 60_000)) return json({ error: "slow down" }, 429);
+  const slow = limit(req, "share-get", 240, 60_000, { room: 5 }); if (slow) return slow;
   if (id === null) {
     const user = currentUser(req);
     if (!user) return json({ error: "signed out" }, 401);
@@ -62,7 +62,7 @@ export function GET(req: Request): Response {
 
 export async function PUT(req: Request): Promise<Response> {
   if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
-  if (rateLimited(req, "share-put", 240, 60_000)) return json({ error: "slow down" }, 429);
+  const slow = limit(req, "share-put", 240, 60_000, { room: 5 }); if (slow) return slow;
   const s = link(new URL(req.url).searchParams.get("id")), got = s && readNote(s.user_id, s.note_id);
   if (!s || !got) return json({ error: "gone" }, 404);
   if (!s.edit) return json({ error: "read only" }, 403);
@@ -85,12 +85,12 @@ export async function POST(req: Request): Promise<Response> {
   if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
   const user = currentUser(req), to = new URL(req.url).searchParams;
   if (to.get("id") !== null && to.get("file") === null) { // someone on an edit link adds a picture
-    if (rateLimited(req, "share-pic", 30, 60_000)) return json({ error: "slow down" }, 429);
+    const slow = limit(req, "share-pic", 30); if (slow) return slow;
     const s = link(to.get("id")); if (!s?.edit) return json({ error: "gone" }, 404);
     const file = newId(), bad = await keepPic(req, s, file); return bad ?? json({ file });
   }
   if (!user) return json({ error: "signed out" }, 401);
-  if (rateLimited(req, "share-post", 60, 60_000)) return json({ error: "slow down" }, 429);
+  const slow = limit(req, "share-post", 60); if (slow) return slow;
   if (to.get("copy") !== null) {
     const s = link(to.get("copy")), got = s && readNote(s.user_id, s.note_id); if (!s || !got) return json({ error: "gone" }, 404);
     const db = getDb(), now = Date.now(); let html = cleanHtml(got.note.html);
@@ -141,6 +141,7 @@ async function keepPic(req: Request, s: Row, file: string): Promise<Response | n
 
 export async function DELETE(req: Request): Promise<Response> {
   if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
+  const slow = limit(req, "share-del", 60); if (slow) return slow;
   const user = currentUser(req);
   if (!user) return json({ error: "signed out" }, 401);
   let body: { note?: string };

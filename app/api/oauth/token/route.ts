@@ -5,7 +5,7 @@ import { appUrl } from "@/lib/auth";
 /* A one-time code, or a refresh key, for new keys. */
 export const dynamic = "force-dynamic";
 export async function POST(req: Request): Promise<Response> {
-  if (rateLimited(req, "oauth-token", 60, 60_000)) return open({ error: "slow_down" }, 429);
+  if (rateLimited(req, "oauth-token", 120, 60_000, { ip: true })) return open({ error: "slow_down" }, 429);
   const t = await req.text(); if (t.length > 20_000) return open({ error: "invalid_request" }, 400);
   const q = new URLSearchParams(t), g = (k: string) => q.get(k) ?? "", res = g("resource").replace(/\/$/, "");
   if (res && res !== resource(req) && res !== appUrl(req)) return open({ error: "invalid_target" }, 400);

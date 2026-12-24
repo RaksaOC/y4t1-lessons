@@ -1,5 +1,5 @@
 import { appUrl } from "@/lib/auth";
-import { rateLimited } from "@/lib/guard";
+import { rateLimited, take } from "@/lib/guard";
 import { INSTRUCTIONS, Oops, toolsFor } from "@/lib/mcp";
 import { agentOf, cors, open } from "@/lib/oauth";
 
@@ -28,11 +28,11 @@ export async function POST(req: Request): Promise<Response> {
   if (!originOk(req)) return open({ error: "forbidden" }, 403);
   const me = agentOf(req);
   if (!me) {
-    if (rateLimited(req, "mcp-anon", 120, 60_000)) return open({ error: "slow down" }, 429);
+    if (rateLimited(req, "mcp-anon", 120, 60_000)) return open({ error: "slow down" }, 429, { "retry-after": "60" });
     const has = !!req.headers.get("authorization");
     return open({ error: has ? "invalid_token" : "unauthorized" }, 401, { "www-authenticate": `Bearer ${has ? 'error="invalid_token", ' : ""}resource_metadata="${appUrl(req)}/.well-known/oauth-protected-resource/api/mcp", scope="read write"` });
   }
-  if (rateLimited(req, `mcp:${me.id}`, 240, 60_000)) return open({ error: "slow down" }, 429, { "retry-after": "20" });
+  const wait = take(`mcp:${me.id}`, 240, 60_000); if (wait) return open({ error: "slow down" }, 429, { "retry-after": String(wait) });
   const raw = await text(req); if (raw === null) return fail(null, -32600, "Too big. Send files with the curl command from upload_file.", 413);
   let m: Msg; try { m = JSON.parse(raw) as Msg; } catch { return fail(null, -32700, "Not JSON", 400); }
   if (!m || typeof m !== "object" || Array.isArray(m) || m.jsonrpc !== "2.0" || typeof m.method !== "string") return fail(null, -32600, "Send one JSON-RPC 2.0 message", 400);
