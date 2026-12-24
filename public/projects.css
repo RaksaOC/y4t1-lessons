@@ -7,7 +7,10 @@
 .hm-page section+section{margin-top:clamp(34px,6vh,56px)}
 .hm-h{display:flex;align-items:center;gap:10px;min-height:40px;margin-bottom:16px}.hm-h h2{flex:1;min-width:0;margin:0;font:var(--dw,400) 30px/1.1 var(--f-display);text-transform:var(--lbl-tt,uppercase);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hm-h h2 a{color:var(--muted);text-decoration:none;border-radius:6px}.hm-h h2 a:hover{color:var(--ink)}.hm-h h2 a.over{color:var(--ink);box-shadow:0 0 0 3px var(--br-key,#54a9ff)}.hm-h h2 a::after{content:"/";margin:0 .35em;opacity:.5}
-.hm-h .btn{min-height:38px}.hm-h .btn svg{width:16px;height:16px}:root:root:root:root:root .hm-h .hm-tidy{background:#25332e;border-color:#131c18;color:#f1cd75}:root:root:root:root:root .hm-h .hm-tidy:hover{background:#3a4e46}.hm-tidy img{width:19px;height:19px;margin:-2px 0}
+.hm-h .btn{min-height:38px}.hm-h .btn svg{width:16px;height:16px}.hm-sort{width:40px;padding:0!important}
+.mi.off svg{visibility:hidden}.mi.on{font-weight:700}
+/* Tidy keeps its own colours, as in the notes' sort menu */
+.mi.hm-tidy{position:relative;justify-content:center;gap:8px;margin-top:11px;border-bottom:3px solid #131c18;background:#25332e;background-clip:padding-box;color:#f1cd75;font-weight:700}.mi.hm-tidy:hover,.mi.hm-tidy:focus{background:#3a4e46;background-clip:padding-box}.mi.hm-tidy::before{content:"";position:absolute;left:0;right:0;top:-6px;height:1px;background:var(--nb)}.hm-tidy img{width:20px;height:20px;margin:-2px 0}
 
 /* the keyboard */
 .hm-hero{position:relative;padding:clamp(18px,5vh,54px) 0 0;text-align:center}

@@ -7,13 +7,13 @@
    Tidy sorts loose projects into them by what their notes say (note-sort.js). */
 (function () {
   "use strict";
-  var LS = window.localStorage, FK = "hub-notes-folders", HK = "hub-project-home", GK = "hub-project-folders", PFX = "hub-note-", DPFX = "hub-deck-", COL = ["#54a9ff", "#ffc24a", "#ff8a65", "#63d39b", "#b9a0ff", "#ff93c1", "#54d1d6", "#d3cdbd"];
+  var LS = window.localStorage, FK = "hub-notes-folders", HK = "hub-project-home", GK = "hub-project-folders", SK = "hub-project-sort", PFX = "hub-note-", DPFX = "hub-deck-", COL = ["#54a9ff", "#ffc24a", "#ff8a65", "#63d39b", "#b9a0ff", "#ff93c1", "#54d1d6", "#d3cdbd"];
   var grid = document.getElementById("grid"), FILES = [], menu = null, inG = "", $ = function (id) { return document.getElementById(id); };
   function jget(k, d) { try { var v = JSON.parse(LS.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function jset(k, v) { try { LS.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast("Your browser is out of room."); return false; } }
   function el(t, c, txt) { var e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; }
   function svg(d) { var s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "2"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round"); s.setAttribute("aria-hidden", "true"); var p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); s.appendChild(p); return s; }
-  var DOTS = "M5 12h.01M12 12h.01M19 12h.01", PLUS = "M12 5v14M5 12h14", PEN = "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", OUT = "M12 19V6M6 11l6-6 6 6", FOLD = "M3 7.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-7L10 4.5H5a2 2 0 0 0-2 2z", FPLUS = FOLD + "M12 11v5M9.5 13.5h5", BIN = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13";
+  var DOTS = "M5 12h.01M12 12h.01M19 12h.01", PLUS = "M12 5v14M5 12h14", SORT = "M7 5v14M3.5 15.5L7 19l3.5-3.5M17 19V5M13.5 8.5L17 5l3.5 3.5", TICK = "M5 12.5l4.5 4.5L19 7.5", PEN = "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", OUT = "M12 19V6M6 11l6-6 6 6", FOLD = "M3 7.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-7L10 4.5H5a2 2 0 0 0-2 2z", FPLUS = FOLD + "M12 11v5M9.5 13.5h5", BIN = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13";
   function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
   function ago(t) { var m = Math.round((Date.now() - t) / 6e4); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : m < 43200 ? plural(Math.round(m / 1440), "day") + " ago" : new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -25,13 +25,15 @@
   /* the project a folder is in ("" for home) */
   function finder(F) { var by = {}; F.forEach(function (f) { by[f.id] = f; }); return function (id) { var f = by[id], i = 0; while (f && f.parent && by[f.parent] && i++ < 50) f = by[f.parent]; return f && f.p && !(f.parent && by[f.parent]) ? f.id : ""; }; }
   function words(h) { var s = String(h || "").slice(0, 3000).replace(/<[^>]*>?/g, " "), t = document.createElement("textarea"); t.innerHTML = s; return t.value.replace(/\s+/g, " ").trim().slice(0, 170); }
+  /* edited last, made last or by name. A project's id starts with when it was made; the first project was there before the others */
+  function order() { var how = jget(SK, "edited"), made = function (p) { return p.id ? parseInt(p.id.slice(0, 8), 36) || 0 : 0; }; return function (a, b) { return how === "name" ? a.n.localeCompare(b.n) : how === "made" ? made(b) - made(a) : b.t - a.t; }; }
   function all() {
     var F = folders(), of = finder(F), h = jget(HK, {}) || {}, L = [{ id: "", n: h.n || "My notes", c: h.c || COL[0], g: h.g || "", notes: [], files: 0, t: 0 }], by = { "": L[0] };
     F.forEach(function (f) { if (f.p && of(f.id) === f.id) L.push(by[f.id] = { id: f.id, n: f.n, c: f.c || COL[0], g: f.g || "", notes: [], files: 0, t: +f.t || 0 }); });
     var G = groups(); L.forEach(function (p) { if (!G.some(function (g) { return g.id === p.g; })) p.g = ""; });
     notes().forEach(function (n) { var p = by[of(n.folder)]; p.notes.push(n); n._p = p; p.t = Math.max(p.t, +n.updated || 0); });
     FILES.forEach(function (f) { if (!f.att && !f.trashed) by[of(f.folder)].files++; });
-    return L.sort(function (a, b) { return b.t - a.t; });
+    return L.sort(order());
   }
   function db(mode, fn) {
     return new Promise(function (res, rej) {
@@ -69,9 +71,11 @@
     var L = all(), G = groups(), g = G.filter(function (x) { return x.id === inG; })[0], head = $("ph"), h = el("h2"), n = el("button", "pj-new"); if (!g) inG = "";
     shut(); $("hero").hidden = !!g; document.title = (g ? g.n + " \u00b7 " : "") + "Spacebar"; recent(L);
     if (g) { var up = el("a", "", "Projects"); up.href = "#"; dropOn(up, ""); h.appendChild(up); h.appendChild(document.createTextNode(g.n)); } else h.textContent = "Projects";
-    var tl = document.createElement("img"); tl.src = "tidy.svg"; tl.alt = ""; head.replaceChildren(h); if (!g) { if (L.length > 2) head.appendChild(button(" hm-tidy", "Tidy", tl, tidy)); head.appendChild(button("", "New folder", svg(FPLUS), function () { nameGroup(null); })); }
+    var tl = document.createElement("img"); tl.src = "tidy.svg"; tl.alt = ""; head.replaceChildren(h); if (!g) head.appendChild(button("", "New folder", svg(FPLUS), function () { nameGroup(null); }));
+    var so = el("button", "btn hm-sort"); so.type = "button"; so.setAttribute("aria-label", "Sort projects"); so.setAttribute("aria-haspopup", "menu"); so.appendChild(svg(SORT)); head.appendChild(so);
+    so.addEventListener("click", function () { var how = jget(SK, "edited"); options(so, [["edited", "Last edited"], ["made", "Created"], ["name", "Name"]].map(function (x) { return [TICK, x[1], function () { jset(SK, x[0]); paint(); }, how === x[0] ? "on" : "off"]; }).concat(!g && L.length > 2 ? [[tl, "Tidy", tidy, "hm-tidy"]] : [])); });
     n.type = "button"; n.appendChild(svg(PLUS)); n.appendChild(el("span", "", "New project")); n.addEventListener("click", function () { edit(null); });
-    grid.replaceChildren.apply(grid, (g ? [] : G.slice().sort(function (a, b) { return a.n.localeCompare(b.n); }).map(function (x) { return groupCard(x, L.filter(function (p) { return p.g === x.id; })); })).concat(L.filter(function (p) { return p.g === inG; }).map(card), [n]));
+    grid.replaceChildren.apply(grid, (g ? [] : G.map(function (x) { var ps = L.filter(function (p) { return p.g === x.id; }); return { id: x.id, n: x.n, t: Math.max.apply(null, [0].concat(ps.map(function (p) { return p.t; }))), g: x, ps: ps }; }).sort(order()).map(function (x) { return groupCard(x.g, x.ps); })).concat(L.filter(function (p) { return p.g === inG; }).map(card), [n]));
     if (document.activeElement === q || !hits.hidden) find();
   }
   function route() { var m = /^#f=([\w-]+)$/.exec(location.hash); inG = m ? m[1] : ""; paint(); document.querySelector(".hm-page").scrollTop = 0; }
@@ -185,7 +189,7 @@
   function options(b, items) {
     var was = menu && menu.b === b; shut(); if (was) return; $("toast").hidden = true;
     var m = el("div", "pop menu"); m.setAttribute("role", "menu"); m.style.minWidth = "160px";
-    items.forEach(function (x) { var i = el("button", "mi"); i.type = "button"; i.setAttribute("role", "menuitem"); i.appendChild(svg(x[0])); i.appendChild(el("span", "", x[1])); i.addEventListener("click", function () { shut(); x[2](); }); m.appendChild(i); });
+    items.forEach(function (x) { var i = el("button", "mi"); i.type = "button"; i.setAttribute("role", "menuitem"); if (x[3]) i.classList.add(x[3]); if (x[3] === "on" || x[3] === "off") { i.setAttribute("role", "menuitemradio"); i.setAttribute("aria-checked", x[3] === "on"); } i.appendChild(typeof x[0] === "string" ? svg(x[0]) : x[0]); i.appendChild(el("span", "", x[1])); i.addEventListener("click", function () { shut(); x[2](); }); m.appendChild(i); });
     document.body.appendChild(m); b.setAttribute("aria-expanded", "true"); menu = { m: m, b: b }; place(); m.firstChild.focus({ focusVisible: false });
     m.addEventListener("keydown", function (e) { var L = [].slice.call(m.children), i = L.indexOf(document.activeElement); if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); L[(i + (e.key === "ArrowDown" ? 1 : -1) + L.length) % L.length].focus(); } if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); shut(); b.focus(); } });
   }
@@ -225,7 +229,7 @@
   function toast(msg, undo) { var t = document.getElementById("toast"); t.replaceChildren(el("span", "", msg)); if (undo) { var b = el("button", "", "Undo"); b.type = "button"; b.addEventListener("click", function () { t.hidden = true; undo(); }); t.appendChild(b); } t.hidden = false; clearTimeout(tt); tt = setTimeout(function () { t.hidden = true; }, undo ? 9000 : 4000); }
 
   /* ---------- changed in another tab, or on another device ---------- */
-  var later = 0, mine = function (k) { return !k || k === FK || k === HK || k === GK || k.indexOf(PFX) === 0; };
+  var later = 0, mine = function (k) { return !k || k === FK || k === HK || k === GK || k === SK || k.indexOf(PFX) === 0; };
   function soon() { clearTimeout(later); later = setTimeout(paint, 120); }
   addEventListener("storage", function (e) { if (mine(e.key)) soon(); });
   if (window.StudyHubSync) StudyHubSync.hook = { before: function () {}, after: function (keys) { if (keys.some(mine)) soon(); return []; } };
