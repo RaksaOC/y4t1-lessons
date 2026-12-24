@@ -41,7 +41,7 @@
 
   /* ------------------------------------------------------------------ light and dark */
   var paints = [];
-  if (window.IntersectionObserver) new IntersectionObserver(function (es) { $("#nav").classList.toggle("off", !es[es.length - 1].isIntersecting); }, { rootMargin: "-80px 0px 0px 0px" }).observe($("#top"));
+  if (window.IntersectionObserver) new IntersectionObserver(function (es) { $("#nav").classList.toggle("scrolled", !es[es.length - 1].isIntersecting); }, { rootMargin: "-80px 0px 0px 0px" }).observe($("#top"));
   $("#theme").addEventListener("click", function () { var l = !isLight(); root.setAttribute("data-theme", l ? "light" : "dark"); try { localStorage.setItem("qc-theme", l ? "light" : "dark"); } catch (e) {} $('meta[name="theme-color"]').content = l ? "#ffffff" : "#0e0e0e"; paints.forEach(function (f) { f(); }); floor(true); });
 
   /* ------------------------------------------------------------------ the planet (WebGL) and what goes round it (2D) */
