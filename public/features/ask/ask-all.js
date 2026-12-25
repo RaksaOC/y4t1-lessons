@@ -91,11 +91,12 @@
 
   /* ---------- the answer: simple HTML, with [1] as links ---------- */
   var OK = { P: 1, UL: 1, OL: 1, LI: 1, STRONG: 1, B: 1, EM: 1, I: 1, CODE: 1, BR: 1 };
-  function clean(h, src) {
+  /* num: gives each source one number, in the order they come up */
+  function clean(h, src, num) {
     var t = document.createElement("template"); t.innerHTML = String(h).replace(/^```(?:html)?\s*/i, "").replace(/```\s*$/, "");
     (function walk(n) {
       [].slice.call(n.childNodes).forEach(function (c) {
-        if (c.nodeType === 3) return cite(c, src);
+        if (c.nodeType === 3) return cite(c, src, num);
         if (c.nodeType !== 1 || /^(SCRIPT|STYLE|IFRAME|OBJECT|TEMPLATE|SVG|MATH)$/i.test(c.tagName)) return c.remove();
         walk(c);
         if (!OK[c.tagName]) return c.replaceWith.apply(c, [].slice.call(c.childNodes));
@@ -104,12 +105,12 @@
     })(t.content);
     return t.content;
   }
-  function cite(node, src) {
+  function cite(node, src, num) {
     var bits = node.data.split(/(\[\d+(?:\s*,\s*\d+)*\])/); if (bits.length < 2) return;
     var f = document.createDocumentFragment();
     bits.forEach(function (b, i) {
       if (i % 2 === 0) return f.append(b);
-      b.match(/\d+/g).forEach(function (n) { var s = src[n - 1]; if (s) f.append(link(s.src, n, "aa-c")); });
+      var had = {}; b.match(/\d+/g).forEach(function (n) { var s = src[n - 1]; if (!s) return; if (num) { n = num[s.src.key] || (num[s.src.key] = Object.keys(num).length + 1); if (had[n]) return; had[n] = 1; } f.append(link(s.src, n, "aa-c")); });
     });
     node.replaceWith(f);
   }
@@ -125,35 +126,47 @@
     ".aa-x{position:absolute;right:8px;top:8px;z-index:1;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:9px;background:var(--pop-bg,var(--bg,#fff));color:var(--muted,#666);cursor:pointer}.aa-x svg{width:18px;height:18px}.aa-x:hover{background:var(--surface-2,#eee);color:inherit}.aa button:focus-visible,.aa a:focus-visible{outline:2px solid var(--hi,var(--ink,#000));outline-offset:2px}" +
     ".aa-log{position:relative;max-height:min(520px,58vh);overflow-y:auto;overscroll-behavior:contain;padding:16px 20px 8px}" +
     ".aa-q{margin:0 34px 6px 0;font-weight:700;overflow-wrap:anywhere;white-space:pre-wrap}.aa-a+.aa-q{margin-top:14px;padding-top:16px;border-top:1px solid var(--nb,var(--line,#ddd))}" +
-    ".aa-a{overflow-wrap:anywhere}.aa-a p{margin:0 0 10px}.aa-a ul,.aa-a ol{margin:0 0 10px;padding-left:22px}.aa-a.err{padding-bottom:10px;color:var(--bad,#c62828)}.aa-a.wait{padding-bottom:10px;color:var(--muted,#666)}" +
+    ".aa-a{overflow-wrap:anywhere}.aa-a p{margin:0 0 10px}.aa-a ul,.aa-a ol{margin:0 0 10px;padding-left:22px}.aa-a.err{padding-bottom:10px;color:var(--bad,#c62828)}.aa-a.none,.aa-a.wait{padding-bottom:10px;color:var(--muted,#666)}" +
     ".aa-c{display:inline-grid;place-items:center;min-width:19px;height:19px;margin:0 1px 0 3px;padding:0 5px;border-radius:99px;background:color-mix(in srgb,var(--hi,#0a66c2) 22%,transparent);color:inherit;font-size:11.5px;font-weight:700;line-height:1;text-decoration:none;vertical-align:2px}" +
     ".aa-a .aa-s{display:grid;gap:6px;margin:0 0 10px;padding:0;list-style:none}.aa-s li{display:flex;align-items:center;gap:6px;font-size:14px}.aa-s a:not(.aa-c){color:var(--link,inherit)}.aa-s small{color:var(--muted,#666)}";
   document.head.appendChild(css);
 
   /* o.only(id): which notes to look in. o.go(src): opens one of them without leaving the page. o.none: what to say when nothing fits.
+     o.state(s): called as it goes: look, read, talk, done, none, bad, or "" once closed. o.pic(src, n): a picture for a source, with its number once there is an answer; with it, what is being read shows while waiting, and an answer can be copied.
      ask(q) again while it's open goes on with what was asked before; close() forgets it. */
   function mount(at, o) {
     o = o || {}; at.classList.add("aa"); at.hidden = true;
     at.innerHTML = '<button type="button" class="aa-x" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="aa-log" aria-live="polite"></div>';
-    var log = $(".aa-log", at), msgs = [], ctrl = null;
+    var log = $(".aa-log", at), msgs = [], ctrl = null, say = function (x) { if (o.state) o.state(x); };
     function paint(m) {
-      var e = m.el; e.className = "aa-a" + (m.err ? " err" : !m.a ? " wait" : ""); e.textContent = "";
-      if (m.err || !m.a) { e.textContent = m.err || "Searching\u2026"; return; }
-      e.append(clean(m.a, m.src));
-      var u = m.busy ? [] : used(m); if (!u.length) return;
-      var ul = document.createElement("ul"); ul.className = "aa-s";
+      var e = m.el; e.className = "aa-a" + (m.none ? " none" : m.err ? " err" : !m.a ? " wait" : ""); e.textContent = "";
+      if (m.err || !m.a) {
+        var S = one(m.src), n = S.length; e.textContent = m.err || (o.pic && n ? "Reading " + (n === 1 ? "one page" : n + " pages") : "Searching") + (o.pic ? "" : "\u2026");
+        if (o.pic && !m.err && n) { var r = document.createElement("div"); r.className = "aa-r"; S.forEach(function (s) { r.append(o.pic(s)); }); e.append(r); } if (o.pic && m.err && !m.none) e.append(tool("Try again", "M20 11a8 8 0 1 0-2.3 6.200M20 4.500V11h-6.500", function () { ask(m.q); }));
+        return;
+      }
+      var num = o.pic ? {} : null; e.append(clean(m.a, m.src, num));
+      var u = m.busy ? [] : used(m), ul = document.createElement("ul"); ul.className = "aa-s";
+      if (o.pic) { /* each source once */
+        one(u.map(function (x) { return x.p; })).sort(function (a, b) { return num[a.key] - num[b.key]; }).forEach(function (s) { var li = document.createElement("li"), a = link(s, "", "aa-p"); a.removeAttribute("title"); a.append(o.pic(s, num[s.key]), document.createElement("span")); a.lastChild.textContent = s.title; li.append(a); ul.append(li); }); if (u.length) e.append(ul);
+        if (!m.busy) e.append(tool("Copy", "M9 9h11v11H9zM15 9V4H4v11h5", function (b) { var t = document.createElement("div"); t.append(clean(m.a.replace(/\s*\[[\d\s,]+\]/g, ""), [])); t.style.cssText = "position:fixed;left:-9999px;white-space:pre-wrap"; document.body.append(t); var x = t.innerText.trim(); t.remove(); navigator.clipboard.writeText(x).then(function () { b.classList.add("ok"); b.querySelector("path").setAttribute("d", "M5 12.5l4.5 4.5L19 7"); }, function () {}); }));
+        return;
+      }
+      if (!u.length) return;
       u.forEach(function (x) { var li = document.createElement("li"); li.append(link(x.p.src, x.n, "aa-c"), link(x.p.src, x.p.src.title, "")); if (x.p.src.kind === "note") li.insertAdjacentHTML("beforeend", "<small>Note</small>"); ul.append(li); });
       e.append(ul);
     }
+    function one(L) { var had = {}; return L.map(function (p) { return p.src; }).filter(function (s) { return !had[s.key] && (had[s.key] = 1); }); }
+    function tool(name, d, f) { var b = document.createElement("button"); b.type = "button"; b.className = "aa-b"; b.setAttribute("aria-label", name); b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d.replace(/(\.\d)00/g, "$1") + '"/></svg>'; b.addEventListener("click", function () { f(b); }); return b; }
     function ask(q) {
       if (ctrl) ctrl.abort(); q = q.slice(0, 600);
       var past = msgs.filter(function (m) { return m.a && !m.err; }), last = past[past.length - 1], me = ctrl = new AbortController();
       var m = { q: q, a: "", src: [], busy: true, el: document.createElement("div") }; msgs.push(m); at.hidden = false;
-      log.insertAdjacentHTML("beforeend", '<div class="aa-q">' + esc(q) + "</div>"); var head = log.lastChild; log.append(m.el); paint(m); log.scrollTop = head.offsetTop - 14;
+      log.insertAdjacentHTML("beforeend", '<div class="aa-q">' + esc(q) + "</div>"); var head = log.lastChild; log.append(m.el); paint(m); say("look"); log.scrollTop = head.offsetTop - 14;
       search(q, last ? last.q : "", o.only).then(function (src) {
         if (me.signal.aborted) return;
         m.src = src;
-        if (!src.length) { m.err = o.none || "Nothing about that in your notes or lessons."; return; }
+        if (src.length) { paint(m); say("read"); } if (!src.length) { m.none = true; m.err = o.none || "Nothing about that in your notes or lessons."; return; }
         return fetch("/api/ask-all", { method: "POST", headers: { "Content-Type": "application/json" }, signal: me.signal, body: JSON.stringify({ ask: q,
           sources: src.map(function (p) { return { kind: p.src.kind, title: p.src.title, text: p.text }; }),
           history: past.slice(-3).map(function (x) { return { q: x.q, a: x.a.replace(/<[^>]*>|\[[\d\s,]+\]/g, " ") }; }) }) }).then(function (r) {
@@ -163,14 +176,14 @@
             return rd.read().then(function (c) {
               buf += c.done ? "" : dec.decode(c.value, { stream: true }); var L = buf.split("\n"); buf = c.done ? "" : L.pop();
               L.forEach(function (l) { if (l.indexOf("data:") !== 0) return; try { JSON.parse(l.slice(5)).candidates[0].content.parts.forEach(function (p) { m.a += p.text || ""; }); } catch (e) { /* a broken line */ } });
-              paint(m); log.scrollTop = Math.max(log.scrollTop, head.offsetTop - 14); if (!c.done) return pump();
+              if (m.a && !m.on) { m.on = true; say("talk"); } paint(m); log.scrollTop = Math.max(log.scrollTop, head.offsetTop - 14); if (!c.done) return pump();
             });
           })();
         }).then(function () { if (!m.a) throw new Error("The AI couldn't answer right now."); });
       }).catch(function (e) { if (!me.signal.aborted) m.err = e instanceof TypeError ? "No connection." : e.message; })
-        .then(function () { if (me.signal.aborted && !m.a) m.err = "Stopped."; m.busy = false; if (ctrl === me) ctrl = null; paint(m); log.scrollTop = Math.max(log.scrollTop, head.offsetTop - 14); });
+        .then(function () { if (me.signal.aborted && !m.a) m.err = "Stopped."; m.busy = false; if (ctrl === me) { ctrl = null; say(m.none ? "none" : m.err ? "bad" : "done"); } paint(m); log.scrollTop = Math.max(log.scrollTop, head.offsetTop - 14); });
     }
-    function close() { if (ctrl) ctrl.abort(); ctrl = null; msgs = []; log.textContent = ""; at.hidden = true; }
+    function close() { if (ctrl) ctrl.abort(); ctrl = null; msgs = []; log.textContent = ""; at.hidden = true; say(""); }
     at.addEventListener("click", function (e) {
       if (e.target.closest(".aa-x")) { close(); if (o.closed) o.closed(); return; }
       var a = e.target.closest("a[href]"); if (!a || !o.go || e.metaKey || e.ctrlKey || e.shiftKey) return;

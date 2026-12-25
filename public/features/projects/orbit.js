@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   var MOST = 26, SPEED = 3.2e-6, SIZES = [1, .88, .76, .66, .58], ans = document.getElementById("ans"), sky = document.getElementById("sky"), rings = document.getElementById("rings"), find = document.getElementById("find"), helm = document.getElementById("helm"), page = document.querySelector(".hm-page");
-  var list = [], opts = {}, turn = .06, sig = "", card = null, open = null, bye = 0, W = 0, H = 0, R = [], flat = false, last = 0, D = 0, found = [], from = {}, gone = 0, calm = matchMedia("(prefers-reduced-motion:reduce)");
+  var list = [], opts = {}, turn = .06, sig = "", card = null, open = null, bye = 0, W = 0, H = 0, R = [], flat = false, last = 0, D = 0, found = [], wings = false, from = {}, gone = 0, calm = matchMedia("(prefers-reduced-motion:reduce)");
 
   function el(t, c, txt) { var e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; }
   var SHADE = "color-mix(in srgb,var(--c) 60%,#04162b)", FACES = [
@@ -115,21 +115,25 @@
   function close() { clearTimeout(bye); if (!open) return; var c = card; open.el.classList.remove("on"); open = card = null; c.remove(); }
   function away() { clearTimeout(bye); bye = setTimeout(function () { if (opts.still && opts.still()) return away(); if (open && !open.box) close(); }, 280); }
 
-  /* what was found, all around the helmet: the best on top and the biggest, then on clockwise. Each comes flying from its project */
-  function fan(els, by) {
-    if (els) { found = els; from = by; } if (!found.length || !sky.clientWidth) return;
-    var n = found.length, F = Math.max(.7, Math.min(1.1, H / 690)), rx = Math.min(W / 2 - 84, Math.max(D + 150, W * .35)), ry = H / 2 - 30 * F - 42;
+  /* what was found, all around the helmet: the best on top and the biggest, then on down both sides. Each comes flying from its project */
+  function fan(els, by, wide) {
+    if (els) { found = els.filter(function (e) { return !e.matches(".ask,.new"); }); from = by; wings = wide; } if (!found.length || !sky.clientWidth) return;
+    var n = found.length, F = Math.max(.7, Math.min(1.1, H / 690)), rx = Math.min(W / 2 - 84, Math.max(D + 150, W * .35)), ry = H / 2 - 30 * F - 50;
+    /* while searching: plates on both sides of the helmet, like the wings of the satellite. An odd one goes on top, if there is room */
+    var gap = Math.max(D * .72 + 22, 160), w = Math.floor(Math.min(430, W / 2 - gap - 4)), h = 84, top = n % 2 && Math.floor(n / 2) * h / 2 <= D * .62 + 14 && H / 2 - D * .62 >= h + 18 ? 1 : 0, rows = Math.ceil((n - top) / 2);
     found.forEach(function (e, i) {
-      e.style.setProperty("--s", Math.round(flat ? 46 : F * Math.max(44, 64 - i * 3)) + "px"); if (flat) { e.style.transform = ""; return; }
-      var a = i / n * TURN - Math.PI / 2, to = "translate(" + (W / 2 + Math.cos(a) * rx).toFixed(1) + "px," + (H / 2 + Math.sin(a) * ry - 8).toFixed(1) + "px)";
-      if (!e.style.transform && !calm.matches) { var b = list.filter(function (x) { return x.on && (x.ids || []).indexOf(from[e.id]) >= 0; })[0]; e.style.transition = "none"; e.style.transform = b ? "translate(" + b.x + "px," + b.y + "px)" : "translate(" + W / 2 + "px," + H / 2 + "px)"; e.offsetWidth; e.style.transition = ""; }
+      e.style.setProperty("--s", Math.round(flat ? 46 : F * Math.max(44, 64 - i * 3)) + "px"); if (flat) { e.style.transform = e.style.width = ""; return; }
+      var a = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (n > 5 ? TURN / n : .96) - Math.PI / 2, to = "translate(" + (W / 2 + Math.cos(a) * rx).toFixed(1) + "px," + (H / 2 + Math.sin(a) * ry - 14).toFixed(1) + "px)", mx = 0, my = 0;
+      e.style.width = wings ? w + "px" : ""; if (wings) { var k = i - top, row = Math.floor(k / 2); mx = w / 2; my = h / 2 - 5; to = k < 0 ? "translate(" + (W / 2 - mx) + "px," + (H / 2 - D * .62 - h - 12).toFixed(1) + "px)" : "translate(" + (W / 2 + (k % 2 ? gap : -gap - w)).toFixed(1) + "px," + (H / 2 - rows * h / 2 + row * h + 5).toFixed(1) + "px)"; }
+      if (!e.style.transform && !calm.matches) { var b = list.filter(function (x) { return x.on && (x.ids || []).indexOf(from[e.id]) >= 0; })[0]; e.style.transition = "none"; e.style.transform = "translate(" + ((b ? b.x : W / 2) - mx) + "px," + ((b ? b.y : H / 2) - my) + "px)"; e.offsetWidth; e.style.transition = ""; }
       e.style.transform = to;
     });
   }
   function room() { return flat ? 15 : Math.max(8, Math.min(12, Math.floor(H / 48))); }
+  function seats() { return flat ? 15 : Math.max(4, Math.min(12, Math.floor(H / 84) * 2)); }
   function wake() {
     var here = find.contains(document.activeElement); sky.classList.toggle("open", here || !ans.hidden); find.querySelector("u").getAnimations().forEach(function (a) { a.updatePlaybackRate(here ? 4 : 1); }); clearTimeout(gone);
-    var box = document.getElementById("hits"); if (box.hidden) gone = setTimeout(function () { box.replaceChildren(); found = []; }, 260); /* once they have faded: next time they fly in again */
+    var box = document.getElementById("hits"); if (box.hidden) gone = setTimeout(function () { if (box.hidden) { box.replaceChildren(); found = []; } }, 260); /* once they have faded: next time they fly in again */
   }
   find.addEventListener("focusin", function () { close(); wake(); }); find.addEventListener("focusout", function () { setTimeout(wake, 0); }); new MutationObserver(wake).observe(ans, { attributes: true, attributeFilter: ["hidden"] });
 
@@ -147,5 +151,5 @@
   new MutationObserver(again).observe(document.documentElement, { attributes: true, attributeFilter: ["data-look"] }); if (document.fonts) document.fonts.addEventListener("loadingdone", again);
   requestAnimationFrame(tick);
 
-  window.HomeOrbit = { draw: draw, fan: fan, room: room, ball: function (c, i) { return ball({ c: c }, "h" + i); }, look: look };
+  window.HomeOrbit = { draw: draw, fan: fan, room: room, seats: seats, ball: function (c, i) { return ball({ c: c }, "h" + i); }, look: look };
 })();

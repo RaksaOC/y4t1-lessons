@@ -70,7 +70,7 @@
   function paint() {
     var L = all(), G = groups(), first = StudyHubSync.first(), none = !!first && !G.length && L.length === 1 && !L[0].notes.length, g = G.filter(function (x) { return x.id === inG; })[0], head = $("ph"), h = el("h2"), n = el("button", "pj-new"); if (!g) inG = "";
     if (naming && document.activeElement === naming.i) { naming.late = true; return; } /* a name is being typed: later */
-    shut(); var home = !g && !inAll; document.querySelector(".hm-page").classList.toggle("home", home); $("hero").hidden = !home; $("projects").hidden = home; $("view").setAttribute("href", home ? "#all" : "#"); $("view").lastElementChild.textContent = home ? "All projects" : "Home"; $("view").querySelector("path").setAttribute("d", home ? TILES : HOUSE); document.title = (g ? g.n + " \u00b7 " : "") + "Spacebar"; if (home) { $("recent").hidden = true; orbit(L, G, none && first); if (document.activeElement === q || !hits.hidden) find(); return; } recent(L);
+    if (menu && !menu.m.matches(".hm-pad")) shut(); var home = !g && !inAll; document.querySelector(".hm-page").classList.toggle("home", home); $("hero").hidden = !home; $("projects").hidden = home; $("view").setAttribute("href", home ? "#all" : "#"); $("view").lastElementChild.textContent = home ? "All projects" : "Home"; $("view").querySelector("path").setAttribute("d", home ? TILES : HOUSE); document.title = (g ? g.n + " \u00b7 " : "") + "Spacebar"; if (home) { $("recent").hidden = true; orbit(L, G, none && first); if (document.activeElement === q || !hits.hidden) find(); return; } recent(L);
     if (g) { var up = el("a", "", "Projects"); up.href = "#all"; dropOn(up, ""); h.appendChild(up); h.appendChild(document.createTextNode(g.n)); } else h.textContent = "Projects";
     var tl = document.createElement("img"); tl.src = "/features/tidy/tidy.svg"; tl.alt = ""; head.replaceChildren(h); if (!g) { var nf = el("button", "btn hm-sort"); nf.type = "button"; nf.title = "New folder"; nf.setAttribute("aria-label", "New folder"); nf.appendChild(svg(FPLUS)); nf.addEventListener("click", function () { nameGroup(null); }); head.appendChild(nf); }
     var so = el("button", "btn hm-sort"); so.type = "button"; so.title = "Sort"; so.setAttribute("aria-label", "Sort projects"); so.setAttribute("aria-haspopup", "menu"); so.appendChild(svg(SORT)); head.appendChild(so);
@@ -98,7 +98,7 @@
     grid.firstChild.style.gridColumn = "1/-1";
   }
   addEventListener("hub-first", function () { soon(); });
-  function route() { var m = /^#f=([\w-]+)$/.exec(location.hash); inG = m ? m[1] : ""; inAll = location.hash === "#all"; paint(); document.querySelector(".hm-page").scrollTop = 0; }
+  function route() { var m = /^#f=([\w-]+)$/.exec(location.hash); inG = m ? m[1] : ""; inAll = location.hash === "#all"; shut(); paint(); document.querySelector(".hm-page").scrollTop = 0; }
   addEventListener("hashchange", route);
 
   /* ---------- folders of projects ---------- */
@@ -195,44 +195,60 @@
   /* besides its words, a note is found by its project, by what it is and by when it was edited: "slides thesis", "yesterday", "this week" */
   function tags(n) { var d = new Date().setHours(0, 0, 0, 0), t = +n.updated || 0; return (n.kind === "deck" ? "slides slide" : n.kind === "lesson" ? "lesson lessons" : n.kind === "canvas" ? "canvas drawing" : "") + (t >= d ? " today this week" : t >= d - 864e5 ? " yesterday this week" : t >= d - 6 * 864e5 ? " this week" : t >= d - 13 * 864e5 ? " last week" : ""); }
   function find() {
-    var v = q.value.replace(/\s+/g, " ").trim(), W = v.toLowerCase().split(" "), out = []; hits.hidden = document.activeElement !== q || !$("ans").hidden; q.setAttribute("aria-expanded", String(!hits.hidden)); if (hits.hidden) return;
-    var L = all(), has = function (t, own) { t = t.toLowerCase(); own = own ? own.split(" ") : []; return W.every(function (w) { return t.indexOf(w) >= 0 || own.indexOf(w) >= 0; }); };
-    var note = function (n) { out.push({ href: "notes?note=" + encodeURIComponent(n.id), name: String(n.title || "").trim() || "Untitled", side: v ? n._p.n : ago(n.updated), c: n._p.c, from: n._p.id, d: PAGE }); };
+    var v = q.value.replace(/\s+/g, " ").trim(), low = v.toLowerCase().replace(/[?!.,]+(?= |$)/g, ""), W = low.split(" ").filter(function (w) { return w && !SMALL.test(w); }), out = []; hits.hidden = document.activeElement !== q || !$("ans").hidden; q.setAttribute("aria-expanded", String(!hits.hidden)); if (hits.hidden) return; if (!W.length) W = low.split(" ");
+    bar.classList.toggle("long", v.length > 24); var L = all(), has = function (t, own) { t = t.toLowerCase(); own = own ? own.split(" ") : []; return W.every(function (w) { return t.indexOf(w) >= 0 || own.indexOf(w) >= 0; }); };
+    var note = function (n) { var t = String(n.title || "").trim() || "Untitled"; out.push({ href: "notes?note=" + encodeURIComponent(n.id), name: t, at: v && n._p.n, side: v && !has(t) && bit(TXT[n.id].t, W) || ago(n.updated).replace(/ /g, "\u00a0"), c: n._p.c, from: n._p.id, d: n.kind === "lesson" ? BOOK : PAGE }); };
     var ns = [].concat.apply([], L.map(function (p) { return p.notes; })).sort(function (a, b) { return b.updated - a.updated; }), room = HomeOrbit.room();
-    if (!v) { ns.slice(0, room).forEach(note); return list(out); } /* nothing typed yet: what was edited last */
-    var titled = [], inside = []; ns.forEach(function (n) { if (has(String(n.title || ""))) return titled.push(n); var c = TXT[n.id]; if (!c || c.u !== n.updated) c = TXT[n.id] = { u: n.updated, t: plain(n.html) }; if (has(n.title + " " + n._p.n + " " + c.t, tags(n))) inside.push(n); });
-    out.push({ href: "#ask", key: "ask", name: "Ask AI", side: "Press Enter", d: ASK }); /* what Enter does when nothing is picked */
-    groups().filter(function (g) { return has(g.n); }).slice(0, 2).forEach(function (g) { out.push({ href: "#f=" + g.id, name: g.n, side: "Folder", c: g.c || "#d3cdbd", d: FOLD }); });
-    L.filter(function (p) { return has(p.n); }).slice(0, 3).forEach(function (p) { out.push({ href: "notes?project=" + (p.id || "home"), name: p.n, side: "Project", c: p.c, from: p.id, d: FOLD }); });
-    var F = FILES.filter(function (f) { return !f.att && !f.trashed && has(f.name); }).slice(0, 3); titled.concat(inside).slice(0, Math.max(3, room - 1 - out.length - F.length)).forEach(note);
-    F.forEach(function (f) { out.push({ href: "notes?file=" + encodeURIComponent(f.id), name: f.name, side: "File", c: "#d3cdbd", d: PAGE }); });
-    out.push({ href: fresh("blank", v), key: "new", name: v, side: "New note", d: PLUS }); list(out);
+    if (!v) { ns.slice(0, room - 1).forEach(note); if (out.length > 5 && out.length % 2 === 0) out.pop(); /* an even ring has a planet under the foot of the helmet */ if (!ns.length) out.push({ href: fresh("blank"), key: "new", name: "New note", d: PLUS }); mood(""); return list(out, []); } /* nothing typed yet: what was edited last */
+    var titled = [], inside = [], some = []; ns.forEach(function (n) { var c = TXT[n.id]; if (!c || c.u !== n.updated) c = TXT[n.id] = { u: n.updated, t: plain(n.html) }; if (has(String(n.title || ""))) return titled.push(n); if (has(n.title + " " + n._p.n + " " + c.t, tags(n))) return inside.push(n);
+      var t = (" " + n.title + " " + c.t).toLowerCase(), k = W.filter(function (w) { return w.length > 3 && t.indexOf(" " + w) >= 0; }).length; if (k) some.push([k, n]); });
+    var first = function (t) { t = " " + t.toLowerCase(); return W.some(function (w) { return t.indexOf(" " + w) >= 0; }) ? 0 : 1; }; titled.sort(function (a, b) { return first(a.title) - first(b.title); }); /* a word that starts with it, before one that only has it inside */
+    var part = !titled.length && !inside.length; if (part) inside = some.sort(function (a, b) { return b[0] - a[0]; }).slice(0, 5).map(function (x) { return x[1]; }); /* nothing has every word: what has most of them */
+    out.push({ href: "#ask", key: "ask", name: "Ask AI", d: ASK });
+    groups().filter(function (g) { return has(g.n); }).slice(0, 2).forEach(function (g) { out.push({ href: "#f=" + g.id, name: g.n, at: "Folder", side: "", c: g.c || "#d3cdbd", d: FOLD }); });
+    L.filter(function (p) { return has(p.n); }).sort(function (a, b) { return first(a.n) - first(b.n); }).slice(0, 3).forEach(function (p) { out.push({ href: "notes?project=" + (p.id || "home"), name: p.n, at: "Project", side: plural(p.notes.length, "note"), c: p.c, from: p.id, d: FOLD }); });
+    var F = FILES.filter(function (f) { return !f.att && !f.trashed && has(f.name); }).slice(0, 3); titled.concat(inside).slice(0, Math.max(3, HomeOrbit.seats() + 1 - out.length - F.length)).forEach(note);
+    F.forEach(function (f) { out.push({ href: "notes?file=" + encodeURIComponent(f.id), name: f.name, at: "File", side: "", c: "#d3cdbd", d: PAGE }); });
+    var n = out.length - 1; out.push({ href: fresh("blank", v), key: "new", name: "New note", d: PLUS }); mood(n ? "glad" : "lost");
+    if (pick < 0) pick = n && !(part && !/^(Project|Folder|File)$/.test(out[1].at) || /\?$/.test(v) || ASKS.test(low) || low.split(" ").length > 5) ? 1 : 0; /* Enter: a question goes to the AI, anything else opens what fits best */
+    list(out, W);
   }
+  var SMALL = /^(a|an|the|of|to|in|on|at|by|for|and|or|but|is|are|was|were|be|it|its|this|that|these|those|as|with|from|about|than|then|so|if|do|does|did|can|could|should|would|will|have|has|had|i|me|my|we|our|you|your|what|which|who|whom|whose|when|where|why|how|tell|explain|describe|give|show|please|notes?|write|wrote)$/, ASKS = /^(what|which|who|whom|whose|when|where|why|how|is|are|was|were|do|does|did|can|could|should|would|will|tell|explain|describe|compare|summari[sz]e|give|ask)\b/;
+  /* the words around the first one that was found */
+  function bit(t, W) { var l = t.toLowerCase(), at = Math.min.apply(null, W.map(function (w) { var i = l.indexOf(w); return i < 0 ? 1e9 : i; })); if (at > 1e8) return ""; var from = at < 26 ? 0 : l.lastIndexOf(" ", at - 14) + 1; return (from ? "\u2026\u2060" : "") + t.slice(from, from + 90).trim(); }
+  /* a text with the found words marked */
+  function marked(e, t, W) { e.replaceChildren(); var R = W.filter(function (w) { return w.length > 1; }).map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }); if (!R.length) return e.append(t); t.split(new RegExp("(" + R.join("|") + ")", "ig")).forEach(function (x, i) { if (i % 2) e.appendChild(el("mark", "", x)); else if (x) e.append(x); }); }
+  /* the face of the helmet: glad, lost, busy or talk */
+  function mood(m) { helm.dataset.mood = m; }
   /* what was found flies in around the helmet (orbit.js); what stays found stays the same planet and only moves */
   var ASK = "M4 5.5h16v11H11L6.5 20v-3.5H4zM8.5 11h.01M12 11h.01M15.5 11h.01";
-  function list(out) {
-    var was = {}, from = {}; [].forEach.call(hits.children, function (a) { was[a.dataset.key] = a; }); pick = Math.min(pick, out.length - 1); /* -1: none, so Enter asks */
+  function list(out, W) {
+    hits.classList.toggle("wings", !!W.length);     var was = {}, from = {}; [].forEach.call(hits.children, function (a) { was[a.dataset.key] = a; }); pick = Math.min(pick, out.length - 1);
     var els = out.map(function (x, i) {
       var k = x.key || x.href, a = was[k]; if (!a) {
-        a = el("a", "ht" + (x.key ? " " + x.key : "")); a.dataset.key = k; a.tabIndex = -1; a.draggable = false; a.setAttribute("role", "option"); var s = el("span"), m = el("em"); if (x.key === "new") s.innerHTML = '<svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="var(--bg)" stroke="currentColor" stroke-width="4" stroke-dasharray="10 9"/></svg>'; else if (!x.key) { a.style.setProperty("--c", x.c); s.innerHTML = HomeOrbit.ball(x.c, i); } s.appendChild(svg(x.d)); a.appendChild(s); m.appendChild(el("b")); m.appendChild(el("small")); a.appendChild(m);
+        a = el("a", "ht" + (x.key ? " " + x.key : "")); a.dataset.key = k; a.tabIndex = -1; a.draggable = false; a.setAttribute("role", "option"); var s = el("span"), m = el("em"); if (!x.key) { a.style.setProperty("--c", x.c); s.innerHTML = HomeOrbit.ball(x.c, i); } s.appendChild(svg(x.d)); a.appendChild(s); m.appendChild(el("b")); if (!x.key) m.appendChild(el("small")); a.appendChild(m);
         a.addEventListener("pointerdown", function (e) { e.preventDefault(); }); a.addEventListener("click", function (e) { if (k === "ask") { e.preventDefault(); return askAll(); } if (a.getAttribute("href")[0] === "#") { q.value = ""; q.blur(); } });
       }
-      a.id = "hit" + i; a.href = x.href; a.querySelector("b").textContent = x.name; a.querySelector("small").textContent = x.side; from[a.id] = x.from; return a;
+      a.id = "hit" + i; a.href = x.href; marked(a.querySelector("b"), x.name, x.key ? [] : W); if (!x.key) { var sm = a.querySelector("small"); marked(sm, x.side, W); if (x.at) sm.prepend(el("i", "", x.at)); } from[a.id] = x.from; return a;
     });
-    if (els.length !== hits.children.length || els.some(function (e, i) { return hits.children[i] !== e; })) { [].slice.call(hits.children).forEach(function (e) { if (els.indexOf(e) < 0) e.remove(); }); els.forEach(function (e, i) { if (hits.children[i] !== e) hits.insertBefore(e, hits.children[i] || null); }); } HomeOrbit.fan(els, from); mark();
+    if (els.length !== hits.children.length || els.some(function (e, i) { return hits.children[i] !== e; })) { [].slice.call(hits.children).forEach(function (e) { if (els.indexOf(e) < 0) e.remove(); }); els.forEach(function (e, i) { if (hits.children[i] !== e) hits.insertBefore(e, hits.children[i] || null); }); } HomeOrbit.fan(els, from, !!W.length); mark();
   }
-  function mark() { if (pick < 0) q.removeAttribute("aria-activedescendant"); [].forEach.call(hits.children, function (a, i) { a.setAttribute("aria-selected", i === pick); if (i === pick) { a.scrollIntoView({ block: "nearest" }); q.setAttribute("aria-activedescendant", a.id); } }); }
+  function mark(go) { if (pick < 0) q.removeAttribute("aria-activedescendant"); [].forEach.call(hits.children, function (a, i) { a.setAttribute("aria-selected", i === pick); if (i === pick) { if (go) a.scrollIntoView({ block: "nearest" }); q.setAttribute("aria-activedescendant", a.id); } }); }
   function tap() { [bar, helm].forEach(function (e) { e.classList.add("tap"); setTimeout(function () { e.classList.remove("tap"); }, 110); }); }
-  q.addEventListener("input", function () { pick = -1; find(); }); q.addEventListener("focus", find); q.addEventListener("blur", function () { hits.hidden = true; q.setAttribute("aria-expanded", "false"); });
-  q.addEventListener("keydown", function (e) { var n = hits.children.length; if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !hits.hidden && n) { e.preventDefault(); pick = pick < 0 ? (e.key === "ArrowDown" ? 0 : n - 1) : (pick + (e.key === "ArrowDown" ? 1 : -1) + n) % n; mark(); } if (e.key === "Escape") { if (q.value) { q.value = ""; find(); } else if (!$("ans").hidden) ans.close(); else q.blur(); } if (e.key === " " && !e.isComposing) tap(); });
+  q.addEventListener("input", function () { pick = -1; find(); }); q.addEventListener("focusin", function () { find(); need(AI).catch(function () {}); }); q.addEventListener("focusout", function () { if (document.activeElement === q) return; /* only the window lost the focus */ hits.hidden = true; q.setAttribute("aria-expanded", "false"); });
+  q.addEventListener("keydown", function (e) { var n = hits.children.length; if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !hits.hidden && n) { e.preventDefault(); pick = pick < 0 ? (e.key === "ArrowDown" ? 0 : n - 1) : (pick + (e.key === "ArrowDown" ? 1 : -1) + n) % n; mark(true); } if (e.key === "Escape") { if (q.value) { q.value = ""; find(); } else if (!$("ans").hidden) ans.close(); else q.blur(); } if (e.key === " " && !e.isComposing) tap(); });
   /* Enter opens the row chosen with the arrows, and with none chosen asks: the answer, from every note and lesson, comes in a box under the bar (ask-all.js) */
   var ans = null; bar.addEventListener("submit", function (e) {
     e.preventDefault(); if (!hits.hidden && hits.children[pick]) return hits.children[pick].click(); askAll();
   });
+  var AI = ["/features/lessons/lesson-format.js", "/features/lessons/lesson-store.js", "/features/ask/ask-all.js"], MOOD = { look: "busy", read: "busy", talk: "talk", done: "glad", none: "lost", bad: "lost" };
   function askAll() {
-    var v = q.value.replace(/\s+/g, " ").trim(); if (!v) return q.focus();
-    need(["/features/lessons/lesson-format.js", "/features/lessons/lesson-store.js", "/features/ask/ask-all.js"]).then(function () { q.value = ""; find(); if (matchMedia("(pointer:coarse)").matches) q.blur(); else q.focus(); ans = ans || AskAll.mount($("ans"), { closed: function () { q.focus(); } }); ans.ask(v); find(); }).catch(function () { toast("No connection."); });
+    var v = q.value.replace(/\s+/g, " ").trim(); if (!v) return q.focus(); mood("busy");
+    need(AI).then(function () { q.value = ""; bar.classList.remove("long"); ans = ans || AskAll.mount($("ans"), { closed: function () { q.focus(); }, pic: source, state: function (s) { mood(MOOD[s] || ""); q.placeholder = s ? "Ask more" : "Search or ask AI"; } }); ans.ask(v); find(); if (matchMedia("(pointer:coarse)").matches) q.blur(); else q.focus(); }).catch(function () { mood("lost"); toast("No connection."); });
   }
+  /* where an answer comes from: the planet of its project, or a book for a lesson */
+  function source(s, k) { var e = el("i", "hm-src"), p = all().filter(function (p) { return p.notes.some(function (n) { return n.id === s.id; }); })[0], c = p ? p.c : "#ffc24a"; e.style.setProperty("--c", c); e.innerHTML = HomeOrbit.ball(c, "s" + (source.n = (source.n || 0) + 1)); e.appendChild(k ? el("b", "", k) : svg(s.kind === "note" ? PAGE : BOOK)); return e; }
+  var BOOK = "M12 6.5C10 5 7.5 4.5 4.5 4.5v13c3 0 5.5.5 7.5 2 2-1.5 4.5-2 7.5-2v-13c-3 0-5.5.5-7.5 2zM12 6.5v13";
   bar.addEventListener("pointerdown", function (e) { if (e.target !== q) { e.preventDefault(); tap(); q.focus(); } });
   helm.addEventListener("mousedown", function (e) { e.preventDefault(); }); helm.addEventListener("click", function () { tap(); if (!$("sky").classList.contains("open")) return q.focus(); q.value = ""; if (!$("ans").hidden) ans.close(); q.blur(); }); /* once to search, once more to go back. On the click: on a phone the helmet makes way, and the tap would land on what comes in its place */
   /* the space bar of the real keyboard goes there too, and so does whatever is typed on the page */
