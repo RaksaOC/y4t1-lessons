@@ -1,12 +1,12 @@
 import { guestLimit, json, refuse } from "@/server/core/guard";
 import { aiReady, streamAI, type Content } from "@/server/ai/llm";
+import { QUICK } from "@/server/ai/models";
 import { aiUse } from "@/server/ai/usage";
 
 /* "Ask first": streams the AI's answer back as server-sent events (Gemini, or Groq when Gemini fails).
    The page sends the same body it would send to Gemini; the server fixes the model and caps the size. */
 export const dynamic = "force-dynamic";
 
-const ASK_MODEL = "gemini-3.5-flash-lite";
 const MAX_BODY = 600_000; // page context (~90k chars) plus a short recorded question
 
 type Part = { text?: string; inlineData?: { mimeType?: string; data?: string } };
@@ -32,5 +32,5 @@ export async function POST(req: Request): Promise<Response> {
   if (!contents.length) return json({ error: { message: "Empty question" } }, 400);
 
   const system = clean(body.systemInstruction?.parts).map((p) => p.text ?? "").join("\n");
-  return streamAI({ use: aiUse(req, "ask", contents.some((c) => c.parts.some((p) => p.inlineData)) ? "spoken" : "typed"), system, contents, maxTokens: 300, temperature: 0.4, geminiModel: ASK_MODEL });
+  return streamAI({ use: aiUse(req, "ask", contents.some((c) => c.parts.some((p) => p.inlineData)) ? "spoken" : "typed"), system, contents, maxTokens: 300, temperature: 0.4, geminiModel: QUICK });
 }

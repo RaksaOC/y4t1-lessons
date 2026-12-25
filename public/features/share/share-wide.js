@@ -46,7 +46,7 @@
     function add(b) { return Promise.resolve(b).then(function (b) { return fetch(api + "&file=1", { method: "PUT", headers: { "content-type": b.type }, body: b }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.file) throw new Error(j.error || "That picture can\u2019t be used."); pics[j.file] = b; return j.file; }); }); }); }
     function ask(d) { return fetch("/api/lesson-make", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ step: "edit", what: d.what, block: d.block, quiz: d.quiz, title: d.title, chapter: d.chapter }) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.error) throw new Error(r.status === 401 ? "Sign in to use the AI." : (j.error && j.error.message) || j.error || "The AI didn\u2019t answer. Try again."); return j; }); }); }
     var past = null; function draw(at) {
-      var steps = past; past = null; if (H) H.close(); H = LessonHost.open(box, { page: "s" + c.id, lesson: L, edit: edit, own: false, space: "share", at: at, y: y, past: steps, pic: pic, on: {
+      var steps = past; past = null; if (H) H.close(); H = LessonHost.open(box, { page: "s" + c.id, lesson: L, edit: edit, own: false, space: "share", at: at, y: y, past: steps, pic: pic, file: n.lesson ? null : function (f) { return api + "&att=" + encodeURIComponent(f); }, on: {
         scroll: function (v) { y = v; }, change: function (l) { L = l; wrote = Date.now(); S.touch(); }, image: add, ask: ask, note: function (d) { c.toast(String(d.text || "").slice(0, 200)); },
         redraw: function (d) { past = d.past; L = d.lesson; y = +d.y || 0; S.touch(); draw(d.at); }, stopped: function () { if (after) { var f = after; after = null; f(); } } } });
     }
@@ -59,7 +59,7 @@
 
   window.ShareWide = { show: function (n, c) {
     var box = document.createElement("div"); box.className = "wide"; document.body.appendChild(box); document.documentElement.classList.add("is-wide"); var wait = HubStates.skeleton("page"); wait.classList.add("pad"); box.appendChild(wait);
-    return need(n.kind === "lesson" ? ["lesson-format", "lesson-store", "lesson-host"] : ["lesson-store"]).then(function () { return (n.kind === "lesson" ? lesson : canvas)(n, c, box); })
+    return need(n.kind === "lesson" ? ["features/lessons/lesson-format", "features/lessons/lesson-store", "features/lessons/lesson-host"] : ["features/lessons/lesson-store"]).then(function () { return (n.kind === "lesson" ? lesson : canvas)(n, c, box); })
       .catch(function (e) { box.remove(); document.documentElement.classList.remove("is-wide"); throw e; }); /* the page behind says so */
   } };
 })();

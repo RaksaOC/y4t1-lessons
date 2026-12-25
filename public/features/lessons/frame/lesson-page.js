@@ -25,7 +25,7 @@
   /* links to a place in the lesson: the frame has no address of its own to change */
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("a[href]"); if (!a || a.isContentEditable || a.closest("[contenteditable=true]")) return; var h = a.getAttribute("href");
-    if (nav.contains(a) && mq.matches) setOpen(false); if (h.charAt(0) !== "#") return; e.preventDefault(); var t = $(decodeURIComponent(h.slice(1))); if (t) { examOff(); t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
+    if (nav.contains(a) && mq.matches) setOpen(false); if (/^file:/i.test(h)) { e.preventDefault(); return window.LESSON && LESSON.tell({ t: "get-file", id: h.slice(5) }); } if (h.charAt(0) !== "#") return; e.preventDefault(); var t = $(decodeURIComponent(h.slice(1))); if (t) { examOff(); t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
   });
 
   /* pictures and slides */

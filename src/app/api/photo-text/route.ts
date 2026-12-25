@@ -1,5 +1,6 @@
 import { json, guestLimit, refuse } from "@/server/core/guard";
 import { aiReady, streamAI } from "@/server/ai/llm";
+import { QUICK } from "@/server/ai/models";
 import { aiUse } from "@/server/ai/usage";
 
 /* Photo to text: a whiteboard, a page of handwriting or a slide becomes editable note HTML. The picture is read and dropped, never stored. */
@@ -22,7 +23,7 @@ export async function POST(req: Request): Promise<Response> {
 
   return streamAI({
     use: aiUse(req, "photo"),
-    geminiModel: "gemini-3.5-flash-lite",
+    geminiModel: QUICK,
     system:
       "You turn a photo of a whiteboard, handwriting, a book page or a slide into text for a student's notes. Write down everything that is written, in reading order and in its own language, and nothing else: no comments about the photo, no summary, no added facts. " +
       "Answer with HTML only, no markdown and no code fences. Use only: p, h2, h3, ul, ol, li, strong, em, u, code, pre, blockquote, br, table, thead, tbody, tr, th, td. Keep the structure: titles as headings, lists as lists, tables as tables, code in <pre>. " +

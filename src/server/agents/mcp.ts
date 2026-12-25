@@ -4,7 +4,8 @@
 import { createHash } from "node:crypto";
 import { publish } from "@/server/core/bus";
 import { getDb } from "@/server/core/db";
-import { FILE_TYPE, fileName, MAX_FILE, newTicket, saveFile, typeOf } from "@/server/files/files";
+import { FILE_TYPE, fileName, isPic, newTicket, saveFile, typeOf } from "@/server/files/files";
+import { dropFile, keepAgentFile } from "@/server/files/user-files";
 import { blocks, decode, escAttr, escText, plain, write, type El, type Node } from "@/server/notes/note-html";
 import { fromMarkdown } from "@/server/notes/note-md";
 import { allNotes, type Folder, folders, getNote, history, newId, type Note, putFolders, putNote } from "@/server/notes/notes";
@@ -376,26 +377,30 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "upload_file", title: "Add a file", annotations: W, description: "Adds a picture, PDF or other file to Spacebar, and gives its id. Small files (up to 3 MB) can come as base64 in data. For a file on disk leave data out: you get a one-time address and a curl command to send it with. Up to 10 MB each. Put it in a note with ![name](file:ID).",
+    name: "upload_file", title: "Add a file", annotations: W, description: "Adds a picture, PDF or other file to Spacebar, and gives its id. Small files (up to 3 MB) can come as base64 in data. For a file on disk leave data out: you get a one-time address and a curl command to send it with. Pictures can be up to 10 MB, other files bigger. Put it in a note with ![name](file:ID), or in a lesson as a download with <a href=\"file:ID\">name</a>.",
     inputSchema: S({ name: T("string", "File name with its ending, such as diagram.png"), data: T("string", "The file as base64. Leave out to send it with curl"), type: T("string", "Media type, if the ending doesn't say it"), folder: FOLDER }, ["name"]),
-    run: (a, me, base) => {
+    run: async (a, me, base) => {
       const name = fileName(need(a, "name", 300)) || no("name is empty."), t = str(a, "type"), type = t && FILE_TYPE.test(t) ? t : typeOf(name), fp = str(a, "folder"), folder = fp?.trim() ? make(me, folders(me.user_id), fp) : "", data = str(a, "data", 4_200_000);
-      const how = (id: string) => `Put it in a note with ![${name.replace(/[[\]]/g, "")}](file:${id})`;
+      const how = (id: string) => `Put it in a note with ![${name.replace(/[[\]]/g, "")}](file:${id})${isPic(type) ? "" : `, or in a lesson as a download with <a href="file:${id}">…</a>`}`;
       if (!data) { const k = newTicket(me.user_id, { name, type, folder }, me.name); return `Send the file within 10 minutes, once:\ncurl -sS -T "PATH_TO_FILE" "${base}/api/files?up=${k.ticket}"\nThen its id is ${k.id}. ${how(k.id)}`; }
       const raw = data.replace(/^data:[^,]*,/, "").replace(/\s+/g, ""); if (!/^[A-Za-z0-9+/_-]+=*$/.test(raw)) no("data isn't base64.");
-      const r = saveFile(me.user_id, { id: newId(), name, type, folder }, new Uint8Array(Buffer.from(raw, "base64")), me.name); if (typeof r === "string") return no(r);
-      says(me, "added a file"); return `Added "${name}". id: ${r.id}. ${how(r.id)}`;
+      const id = newId(), bytes = new Uint8Array(Buffer.from(raw, "base64"));
+      if (isPic(type)) { const r = saveFile(me.user_id, { id, name, type, folder }, bytes, me.name); if (typeof r === "string") return no(r); }
+      else { const r = await keepAgentFile(me.user_id, { id, name, type, folder }, new Blob([bytes]).stream() as never, bytes.length, me.name); if (!("ok" in r)) return no(r.error); }
+      says(me, "added a file"); return `Added "${name}". id: ${id}. ${how(id)}`;
     },
   },
   {
-    name: "list_files", title: "List files", annotations: R, description: `Files that agents added, with their ids. Files the person added themselves aren't listed. Up to ${MAX_FILE / 1e6} MB each.`, inputSchema: S({}),
-    run: (_a, me) => { const F = folders(me.user_id), L = getDb().prepare("SELECT id, name, type, folder, size, created FROM files WHERE user_id = ? ORDER BY created DESC LIMIT 200").all(me.user_id) as { id: string; name: string; type: string; folder: string; size: number; created: number }[]; return L.length ? L.map((f) => `${f.id}  ${f.name}  ${f.type}  ${Math.ceil(f.size / 1024)} KB${pathOf(F, f.folder) ? `  in ${pathOf(F, f.folder)}` : ""}  ${day(f.created)}`).join("\n") : "No files from agents yet."; },
+    name: "list_files", title: "List files", annotations: R, description: "Files that agents added, with their ids. Files the person added themselves aren't listed.", inputSchema: S({}),
+    run: (_a, me) => { const F = folders(me.user_id), L = getDb().prepare("SELECT id, name, type, folder, size, created FROM files WHERE user_id = ? UNION ALL SELECT id, name, type, folder, size, created FROM user_files WHERE user_id = ? AND agent <> '' AND gone = 0 AND trashed = 0 ORDER BY created DESC LIMIT 200").all(me.user_id, me.user_id) as { id: string; name: string; type: string; folder: string; size: number; created: number }[]; return L.length ? L.map((f) => `${f.id}  ${f.name}  ${f.type}  ${Math.ceil(f.size / 1024)} KB${pathOf(F, f.folder) ? `  in ${pathOf(F, f.folder)}` : ""}  ${day(f.created)}`).join("\n") : "No files from agents yet."; },
   },
   {
-    name: "delete_file", title: "Delete a file", annotations: D, description: "Deletes a file an agent added, for good. Refused while a note still shows it.", inputSchema: S({ id: T("string", "File id") }, ["id"]),
-    run: (a, me) => {
+    name: "delete_file", title: "Delete a file", annotations: D, description: "Deletes a file an agent added, for good. Refused while a note or lesson still uses it.", inputSchema: S({ id: T("string", "File id") }, ["id"]),
+    run: async (a, me) => {
       const id = need(a, "id"), used = allNotes(me.user_id).find((n) => n.html.includes(`data-file="${id}"`) || n.html.includes(`data-orig="${id}"`)); if (used) no(`The note "${used.title}" (${used.id}) shows this file. Take it out there first.`);
-      if (!getDb().prepare("DELETE FROM files WHERE id = ? AND user_id = ?").run(id, me.user_id).changes) no("There is no such file."); publish(`u:${me.user_id}`, { t: "files" }); return "Deleted.";
+      const inLesson = (getDb().prepare("SELECT id FROM lessons WHERE user_id = ? AND INSTR(doc, ?) > 0").get(me.user_id, `file:${id}`) as { id: string } | undefined); if (inLesson) no(`The lesson ${inLesson.id} links to this file. Take it out there first.`);
+      const agents = !!getDb().prepare("SELECT 1 FROM user_files WHERE user_id = ? AND id = ? AND agent <> '' AND gone = 0").get(me.user_id, id);
+      if (agents) await dropFile(me.user_id, id); else if (!getDb().prepare("DELETE FROM files WHERE id = ? AND user_id = ?").run(id, me.user_id).changes) no("There is no such file."); publish(`u:${me.user_id}`, { t: "files" }); return "Deleted.";
     },
   },
 ];

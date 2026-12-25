@@ -8,7 +8,7 @@
    window.HubFiles: all, get, put, write, meta, del, sync, only, loose, claim, leave; on(what) when something changed, say(text, button, do) to tell the person */
 (function () {
   "use strict";
-  var API = "/api/my-files", ONE = 50 * 1048576, H = { on: null, say: null, used: 0, max: 500 * 1048576, full: false }, dbp = null, coming = {}, timer = 0, running = null, again = false, told = {};
+  var API = "/api/my-files", MB = 1048576, H = { on: null, say: null, used: 0, max: 500 * MB, one: 50 * MB, /* until the server says what they are (src/server/core/settings.ts) */ full: false }, dbp = null, coming = {}, timer = 0, running = null, again = false, told = {};
   var S = function () { return window.StudyHubSync; }, me = function () { var u = S() && S().user(); return (u && u.email) || ""; };
   /* the session ended by itself: what is here is still theirs, as with notes. Signing out clears it (sync.js) */
   function owner() { var w = me(); if (w) return w; try { return localStorage.getItem("sync:was") || ""; } catch (e) { return ""; } }
@@ -49,7 +49,7 @@
   };
   H.put = function (r) {
     var now = Date.now(); r.own = me() || "guest"; r.v = Math.max(now, r.v || 0); r.updated = r.updated || now;
-    if (me() && r.blob && r.blob.size > ONE) tell("big", (r.name || "That file").slice(0, 60) + " is over 50 MB, so it stays in this browser only.");
+    if (me() && r.blob && r.blob.size > H.one) tell("big", (r.name || "That file").slice(0, 60) + " is over " + Math.round(H.one / MB) + " MB, so it stays in this browser only.");
     return tx("readwrite", function (s) { s.put(r); }).then(function () { later(); return r; });
   };
   H.write = function (id, blob) { var out = null; return change(id, function (r) { r.blob = blob; r.size = blob.size; r.v = r.updated = Math.max(Date.now(), ver(r) + 1); delete r.away; out = plain(r); }).then(function () { later(); return out; }); };
@@ -58,7 +58,7 @@
     return row(id).then(function (r) { if (!r) return; if (r.agent || !r.own || r.own === "guest" || r.own !== owner()) return drop(id); return tx("readwrite", function (s) { s.put({ id: id, own: r.own, gone: 1 }); }).then(function () { later(); }); }).catch(function () {});
   };
   /** Why a file is in this browser only, or "" */
-  H.only = function (m) { return !me() || !m || m.agent || m.up ? "" : m.size > ONE || H.full || !m.own ? "Only in this browser" : ""; };
+  H.only = function (m) { return !me() || !m || m.agent || m.up ? "" : m.size > H.one || H.full || !m.own ? "Only in this browser" : ""; };
   /** Files here that nobody has claimed. */
   H.loose = function () { return !me() ? Promise.resolve([]) : rows().then(function (a) { return a.filter(function (r) { return !r.own && !r.agent && !r.trashed && r.blob; }).map(plain); }); };
   H.claim = function () { var who = me(); if (!who) return Promise.resolve(); return rows().then(function (a) { return a.filter(function (r) { return !r.own && !r.agent; }).reduce(function (p, r) { return p.then(function () { return change(r.id, function (n) { n.own = who; }); }); }, Promise.resolve()); }).then(H.sync); };
@@ -74,7 +74,7 @@
   function round() {
     var who = me(), changed = false, ok = function () { if (me() !== who) throw { out: 1 }; }; if (!who) return Promise.resolve();
     return Promise.all([rows(), fetch(API, { credentials: "same-origin", cache: "no-store" }).then(function (x) { if (!x.ok) throw { out: 1 }; return x.json(); })]).then(function (two) {
-      ok(); var far = {}, near = {}, jobs = [], up = [], loose = 0, has = theirs(); H.used = two[1].used; H.max = two[1].max; two[1].files.forEach(function (f) { far[f.id] = f; });
+      ok(); var far = {}, near = {}, jobs = [], up = [], loose = 0, has = theirs(); H.used = two[1].used; H.max = two[1].max; H.one = two[1].one || H.one; two[1].files.forEach(function (f) { far[f.id] = f; });
       two[0].forEach(function (r) {
         if (r.agent) return; if (r.own && r.own !== "guest" && r.own !== who) { if (r.up && r.up === r.v) jobs.push(function () { return drop(r.id); }); return; } /* someone else's, and safe in their account */
         near[r.id] = r; var f = far[r.id];
@@ -91,12 +91,12 @@
       up.sort(function (a, b) { return a.blob.size - b.blob.size; }); var stop = false; H.full = false;
       return jobs.reduce(function (p, j) { return p.then(function () { ok(); return j(); }); }, Promise.resolve()).then(function () {
         if (changed && H.on) H.on();
-        return up.reduce(function (p, r) { return p.then(function () { ok(); if (stop || r.blob.size > ONE) return;
+        return up.reduce(function (p, r) { return p.then(function () { ok(); if (stop || r.blob.size > H.one) return;
           return send("PUT", r.blob, { "content-type": "application/octet-stream", "x-file": encodeURIComponent(JSON.stringify(about(r))) }).then(function (x) {
             if (x.ok) return change(r.id, function (n) { n.up = ver(r); n.mu = r.updated; if (!n.v) n.v = n.up; });
             return x.json().catch(function () { return {}; }).then(function (j) {
               if (j.why === "gone") { changed = true; return drop(r.id); }
-              if (j.why === "full") { H.full = true; stop = true; tell("full", "Your 500 MB for files is full. New files stay in this browser only."); }
+              if (j.why === "full") { H.full = true; stop = true; tell("full", "Your " + Math.round(H.max / MB) + " MB for files is full. New files stay in this browser only."); }
               if (j.why === "disk") { H.full = true; stop = true; tell("disk", "There is no room to save files right now. New ones stay in this browser only."); }
             });
           }); }); }, Promise.resolve());

@@ -17,11 +17,16 @@ NotesApp.part(function (App) {
   App.mapNote = mapNote;
 
   mountSort();
-  LessonStudio.attach({ bar: $(".top-r"), id: uid, ic: ic, esc: esc, ago: ago, slug: slug, toast: toast, busy: busy, download: download, keep: keepLesson, make: makeNote,
+  LessonStudio.attach({ bar: $(".top-r"), id: uid, ic: ic, esc: esc, ago: ago, slug: slug, toast: toast, busy: busy, download: download, file: lessonFile, keep: keepLesson, make: makeNote,
     map: mapNote, pop: popAt, small: small, row: $("#ls-bar"), full: lessonFull, picked: function () { if (!aiEl.hidden) paintScope(); }, askAi: function () { openAi(); paintScope(); var a = $("#ai-ask"); if (a) a.focus(); },
     copy: function (html, text) { var c = navigator.clipboard, done = function () { toast("Copied the lesson. Paste it anywhere."); }, no = function () { toast("Your browser wouldn\u2019t copy. Try again."); }; if (!c) return no(); if (!window.ClipboardItem) return c.writeText(text).then(done, no); c.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]).then(done, function () { c.writeText(text).then(done, no); }); } });
   /* a concept map as a canvas of its own */
   function mapNote(m) { var t = MindMap.parse(clean(m.html, true), m.title); if (!t) return; var b = uid(), q = {}; q[b] = MindMap.board(t, m.dark); var n = newNote("canvas", { title: "Concept map: " + m.title, html: '<div class="emb" data-kind="board" data-board="' + b + '"></div>' }); if (n) { n.boards = q; persist(n); openNote(n.id); } }
+  /* a file for a lesson: kept with the person's files, beside the lesson, and on the server before the lesson links to it */
+  function lessonFile(id, f) {
+    if (HubGuest.on()) return Promise.reject(new Error("Sign in to add files to a lesson.")); if (f.size > HubFiles.one) return Promise.reject(new Error("Files can be up to " + Math.round(HubFiles.one / 1048576) + " MB."));
+    var n = App.N[id]; return App.saveBlob(f, { folder: (n && n.folder) || "" }).then(function (m) { renderSide(); HubFiles.sync(); return m.id; });
+  }
   /* full screen: the lesson with its bar, without the list */
   function lessonFull() { var r = document.documentElement, on = !!document.fullscreenElement; if (!r.requestFullscreen) return 0; return ["expand", on ? "Leave full screen" : "Full screen", function () { if (on) document.exitFullscreen(); else r.requestFullscreen().then(function () { app.classList.add("no-side"); }, function () { toast("This browser did not allow full screen."); }); }]; }
   document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement) app.classList.toggle("no-side", !U.side && !small()); });

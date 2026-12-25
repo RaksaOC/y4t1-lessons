@@ -81,7 +81,7 @@ export async function POST(req: Request): Promise<Response> {
   if (to.get("copy") !== null) {
     const s = link(to.get("copy")), got = s && readNote(s.user_id, s.note_id); if (!s || !got) return json({ error: "gone" }, 404);
     const db = getDb(), now = Date.now();
-    if (got.note.kind === "lesson") { const id = newId(), r = copyLesson(s.user_id, s.note_id, user.id, id); return !r ? json({ error: "gone" }, 404) : "rev" in r ? json({ note: id }) : json({ error: "storage full" }, 413); }
+    if (got.note.kind === "lesson") { const id = newId(), r = await copyLesson(s.user_id, s.note_id, user.id, id); return !r ? json({ error: "gone" }, 404) : "rev" in r ? json({ note: id }) : json({ error: "storage full" }, 413); }
     let html = cleanHtml(got.note.html);
     const pics = [...(db.prepare("SELECT file_id AS id, type, data FROM share_files WHERE share_id = ?").all(s.id) as (File & { id: string })[]), ...agentPics(s.user_id, html).map((id) => ({ id, ...(db.prepare("SELECT type, data FROM files WHERE id = ?").get(id) as File) }))];
     const used = (db.prepare("SELECT COALESCE(SUM(size), 0) AS n FROM files WHERE user_id = ?").get(user.id) as { n: number }).n;

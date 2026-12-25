@@ -1,11 +1,11 @@
 /* The admin panel (/admin): who uses Spacebar, their notes, how much the AI and the pages are used, and how full the server is.
-   Every page is one GET to /api/admin/data. It only reads. Everything written by users goes on the page as text, never as HTML;
+   Every page is one GET to /api/admin/data. It only reads, but for Limits, which saves to /api/admin/settings. Everything written by users goes on the page as text, never as HTML;
    a note itself opens in the read-only page a share link uses (/admin/note), and opening one is written in the log. */
 (function () {
   "use strict";
   var $ = function (s, r) { return (r || document).querySelector(s); }, C = window.AdminCharts, A = window.AdminState, K = A.skel, days = 30, turn = 0, view = $("#view"), pane = $("#ad"), app = $("#app");
   try { days = [7, 30, 90].indexOf(+localStorage.getItem("hub-admin-days")) >= 0 ? +localStorage.getItem("hub-admin-days") : 30; } catch (e) {}
-  var P = { home: '<path d="M4 13h6V4H4zM14 20h6V11h-6zM4 20h6v-3.500H4zM14 7.500h6V4h-6z"/>', users: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 19.500c.5-3.500 3-5.500 6.500-5.500s6 2 6.500 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .7 3.200 2.300 3.500 5"/>', notes: '<path d="M14 3H7a1.500 1.500 0 0 0-1.500 1.500v15A1.500 1.500 0 0 0 7 21h10a1.500 1.500 0 0 0 1.500-1.500V7.500z"/><path d="M14 3v4.500h4.500M9 12.500h6M9 16h4"/>', ai: '<path d="M12 3.500l1.900 5.100 5.100 1.900-5.100 1.900L12 17.500l-1.900-5.100L5 10.500l5.100-1.900zM18.500 16l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8z"/>', requests: '<path d="M3 12h4l3 7 4-14 3 7h4"/>', storage: '<ellipse cx="12" cy="6" rx="7.500" ry="3"/><path d="M4.500 6v12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3"/>', log: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', out: '<path d="M10 4.500H6A1.500 1.500 0 0 0 4.500 6v12A1.500 1.500 0 0 0 6 19.500h4M15 8l4 4-4 4M19 12H9.500"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', no: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.500h.01"/>', srch: '<circle cx="11" cy="11" r="6.500"/><path d="M20 20l-4.200-4.200"/>' };
+  var P = { limits: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/>', home: '<path d="M4 13h6V4H4zM14 20h6V11h-6zM4 20h6v-3.500H4zM14 7.500h6V4h-6z"/>', users: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 19.500c.5-3.500 3-5.500 6.500-5.500s6 2 6.500 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .7 3.200 2.300 3.500 5"/>', notes: '<path d="M14 3H7a1.500 1.500 0 0 0-1.500 1.500v15A1.500 1.500 0 0 0 7 21h10a1.500 1.500 0 0 0 1.500-1.500V7.500z"/><path d="M14 3v4.500h4.500M9 12.500h6M9 16h4"/>', ai: '<path d="M12 3.500l1.900 5.100 5.100 1.900-5.100 1.900L12 17.500l-1.900-5.100L5 10.500l5.100-1.900zM18.500 16l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8z"/>', requests: '<path d="M3 12h4l3 7 4-14 3 7h4"/>', storage: '<ellipse cx="12" cy="6" rx="7.500" ry="3"/><path d="M4.500 6v12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3"/>', log: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', out: '<path d="M10 4.500H6A1.500 1.500 0 0 0 4.500 6v12A1.500 1.500 0 0 0 6 19.500h4M15 8l4 4-4 4M19 12H9.500"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', no: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.500h.01"/>', srch: '<circle cx="11" cy="11" r="6.500"/><path d="M20 20l-4.200-4.200"/>' };
   var ic = function (k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[k].replace(/\.(\d)00/g, ".$1") + "</svg>"; };
   /* el("td.n", "text", child, …): strings go in as text */
   function el(q) { var p = q.split("."), e = document.createElement(p[0] || "div"); if (p[1]) e.className = p.slice(1).join(" "); for (var i = 1; i < arguments.length; i++) if (arguments[i] != null) e.append(arguments[i]); return e; }
@@ -66,6 +66,17 @@
       var s = d.server, up = s.up; nums([["Database", size(d.db + d.wal), size(d.wal) + " of it waiting to be merged"], ["Files", size(d.files.n), full(d.files.c) + (d.files.c === 1 ? " file" : " files")], ["Disk free", d.disk ? size(d.disk.free) : "Unknown", d.disk ? "of " + size(d.disk.total) : ""], ["Server memory", size(s.rss), size(s.heap) + " in use by the app"], ["Machine memory free", size(s.memFree), "of " + size(s.memTotal)], ["Load", s.load.toFixed(2), s.cpus + (s.cpus === 1 ? " processor" : " processors")], ["Running for", up > 172800 ? Math.floor(up / 86400) + " days" : up > 7200 ? Math.floor(up / 3600) + " h" : Math.max(1, Math.round(up / 60)) + " min", "Node " + s.node.slice(1)]]);
       var r = row(); kindBars(box(r, "What takes the space"), d.kinds, d.pics.n); C.bars(box(r, "Who uses the most, out of 40 MB each"), d.users.map(function (u) { return { name: u.name || u.email, note: pct(u.size, d.limit), n: u.size }; }), size);
     }],
+    limits: ["Limits", "limits", function (d) {
+      var G = {}; d.settings.forEach(function (s) {
+        var g = G[s.group] || (G[s.group] = box(view, s.group)), i = el("input.ta-plain"), m = el("small"), say = function (t, bad) { m.textContent = t; m.className = bad ? "bad" : ""; }, is = s.value, begin = "Normally " + full(s.def), b = el("button.btn", "Save"), f = el("form.lim", el("label", s.name, m), el("span", i, el("em", s.unit)), b);
+        i.type = "number"; i.min = s.min; i.max = s.max; i.step = 1; i.required = true; i.value = is; i.setAttribute("aria-label", s.name + ", " + s.unit); m.setAttribute("role", "status"); say(begin); b.type = "submit"; b.disabled = true;
+        i.oninput = function () { b.disabled = i.value === "" || +i.value === is; say(begin); };
+        f.onsubmit = function (e) {
+          e.preventDefault(); if (b.disabled) return; b.disabled = true;
+          fetch("/api/admin/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: s.key, value: +i.value }) }).then(function (r) { if (r.status === 401) { gate(); throw 0; } return r.json().then(function (j) { if (!r.ok) throw new Error(r.status === 422 ? j.error : ""); is = +i.value; say("Saved. " + begin); }); }).catch(function (x) { if (x === 0) return; b.disabled = false; say((x instanceof Error && !(x instanceof TypeError) && x.message) || "Not saved. Try again.", 1); });
+        }; g.append(f);
+      });
+    }],
     log: ["Admin log", "log", function (d) { table(box(view, "What admins did"), [["When", function (l) { return when(l.t); }, function (l) { return l.t; }, 0, 1], ["Admin", function (l) { return l.email; }, null, 0, 1], ["Did", function (l) { return l.what; }], ["", function (l) { return l.about; }]], d.log); }]
   };
   /* what each page looks like while its numbers are on their way */
@@ -78,6 +89,7 @@
     ai: function () { return [K.nums(["Requests", "Failed", "Saved by a backup", "Tokens", "Average answer", "Users who used it"]), K.row(K.chart("Requests"), K.chart("Tokens")), K.row(K.bars("Who answered"), K.bars("Most used")), K.table("Latest requests", LATEST)]; },
     requests: function () { return [K.nums(["All requests", "Pages opened", "Errors", "Sent"]), K.row(K.chart("Requests"), K.chart("Errors")), K.table("By address", [["Address"], ["Requests", 1], ["Errors", 1], ["Average time", 1], ["Sent", 1]])]; },
     storage: function () { return [K.nums(["Database", "Disk free", "Server memory", "Machine memory free", "Load", "Running for"]), K.row(K.bars("What takes the space"), K.bars("Who uses the most, out of 40 MB each"))]; },
+    limits: function () { return [K.bars("AI"), K.bars("What AI costs"), K.bars("Files")]; },
     log: function () { return [K.table("What admins did", [["When"], ["Admin"], ["Did"], [""]])]; }
   };
   function waiting(p) { var w = el("div.sk"); w.setAttribute("role", "status"); w.setAttribute("aria-label", "Loading"); WAIT[p]().forEach(function (n) { n.setAttribute("aria-hidden", "true"); w.append(n); }); view.replaceChildren(w); pane.scrollTop = 0; }
@@ -86,7 +98,7 @@
     var gone = e === 404, off = !navigator.onLine, late = e && e.name === "TimeoutError", t = gone ? "This user is gone" : off ? "You\u2019re offline" : e === 429 ? "Too many requests" : late ? "The server is taking too long" : typeof e === "number" ? "The server had a problem" : e instanceof TypeError ? "Can\u2019t reach the server" : "This page didn\u2019t load";
     return A.view(gone ? "empty" : "offline", t, { alert: 1, text: e === 429 ? "Wait a minute, then try again." : "", go: gone ? ["All users", function () { location.hash = "users"; }] : ["Try again", again] });
   }
-  var NAV = ["overview", "users", "notes", "ai", "requests", "storage", "log"], TIMED = { overview: 1, users: 1, user: 1, ai: 1, requests: 1 };
+  var NAV = ["overview", "users", "notes", "ai", "requests", "storage", "limits", "log"], TIMED = { overview: 1, users: 1, user: 1, ai: 1, requests: 1 };
 
   function load(keep) {
     var h = decodeURIComponent(location.hash.slice(1)).split("/"), p = PAGES[h[0]] ? h[0] : "overview", my = ++turn, y = pane.scrollTop; if (p !== "user") h[1] = ""; app.classList.remove("side-open");

@@ -1,7 +1,7 @@
 /* The page's side of a lesson: puts lesson-frame.html on the page and answers it (lesson-boot.js has the other side).
    A lesson can hold anyone's code, so everything it asks for is checked here: only this lesson's own keys, only its own pictures, only the two AI
    questions a reader can ask, and those only after the person did something, and not too many.
-   LessonHost.open(box, { page, lesson, edit, own, space, at, y, pic(name), share, on: { change, map, trouble, ready, scroll, ... } }) -> { do, want, go, y, close } */
+   LessonHost.open(box, { page, lesson, edit, own, space, at, y, pic(name), file(id), share, on: { change, map, trouble, ready, scroll, ... } }) -> { do, want, go, y, close } */
 (function () {
   "use strict";
   var LS = window.localStorage, LOOK = ["qc-theme", "hub-look"], UI = ["hub-ann-ui", "hub-lesson-ai-ui", "tts-settings", "sync:toc"];
@@ -50,16 +50,22 @@
         file: function (blob, name) { if (paper !== me || !(blob instanceof Blob) || blob.size > 6e8) return; var a = document.createElement("a"), u = URL.createObjectURL(new Blob([blob], { type: kind === "pdf" ? "application/pdf" : "application/zip" })); a.href = u; a.download = (name.replace(/\.\w+$/, "").replace(/[^\w\u1780-\u17ff-]+/g, "-").slice(0, 80) || "lesson") + (kind === "pdf" ? ".pdf" : ".zip"); document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 12e4); }
       } }); me.H.frame.style.cssText = "width:820px;height:1160px;border:0;display:block"; alive();
     }
+    /* a file the lesson links to: file(id) says where it is, and only what the lesson links to is given out there */
+    function getFile(id) {
+      act(); if (!o.file || !/^[a-z0-9]{4,40}$/i.test(id) || Date.now() - touched > 9e4) return; var u = o.file(id), say = function (t) { if (on.note) on.note({ text: t }); };
+      fetch(u + "&info=1", { credentials: "same-origin", cache: "no-store" }).then(function (r) { if (!r.ok) return say(r.status === 404 ? "This file isn\u2019t there any more." : "That didn\u2019t work. Try again in a minute."); var a = document.createElement("a"); a.href = u; a.download = ""; document.body.append(a); a.click(); a.remove(); }, function () { say("You\u2019re offline. Files download when you\u2019re back online."); });
+    }
     function hear(e) {
       var d = e.data || {}; if (dead) return; if (d.t === "set") return space === "print" ? 0 : save(o.page, d.k, d.v); if (d.t === "print") return print(d.kind); if (d.t === "file") return on.file && on.file(d.blob, String(d.name || "")); if (d.t === "at") { y = +d.y || 0; return on.scroll && on.scroll(y); } if (d.t === "ai") return e.ports[0] && ai(d, e.ports[0]);
       if (d.t === "image") return o.pic(String(d.name).replace(/[^a-z0-9]/gi, "")).then(function (b) { send({ re: d.id, v: b || null }); }, function () { send({ re: d.id, v: null }); });
-      if (d.t === "got") { var w = wants[d.id], v = d.v || {}, S = function (x, n) { return String(x == null ? "" : x).slice(0, n); }; delete wants[d.id]; return w && w({ page: S(v.page, 90000), name: S(v.name, 200), text: S(v.text, 12000), sel: S(v.sel, 12000) }); }
+      if (d.t === "get-file") return getFile(String(d.id || "")); if (d.t === "got") { var w = wants[d.id], v = d.v || {}, S = function (x, n) { return String(x == null ? "" : x).slice(0, n); }; delete wants[d.id]; return w && w({ page: S(v.page, 90000), name: S(v.name, 200), text: S(v.text, 12000), sel: S(v.sel, 12000) }); }
       if (d.t === "ann" || d.t === "listen") return on[d.t] && on[d.t](d); if (d.t === "sel") return on.sel && on.sel(Math.max(0, +d.n || 0)); if (d.t === "status") return on.status && on.status(String(d.text || "").slice(0, 200), !!d.busy);
       if (d.t === "ask-ai") return on.askAi && Date.now() - touched < 9e4 && on.askAi(); if (d.t === "copy") { if (Date.now() < copyTill) { copyTill = 0; if (on.copy) on.copy(String(d.html || "").slice(0, 3e6), String(d.text || "").slice(0, 1e6)); } return; }
       if (d.t === "shown") { drawn(); f.classList.add("on"); return on.shown && on.shown(); }
       if (d.t === "ready") return on.ready && on.ready(d.trouble || {}); if (d.t === "trouble") return on.trouble && on.trouble(String(d.where), String(d.msg)); if (d.t === "map") return on.map && Date.now() - touched < 9e4 && on.map({ title: String(d.title || "").slice(0, 200), html: String(d.html || "").slice(0, 60000), dark: !!d.dark });
       if (o.edit && d.t === "change") return on.change && on.change(d.lesson); if (o.edit && d.t === "say") return on[d.what] && on[d.what](d);
       if (o.edit && d.t === "add-image") return on.image(d.blob).then(function (n) { send({ re: d.id, v: n }); }, function (x) { send({ re: d.id, err: (x && x.message) || "That picture can't be used." }); });
+      if (o.edit && d.t === "add-file") return (on.attach && d.file instanceof Blob ? on.attach(d.file) : Promise.reject(new Error())).then(function (v) { send({ re: d.id, v: v }); }, function (x) { send({ re: d.id, err: (x && x.message) || "That file can't be added." }); });
       if (o.edit && d.t === "ask-edit") return Promise.resolve(Date.now() - touched < 9e4 ? on.ask(d) : Promise.reject(new Error("Click first."))).then(function (v) { send({ re: d.id, v: v }); }, function (x) { send({ re: d.id, err: (x && x.message) || "The AI didn't answer." }); });
     }
     function here(e) {

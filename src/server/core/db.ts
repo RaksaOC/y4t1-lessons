@@ -15,6 +15,7 @@
             id, with its pictures (lesson_files) and earlier versions (lesson_versions). src/server/lessons/lesson.ts reads and writes them
    credits  how much AI an account has used in a month (src/server/ai/credits.ts)
    agents, oauth_clients, oauth_codes   apps and agents a user connected, and the ones waiting to be (src/server/auth/oauth.ts)
+   settings    the limits an admin changed (src/server/core/settings.ts)
    admins, admin_sessions, admin_log   the admin panel's own accounts, and what they did (src/server/admin/admin.ts)
    ai_log, req_log   how much the AI tools and the pages are used, never what was written (src/server/ai/usage.ts) */
 import { DatabaseSync } from "node:sqlite";
@@ -64,7 +65,7 @@ export function getDb(): DatabaseSync {
     CREATE TABLE IF NOT EXISTS user_files (
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, id TEXT NOT NULL, name TEXT NOT NULL, type TEXT NOT NULL, folder TEXT NOT NULL,
       size INTEGER NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL, att INTEGER NOT NULL DEFAULT 0, trashed INTEGER NOT NULL DEFAULT 0,
-      note TEXT NOT NULL DEFAULT '', v INTEGER NOT NULL, gone INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, id)) WITHOUT ROWID;
+      note TEXT NOT NULL DEFAULT '', v INTEGER NOT NULL, gone INTEGER NOT NULL DEFAULT 0, agent TEXT NOT NULL DEFAULT '', PRIMARY KEY (user_id, id)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS lessons (
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, id TEXT NOT NULL, doc TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL,
       PRIMARY KEY (user_id, id));
@@ -84,6 +85,7 @@ export function getDb(): DatabaseSync {
       id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, client TEXT NOT NULL, name TEXT NOT NULL, scope TEXT NOT NULL,
       access TEXT UNIQUE, access_exp INTEGER NOT NULL, refresh TEXT UNIQUE, refresh_old TEXT, created INTEGER NOT NULL, used INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS agents_user ON agents(user_id);
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS admins (email TEXT PRIMARY KEY, hash TEXT NOT NULL, created INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS admin_sessions (
       hash TEXT PRIMARY KEY, email TEXT NOT NULL REFERENCES admins(email) ON DELETE CASCADE, created INTEGER NOT NULL, expires INTEGER NOT NULL);
@@ -99,5 +101,6 @@ export function getDb(): DatabaseSync {
   `);
   /* added later: older databases get the column here */
   if (!(db.prepare("PRAGMA table_info(shares)").all() as { name: string }[]).some((c) => c.name === "edit")) db.exec("ALTER TABLE shares ADD COLUMN edit INTEGER NOT NULL DEFAULT 0");
+  if (!(db.prepare("PRAGMA table_info(user_files)").all() as { name: string }[]).some((c) => c.name === "agent")) db.exec("ALTER TABLE user_files ADD COLUMN agent TEXT NOT NULL DEFAULT ''");
   return db;
 }

@@ -109,17 +109,26 @@
     ["Picture", "pic"], ["Formula", function () { return { type: "formula", tex: "E = mc^2" }; }, 1], ["Code", function () { return { type: "code", text: "print('hello')" }; }], ["Demo", function () { return { type: "demo", title: "Move the slider", html: '<label class="ctl">Size <input type="range" min="1" max="10" value="4"></label>\n<div class="readout"></div>', js: "var s = root.querySelector('input'), out = root.querySelector('.readout');\nfunction draw() { out.textContent = 'Area: ' + s.value * s.value; }\ns.addEventListener('input', draw);\ndraw();" }; }, 1],
     ["Quiz", function () { L.quiz = L.quiz || {}; var k = 1; while (L.quiz[k]) k++; L.quiz[k] = [{ t: "mc", q: "Your question", o: ["Right answer", "Wrong answer"], a: 0, why: "" }]; return { type: "quiz", quiz: String(k) }; }, 1], ["Two columns", function () { return { type: "columns", blocks: say("Left").concat(say("Right")) }; }]
   ];
+  if (LESSON.own) NEW.splice(NEW.findIndex(function (x) { return x[1] === "pic"; }) + 1, 0, ["File", "file"]);
   function addMenu(b, id) {
     all(".le-menu").forEach(function (x) { x.remove(); }); var m = el("div", "le-menu"), r = b.getBoundingClientRect(); m.setAttribute("role", "menu");
-    NEW.forEach(function (x) { var i = el("button", "", esc(x[0])); i.type = "button"; i.setAttribute("role", "menuitem"); i.addEventListener("click", function () { off(); if (x[1] === "pic") return choose(function (f) { addPic(f, id); }); var n = add(x[1](), id, !x[2]); if (x[2] && n) form(n.id); }); m.appendChild(i); });
+    NEW.forEach(function (x) { var i = el("button", "", esc(x[0])); i.type = "button"; i.setAttribute("role", "menuitem"); i.addEventListener("click", function () { off(); if (x[1] === "pic") return choose(function (f) { addPic(f, id); }); if (x[1] === "file") return choose(function (f) { addFile(f, id); }, ""); var n = add(x[1](), id, !x[2]); if (x[2] && n) form(n.id); }); m.appendChild(i); });
     body.appendChild(m); m.style.left = Math.max(8, Math.min(r.right - 280, innerWidth - 288)) + "px"; m.style.top = scrollY + (r.bottom + m.offsetHeight + 8 > innerHeight ? Math.max(8, r.top - m.offsetHeight - 6) : r.bottom + 6) + "px"; m.firstChild.focus();
     function off() { m.remove(); document.removeEventListener("pointerdown", out, true); } function out(e) { if (!m.contains(e.target)) off(); } document.addEventListener("pointerdown", out, true); m.addEventListener("keydown", function (e) { if (e.key === "Escape") { off(); b.focus(); } });
   }
-  function choose(fn) { var i = el("input"); i.type = "file"; i.accept = "image/*"; i.onchange = function () { if (i.files[0]) fn(i.files[0]); }; i.click(); }
+  function choose(fn, accept) { var i = el("input"); i.type = "file"; i.accept = accept == null ? "image/*" : accept; i.onchange = function () { if (i.files[0]) fn(i.files[0]); }; i.click(); }
   /* a picture is made to fit (1600 px, webp) before it goes in; drawings (svg) and moving ones (gif) stay as they are */
   function shrink(f) { if (/svg|gif/.test(f.type)) return Promise.resolve({ b: f }); return createImageBitmap(f).then(function (m) { var k = Math.min(1, 1600 / Math.max(m.width, m.height)), c = el("canvas"); c.width = Math.round(m.width * k); c.height = Math.round(m.height * k); c.getContext("2d").drawImage(m, 0, 0, c.width, c.height); return new Promise(function (ok) { c.toBlob(function (b) { ok({ b: b, w: c.width, h: c.height }); }, "image/webp", 0.86); }); }); }
   function picture(f) { return shrink(f).then(function (x) { return LESSON.ask({ t: "add-image", blob: x.b }).then(function (n) { return { image: "image:" + n, w: x.w, h: x.h }; }); }); }
   function addPic(f, id) { picture(f).then(function (p) { var n = add(Object.assign({ type: "figure", alt: "", caption: "", size: "md" }, p), id); if (n) form(n.id); }, function (e) { LESSON.tell({ t: "say", what: "note", text: e.message || "That picture can't be used." }); }); }
+  /* a file goes to the person's own files; the lesson only links to it. Below a list of files it joins that list */
+  function addFile(f, id) {
+    var said = function (t) { LESSON.tell({ t: "say", what: "note", text: t }); };
+    LESSON.ask({ t: "add-file", file: f }).then(function (n) {
+      var ext = (/\.([a-z0-9]{1,5})$/i.exec(f.name) || [])[1], big = f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + " KB" : Math.round(f.size / 1048576) + " MB", item = '<a href="file:' + n + '">' + esc(f.name.replace(/\.[a-z0-9]{1,5}$/i, "")) + '</a> <span class="small muted">' + (ext ? esc(ext.toUpperCase()) + " \u00b7 " : "") + big + "</span>", at = F.find(L, id), b = at && at.block;
+      if (b && b.type === "list" && b.class === "dl") { b.items.push(item); redraw(b); changed(); } else add({ type: "list", class: "dl", items: [item] }, id);
+    }, function (e) { said(e.message || "That file can\u2019t be added."); });
+  }
   document.addEventListener("dragover", function (e) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types, "Files") >= 0) e.preventDefault(); });
   document.addEventListener("drop", function (e) { var f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; e.preventDefault(); var b = e.target.closest && e.target.closest("[data-b]"); if (/^image\//.test(f.type) && b) addPic(f, b.dataset.b); });
 

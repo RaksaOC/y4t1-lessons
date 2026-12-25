@@ -1,12 +1,12 @@
 import { json, refuse } from "@/server/core/guard";
 import { aiReady, streamAI, type Content } from "@/server/ai/llm";
+import { QUICK } from "@/server/ai/models";
 import { aiUse } from "@/server/ai/usage";
 
 /* A question about all of someone's notes and the lessons. The page (public/features/ask/ask-all.js) finds the passages that fit and sends only
    those, numbered; the answer says which ones it used as [1], and the page turns that into a link. */
 export const dynamic = "force-dynamic";
 
-const MODEL = "gemini-3.5-flash-lite";
 const MAX_ASK = 600, MAX_SOURCES = 12, MAX_TEXT = 1400, MAX_BODY = 60_000;
 
 type Source = { title?: string; kind?: string; text?: string };
@@ -40,5 +40,5 @@ export async function POST(req: Request): Promise<Response> {
     if (q && a) contents.push({ role: "user", parts: [{ text: q }] }, { role: "model", parts: [{ text: a }] });
   });
   contents.push({ role: "user", parts: [{ text: ask }] });
-  return streamAI({ use: aiUse(req, "all"), geminiModel: MODEL, system, contents, maxTokens: 900, temperature: 0.2 });
+  return streamAI({ use: aiUse(req, "all"), geminiModel: QUICK, system, contents, maxTokens: 900, temperature: 0.2 });
 }

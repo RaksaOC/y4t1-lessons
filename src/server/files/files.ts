@@ -1,4 +1,5 @@
-/* Files that agents add to a workspace (table files; src/app/api/files hands them to the person's own devices). */
+/* What agents add to a workspace. Pictures go in the table files, where notes that are shared can show them (src/app/api/files hands them to the
+   person's own devices); anything else goes with the person's own files (user-files.ts). */
 import { randomBytes } from "node:crypto";
 import { publish } from "@/server/core/bus";
 import { getDb } from "@/server/core/db";
@@ -13,12 +14,13 @@ const TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpe
 export const typeOf = (name: string): string => TYPES[/\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase() ?? ""] ?? "application/octet-stream";
 export const fileName = (s: string): string => s.replace(/[\u0000-\u001f/\\<>:"|?*]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
 
-/** Keeps the file and tells the open pages. Answers with why not, when it can't. */
+export const isPic = (type: string): boolean => /^image\//.test(type);
+/** Keeps a picture and tells the open pages. Answers with why not, when it can't. */
 export function saveFile(user: string, f: FileInfo, data: Uint8Array, agent: string): FileInfo | string {
   if (!data.length) return "The file is empty.";
-  if (data.length > MAX_FILE) return "Files can be up to 10 MB.";
+  if (data.length > MAX_FILE) return `A picture can be up to ${MAX_FILE / 1e6} MB.`;
   const db = getDb(), used = (db.prepare("SELECT COALESCE(SUM(size), 0) AS n FROM files WHERE user_id = ?").get(user) as { n: number }).n;
-  if (used + data.length > MAX_FILES) return "There is no room for more files from agents (120 MB). Delete some first.";
+  if (used + data.length > MAX_FILES) return `There is no room for more pictures from agents (${MAX_FILES / 1e6} MB). Delete some first.`;
   db.prepare("INSERT OR REPLACE INTO files (id, user_id, name, type, folder, size, created, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(f.id, user, f.name, f.type, f.folder, data.length, Date.now(), data);
   publish(`u:${user}`, { t: "files", agent, name: f.name });
   return f;

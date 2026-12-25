@@ -52,7 +52,9 @@ A new page: `public/<name>.html`, a folder in `features`, and a line in `PAGES` 
 | `tools/tts/` | Recorded voices with Kokoro for the old lesson pages. Not used now: Listen has one voice, the device's. |
 | `seed/` | The nine lessons the site began with, and the pages they came from. Not served. `node scripts/seed-lessons.mjs <email>` puts them in an account. |
 | `src/server/lessons/lesson.ts`, `src/server/lessons/lesson-guide.ts`, `src/app/api/lessons`, `src/app/api/lesson-make` | Lessons on the server: saving, versions and pictures; what agents and the AI are told about making one. |
-| `src/server/ai/credits.ts` | AI credits: how many a month, and what each tool costs. |
+| `src/server/ai/credits.ts` | AI credits: what each person has used and has left. |
+| `src/server/core/settings.ts` | The limits an admin changes in the admin panel (Limits): AI credits, what AI costs, file sizes. |
+| `src/server/ai/models.ts` | Which AI models are used. |
 
 The files inside `public/`:
 
@@ -70,7 +72,7 @@ Pages open without `.html`: `/notes` is `notes.html`, and `index.html` is `/less
 | `features/lessons/lesson-format.js` | What a lesson is: the kinds of block, how each is drawn, and the check every save goes through (the server uses the same file). |
 | `lesson-frame.html`, `features/lessons/frame/lesson-boot.js`, `features/lessons/frame/lesson-page.js`, `features/lessons/frame/lesson-kit.js`, `features/lessons/frame/lesson.css`, `features/lessons/frame/lesson-frame.css` | A lesson runs here, in a sandboxed frame without an origin, because it can hold anyone's code. `features/lessons/frame/lesson-kit.js` has the helpers for demos. |
 | `features/lessons/lesson-host.js` | The page's side of that frame: the only things a lesson can ask for. |
-| `shared/core/file-store.js` | Files (PDFs, pictures, recordings): kept in the account (`src/app/api/my-files`, on the disk in `DATA_DIR/files`), with a copy in this browser. 50 MB each, 500 MB per person. |
+| `shared/core/file-store.js` | Files (PDFs, pictures, recordings): kept in the account (`src/app/api/my-files`, on the disk in `DATA_DIR/files`), with a copy in this browser. How big they can be is set in the admin panel, under Limits. A lesson links to one with `href="file:<id>"`, and whoever may read the lesson can download it. |
 | `features/lessons/lesson-store.js` | Lessons on this device (IndexedDB), synced with `src/app/api/lessons`; files to export and import. |
 | `features/lessons/lesson-studio.js`, `features/lessons/lesson-edit.js`, `features/lessons/lesson-import.js`, `features/lessons/lesson-make.js` | Lessons in Studio: open, the block editor, from a web page, from a PDF with AI. |
 | `shared/styles/themes.css`, `shared/ui/themes.js` | The 14 extra themes, each with light and dark. They are chosen in Settings; only the admin panel keeps a picker of its own. |

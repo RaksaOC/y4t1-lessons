@@ -3,6 +3,7 @@ import { statSync, statfsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { dataDir, getDb } from "@/server/core/db";
+import { allSettings } from "@/server/core/settings";
 import { flushRequests } from "@/server/ai/usage";
 
 type R = Record<string, unknown>;
@@ -90,6 +91,7 @@ const VIEWS: Record<string, (s: Span, q: URLSearchParams) => unknown> = {
       server: { up: process.uptime(), node: process.version, rss: m.rss, heap: m.heapUsed, load: os.loadavg()[0], cpus: os.cpus().length, memFree: os.freemem(), memTotal: os.totalmem() },
     };
   },
+  limits: () => ({ settings: allSettings() }),
   log: () => ({ log: all("SELECT t, email, what, about FROM admin_log ORDER BY id DESC LIMIT 300") }),
 };
 function notes(where: string, ...a: string[]): R[] {

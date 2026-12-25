@@ -3,8 +3,9 @@ import { json, refuse } from "@/server/core/guard";
 import { type Lesson } from "@/server/lessons/lesson";
 import { PROMPTS, type Step } from "@/server/lessons/lesson-guide";
 import { aiReady, streamAI, type Content, type Part } from "@/server/ai/llm";
+import { QUICK, WRITER, WRITER_ALSO } from "@/server/ai/models";
 import { aiUse } from "@/server/ai/usage";
-import { ALSO, FULL, type Json, LITE, ROOM, SHAPE, bare, cut, faults, parse, read, rescue, withDemos } from "@/server/lessons/lesson-answers";
+import { type Json, ROOM, SHAPE, bare, cut, faults, parse, read, rescue, withDemos } from "@/server/lessons/lesson-answers";
 
 /* Studio's AI for lessons (public/features/lessons/lesson-make.js and the block editor). POST { step, … } -> JSON, one step at a time:
    outline { text, wish, pages }     the plan, from the text of a document
@@ -32,7 +33,7 @@ export async function POST(req: Request): Promise<Response> {
   const work = async (): Promise<Json> => {
     let last: Json | null = null, why = "The AI couldn't write that. Try again.";
     for (let n = 0; n < 3; n++) {
-      const r = await streamAI({ system: PROMPTS[step], contents: talk, maxTokens: ROOM[step], temperature: step === "edit" ? 0.3 : 0.6, geminiModel: step === "chapter" || step === "edit" ? FULL : LITE, also: step === "chapter" || step === "edit" ? ALSO : [], json: true, ...(n ? {} : { use }) });
+      const r = await streamAI({ system: PROMPTS[step], contents: talk, maxTokens: ROOM[step], temperature: step === "edit" ? 0.3 : 0.6, geminiModel: step === "chapter" || step === "edit" ? WRITER : QUICK, also: step === "chapter" || step === "edit" ? WRITER_ALSO : [], json: true, ...(n ? {} : { use }) });
       if (!r.ok) { const e = (await r.json().catch(() => ({}))) as { error?: { message?: string } }; why = e.error?.message ?? why; break; }
       const t = await read(r); let bad: string[], j: Json | null = null;
       try { j = bare(step, parse(t)); bad = faults(step, j, b); if (!bad.length) return withDemos(j, b, use); last = j; } catch { bad = ["It isn't one complete JSON value. Keep it shorter if it was cut off, and double every backslash."]; }

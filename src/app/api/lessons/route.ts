@@ -1,13 +1,15 @@
 import { currentUser } from "@/server/auth/auth";
 import { getDb } from "@/server/core/db";
 import { json, limit, originAllowed } from "@/server/core/guard";
-import { getLesson, type Lesson, MAX_LESSON, MAX_PIC, pic, pics, putLesson, savePic, version, versions } from "@/server/lessons/lesson";
+import { openFile, rowOf } from "@/server/files/user-files";
+import { getLesson, type Lesson, linked, MAX_LESSON, MAX_PIC, pic, pics, putLesson, relink, savePic, version, versions } from "@/server/lessons/lesson";
 import { getNote, NOTE_ID } from "@/server/notes/notes";
 
 /* Lessons: notes of the kind "lesson" keep what is in them here (src/server/lessons/lesson.ts).
    Which one: ?id=<note>, one of my own, or ?share=<link>, someone's lesson with a link (to change it, the link has to allow that).
    GET                the lesson, its version (rev) and the names of its pictures      &rev=<rev I have>  only if there is a newer one
    GET &file=         a picture        GET &versions   the ones kept from before        GET &version=<t>   one of them
+   GET &att=<id>      a file the lesson links to (href="file:<id>"), as a download        &info=1   only { name, size }
    PUT  { lesson, rev, c }   save it. rev: the version it was made from; if there is a newer one, the answer is 409 with that one
    PUT &file=1        body = a picture; the answer has its name */
 export const dynamic = "force-dynamic";
@@ -24,7 +26,7 @@ function which(req: Request, q: URLSearchParams): At | null {
 }
 const gone = () => json({ error: "gone" }, 404);
 
-export function GET(req: Request): Response {
+export async function GET(req: Request): Promise<Response> {
   const slow = limit(req, "lessons-get", 900, 60_000, { room: 4 }); if (slow) return slow; // a long lesson has a hundred pictures
   const q = new URL(req.url).searchParams, at = which(req, q); if (!at) return gone();
   const file = q.get("file");
@@ -32,6 +34,14 @@ export function GET(req: Request): Response {
     const f = pic(at.user, at.id, file); if (!f) return gone();
     /* a picture's name says what is in it, so it never changes */
     return new Response(f.data, { headers: { "content-type": f.type, "content-disposition": "attachment", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox", "cache-control": "private, max-age=31536000, immutable" } });
+  }
+  const att = q.get("att");
+  if (att !== null) { // only what the lesson itself links to, never another file of its owner
+    const often = limit(req, "lessons-att", 120, 60_000, { room: 4 }); if (often) return often;
+    const l = getLesson(at.user, at.id), f = l && linked(l.lesson).has(att) ? rowOf(at.user, att) : undefined; if (!f || f.gone || f.trashed) return gone();
+    if (q.has("info")) return json({ name: f.name, size: f.size });
+    const o = await openFile(at.user, att); if (!o) return gone();
+    return new Response(o.body, { headers: { "content-type": o.row.type, "content-length": String(o.size), "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(o.row.name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`, "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox", "cache-control": "private, no-store, no-transform" } });
   }
   if (q.has("versions")) return at.own ? json({ versions: versions(at.user, at.id) }) : gone();
   if (q.has("version")) { const l = at.own ? version(at.user, at.id, Number(q.get("version"))) : null; return l ? json({ lesson: l }) : gone(); }
@@ -55,6 +65,8 @@ export async function PUT(req: Request): Promise<Response> {
   let b: { lesson?: Lesson; rev?: number; c?: string }; try { b = await req.json(); } catch { return json({ error: "bad request" }, 400); }
   if (!b.lesson || typeof b.lesson !== "object") return json({ error: "bad request" }, 400);
   const now = getLesson(at.user, at.id); if (now && Number(b.rev) !== now.rev) return json({ lesson: now.lesson, rev: now.rev, files: pics(at.user, at.id) }, 409);
+  /* someone with an edit link can't make the lesson hand out other files of its owner */
+  if (!at.own) { const had = now ? linked(now.lesson) : new Set<string>(), has = linked(b.lesson); if ([...has].some((f) => !had.has(f))) b.lesson = relink(b.lesson, new Map([...had].map((f) => [f, f]))); }
   /* pictures may still be on their way: the page sends the lesson first */
   const r = putLesson(at.user, at.id, b.lesson, { by: at.own ? String(b.c ?? "page").slice(0, 40) : "", loose: true });
   return "rev" in r ? json({ rev: r.rev, files: pics(at.user, at.id) }) : "full" in r ? json({ error: "storage full" }, 413) : json({ error: "bad lesson", errors: r.errors }, 422);

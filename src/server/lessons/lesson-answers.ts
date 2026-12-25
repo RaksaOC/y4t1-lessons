@@ -2,12 +2,13 @@ import { json } from "@/server/core/guard";
 import { format, type Lesson } from "@/server/lessons/lesson";
 import { PROMPTS, type Step } from "@/server/lessons/lesson-guide";
 import { streamAI, type Content } from "@/server/ai/llm";
+import { WRITER, WRITER_ALSO } from "@/server/ai/models";
 import { type AiUse } from "@/server/ai/usage";
 
 /* Reading what the AI answers when it writes a lesson: finding what is wrong with it, saving what works, and asking again for what was
    left out (src/app/api/lesson-make). */
-/* chapters and blocks are the hard part (long, with working demos): the small model leaves the demos out. LESSON_MODEL changes the one that writes them. */
-export const LITE = "gemini-3.5-flash-lite", FULL = process.env.LESSON_MODEL || "gemini-3.6-flash", ALSO = ["gemini-3.8-flash", LITE], ROOM: Record<Step, number> = { outline: 8000, chapter: 40_000, quiz: 12_000, exam: 30_000, edit: 20_000 };
+/* chapters and blocks are the hard part (long, with working demos): the small model leaves the demos out. */
+export const ROOM: Record<Step, number> = { outline: 8000, chapter: 40_000, quiz: 12_000, exam: 30_000, edit: 20_000 };
 export type Json = Record<string, unknown>;
 export const cut = (v: unknown, n: number): string => String(v ?? "").slice(0, n);
 
@@ -61,7 +62,7 @@ export async function withDemos(j: Json, b: Json, use: AiUse): Promise<Json> {
   const made = await Promise.all(ideas.map(async (idea): Promise<[number, unknown] | null> => {
     const talk: Content[] = [{ role: "user", parts: [{ text: `<chapter>\n${text}\n</chapter>\n\nWrite one demo block for this chapter: ${idea}\nIt starts showing something worth looking at, reacts at once, has a canvas or drawing when the idea has a shape or moves, and says in a sentence what just happened and why. Every button and slider works from end to end.\nAnswer with one JSON object: { "section": number of the section it belongs to, "blocks": [the demo block, with "type": "demo", "title", "html" and "js"] }.` }] }];
     for (let n = 0; n < 2; n++) {
-      const r = await streamAI({ system: PROMPTS.edit, contents: talk, maxTokens: ROOM.edit, temperature: 0.4, geminiModel: FULL, also: ALSO, json: true, use: n ? undefined : { ...use, t: Date.now(), action: "demo", user: null, fails: [] } }); if (!r.ok) return null;
+      const r = await streamAI({ system: PROMPTS.edit, contents: talk, maxTokens: ROOM.edit, temperature: 0.4, geminiModel: WRITER, also: WRITER_ALSO, json: true, use: n ? undefined : { ...use, t: Date.now(), action: "demo", user: null, fails: [] } }); if (!r.ok) return null;
       const t = await read(r); let bad: string[];
       try { const x = bare("edit", parse(t)); bad = faults("edit", x, {}); if (!bad.length && demosIn(x.blocks)) return [Math.max(1, Math.min(secs.length, Number(x.section) || 1)), (x.blocks as Json[]).filter((y) => y.type === "demo")[0]]; if (!bad.length) bad = ["there is no demo block in it"]; } catch { bad = ["It isn't one complete JSON value."]; }
       talk.push({ role: "model", parts: [{ text: t.slice(0, 60_000) }] }, { role: "user", parts: [{ text: `This doesn't work yet:\n- ${bad.slice(0, 10).join("\n- ")}\nAnswer again with the whole JSON, with this put right.` }] });

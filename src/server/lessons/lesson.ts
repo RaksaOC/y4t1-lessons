@@ -6,6 +6,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { noteRoom, publish } from "@/server/core/bus";
 import { getDb } from "@/server/core/db";
+import { copyFile } from "@/server/files/user-files";
 import { getNote, type Note, putNote } from "@/server/notes/notes";
 
 export type Block = { type: string; id: string; blocks?: Block[]; [k: string]: unknown };
@@ -83,9 +84,16 @@ export function savePic(user: string, id: string, data: Uint8Array, type: string
 }
 export const pic = (user: string, id: string, name: string): { type: string; data: Uint8Array<ArrayBuffer> } | undefined => getDb().prepare("SELECT type, data FROM lesson_files WHERE user_id = ? AND lesson = ? AND id = ?").get(user, id, name) as { type: string; data: Uint8Array<ArrayBuffer> } | undefined;
 
-/** Everything of a lesson, for someone else's account or another note of the same one. */
-export function copyLesson(from: string, id: string, to: string, newId: string, note: Partial<Note> = {}): Saved | null {
-  const got = getLesson(from, id); if (!got) return null; const L = { ...got.lesson }; delete L.key;
+/* ---------- files: <a href="file:ID"> in a lesson is a file of its owner (src/server/files/user-files.ts) that whoever may read the lesson can download ---------- */
+const LINKED = /(href=\\?["'])file:([a-z0-9]{4,40})/gi;
+export const linked = (l: Lesson): Set<string> => new Set([...JSON.stringify(l).matchAll(LINKED)].map((m) => m[2]));
+/** The lesson with its files called something else; the ones that aren't in names lead nowhere. */
+export const relink = (l: Lesson, names: Map<string, string>): Lesson => JSON.parse(JSON.stringify(l).replace(LINKED, (_, a: string, id: string) => `${a}file:${names.get(id) ?? "gone"}`)) as Lesson;
+
+/** Everything of a lesson, its files too, for someone else's account or another note of the same one. */
+export async function copyLesson(from: string, id: string, to: string, newId: string, note: Partial<Note> = {}): Promise<Saved | null> {
+  const got = getLesson(from, id); if (!got) return null; let L = { ...got.lesson }; delete L.key;
+  if (from !== to) { const names = new Map<string, string>(); for (const f of [...linked(L)].slice(0, 100)) { const n = await copyFile(from, f, to); if (n) names.set(f, n); } L = relink(L, names); }
   const r = putLesson(to, newId, L, { note, loose: true }); if (!("rev" in r)) return r;
   getDb().prepare("INSERT OR IGNORE INTO lesson_files (user_id, lesson, id, type, size, data) SELECT ?, ?, id, type, size, data FROM lesson_files WHERE user_id = ? AND lesson = ?").run(to, newId, from, id);
   return r;

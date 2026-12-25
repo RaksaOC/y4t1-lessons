@@ -77,7 +77,8 @@ A lesson is an interactive page someone studies from: chapters, figures, live de
 4. add_lesson_picture for each figure worth having (crop it from the source if you can, at 2x), then use the image name it gives.
 5. edit_lesson with add_chapter for each following chapter, together with set_quiz for its quiz. One chapter at a time keeps the quality up.
 6. When everything is there: set_exam (15 to 40 questions, a section for each chapter) and an exam block at the end.
-7. read_lesson with part "all" or chapter by chapter, as a reader would: is anything unclear, missing or wrong? Fix it.
+7. The source itself can be a download: upload_file, then a list of class "dl" near the end, { "type": "list", "class": "dl", "items": ["<a href=\"file:ID\">Lecture 1</a>"] }. Whoever may read the lesson can download it, so ask first if it isn't the person's to share.
+8. read_lesson with part "all" or chapter by chapter, as a reader would: is anything unclear, missing or wrong? Fix it.
 Every save is checked, and refused with the reasons when a block, a question or a demo's JavaScript isn't right. The check can't press buttons: go through each demo's code yourself, from the first draw to the ends of every slider.
 exam: { "minutes": 60, "pass": 60, "intro": "What it covers.", "sections": [{ "ch": 1, "name": "Chapter title", "q": [questions] }] }
 

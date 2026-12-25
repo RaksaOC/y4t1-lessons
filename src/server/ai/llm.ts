@@ -6,6 +6,7 @@
    Users never see which one answered: every stream is rebuilt to plain text events, errors are our own
    words, and the assistant doesn't name a model or company. */
 
+import { GROQ_STT, GROQ_TEXT, OPENROUTER_MODELS, QUICK } from "@/server/ai/models";
 import { aiDone, type AiUse } from "@/server/ai/usage";
 
 export type Part = { text?: string; inlineData?: { mimeType: string; data: string } };
@@ -15,10 +16,7 @@ type Msg = { role: string; content: string };
 type Rich = { role: string; content: string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[] };
 
 const GROQ = "https://api.groq.com/openai/v1";
-const GROQ_TEXT = "openai/gpt-oss-20b";
-const GROQ_STT = "whisper-large-v3-turbo";
 const OPENROUTER = "https://openrouter.ai/api/v1";
-const OPENROUTER_MODELS = ["google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free", "openrouter/free"];
 const REASONING_ROOM = 1024; // gpt-oss thinks first, and those tokens count against the limit
 const OR_REASONING_ROOM = 2048; // some free models think too
 /* Groq refuses a request whose prompt plus answer allowance passes the key's tokens-per-minute limit
@@ -112,7 +110,7 @@ export async function speechToText(audio: Uint8Array<ArrayBuffer>, mime: string,
   };
   const gemini = async (): Promise<string | null> => {
     if (!gem) return null;
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent`, {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${QUICK}:generateContent`, {
       method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": gem },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: `Write down exactly what is said in the recording${lang === "Auto" ? ", in the language spoken" : `. It is probably in ${lang}, but write any other language as it is spoken`}. Only the words, with punctuation: no timestamps, no notes, no translation. If nobody speaks, answer with [silence].` }] },
@@ -125,7 +123,7 @@ export async function speechToText(audio: Uint8Array<ArrayBuffer>, mime: string,
   };
   for (const step of lang === "Khmer" ? [gemini, whisper] : [whisper, gemini]) {
     const t = await step().catch(() => null), who = step === whisper ? "Groq" : "Gemini";
-    if (t !== null) { aiDone(use, { status: 1, provider: who, model: step === whisper ? GROQ_STT : "gemini-3.5-flash-lite", tout: tokens(t.length) }); return t; }
+    if (t !== null) { aiDone(use, { status: 1, provider: who, model: step === whisper ? GROQ_STT : QUICK, tout: tokens(t.length) }); return t; }
     if (step === whisper ? grq : gem) use?.fails.push(who);
   }
   aiDone(use, { status: 0 });

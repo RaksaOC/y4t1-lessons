@@ -5,6 +5,7 @@
 import { isIP, BlockList } from "node:net";
 import { currentUser } from "@/server/auth/auth";
 import { costOf, left, resets } from "@/server/ai/credits";
+import { setting } from "@/server/core/settings";
 
 /* Cloudflare's own addresses (cloudflare.com/ips): only what comes from there may say, in cf-connecting-ip, who the visitor is. */
 const CF = new BlockList();
@@ -79,11 +80,10 @@ export function json(body: unknown, status = 200, more: Record<string, string> =
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...more } });
 }
 
-const GUEST_AI = 30;
 /** The AI in notes for someone without an account: a taste each day, then a sign-in. Counted by address. */
 export function guestLimit(req: Request): Response | null {
   try { if (currentUser(req)) return null; } catch { return null; }
-  return take(`guest-ai:${visitorOf(req) || "local"}`, GUEST_AI, 864e5) ? json({ error: { message: "Sign in to keep using AI. It’s free." } }, 401) : null;
+  return take(`guest-ai:${visitorOf(req) || "local"}`, setting("guestAi"), 864e5) ? json({ error: { message: "Sign in to keep using AI. It’s free." } }, 401) : null;
 }
 
 /** For the AI routes: the right site, not too often in a minute, and not too much in an hour over all the AI tools together

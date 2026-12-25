@@ -24,10 +24,11 @@
   var job = null, jobText = ""; function told(t, busy) { if (t) jobText = t; if (busy && !job) job = X.busy(t || "Making the file"); else if (busy && t) job.set(null, t); else if (!busy && job) { job.done(jobText); job = null; } }
   function show(me, at) {
     if (me.H) me.H.close(); me.listen = false; me.sel = 0; if (job) { job.done(""); job = null; } if (bar) bar.paint({ tool: "select", ink: "red", hl: "yellow", size: 1, style: "hl" }); var id = me.id, past = me.past; me.past = null; /* its undo steps, only over a redraw it asked for */
-    me.H = LessonHost.open(me.box, { page: me.L.key || id, lesson: me.L, edit: me.edit, own: true, at: at, y: me.y, past: past, pic: function (k) { return S.pic(id, k); }, on: {
+    me.H = LessonHost.open(me.box, { page: me.L.key || id, lesson: me.L, edit: me.edit, own: true, at: at, y: me.y, past: past, pic: function (k) { return S.pic(id, k); }, file: function (f) { return "/api/lessons?id=" + encodeURIComponent(id) + "&att=" + encodeURIComponent(f); }, on: {
       ann: function (s) { if (bar) bar.paint(s); }, listen: function (d) { me.listen = !!d.on; }, status: told, sel: function (n) { me.sel = n; X.picked(n); }, askAi: X.askAi, copy: X.copy,
       scroll: function (y) { me.y = y; }, map: X.map, trouble: function (w, m) { if (me.edit) X.toast((w === "code" ? "The lesson\u2019s code" : "A demo") + " has an error: " + m); },
       change: function (L) { me.L = L; me.wrote = Date.now(); keep(id, L); }, image: function (b) { return Promise.resolve(b).then(function (b) { if (!(b instanceof Blob) || !/^image\/(webp|jpeg|png|gif|svg\+xml)$/.test(b.type)) throw new Error("A picture can be webp, png, jpg, gif or svg."); if (b.size > 3e6) throw new Error("A picture can be up to 3 MB."); return S.addPic(id, b); }); },
+      attach: function (f) { return X.file(id, f); },
       ask: function (d) { return post({ step: "edit", what: d.what, block: d.block, quiz: d.quiz, title: d.title, chapter: d.chapter }); },
       redraw: function (d) { me.past = d.past; me.L = d.lesson; me.y = +d.y || 0; me.wrote = 0; keep(id, me.L); show(me, d.at); }, stopped: function () { if (me.after) { var f = me.after; me.after = null; f(); } }, note: function (d) { X.toast(String(d.text || "").slice(0, 200)); } } });
   }

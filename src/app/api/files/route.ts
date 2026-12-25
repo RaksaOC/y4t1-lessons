@@ -1,12 +1,13 @@
 import { currentUser } from "@/server/auth/auth";
 import { publish } from "@/server/core/bus";
 import { getDb } from "@/server/core/db";
-import { FILE_TYPE, MAX_FILE, saveFile, useTicket } from "@/server/files/files";
+import { FILE_TYPE, isPic, MAX_FILE, saveFile, useTicket } from "@/server/files/files";
+import { keepAgentFile, maxOne } from "@/server/files/user-files";
 import { json, limit, originAllowed } from "@/server/core/guard";
 import { savePic } from "@/server/lessons/lesson";
 
-/* Files an agent put in a workspace. They wait here so each of the person's devices can fetch its own copy; files people add
-   themselves are in app/api/my-files.
+/* Pictures an agent put in a workspace. They wait here so each of the person's devices can fetch its own copy; all other files
+   are in app/api/my-files, those that agents send too.
    GET            the list        GET ?id=  one of them        DELETE { id }  remove it
    PUT ?up=<ticket>   an agent sends a big file: the ticket comes from its upload_file tool, works once and for ten minutes */
 export const dynamic = "force-dynamic";
@@ -24,11 +25,13 @@ export function GET(req: Request): Response {
 
 export async function PUT(req: Request): Promise<Response> {
   const slow = limit(req, "files-put", 30); if (slow) return slow;
-  if (Number(req.headers.get("content-length")) > MAX_FILE) return json({ error: "Files can be up to 10 MB." }, 413);
   const t = useTicket(new URL(req.url).searchParams.get("up") ?? ""); if (!t) return json({ error: "This upload address has expired. Ask for a new one." }, 403);
+  const says = Number(req.headers.get("content-length")) || 0, most = isPic(t.type) ? MAX_FILE : maxOne();
+  if (says > most) return json({ error: `This can be up to ${Math.floor(most / (isPic(t.type) ? 1e6 : 1048576))} MB.` }, 413);
   if (t.lesson) { // a picture for a lesson: it is named after what is in it, so its name is only known now
     const n = savePic(t.user, t.lesson, new Uint8Array(await req.arrayBuffer()), t.type); return typeof n === "string" ? json({ ok: true, image: `image:${n}` }) : json(n, 413);
   }
+  if (!isPic(t.type)) { const r = await keepAgentFile(t.user, t, req.body as never, says, t.agent); return "ok" in r ? json({ ok: true, file: t.id }) : json({ error: r.error }, r.status); }
   const r = saveFile(t.user, { id: t.id, name: t.name, type: t.type, folder: t.folder }, new Uint8Array(await req.arrayBuffer()), t.agent);
   return typeof r === "string" ? json({ error: r }, 413) : json({ ok: true, file: r.id });
 }

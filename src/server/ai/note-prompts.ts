@@ -1,7 +1,6 @@
 import { json } from "@/server/core/guard";
 
 /* What the AI is told for each thing it can do with a note (src/app/api/notes-ai). */
-export const MODEL = "gemini-3.5-flash-lite";
 export const MAX_HTML = 60_000;
 export const MAX_ASK = 600;
 

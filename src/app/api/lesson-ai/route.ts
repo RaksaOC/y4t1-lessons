@@ -1,5 +1,6 @@
 import { guestLimit, json, refuse } from "@/server/core/guard";
 import { aiReady, streamAI, type Content } from "@/server/ai/llm";
+import { QUICK } from "@/server/ai/models";
 import { aiUse } from "@/server/ai/usage";
 
 /* Lesson AI assistant: chat about the lesson page the student is reading.
@@ -7,7 +8,6 @@ import { aiUse } from "@/server/ai/usage";
    the server writes the instruction, caps the sizes and streams the answer back as server-sent events. */
 export const dynamic = "force-dynamic";
 
-const MODEL = "gemini-3.5-flash-lite";
 const MAX_PAGE = 90_000;
 const MAX_FOCUS = 12_000;
 const MAX_ASK = 800;
@@ -48,5 +48,5 @@ export async function POST(req: Request): Promise<Response> {
   });
   contents.push({ role: "user", parts: [{ text: ask }] });
 
-  return streamAI({ use: aiUse(req, "lesson", title), geminiModel: MODEL, system, contents, maxTokens: 1500, temperature: 0.4 });
+  return streamAI({ use: aiUse(req, "lesson", title), geminiModel: QUICK, system, contents, maxTokens: 1500, temperature: 0.4 });
 }
