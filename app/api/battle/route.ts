@@ -64,8 +64,7 @@ export async function POST(req: Request): Promise<Response> {
   if (b.do === "answer") return json({ ok: answer(room, me, Number(b.at), Number(b.pick)) });
   if (room.host !== me.id) return json({ error: "Only the host can do that." }, 403);
   if (b.do === "start" && (room.phase === "lobby" || room.phase === "end")) {
-    if (room.players.size < 2) return json({ error: "Waiting for players." }, 409);
-    start(room); return json({ ok: true });
+    return start(room) ? json({ ok: true }) : json({ error: "Waiting for players." }, 409);
   }
   if (b.do === "next" && room.phase === "reveal" && Number(b.at) === room.at) { next(room); return json({ ok: true }); }
   return json({ ok: false });
