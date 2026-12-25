@@ -34,7 +34,7 @@ let host = null, box = null, io = null, on = false, view = null, world = null, s
 const $ = (q) => box.querySelector(q), left = () => Math.max(0, (endAt - performance.now()) / 1000), size = () => [host?.clientWidth || innerWidth, host?.clientHeight || innerHeight], tall = () => { const [w, h] = size(); return w / h < 0.8; };
 const SVG = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 function cracks() { let h = ""; const X = 1080, Y = 330; for (let i = 0; i < 17; i++) { let a = i * 0.37 + Math.sin(i * 9) * 0.18, x = X, y = Y, d = `M${x} ${y}`; for (let k = 0; k < 7; k++) { a += Math.sin(i * 7 + k * 5) * 0.28; const l = 40 + k * 34; x += Math.cos(a) * l; y += Math.sin(a) * l * 0.8; d += `L${x.toFixed()} ${y.toFixed()}`; } h += `<path d="${d}" stroke-width="${(2.6 - (i % 3) * 0.7).toFixed(1)}"/>`; } for (const r of [46, 104, 190]) h += `<path d="${Array.from({ length: 18 }, (_, k) => { const a = k / 18 * 6.283, q = r * (1 + 0.16 * Math.sin(k * 7 + r)); return (k ? "L" : "M") + (X + Math.cos(a) * q).toFixed() + " " + (Y + Math.sin(a) * q * 0.8).toFixed(); }).join("")}Z" stroke-width="1.6"/>`; return h; }
-const PAGE = `<div class="lh-fx lh-cold"></div><div class="lh-tags"></div><div class="lh-q3"></div><div class="lh-pick"></div><div class="lh-fx lh-red"></div><div class="lh-fx lh-pulse"></div><div class="lh-fx lh-crack"><svg viewBox="0 0 1600 900" preserveAspectRatio="none">${cracks()}</svg></div><div class="lh-dodge">Dodge!</div><div class="lh-cap"></div><div class="lh-ask"></div>`;
+const PAGE = `<div class="lh-fx lh-cold"></div><div class="lh-tags"></div><div class="lh-who"></div><div class="lh-res" role="status"></div><div class="lh-q3"></div><div class="lh-pick"></div><div class="lh-fx lh-red"></div><div class="lh-fx lh-pulse"></div><div class="lh-fx lh-crack"><svg viewBox="0 0 1600 900" preserveAspectRatio="none">${cracks()}</svg></div><div class="lh-dodge">Dodge!</div><div class="lh-cap"></div><div class="lh-ask"></div>`;
 const again = (e) => { e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; };
 function cap(t, how = "") { const e = $(".lh-cap"); e.textContent = t || ""; e.className = "lh-cap " + how; if (t) { again(e); io.say(t); } }
 const pips = (n) => [1, 2, 3].map((i) => `<i class="${i > n ? "o" : ""}"></i>`).join("");
@@ -78,9 +78,26 @@ function lineup(list, mine, fresh) {
 let shownTags = "";
 function tagsFor() { if (!box) return; const k = seats.map((p) => p.id + p.name).join(); if (k === shownTags) return; shownTags = k; $(".lh-tags").innerHTML = seats.map((p) => `<div class="lh-tg"><span>${esc(p.name)}</span><span class="lh-lv"></span><b></b></div>`).join(""); seats.forEach((p, i) => { p.tag = $(".lh-tags").children[i]; }); }
 const sum = (p) => val(p.cards.map((c) => c.v || ["2"]));
-function paint() { if (!box) return; for (const p of seats) { const e = p.tag, shown = p === me || p.open, s = shown ? sum(p) : 0; e.classList.toggle("over", s > 21); e.classList.toggle("best", !!p.best); e.classList.toggle("set", !!p.set); e.querySelector("b").textContent = p.cards.length ? (shown ? s : "?") : ""; e.querySelector("b").hidden = !p.cards.length; e.querySelector(".lh-lv").innerHTML = pips(p.lives); } }
+function paint() { if (!box) return; for (const p of seats) { const e = p.tag, shown = p === me || p.open, s = shown ? sum(p) : 0; e.classList.toggle("over", s > 21); e.classList.toggle("best", !!p.best); e.classList.toggle("set", !!p.set); e.querySelector("b").textContent = p.cards.length ? (shown ? s : "?") : ""; e.querySelector("b").hidden = !p.cards.length; e.querySelector(".lh-lv").innerHTML = pips(p.lives); } roster(); }
+/* everyone who plays and the lives they have left; in a big class my table, and how many are left. A hit shows once it has landed */
+let listed = "";
+function roster() {
+  const all = world.players.filter((p) => p.state !== "watch"), life = (p) => by(p.id)?.lives ?? p.hp, list = all.length > 8 ? all.filter((p) => by(p.id)) : all, mine_ = all.find((p) => p.id === world.me);
+  const h = (me ? "" : `<b class="lh-off">${mine_ ? "You’re out" : "Watching"}</b>`) + (all.length > 8 ? `<b>${all.filter((p) => life(p) > 0).length} left</b>` : "") + list.map((p) => `<span class="${life(p) > 0 ? "" : "x"}${p.id === world.me ? " me" : ""}"><b>${esc(p.id === world.me ? "You" : p.name)}</b>${life(p) > 0 ? `<i class="lh-lv">${pips(life(p))}</i>` : "<em>Out</em>"}</span>`).join("");
+  if (h !== listed || !$(".lh-who").firstChild) $(".lh-who").innerHTML = listed = h;
+}
+const nameOf = (id) => (id === world.me ? "You" : world.players.find((p) => p.id === id)?.name || ""), join = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l[l.length - 1] : l[0] || "");
+function panel(title, all) {
+  const mine_ = all.filter((r) => r[0] === "You"), l = [...mine_, ...all.filter((r) => r[0] !== "You")], more = l.length > 8 ? l.slice(7) : [], rows = more.length ? [...l.slice(0, 7), [more.length > 4 ? more.slice(0, 3).map((r) => r[0]).join(", ") + " and " + (more.length - 3) + " more" : join(more.map((r) => r[0])), more[0][1], more[0][2]]] : l; const e = $(".lh-res"); e.innerHTML = `<h3>${esc(title)}</h3><ul>${rows.map(([n, t, k]) => `<li class="${k}"><b>${esc(n)}</b><span>${esc(t)}</span></li>`).join("")}</ul>`; e.className = "lh-res on" + (rows.length > 4 ? " two" : ""); io.say(title + ": " + rows.map((r) => r[0] + " " + r[1]).join(", ")); }
+/* what the round came to. It goes by the clock of the server, so it is told even where the scene could not keep up */
+let outs = new Set();
+function told() {
+  jobs = jobs.filter((j) => j.free); shots = []; thaw(); cap(); shut(); $(".lh-pick").className = "lh-pick"; for (const s of view.seats) { const p = by(s.id); if (!p) continue; p.lives = s.lives; dress(p); p.mode = p.alive ? "idle" : "slump"; p.track = null; }
+  const left_ = (n) => (n === 1 ? "1 life left" : n + " lives left"), rows = view.seats.filter((s) => s.fate).map((s) => (s.fate === "dodge" ? [nameOf(s.id), "dodged", "ok"] : s.lives ? [nameOf(s.id), "hit, " + left_(s.lives), "hit"] : [nameOf(s.id), "out", "out"])), far = world.players.filter((p) => p.state !== "watch" && !p.hp && !outs.has(p.id) && !by(p.id)).map((p) => [p.name, "out", "out"]);
+  const from = view.gun && nameOf(view.gun); panel(from ? (from === "You" ? "You shot" : from + " shot") : "Everyone went over", [...rows, ...far].concat(rows.length + far.length ? [] : [["Nobody", "was hit", "ok"]])); outs = new Set(world.players.filter((p) => !p.hp).map((p) => p.id)); $(".lh-crack").classList.toggle("on", !!me && me.lives === 1); paint(); go({ ...home(), at: [0, 2.02, me ? -1.75 : -2.35], to: [0, 0.76, 0.08], fov: 52 }, 2.5); fp = false;
+}
 function place() {
-  const [W, H] = size(), l = []; for (const p of seats) { const e = p.tag, pin = p === me && fp; e.classList.toggle("pin", pin); if (pin) { e.style.display = ""; e.style.translate = ""; continue; } const v = headOf(p).add(V(0, p.lives > 2 ? 0.3 : 0.2, 0)).project(S.cam), see = v.z < 1 && Math.abs(v.x) < 1.02 && v.y > -1 && p.alive; e.style.display = see ? "" : "none"; if (see) l.push({ e, x: clamp((v.x + 1) / 2 * W, 80, W - 80), y: Math.max((1 - v.y) / 2 * H, $(".lh-dodge.on") && !tall() ? 134 : 116) }); }
+  const [W, H] = size(), l = []; for (const p of seats) { const e = p.tag, pin = p === me && fp; e.classList.toggle("pin", pin); if (pin) { e.style.display = ""; e.style.translate = ""; continue; } const v = headOf(p).add(V(0, p.lives > 2 ? 0.3 : 0.2, 0)).project(S.cam), see = v.z < 1 && Math.abs(v.x) < 1.02 && v.y > -1 && p.alive; e.style.display = see ? "" : "none"; if (see) l.push({ e, x: clamp((v.x + 1) / 2 * W, 80, W - 80), y: Math.max((1 - v.y) / 2 * H, $(".lh-dodge.on") && !tall() ? 134 : W < 600 ? 172 : 122) }); }
   l.sort((a, b) => a.y - b.y).forEach((t, i) => { for (const o of l.slice(0, i)) if (Math.abs(t.x - o.x) < 150 && Math.abs(t.y - o.y) < 32) t.y = o.y + 34; t.e.style.translate = `calc(${t.x}px - 50%) calc(${t.y}px - 100%)`; });
 }
 const heat = { v: 0, next: 0 };
@@ -150,10 +167,10 @@ function moves() {
   }
 }
 async function offer(list) {
-  const l = list.map((v, i) => { const o = make(v, 0.25); o.x = list.length > 1 ? 0.17 - i * 0.34 : 0; o.c.traverse((q) => { q.castShadow = false; }); return o; }); go(POV); wantShift = tall() ? 0 : 0.07; stare(V(0, 1.2, -0.5));
+  const l = list.map((v, i) => { const o = make(v, 0.25); o.x = list.length > 1 ? 0.17 - i * 0.34 : 0; o.c.traverse((q) => { q.castShadow = false; }); return o; }); go(POV); wantShift = tall() ? 0 : 0.07; stare(V(0, 1.2, -0.5)); cap(list.length > 1 ? "Fast! Take one, or leave both" : "Take it or leave it", "top");
   await Promise.all(l.map(async (o, i) => { await wait(i * 0.12); const a = o.g.position.clone(); snd.slide(); await anim(0.5, (k) => { o.g.position.lerpVectors(a, V(o.x, 1.2, -0.55), k); o.g.position.y += Math.sin(Math.PI * k) * 0.08; o.g.rotation.x = mix(-Math.PI / 2, -0.1, k); o.g.rotation.y = mix(0.25, Math.PI + o.x * 0.2, k); o.g.scale.setScalar(mix(0.95, 1.45, k)); }, out); await flip(o, 0.36, 0.03); }));
   const bob = () => l.forEach((o, i) => { o.g.position.y = 1.2 + 0.008 * Math.sin(now * 2.2 + i * 2); o.g.rotation.z = 0.02 * Math.sin(now * 1.4 + i); }); watch.add(bob); heat.v = 0.35;
-  const k = await choice(l.map((o, i) => { const s = val([...me.cards.map((c) => c.v), o.v]); return `<button type="button" class="lh-hot" data-k="${i}" aria-label="Take ${s}" title="Take" style="${at2(o.g.position)}"></button><div class="lh-sum ${s > 21 ? "r" : "g"}" style="${at2(o.g.position.clone().add(V(0, -0.175, 0)))}">${s}</div>`; }).join("") + `<button type="button" class="lh-x" data-k="-1" aria-label="Leave" title="Leave">${SVG("M6 6l12 12M18 6L6 18")}</button>`); watch.delete(bob); io.send("choose", { at: view.sid, pick: k });
+  const k = await choice(l.map((o, i) => { const s = val([...me.cards.map((c) => c.v), o.v]); return `<button type="button" class="lh-hot" data-k="${i}" aria-label="Take ${s}" title="Take" style="${at2(o.g.position)}"></button><div class="lh-sum ${s > 21 ? "r" : "g"}" style="${at2(o.g.position.clone().add(V(0, -0.175, 0)))}">${s}</div>`; }).join("") + `<button type="button" class="lh-x" data-k="-1" aria-label="Leave" title="Leave">${SVG("M6 6l12 12M18 6L6 18")}</button>`); watch.delete(bob); cap(); io.send("choose", { at: view.sid, pick: k });
   await Promise.all(l.map(async (o, i) => { if (i === k) { o.up = true; o.c.traverse((q) => { q.castShadow = true; }); await give(me, o, 0); paint(); } else { const a = o.g.position.clone(); o.up = false; anim(0.3, (e) => { o.c.rotation.y = Math.PI * 2 + Math.PI * e; }); await anim(0.34, (e) => { o.g.position.lerpVectors(a, TOP, e); o.g.rotation.x = mix(-0.1, -Math.PI / 2, e); o.g.scale.setScalar(mix(1.45, 0.95, e)); }, sm); S.table.remove(o.g); } })); wantShift = 0; heat.v = 0; stare(null);
 }
 async function drop() {
@@ -161,7 +178,7 @@ async function drop() {
   const k = await choice(l.map((o, i) => `<button type="button" class="lh-hot low" data-k="${i}" aria-label="Throw back, leaves ${tot[i]}" title="Throw back" style="${at2(o.g.position)}"></button><div class="lh-sum sm ${tot[i] > 21 ? "r" : "g"}" style="${at2(o.g.position.clone().add(V(0, 0, 0.2)))}">${tot[i]}</div>`).join("")); cap(); if (k >= 0) { io.send("choose", { at: view.sid, pick: k }); await toss(me, l[k]); } paint(); if (sum(me) <= 21) snd.good(); heat.v = 0; stare(null); await wait(0.35); go(POV, 2.5);
 }
 async function blind(v) {
-  const o = make(v); go(LOOKDOWN, 2.2); stare(V(0, T, -0.5)); heat.v = 0.7; await give(me, o); await wait(0.55); await anim(0.5, (k) => { o.c.rotation.y = Math.PI + 0.42 * Math.sin(Math.PI * k); o.g.position.y = T + 0.012 + 0.03 * Math.sin(Math.PI * k); }); await wait(0.25); await flip(o, 0.6, 0.2); paint();
+  const o = make(v); cap(view.q?.pick < 0 ? "Too slow: blind card" : "Wrong: blind card", "top"); go(LOOKDOWN, 2.2); stare(V(0, T, -0.5)); heat.v = 0.7; await give(me, o); await wait(0.55); await anim(0.5, (k) => { o.c.rotation.y = Math.PI + 0.42 * Math.sin(Math.PI * k); o.g.position.y = T + 0.012 + 0.03 * Math.sin(Math.PI * k); }); await wait(0.25); await flip(o, 0.6, 0.2); cap(); paint();
   if (sum(me) > 21) { snd.hit(); shake = 0.03; red = 0.5; cap("Over: " + sum(me)); await wait(1.1); cap(); } else await wait(0.6); heat.v = sum(me) > 21 ? 0.35 : 0; stare(null); go(POV, 2.5);
 }
 /* what a hit costs: first the hat, then the glass, then the game */
@@ -176,7 +193,7 @@ const cold = (on_) => $(".lh-cold").classList.toggle("on", on_), chill = (k) => 
 /* ---- the stages */
 const STAGE = {
   async deal(late) {
-    drone(0); wantDark = 1; const last = view.tables === 1 && wasTables > 1; wasTables = view.tables; if (late) return; cut({ ...home(), at: [home().at[0] + 0.3, home().at[1] + 0.35, home().at[2] - 0.5] }); go(home(), 1.8); stare(V(0, T, 0.1)); cap(last ? "Final table" : "Round " + view.round, "big top");
+    drone(0); wantDark = 1; const last = view.tables === 1 && wasTables > 1; wasTables = view.tables; if (late) return; cut({ ...home(), at: [home().at[0] + 0.3, home().at[1] + 0.35, home().at[2] - 0.5] }); go(home(), 1.8); stare(V(0, T, 0.1)); cap(last ? "Final table" : "Round " + view.round + " of " + view.rounds, "big top");
     for (let k = 0; k < 2; k++) for (const s of view.seats) { const p = by(s.id), o = make(s.hand ? s.hand[k] : null); give(p, o).then(() => { if (p === me) flip(o).then(paint); else paint(); }); await wait(0.13); } await wait(0.5); cap(); stare(null);
   },
   ask() { go(home()); wantShift = tall() ? 0.2 : 0.24; ask(view.q); clock(); },
@@ -198,13 +215,16 @@ const STAGE = {
     const k = await choice(l.map((p, i) => `<button type="button" class="lh-hot man" data-k="${i}" aria-label="Shoot ${esc(p.name)}" title="Shoot ${esc(p.name)}" style="${at2(headOf(p).add(V(0, -0.12, 0)), 14)}"></button>`).join("")); cap(); if (k >= 0) { snd.cock(); me.track = l[k]; io.send("target", { at: view.sid, who: l[k].id }); }
   },
   async dodge(late) {
-    const from = by(view.gun), hits = view.hits.map(by).filter((p) => p?.alive); wantDark = 0.62; if (!from || !hits.length) return; const stare_ = view.stare / 1000, wait0 = late ? 0 : Math.max(0, stare_ - 0.2 - view.past / 1000);
+    const from = by(view.gun), hits = view.hits.map(by).filter((p) => p?.alive); wantDark = 0.62; if (!from || !hits.length) { cap("Other tables are shooting"); return; } const stare_ = view.stare / 1000, wait0 = late ? 0 : Math.max(0, stare_ - 0.2 - view.past / 1000);
     if (view.q && me) {
       fp = true; const x = from.m.root.position; cut({ ...POV, at: [0, 1.42, -1.5], to: [x.x * 0.8, 1.08, x.z * 0.8], fov: 46 }); draws(from, me); snd.cock(); heat.v = 0.7; go({ ...goalC, fov: 36, to: [x.x * 0.92, 1.16, x.z * 0.92], focus: Math.hypot(x.x, x.z + 1.5), blurry: 0.5 }, 1.4); await hold(wait0);
       const s = bolt(from, bang(from), aimAt(me), 0.06, 0.34), all = Math.max(1, left()); chill(0.06); $(".lh-dodge").classList.add("on"); again($(".lh-dodge")); wantShift = 0.13; heat.v = 1; watch.add(() => { s.k = 0.1 + 0.62 * (1 - left() / all); }); ask(view.q, "dodge"); clock(stare_); return;
     }
     fp = false; const one = hits.length === 1; cut(one ? side(from, hits[0]) : over(from)); draws(from, hits[0]); for (const p of hits) { p.track = from; p.nerve = 1; } snd.cock(); go({ ...goalC, fov: goalC.fov - (one ? 7 : 4) }, 0.7); heat.v = me ? 0.5 : 0.35; await hold(Math.max(0, wait0 - 0.18 * (hits.length - 1)));
-    for (const p of hits) { from.track = p; from.look = headOf(p); const s = bolt(from, bang(from), aimAt(p), 0.05, 0.5), all = Math.max(1, left()); watch.add(() => { s.k = 0.05 + 0.6 * (1 - left() / all); }); if (p !== hits[hits.length - 1]) await hold(0.18); } chill(0.06);
+    for (const p of hits) { from.track = p; from.look = headOf(p); const s = bolt(from, bang(from), aimAt(p), 0.05, 0.5), all = Math.max(1, left()); watch.add(() => { s.k = 0.05 + 0.6 * (1 - left() / all); }); if (p !== hits[hits.length - 1]) await hold(0.18); } chill(0.06); const over_ = hits.filter((p) => sum(p) > 21), rest_ = hits.filter((p) => sum(p) <= 21); cap((from === me ? "You shoot " : from.name + " shoots ") + join(hits.map((p) => p.name)) + (!rest_.length ? ": over 21" : !over_.length && sum(from) < 21 ? ": lowest hand" : ""), "big");
+  },
+  async cut() {
+    const [a, b] = view.pair.map(nameOf), gone = world.players.filter((p) => p.state !== "watch" && !p.hp && !outs.has(p.id)); go({ ...home(), at: [0, 2.02, -2.1], to: [0, 0.76, 0.08], fov: 52 }, 2); fp = false; wantDark = 0.55; drone(5); snd.scrape(); panel("Final draw: " + a + " and " + b, gone.map((p) => [nameOf(p.id), "out", "out"]));
   },
   async shot(late) {
     const from = by(view.gun), hits = view.hits.map(by).filter(Boolean).sort((a, b) => (b === me) - (a === me)); if (late || !from || !hits.length) return; wantDark = 0.62;
@@ -220,16 +240,16 @@ const STAGE = {
       p.track = null; cap();
     }
   },
-  async hush() { for (const p of seats) draws(p, null); faceOff(); drone(6); heat.v = 0.7; if (!drawn_) { drawn_ = true; cap("Final draw", "big top"); await wait(1.8); cap(); } },
+  async hush() { for (const p of seats) draws(p, null); faceOff(); drone(6); heat.v = 0.7; if (!drawn_) { drawn_ = true; cap(me ? "Final draw: first right answer wins" : "Final draw: " + join(seats.map((p) => p.name)), "big top"); await wait(1.9); cap(); } else cap("Draw again", "big top"); },
   draw() { faceOff(); heat.v = 1; ask(view.q, "dodge"); wantShift = 0.13; clock(0.01); if (!hum) drone(12); },
-  async tense() { faceOff(); drone(0); heat.v = 0.5; ask(view.q, "dodge"); $(".lh-ask").classList.add("still"); wantShift = 0.13; snd.bad(); await hold(2.6); shut(); },
+  async tense() { faceOff(); drone(0); heat.v = 0.5; ask(view.q, "dodge"); $(".lh-ask").classList.add("still"); wantShift = 0.13; snd.bad(); await hold(2.4); shut(); cap("Nobody got it", "big"); },
   async drawn(late) {
     drone(0); const from = by(view.gun), p = by(view.hits[0]); if (late || !from || !p) return; p.lives = Math.max(1, p.lives); shut(); draws(from, p); fp = p === me;
     if (fp) { faceOff(); await hold(0.05); const s = bolt(from, bang(from), aimAt(me), 0.05, 0.34); chill(0.06); await hold(1, (k) => { s.k = 0.05 + 0.67 * k; }); thaw(); await anim(0.09, (k) => { s.k = mix(0.72, 1, k); }); shots = []; struck(me, V(0, 0, -1), true); return; }
     cut(side(from, p)); p.track = from; p.mode = "aim"; p.m.hold("R", true); await hold(0.3); const at = bang(from), to = aimAt(p), dir = to.clone().sub(at).normalize(), s = bolt(from, at, to, 0.05, 0.5); chill(0.08); await hold(1.1, (k) => { s.k = 0.05 + 0.7 * k; }); thaw(); await anim(0.06, (k) => { s.k = mix(0.75, 1, k); }); shots = []; shake = 0.08; struck(p, dir, true); slow(0.3, true); await hold(0.8); slow(1); await wait(0.8); p.mode = "slump";
   },
   async won() {
-    const p = by(view.gun); if (!p) return; fp = false; wantDark = 0.8; for (const q of seats) if (q !== p) q.mode = "slump"; gun.visible = false; p.m.hold("R", true); p.mode = "proud"; const x = p.m.root.position, a = Math.atan2(x.x, x.z), c = (r, y, o) => [Math.sin(a + o) * r, y, Math.cos(a + o) * r]; cut({ at: c(-0.75, 1.3, 0.35), to: [x.x, 1.18, x.z], fov: 42, focus: 2, blurry: 0.35 }); go({ at: c(-0.35, 1.26, 0.2), to: [x.x, 1.24, x.z], fov: 36, focus: 1.7, blurry: 0.45 }, 0.5); io.music("win"); hit("win"); await wait(0.9); cap("“" + io.line() + "”", "lh-quip");
+    const p = by(view.gun); if (!p) return; fp = false; wantDark = 0.8; for (const q of seats) if (q !== p) q.mode = "slump"; gun.visible = false; p.m.hold("R", true); p.mode = "proud"; const x = p.m.root.position, a = Math.atan2(x.x, x.z), c = (r, y, o) => [Math.sin(a + o) * r, y, Math.cos(a + o) * r]; cut({ at: c(-0.75, 1.3, 0.35), to: [x.x, 1.18, x.z], fov: 42, focus: 2, blurry: 0.35 }); go({ at: c(-0.35, 1.26, 0.2), to: [x.x, 1.24, x.z], fov: 36, focus: 1.7, blurry: 0.45 }, 0.5); io.music("win"); hit("win"); await hold(0.5); cap(p === me ? "You win" : p.name + " wins", "big"); await hold(2.6); cap("“" + io.line() + "”", "lh-quip");
   },
 };
 let drawn_ = false, wasTables = 1, spread = 0;
@@ -238,7 +258,7 @@ const of = (p) => view.seats.find((s) => s.id === p.id), mine = () => view.seats
 
 /* a new stage: everything as the server has it, then the scene */
 function enter(late) {
-  const st = view.stage, keep = st === "act" || st === "tense"; jobs = jobs.filter((j) => j.free); watch.clear(); choose = null; shots = []; thaw(); heat.v = 0; stare(null); wantLean = 0; cap(); $(".lh-pick").className = "lh-pick"; $(".lh-pick").innerHTML = ""; $(".lh-dodge").classList.remove("on"); if (!keep) shut();
+  const st = view.stage, keep = st === "act" || st === "tense"; jobs = jobs.filter((j) => j.free); watch.clear(); choose = null; shots = []; thaw(); heat.v = 0; stare(null); wantLean = 0; cap(); $(".lh-pick").className = "lh-pick"; $(".lh-pick").innerHTML = ""; $(".lh-dodge").classList.remove("on"); if (!keep) shut(); $(".lh-res").className = "lh-res";
   const last = FINAL.includes(st), list = view.seats; lineup(list, world.me, (last && !wasFinal) || (st === "deal" && !late && list.length !== spread)); wasFinal = last; if (st !== "deal") wasTables = view.tables;
   for (const s of list) {
     const p = by(s.id), prior = s.lives + (st === "shot" && s.fate === "hit" && !late ? 1 : 0); if (st === "drawn" && s.fate === "hit" && !late) p.lives = Math.max(1, p.lives); else p.lives = prior; dress(p);
@@ -247,8 +267,8 @@ function enter(late) {
   }
   const live_ = new Set(seats.flatMap((p) => p.cards.map((c) => c.g))); for (const g of S.table.children.slice()) if (!live_.has(g)) S.table.remove(g);
   S.deck.visible = !last; gun.visible = !["aim", "dodge", "shot"].includes(st) && !last; gun.position.set(-0.24, T + 0.025, 0.02); gun.rotation.y = 0.9; fp = !!me; $(".lh-crack").classList.toggle("on", !!me && me.lives === 1);
-  $(".lh-q3").innerHTML = ["ask", "act"].includes(st) ? [0, 1, 2].map((i) => `<i class="${i < view.turn ? "d" : i === view.turn ? "n" : ""}"></i>`).join("") : ""; if (!["flip", "aim", "dodge", "shot"].includes(st)) wantDark = 1; if (!last && st !== "flip") drone(0); if (late || st === "ask" || st === "act") { if (late) cut(home()); else go(home()); }
-  io.music(st === "ask" ? "duel" : last && st !== "won" && st !== "drawn" ? "duel" : st === "won" ? "win" : "", last ? 1.5 : 1 + 0.18 * Math.min(3, view.round - 1)); paint(); const g = sid; STAGE[st]?.(late)?.catch((e) => { if (g === sid) console.error(e); });
+  const asks = ["ask", "act"].includes(st); $(".lh-q3").innerHTML = last || st === "cut" ? "<b>Final draw</b>" : `<b>Round ${view.round} of ${view.rounds}</b>` + (asks ? `<span>Question ${view.turn + 1} of 3</span>` + [0, 1, 2].map((i) => `<i class="${i < view.turn ? "d" : i === view.turn ? "n" : ""}"></i>`).join("") : st === "deal" ? "" : "<span>Showdown</span>"); if (!["flip", "aim", "dodge", "shot"].includes(st)) wantDark = 1; if (!last && st !== "flip") drone(0); if (late || st === "ask" || st === "act") { if (late) cut(home()); else go(home()); }
+  io.music(st === "ask" ? "duel" : last && st !== "won" && st !== "drawn" ? "duel" : st === "won" ? "win" : "", last ? 1.5 : 1 + 0.18 * Math.min(3, view.round - 1)); paint(); if (st === "shot") { const f = () => { if (left() > view.tell / 1000) return; watch.delete(f); told(); }; watch.add(f); } if (st === "ask" || last) outs = new Set(world.players.filter((p) => !p.hp).map((p) => p.id)); const g = sid; STAGE[st]?.(late)?.catch((e) => { if (g === sid) console.error(e); });
 }
 let wasFinal = false;
 /* the same stage, with news: who answered, who took a card, who was picked */
@@ -259,11 +279,13 @@ function news() {
 }
 /** What the server sent: shown at once, or as soon as the table is there. */
 export function show(G) {
-  const g = G.game; if (!g) return; const old = view; view = g; world = G; endAt = performance.now() + g.left; if (!on || !box || !S) return; if (g.sid !== sid) { const late = sid < 0 && (g.past > 700 || g.round > 1); sid = g.sid; enter(late); } else { if (old?.q && view.q && old.q.pick >= 0 && view.q.pick < 0) view.q.pick = old.q.pick; news(); }
+  const g = G.game; if (!g) return; const old = view; view = g; world = G; gotAt = performance.now(); endAt = performance.now() + g.left; if (!on || !box || !S) return; if (g.sid !== sid) { const late = sid < 0 && (g.past > 700 || g.round > 1); sid = g.sid; enter(late); } else { if (old?.q && view.q && old.q.pick >= 0 && view.q.pick < 0) view.q.pick = old.q.pick; news(); }
 }
 
 /* ---- on and off */
-let making = null, raf = 0;
+let making = null, raf = 0, gotAt = 0;
+/* back from another tab, or after the computer stood still: straight to where the game is now */
+function resync() { const t = performance.now(); view.past += t - gotAt; view.left = Math.max(0, view.left - (t - gotAt)); gotAt = t; enter(true); }
 export function prepare() {
   return (making ??= build().then(() => {
     S.table.clear(); men = S.men.map((m, i) => ({ i, m, a: 0, id: null, name: "", lives: 3, alive: true, cards: [], mode: "idle", next: 0, tap: 0, nerve: 0, look: V(0, T, 0) })); for (const p of men) free(p);
@@ -273,17 +295,17 @@ export function prepare() {
 function begin(el) { host = el; el.append(S.r.domElement); on = true; S.w = 0; cancelAnimationFrame(raf); last = performance.now(); loop(); }
 function clearAll() { jobs = []; watch.clear(); choose = null; shots = []; puffs = []; flashAt = null; slow(1, true); heat.v = 0; red = shake = lean = wantLean = shift = wantShift = 0; wantDark = dark = 1; focus = null; for (const p of men) free(p); seats = []; me = null; S.table.clear(); shownTags = ""; }
 /** The game: the scene goes in el, what is written over it in over. use: send, say, typeset, music and line of the page. */
-export function play(el, over_, use) { clearAll(); lobby = false; io = use; sid = -1; drawn_ = wasFinal = false; wasTables = 1; box = document.createElement("div"); box.className = "lh"; box.innerHTML = PAGE; over_.replaceChildren(box); box.addEventListener("click", click); cut(POV); begin(el); if (view) show(world); }
+export function play(el, over_, use) { clearAll(); lobby = false; io = use; sid = -1; drawn_ = wasFinal = false; wasTables = 1; listed = ""; outs = new Set(); box = document.createElement("div"); box.className = "lh"; box.innerHTML = PAGE; over_.replaceChildren(box); box.addEventListener("click", click); cut(POV); begin(el); if (view) show(world); }
 /** Everybody who has joined, or the first six, at the table before the game. */
 export function waiting(el, G) { if (!lobby) { clearAll(); lobby = true; box = null; view = null; sid = -1; fp = false; cut({ at: [0.7, 1.72, -2.85], to: [0, 1.02, 0.4], fov: 44, focus: 2.9, blurry: 0.12 }); } world = G; const l = G.players.slice(0, 6).map((p) => ({ id: p.id })), n = seats.length; lineup(l, "", n !== l.length); for (const p of seats) { p.lives = 3; dress(p); p.mode = "idle"; } gun.visible = S.deck.visible = true; if (!on || host !== el) begin(el); }
 export function stop() { on = lobby = false; cancelAnimationFrame(raf); drone(0); if (S) S.r.domElement.remove(); box?.remove(); box = null; view = null; sid = -1; }
 function click(e) { const b = e.target.closest("button"); if (!b) return; e.stopPropagation(); if (b.dataset.i) answer(+b.dataset.i); else if (b.dataset.k && choose) choose(+b.dataset.k); }
-function keys(e) { if (!on || !box || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input")) return; let i = "ABCDEFGH".indexOf(e.key.toUpperCase()); if (i < 0) i = "12345678".indexOf(e.key); if (e.key.length === 1 && i > -1 && $(".lh-ask.on")) { e.preventDefault(); answer(i); } }
+function keys(e) { if (!on || !box || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input,dialog")) return; let i = "ABCDEFGH".indexOf(e.key.toUpperCase()); if (i < 0) i = "12345678".indexOf(e.key); if (e.key.length === 1 && i > -1 && $(".lh-ask.on")) { e.preventDefault(); answer(i); } }
 export const peek = () => ({ sid, stage: view?.stage, fps: Math.round(fps), scale, seats: seats.map((p) => ({ name: p.name, lives: p.lives, sum: sum(p), n: p.cards.length, mode: p.mode })), geo: S?.r.info.memory.geometries, tex: S?.r.info.memory.textures });
 
 let last = 0, tick = 0, fps = 60, scale = 1, sumMs = 0, nMs = 0;
 function loop() {
-  if (!on) return; raf = requestAnimationFrame(loop); const n = performance.now(), ms = Math.min(100, n - last), d = Math.min(0.05, ms / 1000); last = n; real += ms / 1000; if (document.hidden) return; fps = mix(fps, 1000 / Math.max(1, ms), 0.05); sumMs += ms; if (++nMs === 50) { const a = sumMs / 50; sumMs = nMs = 0; if (a > 26 && scale > 0.5) scale *= 0.85; else if (a < 15 && scale < 1) scale = Math.min(1, scale * 1.1); }
+  if (!on) return; raf = requestAnimationFrame(loop); const n = performance.now(), gap = n - last, ms = Math.min(400, gap), d = ms / 1000; last = n; if (gap > 1500 && box && view && sid >= 0) resync(); real += ms / 1000; if (document.hidden) return; fps = mix(fps, 1000 / Math.max(1, ms), 0.05); sumMs += ms; if (++nMs === 50) { const a = sumMs / 50; sumMs = nMs = 0; if (a > 26 && scale > 0.5) scale *= 0.85; else if (a < 15 && scale < 1) scale = Math.min(1, scale * 1.1); }
   rate += (want - rate) * (1 - Math.exp(-d * 9)); const dt = d * rate; now += dt; tick++;
   for (const j of jobs.slice()) { if (!jobs.includes(j)) continue; j.t += j.real ? ms / 1000 : dt; const k = Math.min(1, j.t / j.dur); j.f(j.ease(k)); if (k >= 1) { jobs.splice(jobs.indexOf(j), 1); j.r(); } } for (const f of [...watch]) f();
   for (const p of seats) { const seen = p !== me || !fp; p.m.root.visible = seen; for (const q of p.m.stool) q.visible = seen; live(p, dt, now); if ((tick + p.i) % 3 === 0 && seen) p.m.drape(Math.min(1 / 30, dt * 3), V(0, 0, 0)); }
