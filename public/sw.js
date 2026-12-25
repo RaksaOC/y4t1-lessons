@@ -21,7 +21,7 @@ self.addEventListener("fetch", (e) => {
   const r = e.request, url = new URL(r.url);
   if (r.method !== "GET" || r.headers.has("range")) return;
   if (CDN_HOST.test(r.url)) { e.respondWith(cdn(r)); return; }
-  if (url.origin !== location.origin || /^\/(api|materials|_next)\//.test(url.pathname) || url.pathname === "/sw.js" || url.pathname === "/offline.json") return;
+  if (url.origin !== location.origin || /^\/(api|_next)\//.test(url.pathname) || url.pathname === "/sw.js" || url.pathname === "/offline.json") return;
   if (/^\/([sp]\/|admin|connect|login|\.well-known)/.test(url.pathname)) { if (r.mode === "navigate") e.respondWith(fetch(r).catch(() => caches.match("/offline.html"))); return; }
   e.respondWith(FIXED.test(url.pathname) ? saved(r, url) : fresh(r, url, e));
 });

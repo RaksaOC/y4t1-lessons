@@ -24,7 +24,7 @@ public/                  what the browser gets, served as it is
     ui/                  things to see and use everywhere: states, themes, logo, player
     styles/              colours, buttons, states
   viewers/ lab3d/ battle3d/   built from src/bundles, don't edit
-  assets/ materials/     pictures, and files to download
+  assets/                pictures
 src/
   app/api/<name>/        one route per address: checks who is asking and what, then hands over to src/server
   server/<area>/         the work itself: core, auth, notes, lessons, files, battle, phone, ai, admin, agents
@@ -50,7 +50,6 @@ A new page: `public/<name>.html`, a folder in `features`, and a line in `PAGES` 
 | `src/server/core/guard.ts` | Only the site's own pages can call the API (`ALLOWED_ORIGINS`, or the same host). Each visitor may Ask 12 times a minute. |
 | `.env.local` | The Gemini key. Git ignores this file. Copy `.env.example` to start one. |
 | `tools/tts/` | Recorded voices with Kokoro for the old lesson pages. Not used now: Listen has one voice, the device's. |
-| `seed/` | The nine lessons the site began with, and the pages they came from. Not served. `node scripts/seed-lessons.mjs <email>` puts them in an account. |
 | `src/server/lessons/lesson.ts`, `src/server/lessons/lesson-guide.ts`, `src/app/api/lessons`, `src/app/api/lesson-make` | Lessons on the server: saving, versions and pictures; what agents and the AI are told about making one. |
 | `src/server/ai/credits.ts` | AI credits: what each person has used and has left. |
 | `src/server/core/settings.ts` | The limits an admin changes in the admin panel (Limits): AI credits, what AI costs, file sizes. |
@@ -92,7 +91,6 @@ Pages open without `.html`: `/notes` is `notes.html`, and `index.html` is `/less
 | `features/quiz/quiz.js`, `features/quiz/quiz.css` | The quiz and exam engine: question types, the drag-and-drop circuit builder, marking and saved progress. |
 | `logo.svg`, `favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`, `icon-*.png`, `site.webmanifest` | Site icons and the install manifest. |
 | `robots.txt`, `sitemap.xml`, `assets/og/` | For search engines and link previews. Each page's description, canonical link and share image are in its `<head>`. |
-| `materials/` | The original course files offered for download at the end of each page (notebooks are zipped). |
 | `assets/` | Pictures of the site itself. |
 
 ## Running it
