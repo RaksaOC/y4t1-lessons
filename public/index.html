@@ -33,19 +33,21 @@ h1.sb-brand{margin:0!important;padding:0!important;border:0!important;font-size:
 .slidebar .hub-ctl>.notes-btn{flex:none;width:auto;min-width:40px;aspect-ratio:1;padding:0!important;margin:0;display:inline-grid;place-items:center;text-decoration:none;color:var(--ink,#000);border-radius:50%!important}
 .slidebar .hub-ctl>.notes-btn svg{width:19px;height:19px;display:block}
 </style></head><body>
-<link rel="stylesheet" href="themes.css">
-<link rel="stylesheet" href="keys.css">
-<link rel="stylesheet" href="brand.css">
-<script src="brand.js" defer></script>
-<script src="sync.js"></script>
-<script src="lesson-format.js"></script>
-<script src="lesson-store.js"></script>
-<script src="themes.js"></script>
-<script src="quiz-mcq.js" defer></script>
-<script src="random-quiz.js" defer></script>
-<script src="focus-timer.js" defer></script>
-<script src="music.js" defer></script>
-<script src="offline.js" defer></script>
+<link rel="stylesheet" href="/shared/styles/themes.css">
+<link rel="stylesheet" href="/shared/styles/keys.css">
+<link rel="stylesheet" href="/shared/styles/brand.css">
+<script src="/shared/ui/brand.js" defer></script>
+<link rel="stylesheet" href="/shared/styles/states.css">
+<script src="/shared/ui/states.js"></script>
+<script src="/shared/core/sync.js"></script>
+<script src="/features/lessons/lesson-format.js"></script>
+<script src="/features/lessons/lesson-store.js"></script>
+<script src="/shared/ui/themes.js"></script>
+<script src="/features/quiz/quiz-mcq.js" defer></script>
+<script src="/features/quiz/random-quiz.js" defer></script>
+<script src="/features/focus/focus-timer.js" defer></script>
+<script src="/features/focus/music.js" defer></script>
+<script src="/shared/core/offline.js" defer></script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -172,7 +174,6 @@ html.subj-dragging .subjects>.subj *{pointer-events:none}
 :root[data-cards="list"] .subjects .subj .head p{grid-column:2;grid-row:1/3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.9rem;color:inherit;opacity:.8}
 :root[data-cards="list"] .subj .go{grid-column:3;grid-row:1/3;white-space:nowrap}
 @media (max-width:760px){:root[data-cards="list"] .subjects .subj .head{grid-template-columns:minmax(0,1fr)}:root[data-cards="list"] .subjects .subj .head p,:root[data-cards="list"] .subj .go{display:none}}
-.none{display:grid;justify-items:center;gap:12px;padding:12vh 0;text-align:center}.none p{margin:0;max-width:34rem;color:var(--muted)}.none .btn{font-size:15px;padding:10px 20px;text-decoration:none}
 .foot{font-size:13px;color:var(--muted);border-top:var(--bw15,1.5px) solid var(--box,var(--ink));padding-top:10px;margin:0}
 </style>
 <script>
@@ -184,8 +185,8 @@ try{var t=localStorage.getItem("qc-theme");if(t==="dark"||t==="light")document.d
 
   <main class="groups">
   </main>
-<script src="home.js"></script>
-<script src="lessons.js"></script>
+<script src="/features/lessons/home.js"></script>
+<script src="/features/lessons/lessons.js"></script>
 
 </div>
 

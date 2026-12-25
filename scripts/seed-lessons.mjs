@@ -15,9 +15,9 @@ const db = new DatabaseSync(path.join(process.env.DATA_DIR || path.join(root, ".
 if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'lessons'").get()) { console.error("Start the new server once first, so it can make the tables."); process.exit(1); }
 const user = db.prepare("SELECT id FROM users WHERE lower(email) = ?").all(email); if (user.length !== 1) { console.error(user.length ? "More than one account has that email." : "There is no account with that email."); process.exit(1); }
 const uid = user[0].id, now = Date.now(), box = { window: {} };
-vm.runInNewContext(readFileSync(path.join(process.env.PUBLIC_DIR || path.join(root, "public"), "lesson-format.js"), "utf8"), box); const F = box.window.LessonFormat;
+vm.runInNewContext(readFileSync(path.join(process.env.PUBLIC_DIR || path.join(root, "public"), "features/lessons/lesson-format.js"), "utf8"), box); const F = box.window.LessonFormat;
 
-/* the pictures, by the name a lesson has for them: the start of the hash of what is in them (lib/lesson.ts) */
+/* the pictures, by the name a lesson has for them: the start of the hash of what is in them (src/server/lessons/lesson.ts) */
 const TYPE = { webp: "image/webp", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", svg: "image/svg+xml" }, pics = new Map();
 (function walk(d) { for (const f of readdirSync(d)) { const p = path.join(d, f); if (statSync(p).isDirectory()) walk(p); else if (TYPE[p.split(".").pop()]) pics.set(createHash("sha256").update(readFileSync(p)).digest("hex").slice(0, 20), p); } })(path.join(seed, "pages", "assets"));
 
