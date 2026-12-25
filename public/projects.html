@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="/shared/styles/keys.css">
 <link rel="stylesheet" href="/features/tidy/note-sort.css">
 <link rel="stylesheet" href="/features/projects/projects.css">
+<link rel="stylesheet" href="/features/projects/orbit.css">
 <link rel="stylesheet" href="/shared/styles/states.css">
 <script src="/shared/ui/states.js"></script>
 <script src="/shared/core/sync.js"></script>
@@ -30,28 +31,46 @@
 <script src="/features/tidy/tidy-sort.js" defer></script>
 <script src="/features/tidy/note-sort.js" defer></script>
 <script src="/shared/core/file-store.js" defer></script>
+<script src="/features/projects/orbit.js" defer></script>
 <script src="/features/projects/projects.js" defer></script>
 <script src="/shared/core/offline.js" defer></script>
 <script src="/shared/ui/tips.js" defer></script>
 </head>
 <body>
-<div class="hm-page">
+<div class="hm-page home">
   <header class="hm-top">
     <a class="lp-br" href="/landing" aria-label="Spacebar, front page"><img src="logo.svg" alt="" width="292" height="198"><b aria-hidden="true"><span>Space</span><i></i>Bar</b></a>
-    <span class="hub-ctl"></span>
+    <form class="hm-find" id="find" role="search">
+      <i aria-hidden="true"><u><svg viewBox="0 0 80 44" stroke="#10203c" stroke-width="2.5" stroke-linejoin="round"><path d="M2 14h23v20H2zM55 14h23v20H55z" fill="#54a9ff"/><path d="M9.7 14v20M17.3 14v20M2 24h23M62.7 14v20M70.3 14v20M55 24h23" stroke-width="1.8"/><path d="M30 2h20a10 8 0 0 1-20 0z" fill="#eef5fd"/><rect x="31" y="12" width="18" height="25" rx="4" fill="#ffc14a"/><path d="M23.5 24H32M48 24h8.5M40 14V6" stroke="#b9cbe0" stroke-width="3.5"/><circle cx="40" cy="23" r="3.5" fill="#ff6b5e" stroke="none"/></svg></u></i><b></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+      <input id="q" type="text" placeholder="Search or ask AI" aria-label="Search, ask, or name a new note" autocomplete="off" spellcheck="false" maxlength="200" role="combobox" aria-expanded="false" aria-controls="hits">
+    </form>
+    <div class="hm-side">
+      <a class="btn" id="view" href="#all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z"/></svg><span>All projects</span></a>
+      <span class="hub-ctl"></span>
+    </div>
   </header>
   <main>
     <section class="hm-hero" id="hero">
-      <h1>What’s on your mind?</h1>
-      <div class="hm-kb">
-        <div class="hm-keys" id="keys"></div>
-        <form class="hm-bar" id="find" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="q" type="text" placeholder="Search, ask, or name a new note" aria-label="Search, ask, or name a new note" autocomplete="off" spellcheck="false" maxlength="200" role="combobox" aria-expanded="false" aria-controls="hits"><i aria-hidden="true"></i><button aria-label="Ask all my notes" title="Ask all my notes (Enter)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v11H11L6.5 20v-3.5H4z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke-width="2.6"/></svg><span>Ask</span></button></form>
+      <h1 class="sr">What’s on your mind?</h1>
+      <div class="hm-sky" id="sky">
+        <svg id="rings" aria-hidden="true"></svg>
+        <div class="hm-helm" id="helm" aria-hidden="true">
+          <i class="rg"></i><i class="er l"></i><i class="er r"></i><i class="ft"></i><i class="sh"></i>
+          <div class="hm-vis"><span class="hm-hey"><u></u><u></u></span></div>
+          <i class="rg fr"></i>
+        </div>
         <div class="hm-hits" id="hits" role="listbox" aria-label="Found" hidden></div>
+        <div class="hm-ans" id="ans" hidden></div>
+        <div class="hm-err" id="err" hidden></div>
       </div>
-      <div class="hm-ans" id="ans" hidden></div>
+      <nav class="hm-dock" aria-label="Start something">
+        <a class="hm-big game" href="battle"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M14 11H6c0 8 3 12 9.5 12.5M34 11h8c0 8-3 12-9.5 12.5" stroke="#04162b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 7h20v13a10 10 0 0 1-20 0z" fill="#fff0c9" stroke="#04162b" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 30v6" stroke="#04162b" stroke-width="4" stroke-linecap="round"/><rect x="14" y="36" width="20" height="6.5" rx="2.5" fill="#e4573d" stroke="#04162b" stroke-width="2.5"/><path d="M24 11.5l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#e4573d"/></svg><span><b>Class battle</b><small><i>Quiz game, </i>2 to 40 players</small></span></a>
+        <a class="hm-big less" href="lessons"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 13c-4-4-10-5-18-5v29c8 0 14 1 18 5 4-4 10-5 18-5V8c-8 0-14 1-18 5z" fill="#ffe6f0" stroke="#04162b" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 13v29" stroke="#04162b" stroke-width="2.5"/><path d="M11 17c3 0 5 .5 8 2M11 25c3 0 5 .5 8 2" stroke="#c94a82" stroke-width="3.5" stroke-linecap="round"/><path d="M30 20l7 4.5-7 4.5z" fill="#04162b"/></svg><span><b>Lessons</b><small>Demos and quizzes</small></span></a>
+        <div class="hm-keys" id="keys"></div>
+      </nav>
     </section>
     <section id="recent" hidden><div class="hm-h"><h2>Recent</h2></div><div class="rc-grid" id="rc"></div></section>
-    <section id="projects"><div class="hm-h" id="ph"></div><div class="pj-grid" id="grid"><div class="hs-sk cards"><div class="hs-card"><span class="hs-bar" style="width: 48%; height: 20px;"></span><span class="hs-bar" style="width: 94%; height: 11px;"></span><span class="hs-bar" style="width: 80%; height: 11px;"></span><span class="hs-bar" style="width: 100%; height: 64px;"></span><span class="hs-bar" style="width: 36%; height: 11px;"></span></div><div class="hs-card"><span class="hs-bar" style="width: 61%; height: 20px;"></span><span class="hs-bar" style="width: 94%; height: 11px;"></span><span class="hs-bar" style="width: 80%; height: 11px;"></span><span class="hs-bar" style="width: 100%; height: 64px;"></span><span class="hs-bar" style="width: 36%; height: 11px;"></span></div><div class="hs-card"><span class="hs-bar" style="width: 38%; height: 20px;"></span><span class="hs-bar" style="width: 94%; height: 11px;"></span><span class="hs-bar" style="width: 80%; height: 11px;"></span><span class="hs-bar" style="width: 100%; height: 64px;"></span><span class="hs-bar" style="width: 36%; height: 11px;"></span></div><span class="hs-say" role="status">Loading</span></div></div></section>
+    <section id="projects" hidden><div class="hm-h" id="ph"></div><div class="pj-grid" id="grid"><div class="hs-sk cards"><div class="hs-card"><span class="hs-bar" style="width: 48%; height: 20px;"></span><span class="hs-bar" style="width: 94%; height: 11px;"></span><span class="hs-bar" style="width: 80%; height: 11px;"></span><span class="hs-bar" style="width: 100%; height: 64px;"></span><span class="hs-bar" style="width: 36%; height: 11px;"></span></div><div class="hs-card"><span class="hs-bar" style="width: 61%; height: 20px;"></span><span class="hs-bar" style="width: 94%; height: 11px;"></span><span class="hs-bar" style="width: 80%; height: 11px;"></span><span class="hs-bar" style="width: 100%; height: 64px;"></span><span class="hs-bar" style="width: 36%; height: 11px;"></span></div><div class="hs-card"><span class="hs-bar" style="width: 38%; height: 20px;"></span><span class="hs-bar" style="width: 94%; height: 11px;"></span><span class="hs-bar" style="width: 80%; height: 11px;"></span><span class="hs-bar" style="width: 100%; height: 64px;"></span><span class="hs-bar" style="width: 36%; height: 11px;"></span></div><span class="hs-say" role="status">Loading</span></div></div></section>
   </main>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
