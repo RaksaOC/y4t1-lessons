@@ -21,7 +21,7 @@ function tone(v, a, d, f0, f1, type = "sine", at = 0) { const s = line(); if (!s
 const snd = {
   slide: () => noise(0.32, 0.03, 0.2, 2600, 900, 0.7), land: () => { noise(0.4, 0.002, 0.05, 900, 300); tone(0.25, 0.002, 0.07, 170, 80); }, flip: () => { noise(0.3, 0.004, 0.06, 4200, 2200); noise(0.35, 0.002, 0.06, 1200, 400, 0.8, 0.13); }, knock: () => { tone(0.4, 0.002, 0.06, 190, 90); tone(0.4, 0.002, 0.06, 180, 85, "sine", 0.14); },
   heart: (v) => { tone(0.75 * v, 0.008, 0.13, 62, 38); tone(0.5 * v, 0.008, 0.12, 54, 34, "sine", 0.17); }, tick: () => noise(0.2, 0.001, 0.03, 3600, 2600, 3), shot: () => { hit("bang"); noise(0.9, 0.002, 0.35, 1500, 120, 0.5); tone(0.9, 0.002, 0.3, 120, 34); }, whoosh: () => noise(0.55, 0.18, 0.4, 500, 2600, 0.9), time: () => { tone(0.4, 0.02, 1.3, 190, 38, "triangle"); noise(0.3, 0.05, 1.1, 1800, 160, 0.6); },
-  glass: () => { for (let i = 0; i < 14; i++) tone(0.09, 0.001, 0.1 + Math.random() * 0.25, 2400 + Math.random() * 5200, 2000 + Math.random() * 4000, "triangle", Math.random() * 0.22); noise(0.5, 0.001, 0.22, 6500, 3600, 0.6); }, scrape: () => noise(0.4, 0.1, 0.5, 700, 1900, 1.6), cock: () => { noise(0.45, 0.001, 0.03, 2600, 1800, 2); noise(0.5, 0.001, 0.04, 1700, 1100, 2, 0.11); }, good: () => [440, 554, 659].forEach((f, i) => tone(0.14, 0.004, 0.3, f, f, "triangle", i * 0.06)), bad: () => [196, 185, 147].forEach((f, i) => tone(0.2, 0.01, 0.35, f, f * 0.97, "sawtooth", i * 0.09)), hit: () => { tone(0.8, 0.002, 0.3, 95, 30); noise(0.5, 0.002, 0.14, 420, 140); },
+  glass: () => { for (let i = 0; i < 14; i++) tone(0.09, 0.001, 0.1 + Math.random() * 0.25, 2400 + Math.random() * 5200, 2000 + Math.random() * 4000, "triangle", Math.random() * 0.22); noise(0.5, 0.001, 0.22, 6500, 3600, 0.6); }, scrape: () => noise(0.4, 0.1, 0.5, 700, 1900, 1.6), pop: () => { noise(0.6, 0.002, 0.2, 1500, 160, 0.6); tone(0.5, 0.002, 0.16, 150, 50); }, cock: () => { noise(0.45, 0.001, 0.03, 2600, 1800, 2); noise(0.5, 0.001, 0.04, 1700, 1100, 2, 0.11); }, good: () => [440, 554, 659].forEach((f, i) => tone(0.14, 0.004, 0.3, f, f, "triangle", i * 0.06)), bad: () => [196, 185, 147].forEach((f, i) => tone(0.2, 0.01, 0.35, f, f * 0.97, "sawtooth", i * 0.09)), hit: () => { tone(0.8, 0.002, 0.3, 95, 30); noise(0.5, 0.002, 0.14, 420, 140); },
 };
 let hum = null;
 function drone(on) {
@@ -146,10 +146,24 @@ const aimAt = (p) => { const h = headOf(p); return p === me && fp ? V(0.03, 1.4,
 function draws(p, at) { gun.visible = false; p.m.hold("R", true); p.mode = "aim"; p.track = at; }
 
 /* ---- the question */
+let asked = "";
 function ask(q, how = "") {
-  const e = $(".lh-ask"), solved = q.a !== undefined, may = !!me?.alive && !solved; e.className = "lh-ask on " + how + (may ? "" : " shut"); e.innerHTML = `<div class="lh-tm"><i></i></div><h3>${q.q}</h3><div class="lh-an${q.opts.some((o) => o.length > 60) ? " long" : ""}">${q.opts.map((t, i) => `<button type="button" data-i="${i}"${may && q.pick < 0 ? "" : " disabled"}><s>${"ABCDEFGH"[i]}</s><span>${t}</span></button>`).join("")}</div>`; mark(q); io.typeset(e);
+  const e = $(".lh-ask"), solved = q.a !== undefined, may = !!me?.alive && !solved, id = how + q.q + q.opts.join("|"), same = asked === id && e.classList.contains("on"); asked = id; e.className = "lh-ask on " + how + (may ? "" : " shut"); if (same) return mark(q); e.innerHTML = `<div class="lh-tm"><i></i></div><h3>${q.q}</h3><div class="lh-hand ${Outlaws.size(q.opts)}" style="--n:${q.opts.length}">${q.opts.map((t, i) => Outlaws.card(i, t, !may || q.pick >= 0)).join("")}</div>`; mark(q, true); io.typeset(e);
 }
-function mark(q) { $(".lh-ask").querySelectorAll("button").forEach((b, i) => { b.disabled = b.disabled || q.pick >= 0; b.classList.toggle("mine", q.pick === i && q.a === undefined); b.classList.toggle("ok", q.a === i); b.classList.toggle("no", (q.a !== undefined || !!q.wrong) && q.pick === i && q.a !== i); }); }
+function mark(q, fresh) {
+  const e = $(".lh-ask"), solved = q.a !== undefined; if (q.pick >= 0 || solved) e.classList.add("chose");
+  e.querySelectorAll("button").forEach((b, i) => {
+    const c = b.classList, mine = q.pick === i, ok = q.a === i, no = mine && !ok && (solved || !!q.wrong); b.disabled = b.disabled || q.pick >= 0 || solved;
+    if (mine && !c.contains("mine")) { c.add("mine"); if (!fresh) toTable(e, b); } if (ok && !c.contains("ok")) { c.add("ok"); Outlaws.star(b); }
+    if (no && !c.contains("no")) { c.add("no"); Outlaws.hole(b, 50, 26).classList.add("new"); if (!fresh) { snd.pop(); Outlaws.flash(); c.remove("flew"); c.add("fall"); } }
+  });
+}
+/* the card you chose goes to the middle of the table, if there is room for it over the question */
+function toTable(e, b) {
+  if (calm || e.classList.contains("dodge")) return; const h = b.offsetHeight, y = e.querySelector("h3").getBoundingClientRect().top, room = y - (tall() ? 134 : 104), s = Math.min(0.86, room / h); if (s < 0.5) return;
+  b.classList.add("thrown"); b.style.setProperty("--tx", "0px"); b.style.setProperty("--ty", "0px"); b.style.setProperty("--ts", 1); const r = b.getBoundingClientRect();
+  b.style.setProperty("--tx", size()[0] / 2 - r.left - r.width / 2 + "px"); b.style.setProperty("--ty", y - 14 - h * s / 2 - r.top - r.height / 2 + "px"); b.style.setProperty("--ts", s); b.classList.add("flew"); snd.slide(); setTimeout(() => snd.land(), 560);
+}
 const shut = () => { $(".lh-ask").className = "lh-ask"; wantShift = 0; };
 /* the time left, and a heart that beats harder as it runs out */
 function clock(from = 0) { const all = left(); let last = 6; watch.add(() => { const l = left(), i = $(".lh-ask .lh-tm i"), n = Math.ceil(l); if (i) i.style.width = clamp(l / Math.max(all, view.total / 1000 - from), 0, 1) * 100 + "%"; if (l < 5 && n < last && view.q?.pick < 0) { last = n; snd.tick(); } if (from === 0) heat.v = !me ? 0 : Math.max(sum(me) > 16 ? 0.25 : 0, l < 5 && view.q?.pick < 0 ? 0.4 + (5 - l) * 0.1 : 0); }); }
@@ -198,7 +212,7 @@ const STAGE = {
   },
   ask() { go(home()); wantShift = tall() ? 0.2 : 0.24; ask(view.q); clock(); },
   async act(late) {
-    if (!late || view.past < 1200) { wantShift = tall() ? 0.2 : 0.24; const was = $(".lh-ask.on"), y = view.q.pick; ask(view.q); if (!was) $(".lh-ask").classList.add("still"); if (me) (y === view.q.a ? snd.good : snd.bad)(); moves(); await hold(1.15); shut(); await hold(0.3); } else shut(); const g = view.me, h = mine()?.hand; if (!me || !g) return;
+    if (!late || view.past < 1200) { wantShift = tall() ? 0.2 : 0.24; const was = $(".lh-ask.on"), y = view.q.pick; ask(view.q); if (!was) $(".lh-ask").classList.add("still"); if (me) (y === view.q.a ? snd.good : snd.bad)(); moves(); await hold(1.45); shut(); await hold(0.3); } else shut(); const g = view.me, h = mine()?.hand; if (!me || !g) return;
     if (g.drop) await drop(); else if (g.offer) await offer(g.offer); else if (!late && g.right === false && h && me.cards.length < h.length) await blind(h[h.length - 1]);
   },
   async flip(late) {
