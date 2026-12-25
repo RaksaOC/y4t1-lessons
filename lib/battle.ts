@@ -1,7 +1,7 @@
 /* Class battle: people join with a code and answer the same questions at the same time. A duel is one against one; multi (Standoff) and cards
    (Last Hand, played by the rules in cards.ts) are for a whole class.
-   A game lives in memory only and is gone soon after the last player leaves. The questions come from the quizzes in the lessons of whoever made
-   the game. They are HTML that someone else wrote, so battle.js cleans them before it shows them. */
+   A game lives in memory only and is gone soon after the last player leaves. The questions come from the quizzes and exams in the lessons of
+   whoever made the game. They are HTML that someone else wrote, so battle.js cleans them before it shows them. */
 import { randomBytes, randomInt } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -17,15 +17,22 @@ export type Choice = { id: string; title: string; course: string; project: { id:
 /** What the host chose: a lesson, and which of its chapters. */
 export type Pick = { id: string; name: string; ch: string[] };
 type Quiz = Record<string, unknown[]>;
-type Row = { id: string; title: string; course: string | null; quiz: string; names: string; note: string };
+type Row = { id: string; title: string; course: string | null; quiz: string | null; exam: string | null; names: string; note: string };
 type Folder = { id: string; n: string; parent?: string; p?: number; c?: string };
 const parse = <T>(s: string | undefined, d: T): T => { try { return (JSON.parse(s ?? "") as T) ?? d; } catch { return d; } };
 
-/** The lessons of an account that have a quiz. */
+/** The questions of a lesson by chapter: its quizzes, and its final exam where each section belongs. What is about no single chapter is under "exam". */
+function bankOf(r: Row, names: Map<string, unknown>): Quiz {
+  const out: Quiz = {}, add = (id: string, qs: unknown) => { if (Array.isArray(qs)) out[id] = [...(Object.hasOwn(out, id) ? out[id] : []), ...qs]; }, quiz = parse<Quiz>(r.quiz ?? "", {}), sections = parse<{ sections?: { ch?: unknown; q?: unknown }[] }>(r.exam ?? "", {}).sections;
+  for (const [id, qs] of Object.entries(quiz)) add(id, qs);
+  for (const x of Array.isArray(sections) ? sections : []) { const id = String(x?.ch ?? ""); add(Object.hasOwn(quiz, id) || names.has(id) || names.has(`ch${id}`) ? id : "exam", x?.q); }
+  return out;
+}
+/** The lessons of an account that have questions. */
 function lessonsOf(user: string): (Choice & { quiz: Quiz })[] {
-  const db = getDb(), rows = db.prepare(`SELECT l.id, json_extract(l.doc, '$.title') AS title, json_extract(l.doc, '$.course') AS course, json_extract(l.doc, '$.quiz') AS quiz, k.value AS note,
+  const db = getDb(), rows = db.prepare(`SELECT l.id, json_extract(l.doc, '$.title') AS title, json_extract(l.doc, '$.course') AS course, json_extract(l.doc, '$.quiz') AS quiz, json_extract(l.doc, '$.exam') AS exam, k.value AS note,
       (SELECT json_group_array(json_array(json_extract(c.value, '$.id'), json_extract(c.value, '$.title'))) FROM json_each(l.doc, '$.chapters') c) AS names
-    FROM lessons l JOIN kv k ON k.user_id = l.user_id AND k.key = 'hub-note-' || l.id WHERE l.user_id = ? AND k.value IS NOT NULL AND json_extract(l.doc, '$.quiz') IS NOT NULL`).all(user) as Row[];
+    FROM lessons l JOIN kv k ON k.user_id = l.user_id AND k.key = 'hub-note-' || l.id WHERE l.user_id = ? AND k.value IS NOT NULL AND coalesce(json_extract(l.doc, '$.quiz'), json_extract(l.doc, '$.exam')) IS NOT NULL`).all(user) as Row[];
   const kept = <T>(key: string, d: T): T => parse((db.prepare("SELECT value FROM kv WHERE user_id = ? AND key = ?").get(user, key) as { value: string } | undefined)?.value, d);
   const list = kept<Folder[]>("hub-notes-folders", []), by = new Map((Array.isArray(list) ? list : []).filter((f) => f?.id).map((f) => [f.id, f])), home = kept<{ n?: string; c?: string }>("hub-project-home", {});
   const place = (id: string | undefined): { project: Choice["project"]; folder: string } => {
@@ -34,9 +41,9 @@ function lessonsOf(user: string): (Choice & { quiz: Quiz })[] {
     return { project: p ? { id: p.id, name: String(p.n), color: String(p.c ?? "") } : { id: "home", name: String(home.n || "My notes"), color: String(home.c ?? "") }, folder: way.map((f) => f.n).join(" / ") };
   };
   return rows.flatMap((r) => {
-    const n = parse<{ trashed?: number; folder?: string; created?: number } | null>(r.note, null), quiz = parse<Quiz>(r.quiz, {}); if (!n || n.trashed) return [];
-    const names = new Map(parse<[string, string][]>(r.names, []).map(([id, t], i) => [String(id), { t: plainTitle(String(t ?? "")), i }]));
-    const chapters = Object.entries(quiz).map(([id, qs]) => { const c = names.get(id) ?? names.get(`ch${id}`); return { id, name: c?.t || id, n: (Array.isArray(qs) ? qs : []).filter((q) => forms(q).length).length, i: c?.i ?? 999 }; }).filter((c) => c.n).sort((a, b) => a.i - b.i).map(({ id, name, n }) => ({ id, name, n }));
+    const n = parse<{ trashed?: number; folder?: string; created?: number } | null>(r.note, null); if (!n || n.trashed) return [];
+    const names = new Map(parse<[string, string][]>(r.names, []).map(([id, t], i) => [String(id), { t: plainTitle(String(t ?? "")), i }])), quiz = bankOf(r, names);
+    const chapters = Object.entries(quiz).map(([id, qs]) => { const c = names.get(id) ?? names.get(`ch${id}`); return { id, name: c?.t || (id === "exam" ? "Final exam" : id), n: (Array.isArray(qs) ? qs : []).filter((q) => forms(q).length).length, i: c?.i ?? 999 }; }).filter((c) => c.n).sort((a, b) => a.i - b.i).map(({ id, name, n }) => ({ id, name, n }));
     return chapters.length ? [{ id: r.id, title: plainTitle(r.title), course: r.course ? plainTitle(r.course) : "", ...place(n.folder), chapters, quiz, at: n.created ?? 0 }] : [];
   }).sort((a, b) => a.at - b.at);
 }
@@ -72,7 +79,7 @@ const LAST_WORDS = 12;
 const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 /* ---------- questions ---------- */
-type Maker = { from: (q: unknown) => Mcq[] };
+type Maker = { quick: (q: unknown) => Mcq[] };
 const loaded = new Map<string, unknown>();
 function run<T>(file: string, name: string): T {
   if (!loaded.has(file)) {
@@ -83,8 +90,8 @@ function run<T>(file: string, name: string): T {
   return loaded.get(file) as T;
 }
 const rnd = <T>(a: T[]): T => a[randomInt(a.length)];
-/** A quiz question as multiple choice, in every way it can be asked. Some kinds can't. */
-function forms(q: unknown): Mcq[] { try { return run<Maker>("quiz-mcq.js", "QuizMCQ").from(q); } catch { return []; } }
+/** A question as multiple choice, in every way that is quick enough for a game. Some have none. */
+function forms(q: unknown): Mcq[] { try { return run<Maker>("quiz-mcq.js", "QuizMCQ").quick(q); } catch { return []; } }
 function draw(user: string, picks: Pick[], n: number): Question[] {
   const mine = new Map(lessonsOf(user).map((l) => [l.id, l]));
   const pools = picks.flatMap((s) => { const l = mine.get(s.id); return l ? [s.ch.flatMap((ch) => (Array.isArray(l.quiz[ch]) ? l.quiz[ch] : []).map((q) => ({ s, ch, q })))] : []; });

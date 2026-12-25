@@ -1,4 +1,4 @@
-/* Quiz bank questions as multiple choice, for the random quiz and Class battle.
+/* Quiz bank questions as multiple choice, for the random quiz and, only the quick ones, for Class battle.
    lib/battle.ts runs this file on the server too, so it can't use the DOM. */
 (function () {
   "use strict";
@@ -31,41 +31,68 @@
   var task = function (t) { return t ? '<span class="rq-k">' + t + "</span>" : ""; };
   /* true/false statements share one explanation, which may only be about some of them */
   function about(s, why) { var w = plain(why).toLowerCase(); return (plain(s).toLowerCase().match(/[\p{L}\p{N}-]{5,}/gu) || []).some(function (x) { return !/^(which|their|there|these|those|about|after|before|every|first|other|under|would|could|should)$/.test(x) && w.indexOf(x.slice(0, 7)) > -1; }); }
+  /* "Judge each statement about X." asked about one of them: "Which is true about X?" */
+  function which(q, word) {
+    var m = /(?:judge|decide whether) each (?:statement|claim|outcome)( [^.?]*)?[.?]?\s*$/i.exec(q); if (m) return q.slice(0, m.index) + "Which is " + word + (m[1] || "").replace(/ is true$/i, "") + "?";
+    var t = q.replace(/true or false\??/i, function (x, at) { return (at ? "which" : "Which") + " is " + word + "?"; }).replace(/\?( (?:about|for|of|in) [^.?]*)[.?]?$/, "$1?"); return t !== q ? t : task(q) + "Which is " + word + "?";
+  }
+  /* options such as "Neither of them" read best at the end */
+  function mixed(q) { var right = q.o[q.a], o = shuffle(q.o), last = function (x) { return /\b(all|none|both|neither) of (the |these|them)/i.test(plain(x)); }; o = o.filter(function (x) { return !last(x); }).concat(o.filter(last)); return { q: q.q, opts: o, a: o.indexOf(right), why: q.why || "" }; }
+  /* Every way to ask a question with one right answer. Two options only where there is nothing else to choose from. sum: it has to be worked out. */
   function asMCQ(q) {
     var why = q.why || "", out = [];
     switch (q.t) {
-      case "mc": out.push({ q: q.q, opts: q.o.slice(), a: q.a, why: why }); break;
+      case "mc": out.push(mixed(q)); break;
       case "ms": {
-        var bad = q.o.filter(function (o, i) { return q.a.indexOf(i) < 0; });
-        q.a.forEach(function (i) { out.push(mcq(q.q, q.o[i], bad, why)); });
+        var ask1 = q.q.replace(/\s*\(?(choose|select|pick|tick|mark) (all|every|two|three|four)\b[^.?)]*[.?)]*\s*$/i, ""), bad = q.o.filter(function (o, i) { return q.a.indexOf(i) < 0; }), good = q.a.map(function (i) { return q.o[i]; });
+        if (bad.length > 1) good.forEach(function (o) { out.push(mcq(task("Only one is right.") + ask1, o, bad, why)); });
+        else if (good.length > 1) bad.forEach(function (o) { out.push(mcq(task(ask1) + "Which one does not fit?", o, good, why)); });
         break;
       }
-      case "tf": q.s.forEach(function (x) { out.push({ q: task(q.q) + x[0], opts: ["True", "False"], a: x[1] ? 0 : 1, why: q.s.length < 2 || about(x[0], why) ? why : "" }); }); break;
+      case "tf": {
+        var yes = q.s.filter(function (x) { return x[1]; }).map(function (x) { return x[0]; }), no = q.s.filter(function (x) { return !x[1]; }).map(function (x) { return x[0]; });
+        if (no.length > 1) yes.forEach(function (x) { out.push(mcq(which(q.q, "true"), x, no, why)); });
+        if (yes.length > 1) no.forEach(function (x) { out.push(mcq(which(q.q, "false"), x, yes, why)); });
+        if (!out.length) q.s.forEach(function (x) { out.push({ q: task(/true or false/i.test(q.q) ? q.q : q.q + " True or false?") + x[0], opts: ["True", "False"], a: x[1] ? 0 : 1, why: q.s.length < 2 || about(x[0], why) ? why : "" }); });
+        break;
+      }
       case "fill": {
-        var vals = q.blanks.map(function (b) { return b.opts ? b.opts[b.a] : b.num !== undefined ? fmtNum(b.num) : (b.ans || [""])[0]; });
+        var vals = q.blanks.map(function (b) { return b.opts ? b.opts[b.a] : b.num !== undefined ? fmtNum(b.num) : (b.ans || [""])[0]; }), words = q.blanks.map(function (b) { return b.num === undefined && !b.opts; });
         q.blanks.forEach(function (b, k) {
-          var text = q.text.replace(/\{(\d+)\}/g, function (m, n) { return +n === k ? '<span class="rq-blank">?</span>' : "<b>" + esc(vals[+n]) + "</b>"; });
-          var cands = b.opts ? b.opts.filter(function (o, i) { return i !== b.a; }) : b.num !== undefined ? numbers(b.num) : vals.filter(function (v, i) { return i !== k; });
-          out.push(mcq(q.q + '<span class="rq-fill">' + text + "</span>", esc(vals[k]), cands.map(function (c) { return esc(String(c)); }), why));
+          /* the other words are the wrong options here, so they are not given away in the text */
+          var text = q.text.replace(/\{(\d+)\}/g, function (m, n) { return +n === k ? '<span class="rq-blank">?</span>' : words[k] && words[+n] ? "___" : "<b>" + esc(vals[+n]) + "</b>"; });
+          var cands = b.opts ? b.opts.filter(function (o, i) { return i !== b.a; }) : b.num !== undefined ? numbers(b.num) : vals.filter(function (v, i) { return i !== k && words[i]; });
+          var m = mcq(q.q + '<span class="rq-fill">' + text + "</span>", esc(vals[k]), cands.map(function (c) { return esc(String(c)); }), why); if (m) { m.sum = b.num !== undefined; out.push(m); }
         });
         break;
       }
       case "match": {
-        var rights = q.pairs.map(function (p) { return p[1]; });
+        var rights = q.pairs.map(function (p) { return p[1]; }).concat(q.extra || []);
         q.pairs.forEach(function (p) { out.push(mcq(task(q.q) + p[0], p[1], rights, why)); });
         break;
       }
-      case "bucket": q.items.forEach(function (it) { out.push(mcq(task(q.q) + it[0], q.buckets[it[1]], q.buckets, why)); }); break;
+      case "bucket":
+        q.buckets.forEach(function (b, k) { var inn = [], not = []; q.items.forEach(function (it) { (it[1] === k ? inn : not).push(it[0]); }); if (not.length > 1) inn.forEach(function (x) { out.push(mcq(task(q.q) + "Which one belongs to \u201c" + b + "\u201d?", x, not, why)); }); });
+        if (q.buckets.length > 2 || !out.length) q.items.forEach(function (it) { out.push(mcq(task(q.q) + it[0], q.buckets[it[1]], q.buckets, why)); });
+        break;
       case "order": {
-        var it = q.items, k = Math.floor(Math.random() * it.length);
+        var it = q.items, k = it.length < 4 ? pick([0, it.length - 1]) : Math.floor(Math.random() * it.length);
         var topic = plain(q.q).replace(/^(put|arrange|order|sort)\s+/i, "").replace(/\s+in (the right |the correct |historical )?order.*$/i, "").replace(/[.:]\s*$/, "");
-        var lead = k === 0 ? "What comes first" : k === it.length - 1 ? "What comes last" : "What comes right after “" + plain(it[k - 1]) + "”";
+        var lead = k === 0 ? "What comes first" : k === it.length - 1 ? "What comes last" : "What comes right after \u201c" + plain(it[k - 1]) + "\u201d";
         var ask = /\.\s/.test(topic) || topic === plain(q.q).replace(/[.:]\s*$/, "") ? plain(q.q) + " " + lead + "?" : lead + " in " + topic.charAt(0).toLowerCase() + topic.slice(1) + "?";
-        out.push(mcq(esc(ask), it[k], it, why));
+        out.push(mcq(esc(ask), it[k], it.filter(function (x, i) { return k === 0 || k === it.length - 1 || i !== k - 1; }), why));
         break;
       }
     }
     return out.filter(Boolean);
+  }
+  /* The ones to answer against the clock: short, and nothing to calculate. */
+  var LONG = 220, WIDE = 110;
+  function quick(q) {
+    return asMCQ(q).filter(function (x) {
+      var t = plain(x.q), n = (t.match(/\d+(?:[.,]\d+)*/g) || []).length, sums = x.opts.filter(function (o) { return /^\D{0,8}\d[\d.,]*\D{0,8}$/.test(plain(o)); }).length;
+      return !x.sum && x.q.split(/\n|<br/).length < 6 && n < 4 && !(n > 1 && sums > 2) && t.length <= LONG && x.opts.every(function (o) { return plain(o).length <= WIDE; });
+    });
   }
   /* Questions are HTML, and a lesson can come from someone else: only plain formatting is left when they are shown on this site's own pages. */
   var KEEP = { B: 1, I: 1, EM: 1, STRONG: 1, CODE: 1, SUB: 1, SUP: 1, BR: 1, SPAN: 1, U: 1, P: 1, UL: 1, OL: 1, LI: 1, PRE: 1, SMALL: 1 };
@@ -80,5 +107,5 @@
     })(d);
     return d.innerHTML;
   }
-  window.QuizMCQ = { safe: safe, from: asMCQ, pick: pick, shuffle: shuffle };
+  window.QuizMCQ = { safe: safe, from: asMCQ, quick: quick, pick: pick, shuffle: shuffle };
 })();
