@@ -66,13 +66,14 @@ type State = "in" | "out" | "watch";
 type Outcome = "shot" | "even" | "miss";
 type Player = { id: string; key: string; name: string; state: State; hp: number; hpWas: number; pts: number; sum: number; streak: number; fell: number; pick: number; left: number; owner?: boolean; streams: Set<Send>; back?: NodeJS.Timeout };
 type Phase = "lobby" | "count" | "ask" | "reveal" | "play" | "end";
-export type Room = { code: string; mode: Mode; game?: Cards; round: { kind: Outcome; best: string[] } | null; over: boolean; line: number; pulse?: NodeJS.Timeout; full?: NodeJS.Timeout; host: string; owner: string; picks: Pick[]; n: number; secs: number; phase: Phase; qs: Question[]; at: number; ends: number; players: Map<string, Player>; total: number; timer?: NodeJS.Timeout; away?: NodeJS.Timeout; made: number; used: number };
+export type Room = { code: string; mode: Mode; game?: Cards; round: { kind: Outcome; best: string[] } | null; over: boolean; line: number; pulse?: NodeJS.Timeout; full?: NodeJS.Timeout; host: string; owner: string; picks: Pick[]; n: number; secs: number; phase: Phase; qs: Question[]; at: number; idle: number; ends: number; players: Map<string, Player>; total: number; timer?: NodeJS.Timeout; away?: NodeJS.Timeout; made: number; used: number };
 
 const store = globalThis as unknown as { hubBattles?: Map<string, Room> };
 const rooms = (store.hubBattles ??= new Map<string, Room>());
 const MAX_ROOMS = 150, MAX_STREAMS = 3, IDLE = 10 * 60_000, LIFE = 4 * 3600_000, COUNT = 3800, REVEAL = 17_000, VOLLEY = 4000, FINISH = 11_000, HOST_AWAY = 10_000, BACK = 5000;
-/** Like GeoGuessr: everyone starts with the same health, and each question costs you what you scored less than the best, times a number that grows. */
-export const HEALTH = 6000, RIGHT = 1000, SPEED = 1000, CALM = 3;
+/** Like GeoGuessr: everyone starts with the same health, and each question costs you what you scored less than the best, times a number that grows.
+    A duel has no last question: it goes on until one of the two has no health left, or nobody answered ASLEEP questions in a row. */
+export const HEALTH = 6000, RIGHT = 1000, SPEED = 1000, CALM = 3, ASLEEP = 3;
 export const times = (at: number): number => 1 + 0.5 * Math.max(0, at + 1 - CALM);
 /** How many last words the winner can choose from: LINES in public/features/battle/battle.js. */
 const LAST_WORDS = 12;
@@ -134,7 +135,7 @@ export function create(owner: string, mode: Mode, picks: Pick[], n: number, secs
   if (rooms.size >= MAX_ROOMS) return null;
   let code = ""; do code = Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join(""); while (rooms.has(code));
   const now = Date.now();
-  const room: Room = { code, mode, round: null, over: false, line: 0, host: "", owner, picks, n, secs, phase: "lobby", qs: [], at: 0, ends: 0, total: 0, players: new Map(), made: now, used: now };
+  const room: Room = { code, mode, round: null, over: false, line: 0, host: "", owner, picks, n, secs, phase: "lobby", qs: [], at: 0, idle: 0, ends: 0, total: 0, players: new Map(), made: now, used: now };
   rooms.set(code, room);
   const me = join(room, name)!; room.host = me.id; me.owner = true; // the lessons are theirs, so only they get links into them
   return { room, me };
@@ -164,7 +165,7 @@ function later(r: Room, ms: number, fn: () => void): void {
 /** Whoever is here plays; a seat whose page is closed only watches. False when that leaves nobody to play against. */
 export function start(r: Room): boolean {
   const here = [...r.players.values()].filter((p) => p.streams.size || p.back); if (here.length < (r.mode === "cards" ? MIN : 2)) return false;
-  r.qs = draw(r.owner, r.picks, r.n); r.at = -1; r.round = null; r.over = false; r.line = randomInt(LAST_WORDS);
+  r.qs = draw(r.owner, r.picks, r.mode === "duel" ? 60 : r.n); r.at = -1; r.idle = 0; r.round = null; r.over = false; r.line = randomInt(LAST_WORDS);
   for (const p of r.players.values()) { p.state = here.includes(p) ? "in" : "watch"; p.hp = p.hpWas = HEALTH; p.pts = p.sum = p.streak = 0; p.fell = p.pick = -1; }
   if (r.mode === "cards") return play(r, here);
   r.used = Date.now(); r.phase = "count"; later(r, COUNT, () => next(r)); tell(r); return true;
@@ -180,7 +181,8 @@ function play(r: Room, here: Player[]): boolean {
 const watching = (r: Room, ids: string[]): string[] => { const g = r.game!, t = g.seats.get(ids[0])?.table ?? 0; return [...r.players.keys()].filter((id) => !g.seats.get(id)?.alive && (g.seats.get(id)?.table ?? 0) === t); };
 function finish(r: Room): void { clearTimeout(r.timer); r.phase = "end"; r.over = true; r.round = null; r.used = Date.now(); tell(r); }
 export function next(r: Room): void {
-  if (r.over || r.at + 1 >= r.qs.length) return finish(r);
+  if (r.mode === "duel" && r.at + 1 >= r.qs.length && r.qs.length) r.qs.push(...draw(r.owner, r.picks, 60)); // all of them were asked: again, in another order
+  if (r.over || r.at + 1 >= r.qs.length || (r.mode === "duel" && r.idle >= ASLEEP)) return finish(r);
   r.at++; r.used = Date.now(); r.round = null;
   for (const p of r.players.values()) { p.pick = -1; p.pts = 0; p.left = 0; p.hpWas = p.hp; }
   r.phase = "ask"; later(r, r.secs * 1000, () => reveal(r)); tell(r);
@@ -190,6 +192,7 @@ function reveal(r: Room): void {
   const q = r.qs[r.at], up = standing(r);
   // in tens, so two people who answer in the same blink are even
   for (const p of up) { const right = p.pick === q.a; p.pts = right ? RIGHT + 10 * Math.round((SPEED * p.left) / (r.secs * 10_000)) : 0; p.sum += p.pts; p.streak = right ? p.streak + 1 : 0; }
+  r.idle = up.some((p) => p.pick >= 0) ? 0 : r.idle + 1;
   const top = Math.max(0, ...up.map((p) => p.pts));
   for (const p of up) { p.hpWas = p.hp; p.hp = Math.max(0, p.hp - Math.round((top - p.pts) * times(r.at))); if (!p.hp) { p.state = "out"; p.fell = r.at; } }
   const kind: Outcome = !top ? "miss" : up.every((p) => p.pts === top) ? "even" : "shot";
@@ -219,12 +222,12 @@ export const target = (r: Room, p: Player, at: number, who: string): boolean => 
 function view(r: Room, me: Player): unknown {
   const q = r.phase === "ask" || r.phase === "reveal" ? r.qs[r.at] : null, shown = r.phase === "reveal", all = [...r.players.values()], on = standing(r).filter((p) => p.streams.size), game = played(r), by = rank(r), cards = r.mode === "cards", life = (p: Player) => (cards ? r.game?.seats.get(p.id)?.lives ?? LIVES : p.hp);
   return {
-    code: r.code, mode: r.mode, seats: SEATS[r.mode], phase: r.phase, subjects: r.picks.map((s) => s.name), n: r.phase === "lobby" || cards ? r.n : r.qs.length, secs: r.secs, full: cards ? LIVES : HEALTH, need: cards ? MIN : 2, ...(r.phase === "play" ? { game: r.game!.view(me.id) } : {}),
+    code: r.code, mode: r.mode, seats: SEATS[r.mode], phase: r.phase, subjects: r.picks.map((s) => s.name), n: r.mode === "duel" ? 0 : r.phase === "lobby" || cards ? r.n : r.qs.length, secs: r.secs, full: cards ? LIVES : HEALTH, need: cards ? MIN : 2, ...(r.phase === "play" ? { game: r.game!.view(me.id) } : {}),
     at: r.at, left: q || r.phase === "count" ? Math.max(0, r.ends - Date.now()) : 0, total: r.total, times: times(Math.max(0, r.at)), me: me.id, host: r.host === me.id,
     round: shown ? r.round : null, over: r.over, win: r.over || r.phase === "end" ? winners(r).map((p) => p.id) : [], line: r.line,
     in: on.filter((p) => p.pick >= 0).length, of: on.length,
     // always in the order they joined: that is where they stand in the circle
-    players: all.map((p) => ({ id: p.id, name: p.name, state: p.state, on: p.streams.size > 0, hp: life(p), hpWas: cards ? life(p) : p.hpWas, host: p.id === r.host, streak: p.streak, place: p.state === "watch" ? 0 : 1 + game.filter((x) => by(x, p) < 0).length })),
+    players: all.map((p) => ({ id: p.id, name: p.name, state: p.state, on: p.streams.size > 0, hp: life(p), hpWas: cards ? life(p) : p.hpWas, host: p.id === r.host, streak: p.streak, pts: shown ? p.pts : 0, place: p.state === "watch" ? 0 : 1 + game.filter((x) => by(x, p) < 0).length })),
     // the right answer leaves the server only once nobody can answer any more
     q: q && { q: q.q, opts: q.opts, src: q.src, pick: me.pick, ...(shown ? { a: q.a, why: q.why, href: me.owner ? q.href : "", counts: q.opts.map((_, i) => all.filter((p) => p.pick === i).length) } : {}) },
   };

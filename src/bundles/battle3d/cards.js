@@ -148,7 +148,7 @@ function draws(p, at) { gun.visible = false; p.m.hold("R", true); p.mode = "aim"
 /* ---- the question */
 let asked = "";
 function ask(q, how = "") {
-  const e = $(".lh-ask"), solved = q.a !== undefined, may = !!me?.alive && !solved, id = how + q.q + q.opts.join("|"), same = asked === id && e.classList.contains("on"); asked = id; e.className = "lh-ask on " + how + (may ? "" : " shut"); if (same) return mark(q); e.innerHTML = `<div class="lh-tm"><i></i></div><h3>${q.q}</h3><div class="lh-hand ${Outlaws.size(q.opts)}" style="--n:${q.opts.length}">${q.opts.map((t, i) => Outlaws.card(i, t, !may || q.pick >= 0)).join("")}</div>`; mark(q, true); io.typeset(e);
+  const e = $(".lh-ask"), solved = q.a !== undefined, may = !!me?.alive && !solved, id = how + q.q + q.opts.join("|"), same = asked === id && e.classList.contains("on"); asked = id; e.className = "lh-ask on " + how + (may ? "" : " shut"); if (same) return mark(q); e.innerHTML = `<div class="lh-tm"><i></i></div><h3>${q.q}</h3>${may ? hint(how) : ""}<div class="lh-hand ${Outlaws.size(q.opts)}" style="--n:${q.opts.length}">${q.opts.map((t, i) => Outlaws.card(i, t, !may || q.pick >= 0)).join("")}</div>`; mark(q, true); io.typeset(e);
 }
 function mark(q, fresh) {
   const e = $(".lh-ask"), solved = q.a !== undefined; if (q.pick >= 0 || solved) e.classList.add("chose");
@@ -164,6 +164,8 @@ function toTable(e, b) {
   b.classList.add("thrown"); b.style.setProperty("--tx", "0px"); b.style.setProperty("--ty", "0px"); b.style.setProperty("--ts", 1); const r = b.getBoundingClientRect();
   b.style.setProperty("--tx", size()[0] / 2 - r.left - r.width / 2 + "px"); b.style.setProperty("--ty", y - 14 - h * s / 2 - r.top - r.height / 2 + "px"); b.style.setProperty("--ts", s); b.classList.add("flew"); snd.slide(); setTimeout(() => snd.land(), 560);
 }
+/* what the answer will do, while the game is new: a question for a card in the first round, and every shot */
+const hint = (how) => { const l = how === "dodge" ? (view.stage === "dodge" ? ["you dodge", "you lose a life"] : null) : view.round > 1 ? null : [sum(me) > 21 ? "throw one card back" : "you choose your card", "you must take a hidden card"]; return l ? `<p class="lh-tip"><span class="y"><b>Right</b>${l[0]}</span><span class="n"><b>Wrong</b>${l[1]}</span></p>` : ""; };
 const shut = () => { $(".lh-ask").className = "lh-ask"; wantShift = 0; };
 /* the time left, and a heart that beats harder as it runs out */
 function clock(from = 0) { const all = left(); let last = 6; watch.add(() => { const l = left(), i = $(".lh-ask .lh-tm i"), n = Math.ceil(l); if (i) i.style.width = clamp(l / Math.max(all, view.total / 1000 - from), 0, 1) * 100 + "%"; if (l < 5 && n < last && view.q?.pick < 0) { last = n; snd.tick(); } if (from === 0) heat.v = !me ? 0 : Math.max(sum(me) > 16 ? 0.25 : 0, l < 5 && view.q?.pick < 0 ? 0.4 + (5 - l) * 0.1 : 0); }); }
@@ -192,7 +194,7 @@ async function drop() {
   const k = await choice(l.map((o, i) => `<button type="button" class="lh-hot low" data-k="${i}" aria-label="Throw back, leaves ${tot[i]}" title="Throw back" style="${at2(o.g.position)}"></button><div class="lh-sum sm ${tot[i] > 21 ? "r" : "g"}" style="${at2(o.g.position.clone().add(V(0, 0, 0.2)))}">${tot[i]}</div>`).join("")); cap(); if (k >= 0) { io.send("choose", { at: view.sid, pick: k }); await toss(me, l[k]); } paint(); if (sum(me) <= 21) snd.good(); heat.v = 0; stare(null); await wait(0.35); go(POV, 2.5);
 }
 async function blind(v) {
-  const o = make(v); cap(view.q?.pick < 0 ? "Too slow: blind card" : "Wrong: blind card", "top"); go(LOOKDOWN, 2.2); stare(V(0, T, -0.5)); heat.v = 0.7; await give(me, o); await wait(0.55); await anim(0.5, (k) => { o.c.rotation.y = Math.PI + 0.42 * Math.sin(Math.PI * k); o.g.position.y = T + 0.012 + 0.03 * Math.sin(Math.PI * k); }); await wait(0.25); await flip(o, 0.6, 0.2); cap(); paint();
+  const o = make(v); cap(view.q?.pick < 0 ? "Too slow: you must take it" : "Wrong: you must take it", "top"); go(LOOKDOWN, 2.2); stare(V(0, T, -0.5)); heat.v = 0.7; await give(me, o); await wait(0.55); await anim(0.5, (k) => { o.c.rotation.y = Math.PI + 0.42 * Math.sin(Math.PI * k); o.g.position.y = T + 0.012 + 0.03 * Math.sin(Math.PI * k); }); await wait(0.25); await flip(o, 0.6, 0.2); cap(); paint();
   if (sum(me) > 21) { snd.hit(); shake = 0.03; red = 0.5; cap("Over: " + sum(me)); await wait(1.1); cap(); } else await wait(0.6); heat.v = sum(me) > 21 ? 0.35 : 0; stare(null); go(POV, 2.5);
 }
 /* what a hit costs: first the hat, then the glass, then the game */
@@ -220,7 +222,7 @@ const STAGE = {
     wantDark = 0.42; swing = 0.1; drone(3 + seats.length); heat.v = 0.45; go({ ...home(), at: [0, 2.02, me ? -1.75 : -2.35], to: [0, 0.76, 0.08], fov: 52, focus: 2, blurry: 0.08 }, 1.6); stare(V(0, T, 0)); await wait(1.2);
     for (const p of seats.filter((x) => x !== me).sort((a, b) => (sum(a) > 21 ? sum(a) - 99 : sum(a)) - (sum(b) > 21 ? sum(b) - 99 : sum(b)))) { stare(slot(p, 0, 2).pos); p.cards.forEach((c, i) => wait(i * 0.09).then(() => flip(c, 0.42, 0.16))); heat.v = Math.min(1, heat.v + 0.08); await wait(0.62); p.open = true; if (sum(p) > 21) { snd.hit(); shake = 0.018; p.mode = "wince"; } paint(); await wait(0.36); }
     drone(0); const from = by(view.gun); if (!from) { cap("Everyone went over", "big"); wantDark = 1; heat.v = 0; for (const p of seats) p.mode = "idle"; return; }
-    from.best = true; paint(); cap(sum(from) === 21 ? (from === me ? "You have 21" : from.name + " has 21") : (from === me ? "You have" : from.name + " has") + " the gun", "big"); for (const p of seats) { p.look = headOf(from); p.next = now + 1.5; }
+    from.best = true; paint(); cap(sum(from) === 21 ? (from === me ? "You have exactly 21" : from.name + " has exactly 21") : from === me ? "You’re closest: you shoot" : from.name + " is closest: " + from.name + " shoots", "big"); for (const p of seats) { p.look = headOf(from); p.next = now + 1.5; }
     const a = gun.position.clone(), b = V(Math.sin(from.a) * 0.72 - Math.cos(from.a) * 0.24, T + 0.025, Math.cos(from.a) * 0.72 + Math.sin(from.a) * 0.24), y0 = gun.rotation.y; snd.scrape(); await anim(0.95, (k) => { gun.position.lerpVectors(a, b, k); gun.rotation.y = y0 + (Math.PI * 6 + wrap(from.a + Math.PI - y0)) * k; }, out); snd.land();
   },
   async aim() {

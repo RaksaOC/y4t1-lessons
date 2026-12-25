@@ -2,7 +2,7 @@
    plays in: the questions, the other players, and the same messages src/server/battle/battle.ts sends. Last Hand runs on the server's own rules. */
 import { Cards, LIVES, total } from "../../server/battle/cards.ts";
 
-const HEALTH = 6000, SECS = 20, N = 6, PACE = 15, ROUNDS = 3, COUNT = 3800;
+const HEALTH = 6000, SECS = 20, PACE = 15, ROUNDS = 3, COUNT = 3800;
 const times = (at) => 1 + 0.5 * Math.max(0, at - 2), rand = (n) => Math.floor(Math.random() * n), some = (p) => Math.random() < p;
 const Q = [
   ["Which planet spins on its side?", ["Uranus", "Mars", "Venus", "Neptune"], "Something big probably knocked it over."],
@@ -34,15 +34,15 @@ export function room(mode, hear) {
   const life = (p) => (cards ? game?.seats.get(p.id)?.lives ?? LIVES : p.hp), winners = () => { const l = P.slice().sort(by); return l.filter((p) => !by(l[0], p)).map((p) => p.id); };
   function view() {
     const q = phase === "ask" || phase === "reveal" ? qs[at] : null, shown = phase === "reveal", on = up();
-    return { code: "", mode, seats: 0, phase, subjects: [], n: cards ? ROUNDS : N, secs: cards ? PACE : SECS, full: cards ? LIVES : HEALTH, need: 2, ...(phase === "play" ? { game: structuredClone(game.view(me.id)) } : {}), at, left: q || phase === "count" ? Math.max(0, ends - Date.now()) : 0, total: all, times: times(Math.max(0, at)), me: me.id, host: true, round: shown ? round : null, over, win: over || phase === "end" ? winners() : [], line,
-      in: on.filter((p) => p.pick >= 0).length, of: on.length, players: P.map((p) => ({ id: p.id, name: p.name, state: p.state, on: true, hp: life(p), hpWas: cards ? life(p) : p.hpWas, host: p === me, streak: p.streak, place: 1 + P.filter((x) => by(x, p) < 0).length })),
+    return { code: "", mode, seats: 0, phase, subjects: [], n: cards ? ROUNDS : 0, secs: cards ? PACE : SECS, full: cards ? LIVES : HEALTH, need: 2, ...(phase === "play" ? { game: structuredClone(game.view(me.id)) } : {}), at, left: q || phase === "count" ? Math.max(0, ends - Date.now()) : 0, total: all, times: times(Math.max(0, at)), me: me.id, host: true, round: shown ? round : null, over, win: over || phase === "end" ? winners() : [], line,
+      in: on.filter((p) => p.pick >= 0).length, of: on.length, players: P.map((p) => ({ id: p.id, name: p.name, state: p.state, on: true, hp: life(p), hpWas: cards ? life(p) : p.hpWas, host: p === me, streak: p.streak, pts: shown ? p.pts : 0, place: 1 + P.filter((x) => by(x, p) < 0).length })),
       q: q && { q: q.q, opts: q.opts.slice(), src: q.src, pick: me.pick, ...(shown ? { a: q.a, why: q.why, href: "", counts: q.opts.map((_, i) => P.filter((p) => p.pick === i).length) } : {}) } };
   }
   const tell = () => { if (!dead) hear(view()); };
 
   /* ---- the duel */
   function next() {
-    if (over || at + 1 >= N) { phase = "end"; over = true; round = null; clearTimeout(timer); return tell(); }
+    if (at + 1 >= qs.length) qs.push(...draw()); if (over) { phase = "end"; over = true; round = null; clearTimeout(timer); return tell(); }
     at++; round = null; minds.forEach(clearTimeout); minds = []; for (const p of P) { p.pick = -1; p.pts = p.left = 0; p.hpWas = p.hp; } phase = "ask"; later(SECS * 1000, reveal); tell(); const q = qs[at];
     for (const b of bots) mind(4500 + rand(7500), () => { if (phase === "ask") pick(b, some(0.62) ? q.a : (q.a + 1 + rand(q.opts.length - 1)) % q.opts.length); });
   }
