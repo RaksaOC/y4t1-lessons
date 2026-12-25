@@ -3,11 +3,11 @@
    A project is a folder at the top of hub-notes-folders marked p, so its notes, files and folders are simply what is inside it, and everything
    that knows folders (sync, backups, agents) knows projects. What is in no project belongs to the first one, "home": it has no folder,
    only a name and a colour (hub-project-home), and can't be deleted.
-   Projects can be put into folders of their own (hub-project-folders: [{ id, n }]; a project says which with g). Those only exist on this page.
+   Projects can be put into folders of their own (hub-project-folders: [{ id, n, c: colour }]; a project says which with g). Those only exist on this page.
    Tidy sorts loose projects into them by what their notes say (note-sort.js). */
 (function () {
   "use strict";
-  var LS = window.localStorage, FK = "hub-notes-folders", HK = "hub-project-home", GK = "hub-project-folders", SK = "hub-project-sort", PFX = "hub-note-", DPFX = "hub-deck-", COL = ["#54a9ff", "#ffc24a", "#ff8a65", "#63d39b", "#b9a0ff", "#ff93c1", "#54d1d6", "#d3cdbd"];
+  var LS = window.localStorage, FK = "hub-notes-folders", HK = "hub-project-home", GK = "hub-project-folders", SK = "hub-project-sort", PFX = "hub-note-", DPFX = "hub-deck-", COL = ["#54a9ff", "#ffc24a", "#ff8a65", "#63d39b", "#b9a0ff", "#ff93c1", "#54d1d6", "#d3cdbd"], NAMES = ["Blue", "Yellow", "Orange", "Green", "Purple", "Pink", "Teal", "Sand"];
   var grid = document.getElementById("grid"), FILES = [], menu = null, inG = "", $ = function (id) { return document.getElementById(id); };
   function jget(k, d) { try { var v = JSON.parse(LS.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function jset(k, v) { try { LS.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast("Your browser is out of room."); return false; } }
@@ -39,38 +39,38 @@
   HubFiles.on = loadFiles; HubFiles.say = function (t, b, fn) { toast(t, fn, b); };
 
   /* ---------- the folders on the page ---------- */
-  function more(b, p, items) { b.type = "button"; b.setAttribute("aria-label", "More for " + p.n); b.setAttribute("aria-haspopup", "menu"); b.appendChild(svg(DOTS)); b.firstChild.setAttribute("stroke-width", "3"); b.addEventListener("click", function () { options(b, items()); }); return b; }
-  function front(name, sub) { var fr = el("div", "pj-fr"); fr.appendChild(el("b", "", name)); fr.appendChild(el("small", "", sub)); return fr; }
+  function more(b, p, items) { b.type = "button"; b.setAttribute("aria-label", "More for " + p.n); b.setAttribute("data-tip", "More"); b.setAttribute("aria-haspopup", "menu"); b.appendChild(svg(DOTS)); b.firstChild.setAttribute("stroke-width", "3"); b.addEventListener("click", function () { options(b, items()); }); return b; }
+  function front(name, sub) { var fr = el("div", "pj-fr"); fr.appendChild(typeof name === "string" ? el("b", "", name) : name.box); fr.appendChild(el("small", "", sub)); return fr; }
   function card(p) {
-    var d = el("div", "pj"), a = el("a"), b = el("button", "ib"), items = function () { return [[PEN, "Edit", function () { edit(p); }], [FOLD, "Move to folder\u2026", function () { where(b, p); }]].concat(p.id ? [[BIN, "Delete", function () { ask(p); }]] : []); };
+    var d = el("div", "pj"), a = el("a"), b = el("button", "ib"), items = function () { return [[PEN, "Rename", function () { rename(p); }], { now: p.c, name: "Colour", f: function (c) { recolor(p, c); } }, [FOLD, "Move to folder\u2026", function () { where(b, p); }]].concat(p.id ? [[BIN, "Delete", function () { ask(p); }]] : []); };
     d.style.setProperty("--c", p.c); d.dataset.id = p.id || "home"; a.href = "notes?project=" + (p.id || "home"); a.draggable = false; a.appendChild(el("div", "pj-bk"));
     p.notes.sort(function (x, y) { return y.updated - x.updated; }).slice(0, 3).forEach(function (n) { var s = el("span", "pj-sh"); s.setAttribute("aria-hidden", "true"); s.appendChild(el("b", "", String(n.title || "").trim() || "Untitled")); s.appendChild(el("span", "", words(n.html))); a.appendChild(s); });
-    a.appendChild(front(p.n, [p.notes.length || !p.files ? plural(p.notes.length, "note") : "", p.files ? plural(p.files, "file") : "", p.notes.length ? ago(p.t) : ""].filter(Boolean).join(" \u00b7 "))); d.appendChild(a); d.appendChild(more(b, p, items));
+    a.appendChild(front(naming && naming.p && naming.p.id === p.id ? naming : p.n, [p.notes.length || !p.files ? plural(p.notes.length, "note") : "", p.files ? plural(p.files, "file") : "", p.notes.length ? ago(p.t) : ""].filter(Boolean).join(" \u00b7 "))); d.appendChild(a); d.appendChild(more(b, p, items));
     d.addEventListener("contextmenu", function (e) { e.preventDefault(); options(b, items()); });
     d.draggable = true; d.addEventListener("dragstart", function (e) { drag = p; e.dataTransfer.setData("text/x-project", p.id || "home"); e.dataTransfer.effectAllowed = "move"; setTimeout(function () { d.classList.add("drag"); }, 0); }); d.addEventListener("dragend", function () { drag = null; d.classList.remove("drag"); });
     return d;
   }
   /* a folder of projects */
   function groupCard(g, ps) {
-    var d = el("div", "pj gr"), a = el("a"), b = el("button", "ib"), items = function () { return [[PEN, "Rename", function () { nameGroup(g); }], [BIN, "Delete folder", function () { dropGroup(g); }]]; };
-    d.dataset.g = g.id; a.href = "#f=" + g.id; a.draggable = false; a.appendChild(el("div", "pj-bk")); ps.slice(0, 4).forEach(function (p) { var m = el("span", "pj-mini"); m.style.setProperty("--p", p.c); a.appendChild(m); });
-    a.appendChild(front(g.n, plural(ps.length, "project"))); d.appendChild(a); d.appendChild(more(b, g, items)); d.addEventListener("contextmenu", function (e) { e.preventDefault(); options(b, items()); }); dropOn(d, g.id); return d;
+    var own = naming && naming.g === g.id, d = el("div", "pj" + (g.c ? "" : " gr")), a = el("a"), b = el("button", "ib"), items = function () { return [[PEN, "Rename", function () { nameGroup(g); }], { now: g.c || "", none: 1, name: "Colour", f: function (c) { var G = groups(); G.forEach(function (x) { if (x.id === g.id) { if (c) x.c = c; else delete x.c; } }); if (jset(GK, G)) paint(); } }, [BIN, "Delete folder", function () { dropGroup(g); }]]; };
+    d.dataset.g = g.id; if (g.c) d.style.setProperty("--c", g.c); if (!own) a.href = "#f=" + g.id; a.draggable = false; a.appendChild(el("div", "pj-bk")); ps.slice(0, 4).forEach(function (p) { var m = el("span", "pj-mini"); m.style.setProperty("--p", p.c); a.appendChild(m); });
+    a.appendChild(front(own ? naming : g.n, plural(ps.length, "project"))); d.appendChild(a); if (g.id === "new") return d; d.appendChild(more(b, g, items)); d.addEventListener("contextmenu", function (e) { e.preventDefault(); options(b, items()); }); dropOn(d, g.id); return d;
   }
   var drag = null;
   function dropOn(x, gid) {
     x.addEventListener("dragover", function (e) { if (!drag || drag.g === gid) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; x.classList.add("over"); });
     x.addEventListener("dragleave", function (e) { if (!x.contains(e.relatedTarget)) x.classList.remove("over"); }); x.addEventListener("drop", function (e) { if (!drag) return; e.preventDefault(); var p = drag; drag = null; put(p, gid); });
   }
-  function button(cls, text, pic, f) { var b = el("button", "btn" + cls); b.type = "button"; b.appendChild(pic); b.appendChild(el("span", "", text)); b.addEventListener("click", f); return b; }
   function paint() {
     var L = all(), G = groups(), first = StudyHubSync.first(), none = !!first && !G.length && L.length === 1 && !L[0].notes.length, g = G.filter(function (x) { return x.id === inG; })[0], head = $("ph"), h = el("h2"), n = el("button", "pj-new"); if (!g) inG = "";
+    if (naming && document.activeElement === naming.i) { naming.late = true; return; } /* a name is being typed: later */
     shut(); $("hero").hidden = !!g; document.title = (g ? g.n + " \u00b7 " : "") + "Spacebar"; recent(L);
     if (g) { var up = el("a", "", "Projects"); up.href = "#"; dropOn(up, ""); h.appendChild(up); h.appendChild(document.createTextNode(g.n)); } else h.textContent = "Projects";
-    var tl = document.createElement("img"); tl.src = "/features/tidy/tidy.svg"; tl.alt = ""; head.replaceChildren(h); if (!g) head.appendChild(button("", "New folder", svg(FPLUS), function () { nameGroup(null); }));
-    var so = el("button", "btn hm-sort"); so.type = "button"; so.setAttribute("aria-label", "Sort projects"); so.setAttribute("aria-haspopup", "menu"); so.appendChild(svg(SORT)); head.appendChild(so);
+    var tl = document.createElement("img"); tl.src = "/features/tidy/tidy.svg"; tl.alt = ""; head.replaceChildren(h); if (!g) { var nf = el("button", "btn hm-sort"); nf.type = "button"; nf.title = "New folder"; nf.setAttribute("aria-label", "New folder"); nf.appendChild(svg(FPLUS)); nf.addEventListener("click", function () { nameGroup(null); }); head.appendChild(nf); }
+    var so = el("button", "btn hm-sort"); so.type = "button"; so.title = "Sort"; so.setAttribute("aria-label", "Sort projects"); so.setAttribute("aria-haspopup", "menu"); so.appendChild(svg(SORT)); head.appendChild(so);
     so.addEventListener("click", function () { var how = jget(SK, "edited"); options(so, [["edited", "Last edited"], ["made", "Created"], ["name", "Name"]].map(function (x) { return [TICK, x[1], function () { jset(SK, x[0]); paint(); }, how === x[0] ? "on" : "off"]; }).concat([[tl, "Tidy", tidy, "hm-tidy"]])); });
-    n.type = "button"; n.appendChild(svg(PLUS)); n.appendChild(el("span", "", "New project")); n.addEventListener("click", function () { edit(null); });
-    if (none) coming(first); else grid.replaceChildren.apply(grid, (g ? [] : G.map(function (x) { var ps = L.filter(function (p) { return p.g === x.id; }); return { id: x.id, n: x.n, t: Math.max.apply(null, [0].concat(ps.map(function (p) { return p.t; }))), g: x, ps: ps }; }).sort(order()).map(function (x) { return groupCard(x.g, x.ps); })).concat(L.filter(function (p) { return p.g === inG; }).map(card), [n]));
+    n.type = "button"; n.appendChild(svg(PLUS)); n.appendChild(el("span", "", "New project")); n.addEventListener("click", make);
+    if (none) coming(first); else grid.replaceChildren.apply(grid, (naming && naming.g === "new" ? [groupCard({ id: "new", n: "" }, naming.put ? [naming.put] : [])] : []).concat(g ? [] : G.map(function (x) { var ps = L.filter(function (p) { return p.g === x.id; }); return { id: x.id, n: x.n, t: Math.max.apply(null, [0].concat(ps.map(function (p) { return p.t; }))), g: x, ps: ps }; }).sort(order()).map(function (x) { return groupCard(x.g, x.ps); })).concat(L.filter(function (p) { return p.g === inG; }).map(card), [n]));
     if (document.activeElement === q || !hits.hidden) find();
   }
   /* the account's projects haven't been on this device yet */
@@ -87,12 +87,24 @@
   function put(p, g) { var was = p.g, to = groups().filter(function (x) { return x.id === g; })[0]; if (was === g) return; setG(p.id, g); paint(); toast(to ? "\u201c" + p.n + "\u201d moved to " + to.n : "\u201c" + p.n + "\u201d moved out", function () { setG(p.id, was); paint(); }); }
   function where(b, p) { options(b, groups().filter(function (g) { return g.id !== p.g; }).map(function (g) { return [FOLD, g.n, function () { put(p, g.id); }]; }).concat(p.g ? [[OUT, "Out of the folder", function () { put(p, ""); }]] : [], [[FPLUS, "New folder", function () { nameGroup(null, p); }]])); }
   function field(label, v) { var i = el("input"); i.type = "text"; i.maxLength = 60; i.placeholder = label; i.setAttribute("aria-label", label); i.value = v || ""; i.autocomplete = "off"; return i; }
+  /* a name is typed right on the folder: Enter or a click elsewhere keeps it, Esc doesn't. at: { p } a project, { g } a folder, g "new" one that isn't there yet */
+  var naming = null;
+  function name(at, was, done) {
+    if (naming) naming.end(true); var i = field("Name", was), box = el("span", "pj-nm"), over = false; box.appendChild(i); naming = Object.assign(at, { i: i, box: box });
+    at.end = function (keep) {
+      if (over) return; var n = i.value.replace(/\s+/g, " ").trim(); over = true; naming = null; if (keep && n && (n !== was || at.g === "new")) done(n); if (at.p || at.g) paint();
+    };
+    i.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.isComposing) return; if (e.key === "Enter") { e.preventDefault(); at.end(true); } if (e.key === "Escape") { e.preventDefault(); at.end(false); } });
+    i.addEventListener("blur", function () { setTimeout(function () { if (document.activeElement !== i) at.end(true); }, 0); });
+    ["click", "pointerdown", "contextmenu"].forEach(function (k) { i.addEventListener(k, function (e) { e.stopPropagation(); if (k === "click") e.preventDefault(); }); });
+    paint(); i.focus(); i.select(); i.closest(".pj").scrollIntoView({ block: "nearest" });
+  }
+  /* p: a project that goes into the new folder */
   function nameGroup(g, p) {
-    var name = field("Folder name", g && g.n);
-    dialog(g ? "Rename folder" : "New folder", [name], g ? "Save" : "Create", function () {
-      var n = name.value.replace(/\s+/g, " ").trim(), G = groups(); if (!n) { name.focus(); return false; }
-      if (g) G.forEach(function (x) { if (x.id === g.id) x.n = n; }); else G.push(g = { id: uid(), n: n }); if (!jset(GK, G)) return false; if (p) put(p, g.id); else paint();
-    }); name.focus(); name.select();
+    if (inG && !g) { inG = ""; history.replaceState(null, "", location.pathname + location.search); }
+    name({ g: g ? g.id : "new", put: p }, g ? g.n : "New folder", function (n) {
+      var G = groups(), id = g ? g.id : uid(); if (g) G.forEach(function (x) { if (x.id === id) x.n = n; }); else G.push({ id: id, n: n }); if (jset(GK, G) && p) put(p, id);
+    });
   }
   /* only the folder goes: its projects come back out */
   function dropGroup(g) {
@@ -198,9 +210,16 @@
   function options(b, items) {
     var was = menu && menu.b === b; shut(); if (was) return; $("toast").hidden = true;
     var m = el("div", "pop menu"); m.setAttribute("role", "menu"); m.style.minWidth = "160px";
-    items.forEach(function (x) { var i = el("button", "mi"); i.type = "button"; i.setAttribute("role", "menuitem"); if (x[3]) i.classList.add(x[3]); if (x[3] === "on" || x[3] === "off") { i.setAttribute("role", "menuitemradio"); i.setAttribute("aria-checked", x[3] === "on"); } i.appendChild(typeof x[0] === "string" ? svg(x[0]) : x[0]); i.appendChild(el("span", "", x[1])); i.addEventListener("click", function () { shut(); x[2](); }); m.appendChild(i); });
+    items.forEach(function (x) {
+      if (!Array.isArray(x)) { /* a row of colours */
+        var r = el("div", "pj-sw"); r.setAttribute("role", "group"); r.setAttribute("aria-label", x.name);
+        (x.none ? [""] : []).concat(!x.now || COL.indexOf(x.now) >= 0 ? COL : [x.now].concat(COL)).forEach(function (c, i) { var s = el("button"); s.type = "button"; s.setAttribute("role", "menuitemradio"); s.setAttribute("aria-checked", String(c === x.now)); s.setAttribute("aria-label", c ? NAMES[COL.indexOf(c)] || "Now" : "No colour"); if (c) s.style.setProperty("--c", c); s.addEventListener("click", function () { shut(); x.f(c); }); r.appendChild(s); });
+        m.appendChild(r); return;
+      }
+      var i = el("button", "mi"); i.type = "button"; i.setAttribute("role", "menuitem"); if (x[3]) i.classList.add(x[3]); if (x[3] === "on" || x[3] === "off") { i.setAttribute("role", "menuitemradio"); i.setAttribute("aria-checked", x[3] === "on"); } i.appendChild(typeof x[0] === "string" ? svg(x[0]) : x[0]); i.appendChild(el("span", "", x[1])); i.addEventListener("click", function () { shut(); x[2](); }); m.appendChild(i);
+    });
     document.body.appendChild(m); b.setAttribute("aria-expanded", "true"); menu = { m: m, b: b }; place(); m.firstChild.focus({ focusVisible: false });
-    m.addEventListener("keydown", function (e) { var L = [].slice.call(m.children), i = L.indexOf(document.activeElement); if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); L[(i + (e.key === "ArrowDown" ? 1 : -1) + L.length) % L.length].focus(); } if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); shut(); b.focus(); } });
+    m.addEventListener("keydown", function (e) { var L = [].slice.call(m.querySelectorAll("button")), i = L.indexOf(document.activeElement), on = /^Arrow(Down|Right)$/.test(e.key); if (/^Arrow/.test(e.key)) { e.preventDefault(); L[(i + (on ? 1 : -1) + L.length) % L.length].focus(); } if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); shut(); b.focus(); } });
   }
   document.addEventListener("pointerdown", function (e) { if (menu && !menu.m.contains(e.target) && !menu.b.contains(e.target)) shut(); });
   document.querySelector(".hm-page").addEventListener("scroll", place); addEventListener("resize", shut);
@@ -212,16 +231,17 @@
     no.addEventListener("click", function () { d.close(); }); d.addEventListener("pointerdown", function (e) { if (e.target === d) d.close(); }); d.addEventListener("close", function () { d.remove(); });
     f.addEventListener("submit", function (e) { e.preventDefault(); if (done() !== false) d.close(); }); d.showModal(); return d;
   }
-  function edit(p) {
-    var name = field("Project name", p && p.n), col = el("fieldset", "pj-col"), used = all().map(function (x) { return x.c; }), c = p ? p.c : COL.filter(function (x) { return used.indexOf(x) < 0; })[0] || COL[used.length % COL.length];
+  function recolor(p, c) { if (!p.id) { if (!jset(HK, { n: p.n, c: c, g: p.g || undefined })) return; } else { var F = folders(); F.forEach(function (f) { if (f.id === p.id) f.c = c; }); if (!jset(FK, F)) return; } paint(); }
+  function rename(p) { name({ p: p }, p.n, function (n) { if (!p.id) return jset(HK, { n: n, c: p.c, g: p.g || undefined }); var F = folders(); F.forEach(function (f) { if (f.id === p.id) f.n = n; }); return jset(FK, F); }); }
+  function make() {
+    var name = field("Project name"), col = el("fieldset", "pj-col"), used = all().map(function (x) { return x.c; }), c = COL.filter(function (x) { return used.indexOf(x) < 0; })[0] || COL[used.length % COL.length];
     col.setAttribute("aria-label", "Colour");
-    (COL.indexOf(c) < 0 ? [c].concat(COL) : COL).forEach(function (x, i) { var r = el("input"); r.type = "radio"; r.name = "c"; r.value = x; r.checked = x === c; r.style.setProperty("--c", x); r.setAttribute("aria-label", "Colour " + (i + 1)); r.addEventListener("change", function () { c = x; }); col.appendChild(r); });
-    dialog(p ? "Edit project" : "New project", [name, col], p ? "Save" : "Create", function () {
+    COL.forEach(function (x, i) { var r = el("input"); r.type = "radio"; r.name = "c"; r.value = x; r.checked = x === c; r.style.setProperty("--c", x); r.setAttribute("aria-label", NAMES[i]); r.addEventListener("change", function () { c = x; }); col.appendChild(r); });
+    dialog("New project", [name, col], "Create", function () {
       var n = name.value.replace(/\s+/g, " ").trim(); if (!n) { name.focus(); return false; }
-      if (p && !p.id) { if (!jset(HK, { n: n, c: c, g: p.g || undefined })) return false; return paint(); }
-      var F = folders(); if (p) F.forEach(function (f) { if (f.id === p.id) { f.n = n; f.c = c; } }); else F.push(p = { id: uid(), n: n, c: c, parent: "", p: 1, g: inG || undefined, t: Date.now() });
-      if (!jset(FK, F)) return false; if (p.p) location.href = "notes?project=" + p.id; else paint();
-    }); name.focus(); name.select();
+      var F = folders(), p = { id: uid(), n: n, c: c, parent: "", p: 1, g: inG || undefined, t: Date.now() }; F.push(p);
+      if (!jset(FK, F)) return false; location.href = "notes?project=" + p.id;
+    }); name.focus();
   }
   function ask(p) {
     if (!p.notes.length && !p.files) return drop(p);
@@ -243,6 +263,6 @@
   addEventListener("storage", function (e) { if (mine(e.key)) soon(); });
   if (window.StudyHubSync) StudyHubSync.hook = { before: function () {}, after: function (keys) { if (keys.some(mine)) soon(); return []; } };
   addEventListener("pageshow", function (e) { if (e.persisted) { paint(); loadFiles(); } });
-  setInterval(function () { if (!document.hidden && !menu && !drag && !document.querySelector("dialog[open]")) paint(); }, 60e3);
+  setInterval(function () { if (!document.hidden && !menu && !drag && !naming && !document.querySelector("dialog[open]")) paint(); }, 60e3);
   route(); loadFiles().then(function () { setTimeout(HubFiles.sync, 1500); });
 })();

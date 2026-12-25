@@ -6,7 +6,7 @@
   "use strict";
   var LS = window.localStorage, LOOK = ["qc-theme", "hub-look"], UI = ["hub-ann-ui", "hub-lesson-ai-ui", "tts-settings", "sync:toc"];
   function jget(k, d) { try { var v = LS.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
-  function own(page) { var p = page.replace(/[^\w-]/g, ""), K = ["hub-ann-" + p, "hub-progress-" + p, "hub-exam-" + p, "hub-exam-run-" + p, "hub-search:" + p, "tts-history:/" + p + ".html"]; return function (k) { return K.indexOf(k) >= 0 || (k.indexOf("hub-quiz-" + p) === 0 && !/^[\w]/.test(k.slice(9 + p.length))); }; }
+  function own(page) { var p = page.replace(/[^\w-]/g, ""), K = ["hub-ann-" + p, "hub-progress-" + p, "hub-exam-" + p, "hub-exam-run-" + p, "hub-search:" + p, "tts-history:/" + p + ".html", "hub-shut-" + p]; return function (k) { return K.indexOf(k) >= 0 || (k.indexOf("hub-quiz-" + p) === 0 && !/^[\w]/.test(k.slice(9 + p.length))); }; }
   function pageOf(c) { return String((c && c.page) || ""); }
   function start(page) {
     var mine = own(page), o = {}; for (var i = 0; i < LS.length; i++) { var k = LS.key(i); if (mine(k) || LOOK.indexOf(k) >= 0 || UI.indexOf(k) >= 0) o[k] = LS.getItem(k); }
@@ -74,7 +74,7 @@
     }
     addEventListener("message", here); var look = new MutationObserver(function () { send({ t: "theme", theme: dark(), look: document.documentElement.getAttribute("data-look") || "", see: see() }); }); look.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-look", "class"] });
     /* what was there while the lesson was fetched stays over the frame until the lesson is drawn in it */
-    var wait = box.querySelector(":scope>.hs-sk"), drawn = function () { if (wait) { wait.remove(); wait = null; } }; box.replaceChildren(f); if (wait) { wait.classList.add("over"); box.appendChild(wait); setTimeout(drawn, 8000); }
+    var wait = box.querySelector(":scope>.hs-sk"), drawn = function () { if (wait) { wait.remove(); wait = null; } }; box.replaceChildren(f); if (wait) { wait.classList.add("over"); box.appendChild(wait); setTimeout(function () { /* it still isn't there: say so, with a way to try again. If it comes after all, this goes */ if (!wait || dead) return; if (!o.again) return drawn(); var p = HubStates.problem(null, o.again); p.classList.add("over"); wait.replaceWith(p); wait = p; }, 25000); }
     return { frame: f, y: function () { return y; }, go: function (id) { send({ t: "go", id: id }); }, do: function (w) { act(); if (w && w.k === "copy") copyTill = Date.now() + 8000; if (w && w.k && ["ink", "hl", "size", "style", "copy", "download", "unselect"].indexOf(w.k) < 0) f.focus({ preventScroll: true }); send({ t: "do", what: w }); }, send: send,
       /* what the reader is looking at: { page, name, text (the section), sel (what is selected) } */
       want: function () { return new Promise(function (ok) { var id = ++wn, t = setTimeout(function () { delete wants[id]; ok(null); }, 6000); wants[id] = function (v) { clearTimeout(t); ok(v); }; send({ t: "want", id: id }); }); },

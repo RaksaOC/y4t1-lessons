@@ -365,50 +365,19 @@
       new ResizeObserver(draw).observe(cv); new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { o.disconnect(); setTimeout(toss, calm.matches ? 0 : 600); } }, { threshold: 0.6 }).observe(box);
     })();
 
-    /* class battle: a clip from the game over its card */
-    function film(card, v) { return new Promise(function (ok) { if (calm.matches || !v.src || v.readyState < 3) return ok(); var end = function () { clearTimeout(t); v.onended = null; card.classList.remove("film"); v.classList.remove("on"); ok(); }, t = setTimeout(end, 4000); v.currentTime = 0; v.onended = end; v.play().then(function () { v.classList.add("on"); card.classList.add("film"); }, end); }); }
-    function clips(card, l) { near(card, function () { l.forEach(function (k) { var v = $("#" + k[0]); v.preload = "auto"; v.src = "/assets/landing/" + k[1] + ".mp4"; }); }, "300px 0px"); }
-    function answers(el, l) { el.innerHTML = l.map(function (x, i) { return '<button type="button" data-i="' + i + '">' + esc(x) + "</button>"; }).join(""); }
-
-    /* the duel: right and you are quicker, wrong and Lin is */
+    /* class battle: the game itself, in a frame (battle-demo.html). It is there while the card can be seen, and gone when the next one covers it */
     (function () {
-      var card = $("#duel"), q = $("#du-q"), A = $("#du-a"), hp = all(".du-hp i"), left = [3, 3], n = 0, busy = false;
-      var Q = [["Which planet spins on its side?", ["Mars", "Uranus", "Venus"], 1], ["How many bones does a shark have?", ["None", "About 90", "206"], 0], ["What does honey do after 100 years in a jar?", ["Turns to vinegar", "Grows mould", "Stays good to eat"], 2], ["Which is closest to the North Pole?", ["Oslo", "Reykjavik", "Helsinki"], 1], ["What is a group of crows called?", ["A murder", "A parade", "A choir"], 0]];
-      function ask() { hp.forEach(function (h, i) { h.style.setProperty("--h", left[i] / 3); }); if (left[0] && left[1]) { q.textContent = Q[n % Q.length][0]; answers(A, Q[n % Q.length][1]); } else { q.textContent = left[1] ? "You bit the dust." : "You got Lin."; answers(A, ["Go again"]); } }
-      clips(card, [["du-hit", "duel-hit"], ["du-took", "duel-took"]]);
-      A.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b || busy) return; if (!left[0] || !left[1]) { left = [3, 3]; return ask(); } var right = +b.dataset.i === Q[n % Q.length][2]; busy = true; film(card, $(right ? "#du-hit" : "#du-took")).then(function () { left[right ? 1 : 0]--; n++; busy = false; ask(); }); });
-      ask();
-    })();
-
-    /* Last Hand in small: three questions, then the cards turn over and whoever is closest to 21 shoots */
-    (function () {
-      var card = $("#hand"), q = $("#lh-q"), A = $("#lh-a"), Q = [["Which metal is liquid at room temperature?", ["Mercury", "Tin", "Zinc"], 0], ["Which ocean is the smallest?", ["Indian", "Arctic", "Atlantic"], 1], ["Which animal cannot jump?", ["Goat", "Kangaroo", "Elephant"], 2], ["Which of these is a fruit?", ["Potato", "Tomato", "Carrot"], 1], ["Where is the smallest bone in your body?", ["Your ear", "Your nose", "Your toe"], 0], ["Which planet has the shortest day?", ["Earth", "Mars", "Jupiter"], 2]];
-      var SUIT = ['<path d="M12 2l3 6.600 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/>', '<path d="M15 2.500A10 10 0 1 0 21.500 15 8.500 8.500 0 0 1 15 2.500z"/>', '<path d="M12 5.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13z"/><path d="M1.500 17.500C6 17.500 18 12 22.500 6.500" fill="none" stroke="currentColor" stroke-width="2"/>'], n = 0, asked, step, me, lin, next, busy = false;
-      function draw() { var r = 1 + Math.floor(Math.random() * 13); return { r: r === 1 ? "A" : r > 10 ? "JQK"[r - 11] : String(r), v: Math.min(r, 10), s: Math.floor(Math.random() * 3) }; }
-      function sum(h) { var t = h.reduce(function (a, c) { return a + c.v; }, 0); return t < 12 && h.some(function (c) { return c.r === "A"; }) ? t + 10 : t; }
-      function face(c, cls) { return '<u class="' + (c.s === 1 ? "" : "r ") + (cls || "") + '">' + c.r + '<svg viewBox="0 0 24 24" aria-hidden="true">' + SUIT[c.s] + "</svg></u>"; }
-      var shown = ["", ""];
-      function put(el, i, h) { var s = h.join(""); if (s === shown[i]) return; var old = shown[i] ? el.children.length : 0, grew = s.indexOf(shown[i]) === 0; shown[i] = s; el.innerHTML = s; if (grew) for (var k = 0; k < old; k++) el.children[k].style.animation = "none"; }
-      function table(open) {
-        put($("#lh-me"), 0, me.map(function (c) { return face(c); }).concat(next ? [face(next, "nx")] : [])); put($("#lh-lin"), 1, lin.map(function (c) { return open ? face(c) : '<u class="bk"><svg viewBox="0 0 24 24" aria-hidden="true">' + SUIT[2] + "</svg></u>"; }));
-        $("#lh-s").textContent = sum(me); $("#lh-r").textContent = open ? sum(lin) : "";
+      var card = $("#battle"), f = $("#bt-f"), after = $("#tidy"), no = $("#bt-no"), B = all("[data-play]", card), want = "", ready = false, live = false, bye = 0, late = 0;
+      function look() {
+        var r = card.getBoundingClientRect(), on = r.bottom > 0 && r.top < innerHeight && after.getBoundingClientRect().top > r.top + r.height * 0.2, close = r.bottom > 0 && r.top < innerHeight * 1.6;
+        if (on || (close && !live)) { clearTimeout(bye); bye = 0; if (!live) { live = true; f.src = "/features/landing/battle-demo.html"; } } else if (live && !bye) bye = setTimeout(function () { bye = 0; live = ready = false; f.src = "about:blank"; show("rest"); }, 1200);
       }
-      function deal() { me = [draw(), draw()]; lin = [draw(), draw()]; while (sum(lin) < 16) lin.push(draw()); next = null; asked = 0; ask(); }
-      function ask() { step = "ask"; table(); q.textContent = Q[n % Q.length][0]; answers(A, Q[n % Q.length][1]); }
-      function go() { if (++asked < 3 && sum(me) < 22) ask(); else flip(); }
-      function flip() {
-        busy = true; A.innerHTML = ""; q.textContent = "Cards up."; table(true); var a = sum(me), b = sum(lin), x = a > 21 ? 0 : a, y = b > 21 ? 0 : b;
-        wait(calm.matches ? 0 : 1300).then(function () { return x === y ? null : film(card, $(x > y ? "#lh-won" : "#lh-lost")); }).then(function () { busy = false; step = "end"; q.textContent = x === y ? "Nobody shoots." : x > y ? (a === 21 ? "Exactly 21. You shoot." : "You shoot.") : a > 21 ? "Over 21. Lin shoots." : "Lin shoots."; answers(A, ["Deal again"]); });
-      }
-      clips(card, [["lh-won", "hand-won"], ["lh-lost", "hand-lost"]]);
-      A.addEventListener("click", function (e) {
-        var b = e.target.closest("button"); if (!b || busy) return; var i = +b.dataset.i;
-        if (step === "end") return deal();
-        if (step === "pick") { if (!i) me.push(next); next = null; return go(); }
-        var right = i === Q[n++ % Q.length][2]; if (right) { step = "pick"; next = draw(); table(); q.textContent = "Right. Want this card?"; return answers(A, ["Take it", "Leave it"]); }
-        me.push(draw()); table(); busy = true; q.textContent = "Wrong. You get a blind card."; A.innerHTML = ""; wait(1200).then(function () { busy = false; go(); });
-      });
-      deal();
+      function wait_(k) { B.forEach(function (b) { b.toggleAttribute("aria-busy", b.dataset.play === k); b.disabled = !!k; }); }
+      function show(s) { clearTimeout(late); want = ""; wait_(""); no.hidden = s !== "fail"; card.classList.toggle("playing", s === "play"); f.tabIndex = s === "play" ? 0 : -1; if (s === "play") f.focus({ preventScroll: true }); }
+      function ask() { if (want && ready) f.contentWindow.postMessage({ play: want }, location.origin); }
+      addEventListener("message", function (e) { if (e.source !== f.contentWindow || e.origin !== location.origin || !e.data || !e.data.battle) return; var s = e.data.battle; if (s === "rest" && !ready) { ready = true; card.classList.add("live"); return ask(); } show(s); });
+      B.forEach(function (b) { b.addEventListener("click", function () { no.hidden = true; want = b.dataset.play; wait_(want); clearTimeout(late); late = setTimeout(function () { show("fail"); }, 20000); if (!live) look(); ask(); }); });
+      addEventListener("scroll", look, { passive: true }); addEventListener("resize", look); look();
     })();
 
     /* the answer the Python above gives */

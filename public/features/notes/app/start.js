@@ -66,7 +66,7 @@ NotesApp.part(function (App) {
   paintTools();
   if (window.ResizeObserver) new ResizeObserver(function () { var p = $("#paper"); p.classList.toggle("narrow", p.clientWidth < 600); }).observe($("#paper"));
   /* the panels of the split view have the same look as the page */
-  new MutationObserver(function () { $$("#split .spt-note iframe,#split .spt-hub iframe").forEach(paneLook); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-look"] });
+  new MutationObserver(function () { $$("#split .spt-note iframe").forEach(paneLook); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-look"] });
   /* what Settings shows and changes, under Notes */
   function pref(k, v) {
     var get = function () { return k === "spell" || k === "gram" ? spellOn(k) : !!U[k]; }; if (v == null) return get();

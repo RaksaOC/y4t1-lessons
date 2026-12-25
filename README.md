@@ -62,9 +62,11 @@ Pages open without `.html`: `/notes` is `notes.html`, and `index.html` is `/less
 | File | What it is |
 |---|---|
 | `landing.html`, `features/landing/landing.js`, `features/landing/landing.css` | The landing page. |
+| `features/landing/battle-demo.html`, `src/bundles/battle3d/demo.js` | Class battle on the landing page: the real game in a frame, against made-up players, without the server. |
 | `projects.html`, `features/projects/projects.js`, `features/projects/projects.css` | Home, the first page of the app: new notes, search, recent notes and all projects. A project is a top-level folder marked `p`; what is in none belongs to the first one. Projects can sit in folders of their own (`hub-project-folders`). |
 | `notes.html`, `features/notes/app/` | The app: notes, canvases and slides. |
 | `shared/ui/states.js`, `shared/styles/states.css` | What every page shows while it loads, when there is nothing, and when it failed. |
+| `shared/ui/tips.js` | Tooltips on every page. A button that is only an icon needs a `title`, `data-tip` or `aria-label`, and gets one by itself. |
 | `shared/styles/keys.css` | Makes every button a key: the cap, the edge under it and the press. |
 | `shared/styles/brand.css`, `shared/ui/brand.js` | The logo, and what it does when you point at it. |
 | `index.html`, `features/lessons/lessons.js` | The lessons page: a card for each of your lessons, by folder. |

@@ -60,18 +60,7 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && pops.length) closePops(); });
     addEventListener("resize", function () { closePops(); fit(); }); addEventListener("scroll", function () { pops.slice().forEach(function (p) { if (p.dataset.float) dropPop(p); }); pops = pops.filter(function (p) { return p.isConnected; }); bubble = null; }, { passive: true });
 
-    /* the little name under a button, like Spacebar's */
-    var tip = null, tipT = 0;
-    function hideTip() { clearTimeout(tipT); if (tip) { tip.remove(); tip = null; } }
-    document.addEventListener("pointerover", function (e) {
-      if (e.pointerType !== "mouse") return; var t = e.target.closest && e.target.closest("[title],[data-tip]"); hideTip(); if (!t || (t.closest(".ed") && !t.closest(".cv,.emb-bar"))) return;
-      if (t.title) { t.setAttribute("data-tip", t.title); t.removeAttribute("title"); }
-      tipT = setTimeout(function () {
-        if (!t.isConnected || t.getAttribute("aria-expanded") === "true") return; var s = t.getAttribute("data-tip") || "", m = s.match(/^(.*?)\s*\(([^()]+)\)\s*$/), k = t.closest(".cv") ? t.getAttribute("data-k") : ""; if (!s) return; tip = el("div", "tip", "<b>" + esc(m ? m[1] : s) + "</b>" + (m || k ? "<kbd>" + esc(m ? m[2] : k) + "</kbd>" : "")); tip.setAttribute("role", "tooltip"); document.body.appendChild(tip);
-        var r = t.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, y = r.bottom + 8, x = r.left + r.width / 2 - w / 2; if (y + h > innerHeight - 6) y = r.top - h - 8; if (t.closest(".cv-rail") && r.right + w + 16 < innerWidth) { x = r.right + 10; y = r.top + r.height / 2 - h / 2; } tip.style.left = clamp(x, 6, Math.max(6, innerWidth - w - 6)) + "px"; tip.style.top = Math.max(6, y) + "px";
-      }, 350);
-    });
-    document.addEventListener("pointerdown", hideTip, true); document.addEventListener("keydown", hideTip, true);
+    function hideTip() { if (window.HubTips) HubTips.hide(); }
 
     /* ================================================================ words: colour, size, typeface */
     function colorSel(prop, val) {

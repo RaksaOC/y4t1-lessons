@@ -49,6 +49,9 @@ NotesApp.part(function (App) {
     items.forEach(function (it) {
       if (!it) { m.appendChild(el("div", "msep")); return; }
       if (typeof it === "string") { m.appendChild(el("div", "mh", esc(it))); return; }
+      if (it.colors) { /* a row of colours */
+        var row = el("div", "msw"); row.setAttribute("role", "group"); row.setAttribute("aria-label", "Colour"); it.colors.forEach(function (c) { var s = el("button", "mi"); s.type = "button"; s.style.setProperty("--c", c[0]); s.setAttribute("role", "menuitemradio"); s.setAttribute("aria-label", c[1]); s.setAttribute("aria-checked", String(c[0] === it.now)); s.addEventListener("click", function () { closePops(); it.pick(c[0]); }); row.appendChild(s); }); m.appendChild(row); return;
+      }
       var tog = typeof it[4] === "boolean";
       var b = el("button", "mi" + (tog ? " mi-tog" : ""), (it[0] ? ic(it[0]) : "") + "<span>" + esc(it[1]) + "</span>" + (it[3] ? '<span class="k">' + esc(it[3]) + "</span>" : "") + (tog ? '<span class="sw" aria-hidden="true"></span>' : ""));
       b.type = "button"; b.setAttribute("role", tog ? "menuitemcheckbox" : "menuitem");
@@ -60,7 +63,7 @@ NotesApp.part(function (App) {
     var p = popAt(anchor, m, opt);
     m.addEventListener("keydown", function (e) {
       var its = $$(".mi", m), i = its.indexOf(document.activeElement);
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); its[(i + (e.key === "ArrowDown" ? 1 : -1) + its.length) % its.length].focus(); }
+      if (/^Arrow/.test(e.key)) { e.preventDefault(); its[(i + (/Down|Right/.test(e.key) ? 1 : -1) + its.length) % its.length].focus(); }
       if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); toggleOff(anchor); if (anchor.focus) anchor.focus(); }
     });
     var f = m.querySelector(".mi"); if (f && opt && opt.focus) f.focus();

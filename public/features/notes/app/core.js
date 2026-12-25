@@ -4,7 +4,7 @@
      and two devices editing different notes never clash. Old versions: "hub-notehist-<id>" (up to 20 snapshots).
    - The editor is a contenteditable page using the browser's own editing commands, so Ctrl+Z works for everything.
    - AI (/api/notes-ai on the hub's server) works on the note or the selected part; the result is shown first and only goes in when you take it.
-   This file: the parts of the page, icons, small helpers and tooltips */
+   This file: the parts of the page, icons, and small helpers */
 NotesApp.part(function (App) {
   "use strict";
   /* for the other files */
@@ -137,64 +137,7 @@ NotesApp.part(function (App) {
   }
   function slug(s) { return (String(s || "note").toLowerCase().replace(/[^\w\u1780-\u17ff]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60)) || "note"; }
 
-  /* ================================================================ tooltips
-     Every control's title becomes a styled tip: the name, its shortcut, and a short hint underneath.
-     "Bold (⌘B)" shows "Bold" with ⌘B as a key; data-hint (or HINT below, by data-cmd) adds the line under it. */
-  var HINT = {
-    undo: "Take back the last change", redo: "Bring back what you undid", bold: "Make words stand out", italic: "Slant words for emphasis",
-    underline: "Underline words", strike: "Cross words out", code: "Monospace, for code and commands", color: "Change the colour of the text",
-    hl: "Mark text like a highlighter pen", ul: "A list with dots", ol: "A list with numbers", check: "A list you can tick off",
-    outdent: "Move the list item left", indent: "Move the list item right, under the one above", align: "Click to switch: left, centre, right, justified",
-    link: "Link the selected words to a web page", image: "Add a picture (or paste or drop one)", table: "Rows and columns, pick the size",
-    callout: "A coloured box for key ideas, warnings and tips", codeblock: "A block that keeps code's spacing", quote: "Set a quote or aside apart",
-    hr: "A line across the page", clear: "Remove bold, colours and headings", find: "Find words in this note and replace them",
-    list: "Click again to switch between bullets, numbers, a checklist and no list", canvas: "A board to draw on, with shapes, arrows and sticky notes",
-    attach: "Pictures, GIFs, videos, 3D models, PDFs, Office files or anything else"
-  };
-  var tipEl = null, tipFor = null, tipT = 0, tipWarm = 0;
-  function tipData(e) {
-    if (e.hasAttribute("title")) {
-      var t = e.getAttribute("title"); e.setAttribute("data-tip", t); e.removeAttribute("title");
-      if (!e.hasAttribute("aria-label") && !e.textContent.trim()) e.setAttribute("aria-label", t.replace(/\s*\([^()]*\)\s*$/, ""));
-    }
-    return e.getAttribute("data-tip");
-  }
-  function hideTip() { clearTimeout(tipT); if (tipEl && !tipEl.hidden) { tipEl.hidden = true; tipWarm = Date.now(); } tipFor = null; }
-  function showTip(e) {
-    var t = tipData(e); if (!t || !e.isConnected) return;
-    if (e.getAttribute("aria-expanded") === "true" || e.disabled) return;
-    if (!tipEl) { tipEl = el("div", "tip"); tipEl.setAttribute("role", "tooltip"); tipEl.id = "tip"; tipEl.hidden = true; document.body.appendChild(tipEl); }
-    var label = t, key = e.getAttribute("data-key") || (e.closest(".cv") ? e.getAttribute("data-k") || "" : ""), m = t.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
-    if (!key && m && /⌘|⇧|⌥|Ctrl|Shift|Alt|Tab|Esc|Enter|^[A-Z0-9/\\.]$/.test(m[2])) { label = m[1]; key = m[2]; }
-    var hint = "";
-    tipEl.innerHTML = "<b>" + esc(label) + "</b>" + (key ? "<kbd>" + esc(key) + "</kbd>" : "") + (hint ? "<small>" + esc(hint) + "</small>" : "");
-    tipEl.hidden = false; tipFor = e;
-    var r = e.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
-    var y = r.bottom + 8; if (y + h > innerHeight - 6) y = r.top - h - 8;
-    var x = Math.max(6, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 6));
-    if (e.closest(".cv-rail") && r.right + w + 16 < innerWidth) { x = r.right + 10; y = r.top + r.height / 2 - h / 2; } /* canvas tools: beside the button */
-    tipEl.style.left = x + "px"; tipEl.style.top = Math.max(6, y) + "px";
-  }
-  document.addEventListener("pointerover", function (e) {
-    if (e.pointerType && e.pointerType !== "mouse") return;
-    var t = e.target.closest && e.target.closest("[title],[data-tip]");
-    if (!t || t === tipFor) return;
-    if (t.closest(".ed") && !t.closest(".cv")) return; /* nothing inside the note itself, except a canvas's buttons */
-    hideTip(); tipFor = t;
-    var wait = Date.now() - tipWarm < 400 ? 0 : 450;
-    tipT = setTimeout(function () { if (tipFor === t) showTip(t); }, wait);
-  });
-  document.addEventListener("pointerout", function (e) { if (tipFor && (!e.relatedTarget || !tipFor.contains(e.relatedTarget))) hideTip(); });
-  document.addEventListener("pointerdown", hideTip, true);
-  document.addEventListener("keydown", function (e) { if (e.key !== "Tab" && e.key !== "Shift") hideTip(); }, true);
-  addEventListener("scroll", hideTip, { capture: true, passive: true });
-  document.addEventListener("focusin", function (e) {
-    var t = e.target.closest && e.target.closest("[title],[data-tip]");
-    if (!t || (t.closest(".ed") && !t.closest(".cv"))) return;
-    var fv = false; try { fv = t.matches(":focus-visible"); } catch (x) {}
-    if (fv) { hideTip(); showTip(t); }
-  });
-  document.addEventListener("focusout", function () { hideTip(); });
+  function hideTip() { HubTips.hide(); } /* shared/ui/tips.js */
 
   /* ================================================================ sanitising: what a note may contain (note-clean.js, shared with the read-only page) */
   var safeUrl = App.safeUrl = NoteClean.safeUrl, clean = App.clean = NoteClean.clean, textOf = App.textOf = NoteClean.textOf;

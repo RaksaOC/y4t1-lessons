@@ -46,8 +46,13 @@ export function readCookie(req: Request, name: string): string | null {
 export function upsertUser(u: User): void {
   const now = Date.now();
   getDb().prepare(`INSERT INTO users (id, email, name, picture, created, seen) VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET email = excluded.email, name = excluded.name, picture = excluded.picture, seen = excluded.seen`)
+    ON CONFLICT(id) DO UPDATE SET email = excluded.email, name = CASE WHEN users.named THEN users.name ELSE excluded.name END, picture = excluded.picture, seen = excluded.seen`)
     .run(u.id, u.email, u.name, u.picture, now, now);
+}
+
+/** A name someone chose themselves: signing in with Google doesn't change it back. */
+export function renameUser(id: string, name: string): void {
+  getDb().prepare("UPDATE users SET name = ?, named = 1 WHERE id = ?").run(name, id);
 }
 
 /** A new session for the user: returns the token for the cookie. */

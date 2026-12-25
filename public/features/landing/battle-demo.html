@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-demo>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Class battle · Spacebar</title>
+<!-- The game as it plays inside the landing page: battle.js with the players of /battle3d/demo.js. In /features, because the landing page's address only answers for its own pages (src/proxy.ts). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Gabarito:wght@500..900&family=Rye&display=swap">
+<link rel="stylesheet" href="/features/battle/battle.css">
+<link rel="stylesheet" href="/features/battle/battle-cards.css">
+<link rel="stylesheet" href="/features/battle/outlaws.css">
+<link rel="stylesheet" href="/shared/styles/states.css">
+<style>
+.bt-top{justify-content:flex-end}.split{grid-template:minmax(0,1fr)/minmax(0,1fr);margin:0;position:absolute;inset:0}.art{position:absolute;inset:0;height:auto;background:url(/assets/landing/duel.webp) center/cover}.art::after{display:none}
+.bt:has(.art) .bt-top{visibility:hidden}@media (max-width:720px){.art{background-image:url(/assets/landing/duel-m.webp)}}
+</style>
+<script src="/shared/ui/states.js" defer></script>
+<script src="/features/battle/battle-sound.js" defer></script>
+<script src="/features/quiz/quiz-mcq.js" defer></script>
+<script src="/features/battle/outlaws.js" defer></script>
+<script src="/features/battle/battle.js" defer></script>
+<script src="/shared/ui/tips.js" defer></script>
+</head>
+<body>
+<div id="stage" aria-hidden="true"></div>
+<div class="bt">
+  <header class="bt-top"><span class="bt-r"><button class="ib" type="button" id="rules" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24"><path d="M8.6 9a3.5 3.5 0 1 1 5.200 3.100c-1.100.6-1.800 1.300-1.800 2.600M12 18.200v.1"/></svg></button><span class="vol"><button class="ib" type="button" id="snd"></button><input type="range" id="vol" min="0" max="100" step="5" aria-label="Volume" title="Volume"></span><button class="ib" type="button" id="leave" aria-label="Leave the game" title="Leave the game" hidden><svg viewBox="0 0 24 24"><path d="M10 4.5H5.5v15H10M14.5 8l4 4-4 4M18 12H9.5"/></svg></button></span></header>
+  <main id="app"></main>
+</div>
+<div id="fx" aria-hidden="true"></div>
+<p id="say" class="sr" aria-live="polite"></p>
+</body>
+</html>
+  <main id="app"></main>
+</div>
+<div id="fx" aria-hidden="true"></div>
+<p id="say" class="sr" aria-live="polite"></p>
+</body>
+</html>

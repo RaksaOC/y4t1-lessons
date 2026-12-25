@@ -253,7 +253,7 @@
     menu.addEventListener("click", function (e) {
       var a = e.target.closest("[data-acct]"); if (!a) return; var k = a.dataset.acct;
       if (k === "out") { a.disabled = true; a.style.opacity = 0.5; return signOut(); }
-      open(false); if (k === "set") api.settings(); if (k === "ai") api.settings("ai"); if (k === "wrap") wrapped();
+      open(false); if (k === "set") api.settings(); if (k === "ai") api.settings("ai");
     });
     /* composedPath: opening redraws the button, so the clicked element may no longer be inside it */
     document.addEventListener("click", function (e) { if (!menu.hidden && (e.composedPath ? e.composedPath().indexOf(box) < 0 : !box.contains(e.target))) open(false); });
@@ -267,13 +267,29 @@
   /* the year as a story (wrapped.js): fetched the first time it's asked for on pages that don't have it */
   function wrapped() {
     if (window.HubWrapped) return HubWrapped.open(); var need = [["NoteClean", "/features/notes/note-clean.js"], ["PetArt", "/features/focus/pet-art.js"], ["HubWrapped", "/features/focus/wrapped.js"]].filter(function (x) { return !window[x[0]]; });
-    need.reduce(function (p, x) { return p.then(function () { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = x[1]; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }); }, Promise.resolve()).then(function () { HubWrapped.open(); }, function () { toast("That didn\u2019t load. Check your connection."); });
+    wait(need.reduce(function (p, x) { return p.then(function () { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = x[1]; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }); }, Promise.resolve())).then(function () { HubWrapped.open(); }, function () { toast("That didn\u2019t load. Check your connection."); });
   }
   /* Settings (settings.js), at a section: me, look, ai, act, write, keys, agents, data or about */
   api.settings = function (k, o) { need("HubStates", "/shared/ui/states.js", function () { need("HubSettings", "/features/settings/settings.js", function () { HubSettings.open(k, o); }); }); };
+  /* the scripts and styles of Settings, before anyone asks, so it opens at once */
+  addEventListener("load", function () { (window.requestIdleCallback || function (f) { setTimeout(f, 1500); })(function () { if (window.top === window.self && !document.hidden) need("HubStates", "/shared/ui/states.js", function () { need("HubSettings", "/features/settings/settings.js", function () {}, true); }, true); }, { timeout: 6000 }); });
+  /* a new name: kept on the server, then shown everywhere here */
+  api.rename = function (name) {
+    return fetch("/api/auth/name", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: name }) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.user) throw new Error(j.error || "That didn\u2019t save. Try again."); user = j.user; jset(USER, user); paint(); return user; }); }, function () { throw new Error("That didn\u2019t save. Check your connection."); });
+  };
   api.agents = function () { api.settings("agents"); };
   api.signIn = signIn; api.signOut = signOut; api.wrapped = wrapped;
-  function need(has, src, then) { if (window[has]) return then(); var s = document.createElement("script"); s.src = src; s.onload = then; s.onerror = function () { s.remove(); toast("That didn\u2019t load. Check your connection."); }; document.head.appendChild(s); }
+  /* a line along the top while something that was pressed is still on its way; nothing when it comes at once */
+  var waits = 0, line = null;
+  function wait(p) {
+    var t = setTimeout(function () { t = 0; waits++; if (!line) { line = document.createElement("div"); line.setAttribute("role", "progressbar"); line.setAttribute("aria-label", "Loading"); line.style.cssText = "position:fixed;top:0;left:0;height:3px;width:36%;z-index:2147483000;border-radius:0 3px 3px 0;background:var(--acc,var(--ink,#54a9ff));pointer-events:none"; } document.body.appendChild(line);
+      if (line.animate) line.animate(matchMedia("(prefers-reduced-motion:reduce)").matches ? [{ opacity: .4 }, { opacity: 1 }] : [{ transform: "translateX(-100%)" }, { transform: "translateX(280%)" }], { duration: 1100, iterations: Infinity, easing: "ease-in-out" }); }, 180);
+    var end = function () { if (t) clearTimeout(t); else if (!--waits) line.remove(); }; p.then(end, end); return p;
+  }
+  function hold(c) { wait(new Promise(function (r) { c.ok.unshift(r); c.no = r; })); }
+  var coming = {}; function need(has, src, then, quiet) {
+    if (window[has]) return then(); var c = coming[src]; if (c) { c.ok.push(then); if (!quiet) { c.say = true; if (!c.no) hold(c); } return; } c = coming[src] = { ok: [then], say: !quiet }; if (!quiet) hold(c); var s = document.createElement("script"); s.src = src; s.onload = function () { delete coming[src]; c.ok.forEach(function (f) { f(); }); }; s.onerror = function () { delete coming[src]; s.remove(); if (c.no) c.no(); if (c.say) toast("That didn\u2019t load. Check your connection."); }; document.head.appendChild(s);
+  }
   function open(v) { menu.hidden = !v; btn.setAttribute("aria-expanded", v ? "true" : "false"); if (v) { paint(); credits(); } }
   /* this month's AI credits (src/server/ai/credits.ts) */
   var cr = null;
@@ -290,7 +306,7 @@
     btn.setAttribute("aria-label", "Account: " + (user.name || user.email));
     btn.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
     var it = function (k, t) { return '<button type="button" data-acct="' + k + '">' + MI[k === "set" ? "gear" : k] + t + "</button>"; };
-    menu.innerHTML = '<div class="acct-who"><b>' + esc(user.name) + "</b><small>" + esc(user.email) + '</small></div><button type="button" class="acct-cr" data-acct="ai">' + (cr ? crRow() : "") + "</button><hr>" + it("set", "Settings") + it("wrap", "Wrapped") + "<hr>" + it("out", "Sign out");
+    menu.innerHTML = '<div class="acct-who"><b>' + esc(user.name) + "</b><small>" + esc(user.email) + '</small></div><button type="button" class="acct-cr" data-acct="ai">' + (cr ? crRow() : "") + "</button><hr>" + it("set", "Settings") + "<hr>" + it("out", "Sign out");
   }
   function toast(t) {
     var d = document.createElement("div"); d.className = "acct-toast"; d.setAttribute("role", "status"); d.textContent = t;

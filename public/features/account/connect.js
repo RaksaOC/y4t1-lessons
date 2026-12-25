@@ -2,7 +2,7 @@
    one: a section of Settings (HubConnect.into(), called by settings.js), which /connect on its own goes to. The agent's name and address are its own words: always shown as text, never as markup. */
 (function () {
   "use strict";
-  var M = document.getElementById("m"), Q = location.search, asking = /[?&]client_id=/.test(Q), D = null;
+  var M = document.getElementById("m"), Q = location.search, asking = /[?&]client_id=/.test(Q), D = null, look = null; /* look: its styles are there */
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function add(p) { [].slice.call(arguments, 1).forEach(function (c) { if (c) p.appendChild(c); }); return p; }
   function button(text, fn, cls) { var b = el("button", cls, text); b.type = "button"; b.addEventListener("click", function () { fn(b); }); return b; }
@@ -42,12 +42,11 @@
     add(M, el("h2", "", "Claude Code"), copy("claude mcp add --transport http spacebar " + j.address), el("h2", "", "Claude and other apps"), copy(j.address));
   }
   function load() {
-    return HubStates.load(M, { wait: "list", n: 3, small: true, get: function () { return get("/api/agents").catch(function (e) { if (e.status === 401) return e.body; throw e; }); }, show: list });
+    return HubStates.load(M, { wait: "list", n: 3, small: true, get: function () { return Promise.all([get("/api/agents").catch(function (e) { if (e.status === 401) return e.body; throw e; }), look]).then(function (x) { return x[0]; }); }, show: list });
   }
   /* inside Settings, in a shadow root, so these styles and those of the page stay apart; the colours and letters are the page's (connect.css, :host) */
   function into(box) {
-    var root = box.attachShadow({ mode: "open" }), css = el("link"), on = el("div", "on"); D = on; css.rel = "stylesheet"; css.href = "/features/account/connect.css"; HubStates.dress(root); M = el("main"); on.hidden = true; add(root, css, add(on, M));
-    css.onload = css.onerror = function () { on.hidden = false; }; load();
+    var root = box.attachShadow({ mode: "open" }), css = el("link"), on = el("div", "on"); D = on; css.rel = "stylesheet"; css.href = "/features/account/connect.css"; HubStates.dress(root); M = el("main"); look = new Promise(function (ok) { css.onload = css.onerror = ok; }); add(root, css, add(on, M)); load();
   }
   if (!M) window.HubConnect = { into: into }; else if (!asking) location.replace("/projects#agents"); else start();
   function start() {

@@ -31,7 +31,7 @@
     });
     if (Array.isArray(j.folders)) { var F = get(FK, []); if (!Array.isArray(F)) F = []; j.folders.forEach(function (f) { if (f && ID.test(f.id) && typeof f.n === "string" && !F.some(function (x) { return x.id === f.id; })) F.push({ id: f.id, n: f.n.slice(0, 80), parent: String(f.parent || ""), c: /^#[0-9a-f]{6}$/i.test(f.c || "") ? f.c : COL[F.length % COL.length], p: f.p ? 1 : undefined, g: f.p && f.g ? String(f.g) : undefined }); }); put(FK, F); }
     if (j.home && typeof j.home.n === "string" && !get(HOMEK, null)) put(HOMEK, { n: j.home.n.slice(0, 60), c: /^#[0-9a-f]{6}$/i.test(j.home.c || "") ? j.home.c : undefined, g: j.home.g ? String(j.home.g) : undefined });
-    if (Array.isArray(j.groups)) { var G = get(GROUPK, []); if (!Array.isArray(G)) G = []; j.groups.forEach(function (g) { if (g && ID.test(g.id) && typeof g.n === "string" && !G.some(function (x) { return x.id === g.id; })) G.push({ id: g.id, n: g.n.slice(0, 60) }); }); put(GROUPK, G); }
+    if (Array.isArray(j.groups)) { var G = get(GROUPK, []); if (!Array.isArray(G)) G = []; j.groups.forEach(function (g) { if (g && ID.test(g.id) && typeof g.n === "string" && !G.some(function (x) { return x.id === g.id; })) G.push({ id: g.id, n: g.n.slice(0, 60), c: /^#[0-9a-f]{6}$/i.test(g.c || "") ? g.c : undefined }); }); put(GROUPK, G); }
     Promise.all(pend).then(function () {
       if (StudyHubSync.hook) StudyHubSync.hook.after(keys); say(full ? "Your browser is out of room. " + plural(added, "note") + " came back." : "Restored " + plural(added, "note") + (kept ? " (" + kept + " newer here kept)" : ""));
     });

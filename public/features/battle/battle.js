@@ -13,6 +13,8 @@
   var info = null, seat = get(sessionStorage, SEAT, null), es = null, G = null, ends = 0, raf = 0, sig = "", err = "", busy = false;
   var cards = null, asked = new URLSearchParams(location.search), wantCode = (asked.get("c") || "").toUpperCase().slice(0, 5), openL = "", seenL = "", look = "";
 
+  /* inside the landing page (features/landing/battle-demo.html): the same game, in a room of its own (/battle3d/demo.js) */
+  var DEMO = root.hasAttribute("data-demo"), room = null;
   function post(body, wait) {
     return fetch("/api/battle", { method: "POST", signal: wait && AbortSignal.timeout ? AbortSignal.timeout(wait) : undefined, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "That didn't work. Try again."); return j; }); },
@@ -20,7 +22,7 @@
   }
   /* sent again when the connection drops it or hangs; the server takes each answer only once */
   function act(what, extra, tried) {
-    if (!seat) return; var s = seat, n = tried || 0;
+    if (room) return room.act(what, extra || {}); if (!seat) return; var s = seat, n = tried || 0;
     post(Object.assign({ do: what, c: s.c, k: s.k }, extra), 2500).catch(function (e) { if (e.message === "No connection." && n < 5 && seat === s) setTimeout(function () { if (seat === s) act(what, extra, n + 1); }, 300 + 300 * n); });
   }
 
@@ -34,8 +36,11 @@
     if (es) es.close();
     history.replaceState(null, "", "?c=" + seat.c);
     es = new EventSource("/api/battle?c=" + encodeURIComponent(seat.c) + "&k=" + encodeURIComponent(seat.k));
-    es.onmessage = function (e) { var v = JSON.parse(e.data); if (v.gone) return out("That game is over."); if (v.tick) return counted(v.tick); [v.q, v.game && v.game.q].forEach(function (q) { if (q) { q.q = QuizMCQ.safe(q.q); q.opts = q.opts.map(QuizMCQ.safe); q.why = QuizMCQ.safe(q.why || ""); } }); if (v.q) { if (!/^\/notes\?/.test(v.q.href || "")) v.q.href = ""; } var was = G; G = v; ends = performance.now() + v.left; draw(was); };
+    es.onmessage = function (e) { hear(JSON.parse(e.data)); };
     es.onerror = function () { if (es && es.readyState === 2) check(es, seat); };
+  }
+  function hear(v) {
+    if (v.gone) return out("That game is over."); if (v.tick) return counted(v.tick); [v.q, v.game && v.game.q].forEach(function (q) { if (q) { q.q = QuizMCQ.safe(q.q); q.opts = q.opts.map(QuizMCQ.safe); q.why = QuizMCQ.safe(q.why || ""); } }); if (v.q) { if (!/^\/notes\?/.test(v.q.href || "")) v.q.href = ""; } var was = G; G = v; ends = performance.now() + v.left; draw(was);
   }
   /* a closed stream can also mean a reload or a server hiccup, so the seat is given up only when the server says the game is gone */
   function check(was, s) {
@@ -50,7 +55,7 @@
     seat = null; try { sessionStorage.removeItem(SEAT); } catch (e) { /* storage blocked */ }
     err = why || ""; home();
   }
-  leaveBtn.addEventListener("click", function () { act("leave"); out(""); wantCode = ""; history.replaceState(null, "", location.pathname); home(); });
+  leaveBtn.addEventListener("click", function () { if (DEMO) return rest(); act("leave"); out(""); wantCode = ""; history.replaceState(null, "", location.pathname); home(); });
 
   /* ---------- new game or join ---------- */
   var ARROW = '<svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
@@ -250,7 +255,7 @@
   }, TITLE = { cards: "Last Hand", duel: "Duel", multi: "Standoff" }, guide = null;
   function rules() {
     var m = G ? G.mode : opts.mode; if (!guide) { guide = document.createElement("dialog"); guide.className = "rules"; document.body.append(guide); guide.addEventListener("click", function (e) { if (e.target === guide || e.target.closest("button")) guide.close(); }); }
-    guide.innerHTML = "<header><h2>" + TITLE[m] + '</h2><button type="button" class="ib" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><dl>' + RULES[m].map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("") + "</dl>"; if (!guide.open) guide.showModal(); (opts.read = opts.read || {})[m] = 1; set(localStorage, KEEP, opts);
+    guide.innerHTML = "<header><h2>" + TITLE[m] + '</h2><button type="button" class="ib" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><dl>' + RULES[m].map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("") + "</dl>"; if (!guide.open) guide.showModal(); (opts.read = opts.read || {})[m] = 1; if (!DEMO) set(localStorage, KEEP, opts);
   }
   $("#rules").addEventListener("click", rules);
   function music(m) { BattleSound.music(m); }
@@ -408,12 +413,25 @@
   ["pointerdown", "keydown"].forEach(function (n) { addEventListener(n, BattleSound.wake, { capture: true, passive: true }); });
   var snd = $("#snd");
   function paintSound() { var m = BattleSound.muted(); $("#vol").value = m ? 0 : BattleSound.level() * 100; snd.title = m ? "Sound on" : "Sound off"; snd.setAttribute("aria-label", snd.title); snd.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>' + (m ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>' : '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.7 7.7 0 0 1 0 11"/>') + "</svg>"; }
-  music("theme");
+  music(DEMO ? "" : "theme");
   snd.addEventListener("click", function () { BattleSound.toggle(); paintSound(); }); $("#vol").addEventListener("input", function () { BattleSound.level(this.value / 100); paintSound(); }); paintSound();
 
-  if (seat && wantCode && seat.c !== wantCode) seat = null;
+  if (DEMO) seat = null; if (seat && wantCode && seat.c !== wantCode) seat = null;
+  /* what the landing page sees: it says which game, and hears when one is on and when it is over */
+  function tellPage(t) { parent.postMessage({ battle: t }, location.origin); }
+  function rest() {
+    if (room) room.stop(); room = null; G = null; sig = ""; quiet(); away(); if (guide && guide.open) guide.close(); leaveBtn.hidden = true; delete root.dataset.phase; delete root.dataset.look; music("");
+    app.innerHTML = '<div class="split"><div class="art"></div></div>'; idle(); tellPage("rest");
+  }
+  function visit() {
+    addEventListener("message", function (e) {
+      if (e.source !== parent || e.origin !== location.origin || !e.data || !/^(duel|cards)$/.test(e.data.play)) return;
+      import("/battle3d/demo.js").then(function (m) { if (room) room.stop(); opts.mode = e.data.play; quiet(); tellPage("play"); room = m.room(e.data.play, hear); }).catch(function () { tellPage("fail"); });
+    });
+    rest();
+  }
   function start() {
-    var side = $(".side[data-first]"); if (!side) { app.innerHTML = '<div class="split"><div class="art"><h1>Class battle</h1></div><div class="side" data-first></div></div>'; side = $(".side"); idle(); }
+    if (DEMO) return visit(); var side = $(".side[data-first]"); if (!side) { app.innerHTML = '<div class="split"><div class="art"><h1>Class battle</h1></div><div class="side" data-first></div></div>'; side = $(".side"); idle(); }
     side.replaceChildren(HubStates.skeleton("list", 5));
     HubStates.fetch("/api/battle").then(ready, function (e) { side.replaceChildren(HubStates.problem(e, start)); });
   }

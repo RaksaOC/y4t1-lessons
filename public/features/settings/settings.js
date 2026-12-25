@@ -34,12 +34,27 @@
   function head(t) { main.appendChild(el("h3", "", esc(t))); }
   function toast(t) { var d = el("div", "acct-toast"); d.setAttribute("role", "status"); d.textContent = t; d.style.zIndex = 9; (root.querySelector("dialog") || document.body).appendChild(d); d.style.cssText += ";position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(440px,92vw);padding:10px 16px;border-radius:10px;font-size:14px;background:var(--ink);color:var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.3)"; setTimeout(function () { d.remove(); }, 4200); }
 
+  /* the name in the account, and a pencil that turns it into a text box */
+  function myName(me, u) {
+    var b = me.querySelector("b"), pen = el("button", "pen", ic("write")); pen.title = "Change name"; pen.setAttribute("aria-label", "Change name"); me.appendChild(pen);
+    pen.addEventListener("click", function () {
+      var i = el("input", "nm"), busy = false, over = false; i.type = "text"; i.maxLength = 60; i.value = u.name || ""; i.setAttribute("aria-label", "Your name"); i.autocomplete = "name"; b.hidden = pen.hidden = true; b.parentNode.insertBefore(i, b); i.focus(); i.select();
+      function end(back) { if (over) return; over = true; i.remove(); b.hidden = pen.hidden = false; if (back) pen.focus(); }
+      function save(back) {
+        var v = i.value.replace(/\s+/g, " ").trim(); if (busy || over) return; if (!v || v === u.name) return end(back); busy = true; i.disabled = true; me.setAttribute("aria-busy", "true");
+        A.rename(v).then(function (x) { u = x; b.textContent = x.name; me.removeAttribute("aria-busy"); var p = me.querySelector("i"); if (p) p.textContent = x.name[0]; end(back); }, function (e) { busy = false; i.disabled = false; me.removeAttribute("aria-busy"); toast(e.message); i.focus(); });
+      }
+      i.addEventListener("keydown", function (e) { if (e.isComposing) return; if (e.key === "Enter") { e.preventDefault(); save(true); } if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(true); } }); i.addEventListener("blur", function () { if (!busy) save(); });
+    });
+  }
+
   /* ---------- the sections ---------- */
   var IN = function () { return !!A.user(); }, LABEL = { notes: "Notes AI", lesson: "Lesson AI", ask: "Ask first", voice: "Voice notes", photo: "Photo to text", all: "Ask all my notes", "lesson-make": "Making lessons" };
   var S = [
     ["me", "Account", function () {
       var u = A.user(); if (!u) { row("You\u2019re not signed in", "Your notes stay in this browser", btn("Sign in", function () { A.signIn(); }, "go")); return; }
-      var me = el("div", "me", (/^https:/.test(u.picture || "") ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(u.picture) + '">' : "<i>" + esc((u.name || u.email || "?")[0]) + "</i>") + "<span><b>" + esc(u.name || "") + "</b><small>" + esc(u.email || "") + "</small></span>"); main.appendChild(me);
+      var me = el("div", "me", (/^https:/.test(u.picture || "") ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(u.picture) + '">' : "<i>" + esc((u.name || u.email || "?")[0]) + "</i>") + "<span><b>" + esc(u.name || "") + "</b><small>" + esc(u.email || "") + "</small></span>"); main.appendChild(me); myName(me, u);
+      row("Wrapped", "Your year in study", btn("Open", function () { close(); A.wrapped(); }));
       row("Sign out", "Your notes stay in your account", btn("Sign out", function (b) { b.disabled = true; A.signOut(); }));
       row("Delete account", "Everything in it goes, for good", btn("Delete", function (b) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Delete everything?"; b.classList.add("bad"); setTimeout(function () { if (b.disabled) return; delete b.dataset.sure; b.textContent = "Delete"; b.classList.remove("bad"); }, 4000); return; } b.disabled = true; b.textContent = "Deleting\u2026"; A.signOut(true); }));
     }],
@@ -60,7 +75,6 @@
     }, IN],
     ["act", "Activity", function () {
       need("HubFocus", "/features/focus/focus-timer.js", function () { var F = HubFocus, h = el("div", "heat", F.stats()), s = F.prefs(); if (!root.getElementById("ft-css")) { var c = document.getElementById("ft-css"); if (c) root.insertBefore(c.cloneNode(true), D); } main.appendChild(h);
-        if (IN()) row("Wrapped", "Your year in study", btn("Open", function () { close(); A.wrapped(); }));
         head("Focus timer"); [["f", "Focus"], ["s", "Short break"], ["l", "Long break"]].forEach(function (x) { row(x[1], "", step(s[x[0]], 1, 180, "min", function (v) { F.set(x[0], v); })); });
         row("Sound when time is up", "", toggle(s.sound, function (v) { F.set("sound", v); })); if (window.Notification) row("Notification when time is up", "", toggle(s.note, function (v) { return F.set("note", v); }));
       });
@@ -99,6 +113,8 @@
   function fail() { toast("That didn\u2019t load. Check your connection."); }
 
   /* ---------- the dialog ---------- */
+  /* its styles, fetched with this file, so the dialog doesn't wait for them when it opens */
+  var SHEET = null, HREF = "/features/settings/settings.css"; if (window.CSSStyleSheet && "replaceSync" in CSSStyleSheet.prototype) fetch(HREF).then(function (r) { if (!r.ok) throw r; return r.text(); }).then(function (t) { var s = new CSSStyleSheet(); s.replaceSync(t); SHEET = s; }).catch(function () { /* the link does it */ });
   function ink() { var h = root.host, d = window.HubLooks ? HubLooks.dark() : document.documentElement.getAttribute("data-theme") === "dark"; h.toggleAttribute("data-dark", d); h.toggleAttribute("data-ink", d && !getComputedStyle(document.documentElement).getPropertyValue("--hi").trim()); }
   function show(k, o) {
     var s = S.filter(function (x) { return x[0] === k && (!x[3] || x[3]()); })[0] || S[1]; now = s[0]; turn++; if (window.HubApp) HubApp.changed = null;
@@ -108,12 +124,12 @@
   function close() { if (D) D.close(); }
   function open(k, o) {
     if (D) return show(k || now, o);
-    var host = el("div"), css = el("link"); root = host.attachShadow({ mode: "open" }); css.rel = "stylesheet"; css.href = "/features/settings/settings.css";
-    D = el("dialog", "", '<nav aria-label="Settings"><h1>Settings</h1>' + S.filter(function (s) { return !s[3] || s[3](); }).map(function (s) { return '<button type="button" data-s="' + s[0] + '">' + ic(s[0]) + s[1] + "</button>"; }).join("") + '</nav><main tabindex="-1"></main><button type="button" class="x" aria-label="Close">' + ic("x") + "</button>");
-    D.setAttribute("aria-label", "Settings"); main = D.querySelector("main"); HubStates.dress(root); root.append(css, D); document.body.appendChild(host); var d = D;
+    var host = el("div"), css = el("link"); root = host.attachShadow({ mode: "open" }); css.rel = "stylesheet"; css.href = HREF;
+    D = el("dialog", "", '<nav aria-label="Settings"><h1>Settings</h1>' + S.filter(function (s) { return !s[3] || s[3](); }).map(function (s) { return '<button type="button" data-s="' + s[0] + '">' + ic(s[0]) + s[1] + "</button>"; }).join("") + '</nav><main tabindex="-1"></main><button type="button" class="x" aria-label="Close" title="Close">' + ic("x") + "</button>");
+    D.setAttribute("aria-label", "Settings"); main = D.querySelector("main"); HubStates.dress(root); if (SHEET) { root.adoptedStyleSheets = [SHEET]; root.append(D); } else root.append(css, D); document.body.appendChild(host); var d = D;
     d.addEventListener("click", function (e) { var b = e.target.closest("[data-s]"); if (b) return show(b.dataset.s); if (e.target === d || e.target.closest(".x")) d.close(); });
     d.addEventListener("close", function () { D = null; turn++; if (window.HubApp) HubApp.changed = null; host.remove(); }); host.addEventListener("keydown", function (e) { e.stopPropagation(); }); /* the page has keys of its own */
-    var go = function () { if (D !== d || d.open) return; d.showModal(); ink(); show(k || (IN() ? "me" : "look"), o); main.focus(); }; css.onload = css.onerror = go;
+    var go = function () { if (D !== d || d.open) return; d.showModal(); ink(); show(k || (IN() ? "me" : "look"), o); main.focus(); }; if (SHEET) go(); else css.onload = css.onerror = go;
   }
   window.HubSettings = { open: open, close: close };
 })();

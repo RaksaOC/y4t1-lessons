@@ -13,7 +13,10 @@
 .hs-sk.page { gap: 15px; padding: 6px 0 }
 .hs-sk.page .hs-bar:nth-of-type(5n + 1) { margin-top: 16px }
 .hs-sk.page.pad { width: min(760px, 100%); margin: 0 auto; padding: 56px 28px }
-.hs-sk.over { position: absolute; inset: 0; width: auto; z-index: 1; align-content: start; padding: 56px max(28px, 50% - 380px); overflow: hidden; background: var(--bg, Canvas); animation: none }
+.hs-sk.over { position: absolute; inset: 0; width: auto; z-index: 1; align-content: start; padding: 56px max(28px, 50% - 380px); overflow: hidden; pointer-events: none; animation: none }
+.hs-sk.over.late { animation: hs-in .2s .14s both }
+.hs.over { position: absolute; inset: 0; z-index: 1 }
+
 .hs-sk.cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px }
 .hs-card { display: grid; gap: 13px; align-content: start; padding: 20px; border: 1px solid color-mix(in srgb, currentColor 13%, transparent); border-radius: 14px }
 .hs-sk.file { min-height: 120px; padding: 22px; align-content: center }

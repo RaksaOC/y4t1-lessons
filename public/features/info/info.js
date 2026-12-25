@@ -25,21 +25,25 @@
     else if (D && a.pathname === "/connect" && window.StudyHubSync && StudyHubSync.agents) { e.preventDefault(); D.close(); StudyHubSync.agents(); }
   }
   /* in a shadow root, so the page's styles and these stay apart; the colours and letters are the page's (info.css, :host) */
+  var SHEET = null, HREF = "/features/info/info.css", kept = {};
+  if (window.CSSStyleSheet && "replaceSync" in CSSStyleSheet.prototype) fetch(HREF).then(function (r) { if (!r.ok) throw r; return r.text(); }).then(function (t) { var s = new CSSStyleSheet(); s.replaceSync(t); SHEET = s; }).catch(function () { /* the link does it */ });
+  function page(path) { return kept[path] || (kept[path] = fetch(path).then(function (r) { if (!r.ok) throw r; return r.text(); }).catch(function (e) { delete kept[path]; throw e; })); }
   function build() {
     var host = el("div"), root = host.attachShadow({ mode: "open" }), css = el("link"), d = D = el("dialog"), x = el("button", "x");
-    css.rel = "stylesheet"; css.href = "/features/info/info.css"; x.type = "button"; x.setAttribute("aria-label", "Close"); x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-    body = el("div", "in"); body.tabIndex = -1; d.append(x, body); root.append(css, d); document.body.appendChild(host);
+    css.rel = "stylesheet"; css.href = HREF; x.type = "button"; x.title = "Close"; x.setAttribute("aria-label", "Close"); x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    body = el("div", "in"); body.tabIndex = -1; d.append(x, body); if (SHEET) root.adoptedStyleSheets = [SHEET]; else root.append(css); root.append(d); document.body.appendChild(host);
     x.addEventListener("click", function () { d.close(); }); d.addEventListener("click", function (e) { if (e.target === d) d.close(); }); d.addEventListener("close", function () { D = null; turn++; host.remove(); });
     host.addEventListener("keydown", function (e) { e.stopPropagation(); }); /* the space bar scrolls the dialog, not the page's sections */
-    return new Promise(function (ok) { css.onload = css.onerror = ok; });
+    var up = function () { if (D === d && !d.open) d.showModal(); }; if (SHEET) up(); else css.onload = css.onerror = up;
   }
   function open(path) {
-    var mine = ++turn, styled = D ? null : build(), d = D;
-    Promise.all([fetch(path).then(function (r) { if (!r.ok) throw r; return r.text(); }), styled]).then(function (r) {
-      if (mine !== turn || D !== d) return; var m = new DOMParser().parseFromString(r[0], "text/html").querySelector("main"); m.querySelector(".back").remove();
-      body.replaceChildren(document.importNode(m, true)); d.setAttribute("aria-label", m.querySelector("h1").textContent); figures(d.getRootNode()); if (!d.open) d.showModal(); body.scrollTop = 0; body.focus();
+    var mine = ++turn; if (!D) build(); var d = D; body.innerHTML = '<div class="sk" role="status" aria-label="Loading">' + "<i></i>".repeat(9) + "</div>"; d.setAttribute("aria-label", "Loading");
+    page(path).then(function (t) {
+      if (mine !== turn || D !== d) return; var m = new DOMParser().parseFromString(t, "text/html").querySelector("main"); m.querySelector(".back").remove();
+      body.replaceChildren(document.importNode(m, true)); d.setAttribute("aria-label", m.querySelector("h1").textContent); figures(d.getRootNode()); body.scrollTop = 0; body.focus();
     }).catch(function () { location.href = path; });
   }
   document.addEventListener("click", wanted);
+  document.addEventListener("pointerover", function (e) { var a = e.target.closest && e.target.closest("a"); if (a && a.origin === location.origin && PAGE.test(a.pathname)) page(a.pathname).catch(function () { /* the click says so */ }); }, { passive: true });
   window.HubInfo = { open: open };
 })();

@@ -3,7 +3,8 @@
 (function () {
   "use strict";
   var KEY = "hub-battle-mute", LEVEL = "hub-battle-vol", level = 0.7, ctx = null, out = null, noise = null, vol = null, mute = false;
-  try { mute = localStorage.getItem(KEY) === "1"; var kept = parseFloat(localStorage.getItem(LEVEL)); if (kept > 0 && kept <= 1) level = kept; } catch (e) { /* storage blocked */ }
+  var DEMO = document.documentElement.hasAttribute("data-demo"); /* inside the landing page it starts silent and nothing is kept */
+  if (DEMO) mute = true; else try { mute = localStorage.getItem(KEY) === "1"; var kept = parseFloat(localStorage.getItem(LEVEL)); if (kept > 0 && kept <= 1) level = kept; } catch (e) { /* storage blocked */ }
   function tone(c, d, t, f, len, vol, type, to) {
     var o = c.createOscillator(), g = c.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
@@ -163,7 +164,7 @@
     while (at < ctx.currentTime + 0.5) { bar(ctx, band, mode, count++, at); at += 4 * BEAT; }
   }
   setInterval(play, 120);
-  function apply() { if (vol) vol.setTargetAtTime(mute ? 0 : level, ctx.currentTime, 0.02); try { localStorage.setItem(KEY, mute ? "1" : "0"); localStorage.setItem(LEVEL, String(level)); } catch (e) { /* storage blocked */ } }
+  function apply() { if (vol) vol.setTargetAtTime(mute ? 0 : level, ctx.currentTime, 0.02); if (!DEMO) try { localStorage.setItem(KEY, mute ? "1" : "0"); localStorage.setItem(LEVEL, String(level)); } catch (e) { /* storage blocked */ } }
   window.BattleSound = {
     ready: ready, BAR: 4 * BEAT, bar: bar, room: room,
     /* pace: how much faster than usual, for the rounds of Last Hand */

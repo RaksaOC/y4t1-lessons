@@ -17,6 +17,7 @@ NotesApp.part(function (App) {
      (Spacebar pages and files), all in one scroll, with + at the bottom to add another */
   function panes() {
     if (!Array.isArray(U.panes)) U.panes = [];
+    if (U.panes.some(function (x) { return x && x.t === "hub"; })) U.panes = U.panes.filter(function (x) { return x && x.t !== "hub"; }); /* the panel with all lessons is gone */
     return U.panes;
   }
   var spInput = null;
@@ -33,10 +34,9 @@ NotesApp.part(function (App) {
       saveLayout(); renderSide(); renderPanes(); toast(ms.length > 1 ? ms.length + " files added to your files" : "Added to your files");
     }).catch(function () { toast("Your browser wouldn't save that. It may be out of space."); });
   }
-  /* open the side view; kind: "hub", "drop" (an empty panel to drop a file in) or "file" with an id */
+  /* open the side view; kind: "drop" (an empty panel to drop a file in) or "file" with an id */
   function openSide(kind, id) {
     var P = panes(), hit = null;
-    if (kind === "hub") hit = P.filter(function (x) { return x.t === "hub"; })[0];
     if (kind === "file" || kind === "note") hit = P.filter(function (x) { return x.t === kind && x.id === id; })[0];
     if (!hit) { hit = { k: uid(), t: kind }; if (id) hit.id = id; P.push(hit); }
     U.sideTab = "split"; setSplit(true);
@@ -197,7 +197,6 @@ NotesApp.part(function (App) {
     pin = [pin]; if (at > 0) pin.push(["up", "Move up", function () { spPlace(it.k, at - 1); }]); if (at >= 0 && at < L.length - 1) pin.push(["down", "Move down", function () { spPlace(it.k, at + 1); }]);
     if (it.t === "file") return pin.concat([null, full, ["folderOpen", "Show in files", function () { revealFile(it.id); }]]);
     if (it.t === "note") return pin.concat([null, full, ["notes", "Open on the left", function () { var id = it.id, P = panes(); if (card._kill) { card._kill(); card._kill = null; } P.splice(P.indexOf(it), 1); saveLayout(); renderPanes(); loadAll(); if (App.N[id]) openNote(id); if (!P.length) setSplit(false); }]]);
-    if (it.t === "hub") return pin.concat([null, full, ["reload", "All lessons", function () { it.url = ""; fr.src = "lessons"; }], ["ext", "Open in a new tab", function () { var u = "lessons"; try { u = fr.contentWindow.location.href; } catch (x) {} window.open(u, "_blank", "noopener"); }]]);
     if (it.t === "web") return pin.concat([null, full, ["plus", "New tab", function () { card._newTab(); }], ["history", "History", function () { card._hist(); }], ["search", "Search suggestions", function () { return NoteWeb.hints(!NoteWeb.hints()); }, "", NoteWeb.hints()]], it.url ? [["grid", "Start page", function () { card._home(); }], ["ext", "Open in a new tab", function () { window.open(it.url, "_blank", "noopener"); }], ["copy", "Copy the link", function () { if (navigator.clipboard) navigator.clipboard.writeText(it.url).then(function () { toast("Copied"); }); }]] : []);
     return pin.concat([null, full, ["copy", "Copy the text", function () { if (navigator.clipboard) navigator.clipboard.writeText(it.text || "").then(function () { toast("Copied"); }); }],
       ["notes", "Save as a note", function () { var body = String(it.text || ""); if (newNote("blank")) setTimeout(function () { if (!App.cur) return; var lines = body.split("\n"); $("#title").value = (it.name || lines[0] || "Pasted text").slice(0, 80); $("#title").dispatchEvent(new Event("input", { bubbles: true })); App.ed.innerHTML = body.split(/\n{2,}/).map(function (p) { return "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>"; }).join("") || "<p><br></p>"; onEdit(); toast("Saved as a note"); }, 80); }]]);
@@ -231,15 +230,15 @@ NotesApp.part(function (App) {
     var open = function (u, z) {
       var t = { d: { url: u || "", z: z }, past: [], loads: 0, busy: false, fresh: false, box: el("div", "sp-one") }, box = t.box, turn = 0; box.hidden = true; wrap.appendChild(box); T.push(t);
       var paint = function () { if (T[at] === t) head(); else tabs(); };
-      var say = function (h, b, u) { box.innerHTML = '<div class="sp-say">' + ic("globe") + "<b>" + esc(h) + "</b><span>" + esc(b) + "</span>" + (u ? '<button type="button" class="btn primary" data-web="out">Open in a new tab</button>' : "") + "</div>"; };
+      var say = function (h, b, u, i) { box.innerHTML = '<div class="sp-say">' + ic(i || "globe") + "<b>" + esc(h) + "</b><span>" + esc(b) + "</span>" + (u ? '<button type="button" class="btn primary" data-web="out">Open in a new tab</button>' : "") + "</div>"; };
       var show = function (src) { var f = document.createElement("iframe"); f.className = "sp-frame"; f.title = "Web page"; f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-presentation"); f.allow = "fullscreen; clipboard-write; encrypted-media; picture-in-picture"; f.src = src; t.loads = 0; f.addEventListener("load", function () { t.loads++; t.busy = false; paint(); }); box.replaceChildren(f); paint(); };
       t.go = function (u, back) {
         var my = ++turn, log = !back || t.log; t.log = t.hist = false; if (u === "history") { if (t.d.url) t.past.push(t.d.url); t.hist = true; t.d.url = ""; t.loads = 0; t.busy = false; NoteWeb.page(box, { ic: ic, esc: esc, says: webSays, toast: toast, menu: menuAt }); keep(); return paint(); }
         if (!u) { t.d.url = ""; t.loads = 0; t.busy = false; box.innerHTML = '<div class="sp-home">' + WEB.map(function (w) { return '<button type="button" data-url="' + esc(w[0]) + '"><i>' + esc(w[1][0]) + "</i><span>" + esc(w[1]) + "</span></button>"; }).join("") + "</div>"; keep(); return paint(); }
-        var x = new URL(u), local = /^(localhost|127\.0\.0\.1)$/.test(x.hostname); if (x.host === location.host) { if (T.length > 1) return show(u); it.t = "hub"; it.url = x.pathname.replace(/^\//, "") + x.search; delete it.tabs; saveLayout(); return renderPanes(); }
+        var x = new URL(u), local = /^(localhost|127\.0\.0\.1)$/.test(x.hostname); if (x.host === location.host) { var own = x.searchParams.get("note"); if (own && App.N[own] && T.length < 2) { it.t = "note"; it.id = own; delete it.url; delete it.tabs; saveLayout(); return renderPanes(); } t.busy = false; paint(); return say("Spacebar is already open", "Add a note or lesson with the + below.", 0, "notes"); }
         if (x.protocol === "http:" && !local && location.protocol === "https:") { x.protocol = "https:"; u = x.href; } if (!back && t.d.url && t.d.url !== u) t.past.push(t.d.url); t.d.url = u; t.loads = 0; t.busy = true; keep(); paint(); if (log && x.host !== location.host) NoteWeb.visit(u);
         var yt = window.HubPlayer && HubPlayer.yt(u); if (yt) return show("https://www.youtube-nocookie.com/embed/" + encodeURIComponent(yt.id) + (yt.t ? "?start=" + parseInt(yt.t, 10) : "")); if (local) return show(u);
-        box.replaceChildren(); fetch("/api/frame", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: u }) }).then(function (r) { return r.ok ? r.json() : { ok: true }; }, function () { return navigator.onLine ? { ok: true } : { ok: false, why: "off" }; }).then(function (r) {
+        box.replaceChildren(HubStates.skeleton("page", 7)); fetch("/api/frame", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: u }) }).then(function (r) { return r.ok ? r.json() : { ok: true }; }, function () { return navigator.onLine ? { ok: true } : { ok: false, why: "off" }; }).then(function (r) {
           if (my !== turn) return; if (r.ok) return show(u); t.busy = false; paint(); if (r.why === "off") say("You\u2019re offline", "Pages need the internet."); else if (r.why === "missing") say("That address can\u2019t be found", "Check the spelling."); else say(webSays(u).name + " can\u2019t be shown here", "The site doesn\u2019t allow being opened inside other pages.", 1);
         });
       };
@@ -273,26 +272,9 @@ NotesApp.part(function (App) {
         card = el("div", "sp-card spt-" + it.t); card.setAttribute("data-k", it.k); card.setAttribute("data-sig", sig);
         var tools = (it.t === "drop" ? "" : '<button type="button" class="ib" data-sp="more" aria-label="Panel menu" aria-haspopup="menu">' + ic("more") + "</button>") + '<button type="button" class="ib sp-unpin" data-sp="pin" aria-label="Unpin" data-tip="Unpin">' + ic("pin") + '</button><button type="button" class="ib sp-small" data-sp="small" aria-label="Close full screen" data-tip="Close full screen">' + ic("x") + '</button><button type="button" class="ib" data-sp="x" aria-label="Close this panel" data-tip="Close">' + ic("x") + "</button>";
         var chev = '<button type="button" class="ib sp-fold" data-sp="fold" aria-label="Collapse or expand" data-tip="Collapse">' + ic("chev") + "</button>";
-        if (it.t === "hub") {
-          card.innerHTML = '<div class="sp-ch">' + chev + ic("split") + '<b>Lessons</b><span class="sp"></span>' + tools + '</div><div class="sp-cb"><iframe class="sp-frame" title="Lessons" src="' + esc(it.url || "lessons") + '"></iframe></div>';
-          (function (it, fr) {
-            var t0 = 0, note = function () { try { if (!fr.offsetHeight) return; var w = fr.contentWindow, l = w.location; if (!/^https?:$/.test(l.protocol)) return; var u = l.pathname.replace(/^\//, "") + l.search, y = Math.round(w.scrollY); if (it.url === u && it.y === y) return; it.url = u; it.y = y; saveLayout(); } catch (x) {} };
-            var soon = function () { clearTimeout(t0); t0 = setTimeout(note, 400); };
-            fr.addEventListener("load", function () {
-              try {
-                var w = fr.contentWindow, loc = w.location, u = loc.pathname.replace(/^\//, "") + loc.search;
-                if (/\/notes(\.html)?$/.test(loc.pathname)) { var to = new URLSearchParams(loc.search).get("note"); if (to && App.N[to]) { it.t = "note"; it.id = to; delete it.url; delete it.y; saveLayout(); return renderPanes(); } fr.src = "lessons"; toast("Your notes are already open here"); return; }
-                /* back where you were: the page gets taller while pictures and formulas load, so keep at it for a moment, unless you scroll */
-                var y = it.url === u ? it.y || 0 : 0, tries = 0, mine = false, go = function () { if (mine || !y || !fr.isConnected || !fr.offsetHeight) return; w.scrollTo({ top: y, behavior: "instant" }); if (Math.abs(w.scrollY - y) > 4 || tries < 6) { if (tries++ < 30) return setTimeout(go, 200); } w.addEventListener("scroll", soon, { passive: true }); };
-                fr._go = function () { y = it.url === u ? it.y || 0 : 0; mine = false; tries = 0; go(); }; /* a folded panel is opened again */
-                ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (n) { w.addEventListener(n, function () { if (!mine) { mine = true; w.addEventListener("scroll", soon, { passive: true }); soon(); } }, { passive: true }); });
-                w.addEventListener("pagehide", note); if (y && !loc.hash) go(); else { it.url = u; it.y = 0; saveLayout(); w.addEventListener("scroll", soon, { passive: true }); }
-              } catch (x) {}
-            });
-          })(it, $("iframe", card));
-        } else if (it.t === "note") {
+        if (it.t === "note") {
           var nn = App.N[it.id]; card.innerHTML = '<div class="sp-ch">' + chev + ic(nn ? kindIcon(nn) : "notes") + '<b class="sp-tn"></b><span class="sp"></span>' + tools + '</div><div class="sp-cb"><iframe class="sp-frame" aria-label="Note" allow="fullscreen; clipboard-write; clipboard-read; microphone" src="notes?pane=' + encodeURIComponent(it.id) + (freshPane === it.k ? "&fresh=1" : "") + '"></iframe></div>'; if (freshPane === it.k) freshPane = "";
-          (function (f) { f.addEventListener("load", function () { paneLook(f); }); card._kill = function () { try { f.contentWindow.StudyHubNotes.flush(); } catch (x) {} }; })($("iframe", card));
+          (function (f) { var sk = HubStates.skeleton("page", 7); sk.classList.add("over"); f.after(sk); f.addEventListener("load", function () { sk.remove(); paneLook(f); }); card._kill = function () { try { f.contentWindow.StudyHubNotes.flush(); } catch (x) {} }; })($("iframe", card));
         } else if (it.t === "file") {
           var m = App.FILES[it.id], K = fileKind(m.name, m.type);
           card.classList.add("sp-k-" + K);

@@ -101,6 +101,7 @@ export function getDb(): DatabaseSync {
   `);
   /* added later: older databases get the column here */
   if (!(db.prepare("PRAGMA table_info(shares)").all() as { name: string }[]).some((c) => c.name === "edit")) db.exec("ALTER TABLE shares ADD COLUMN edit INTEGER NOT NULL DEFAULT 0");
+  if (!(db.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "named")) db.exec("ALTER TABLE users ADD COLUMN named INTEGER NOT NULL DEFAULT 0");
   if (!(db.prepare("PRAGMA table_info(user_files)").all() as { name: string }[]).some((c) => c.name === "agent")) db.exec("ALTER TABLE user_files ADD COLUMN agent TEXT NOT NULL DEFAULT ''");
   return db;
 }

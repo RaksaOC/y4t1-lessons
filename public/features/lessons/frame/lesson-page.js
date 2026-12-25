@@ -7,10 +7,21 @@
   function where() {
     var y = scrollY, h = document.documentElement.scrollHeight - innerHeight, p = h > 0 ? Math.min(100, Math.round(y / h * 100)) : 0, cur = -1;
     for (var i = 0; i < targets.length; i++) if (targets[i] && targets[i].getBoundingClientRect().top < 120) cur = i;
-    links.forEach(function (a, i) { a.classList.toggle("active", i === cur); }); $("pp-pct").textContent = p + "%"; $("pp-bar").style.width = p + "%"; $("pp-sec").textContent = cur >= 0 ? links[cur].textContent : "Contents"; pp.classList.toggle("show", y > 500);
+    links.forEach(function (a, i) { a.classList.toggle("active", i === cur); }); all("#toc-list>.shut").forEach(function (li) { li.firstElementChild.classList.toggle("active", !!li.querySelector("a.active")); }); $("pp-pct").textContent = p + "%"; $("pp-bar").style.width = p + "%"; $("pp-sec").textContent = cur >= 0 ? links[cur].textContent : "Contents"; pp.classList.toggle("show", y > 500);
     if (p > best && !timer && !body.classList.contains("exam-on")) timer = setTimeout(function () { timer = null; best = p; localStorage.setItem(K, String(p)); }, 500);
   }
-  function list() { links = all(".toc a[href^='#']"); targets = links.map(function (a) { return $(decodeURIComponent(a.getAttribute("href").slice(1))); }); where(); }
+  /* the chapters in the menu fold; which ones are shut is remembered with the lesson */
+  var SHUT = "hub-shut-" + PAGE, shut = []; try { shut = JSON.parse(localStorage.getItem(SHUT)) || []; } catch (e) {} if (!Array.isArray(shut)) shut = [];
+  function folds() {
+    all("#toc-list>.chap").forEach(function (li, i) {
+      var ol = li.querySelector(":scope>ol"), a = li.querySelector(":scope>a"); if (!ol || !a || li.querySelector(":scope>.fold")) return; var id = a.getAttribute("href").slice(1), b = document.createElement("button"); ol.id = "toc-ch-" + i; b.type = "button"; b.className = "fold"; b.setAttribute("aria-controls", ol.id);
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'; li.classList.add("folds");
+      var set = function (v) { li.classList.toggle("shut", v); ol.hidden = v; b.setAttribute("aria-expanded", !v); b.title = v ? "Show" : "Hide"; b.setAttribute("aria-label", b.title + " " + a.textContent); };
+      set(shut.indexOf(id) >= 0); b.addEventListener("click", function () { var v = !li.classList.contains("shut"); set(v); shut = shut.filter(function (x) { return x !== id; }); if (v) shut.push(id); localStorage.setItem(SHUT, JSON.stringify(shut)); });
+      a.after(b);
+    });
+  }
+  function list() { folds(); links = all(".toc a[href^='#']"); targets = links.map(function (a) { return $(decodeURIComponent(a.getAttribute("href").slice(1))); }); where(); }
   addEventListener("scroll", where, { passive: true }); if (mq.matches) det.open = false;
 
   /* small screens: the progress bar opens the menu */

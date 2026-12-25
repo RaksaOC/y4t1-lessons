@@ -28,6 +28,7 @@
 <script src="/shared/ui/brand.js" defer></script>
 <script src="/features/landing/landing.js" defer></script>
 <script src="/features/info/info.js" defer></script>
+<script src="/shared/ui/tips.js" defer></script>
 </head>
 <body>
 <a class="lp-skip" href="#write">Skip to content</a>
@@ -138,29 +139,17 @@
         <div class="ls-q" id="ls-q"><p>Which throw lands furthest?</p><div role="group" aria-label="Your answer"><button type="button">25</button><button type="button">45</button><button type="button">70</button></div><p class="ls-w" id="ls-w" aria-live="polite"></p></div>
       </div>
     </article>
-    <article class="card lay full duel" id="duel" style="--c:#2b120c;--n:6">
+    <article class="card lay full duel" id="battle" style="--c:#2b120c;--n:6">
       <picture><source media="(max-width:720px)" srcset="/assets/landing/duel-m.webp"><img src="/assets/landing/duel.webp" width="1920" height="1080" alt="Two space cowboys face each other in a neon street under an eclipse" loading="lazy" decoding="async"></picture>
-      <video id="du-hit" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video><video id="du-took" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-      <div class="cd-l"><h3>Quiz at high noon.</h3><p>Class battle turns any lesson into a duel, or a standoff for up to 40. Slow answers hurt. Wrong ones hurt more.</p></div>
-      <div class="du" id="du">
-        <div class="du-hp"><span><b>You</b><i style="--h:1"></i></span><span><b>Lin</b><i style="--h:1"></i></span></div>
-        <p id="du-q" aria-live="polite"></p><div class="du-a" id="du-a" role="group" aria-label="Your answer"></div>
-      </div>
+      <iframe id="bt-f" title="Class battle, to try" tabindex="-1"></iframe>
+      <div class="cd-l"><h3>Quiz at high noon.</h3><p>Class battle turns any lesson into a game. Duel one friend, or play Last Hand with up to 40, where whoever is closest to 21 shoots.</p></div>
+      <div class="bt-go"><p id="bt-no" role="alert" hidden>That didn’t load. Try again.</p><div role="group" aria-label="Play one here"><button type="button" data-play="duel">Duel</button><button type="button" data-play="cards">Last Hand</button></div></div>
     </article>
-    <article class="card lay full duel hand" id="hand" style="--c:#0d1f1a;--n:7">
-      <picture><source media="(max-width:720px)" srcset="/assets/landing/hand-m.webp"><img src="/assets/landing/hand.webp" width="1920" height="1080" alt="Space cowboys with cards around a green table in a saloon" loading="lazy" decoding="async"></picture>
-      <video id="lh-won" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video><video id="lh-lost" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-      <div class="cd-l"><h3>Closest to 21 shoots.</h3><p>Last Hand is a card game for 3 to 40. Right answers let you choose your cards. Wrong ones deal you a blind one.</p></div>
-      <div class="du" id="lh">
-        <div class="lh-t"><span><b>You <em id="lh-s"></em></b><i class="lh-c" id="lh-me"></i></span><span><b>Lin <em id="lh-r"></em></b><i class="lh-c" id="lh-lin"></i></span></div>
-        <p id="lh-q" aria-live="polite"></p><div class="du-a" id="lh-a" role="group" aria-label="Your answer"></div>
-      </div>
-    </article>
-    <article class="card lay full tidy" id="tidy" style="--c:#1d2925;--n:8">
+    <article class="card lay full tidy" id="tidy" style="--c:#1d2925;--n:7">
       <div class="cd-l"><h3>Dump it all.</h3><p>Tidy reads your loose notes and puts them into folders, right on your device.</p></div>
       <div class="pile" id="pile"><button type="button" class="tidy-go" id="tidy-go">Tidy</button><div class="bins" id="bins"></div></div>
     </article>
-    <article class="card lay full mood" id="mood" style="--c:#0b0f26;--n:9">
+    <article class="card lay full mood" id="mood" style="--c:#0b0f26;--n:8">
       <canvas id="scene" aria-hidden="true"></canvas>
       <div class="mood-in"><h3>Sit anywhere.</h3><p>A view, a soft sound and a small friend.</p>
       <div class="mood-t"><button type="button" class="clock" id="clock" aria-label="Start the focus timer"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="54" id="ring" pathLength="1"/></svg><b id="time">25:00</b><span id="time-s">Start</span></button><button type="button" class="snd" id="snd" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="wv" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></svg><span>Sound</span></button></div></div>

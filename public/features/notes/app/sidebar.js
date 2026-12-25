@@ -293,7 +293,7 @@ NotesApp.part(function (App) {
       ["upload", "Add files here", function () { App.pickFiles(id); }],
       null,
       ["edit", "Rename", function () { renameFolder(id); }, "F2"],
-      ["color", "Colour", function () { f.c = F_COLORS[(F_COLORS.indexOf(f.c) + 1) % F_COLORS.length]; saveFolders(); renderSide(); }],
+      { colors: F_COLORS.map(function (c, i) { return [c, ["Blue", "Green", "Yellow", "Orange", "Pink", "Purple", "Teal", "Lime"][i]]; }), now: f.c, pick: function (c) { f.c = c; saveFolders(); renderSide(); } },
       f.parent === projOf(id) ? 0 : ["upload", "Move to the top level", function () { moveNode("folder", id, projOf(id) || "home"); }],
       App.otherProjects(projOf(id)).length ? ["folder", "Move to a project\u2026", function () { App.menuAt(anchor, ["Move to project"].concat(App.otherProjects(projOf(id)).map(function (p) { return ["folder", p[1], function () { moveNode("folder", id, p[0]); }]; })), { right: true, focus: true }); }] : 0,
       null,
