@@ -1,4 +1,4 @@
-/* Letting an agent into Spacebar: the page /connect, and the dialog over the app (at the end) */
+/* Letting an agent into Spacebar: the page /connect, and the section of Settings (at the end) */
 :root{color-scheme:light;--bg:#f4f5f8;--card:#fff;--ink:#16171a;--mut:#5c5f68;--line:#e0e2e8;--soft:#f1f2f6;--acc:#0b62d6;--on:#fff;--bad:#c92a2a}
 :root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#111214;--ink:#f4f5f7;--mut:#a2a6b0;--line:#26282d;--soft:#1b1c20;--acc:#4aa3ff;--on:#00142b;--bad:#ff8787}
 *{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Noto Sans Khmer",system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
@@ -14,8 +14,6 @@ button,a.b{font:600 15px/1 Inter,system-ui,sans-serif;color:inherit;cursor:point
 /* keys, as everywhere in Spacebar */
 :root{--ks:color-mix(in srgb,var(--ink) 22%,var(--bg))}.go button,a.b,.big,.copy button,.ag button{border:0 solid var(--ks)!important;border-bottom-width:4px!important;background-clip:padding-box!important;border-radius:12px!important;transition:translate .1s,border-color .1s}.go button:last-child,.big{border-color:color-mix(in srgb,var(--acc) 60%,#000)!important}.copy button,.ag button{border-bottom-width:3px!important;border-radius:9px!important}
 :is(.go button,a.b,.big,.copy button,.ag button):active:not(:disabled){translate:0 3px;border-color:transparent!important;transition-duration:.02s}
-/* the dialog: colours and letters come from the page it's opened on */
+/* in Settings: colours and letters come from the page it's opened on */
 :host{--mut:var(--muted,#666);--soft:color-mix(in srgb,var(--ink) 6%,var(--bg));--acc:var(--hi,var(--ink));--on:var(--on-hi,var(--bg));--bad:#d64545;--ks:color-mix(in srgb,var(--ink) 22%,var(--bg))}
-dialog{width:min(560px,94vw);max-height:86dvh;overflow:auto;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f-body,Inter,system-ui,sans-serif);box-shadow:0 12px 36px rgba(0,0,0,.3)}dialog::backdrop{background:rgba(0,0,0,.5)}
-dialog main{width:auto;border:0;border-radius:0;background:none;padding:24px 26px 28px}dialog button{font-family:inherit}dialog h1{padding-right:40px}dialog:focus{outline:none}dialog .copy code{font-family:ui-monospace,Menlo,Consolas,monospace}dialog .copy button{background:color-mix(in srgb,var(--ink) 12%,var(--bg))}dialog .ag button[data-sure]{background:var(--bad);color:#fff}
-.x{position:absolute;top:18px;right:18px;z-index:1;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--mut)}.x:hover{background:var(--soft);color:var(--ink)}.x svg{width:20px;height:20px}
+.on{color:var(--ink);font:15px/1.5 var(--f-body,Inter,system-ui,sans-serif)}.on main{width:auto;border:0;border-radius:0;background:none;padding:0}.on main>h2:first-child{margin-top:0}.on button{font-family:inherit}.on .copy code{font-family:ui-monospace,Menlo,Consolas,monospace}.on .copy button{background:color-mix(in srgb,var(--ink) 12%,var(--bg))}.on .ag button[data-sure]{background:var(--bad);color:#fff}

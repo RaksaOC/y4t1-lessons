@@ -11,6 +11,8 @@ const IC = {
 const ic = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const btn = (k, tip) => `<button type="button" data-p="${k}" aria-label="${tip}" data-tip="${tip}">${ic(k)}</button>`;
 let styled = false;
+/** The document itself, for reading its text and drawing its pages (lesson-make.js): a pdf.js loading task. */
+export const open = async (blob) => pdfjs.getDocument({ data: await blob.arrayBuffer(), cMapUrl: HERE + "pdf/cmaps/", cMapPacked: true, standardFontDataUrl: HERE + "pdf/fonts/", wasmUrl: HERE + "pdf/wasm/", isEvalSupported: false });
 function style() {
   if (styled) return; styled = true;
   const s = document.createElement("style");
@@ -36,7 +38,7 @@ export async function mount(host, blob, o = {}) {
   const $ = (s) => el.querySelector(s), sc = $(".pv-sc"), side = $(".pv-side"), num = $(".pv-pg input"), fbox = $(".pv-f"), fin = $(".pv-f input");
   let dead = false, doc = null, pages = [], scale = 1, fit = true, rot = 0, cur = 1, io = null, sio = null, ro = null, keep = null;
   $('[data-p="dark"]').classList.toggle("on", !!pref.night);
-  const task = pdfjs.getDocument({ data: await blob.arrayBuffer(), cMapUrl: HERE + "pdf/cmaps/", cMapPacked: true, standardFontDataUrl: HERE + "pdf/fonts/", wasmUrl: HERE + "pdf/wasm/", isEvalSupported: false });
+  const task = await open(blob);
   task.onPassword = (give, why) => {
     const w = document.createElement("form"); w.className = "pv-pw"; w.innerHTML = `<b>${why === 2 ? "That password isn\u2019t right" : "This PDF has a password"}</b><input type="password" autocomplete="off" aria-label="Password"><button type="submit" class="btn primary">Open</button>`; sc.replaceChildren(w); w.addEventListener("submit", (e) => { e.preventDefault(); give(w.querySelector("input").value); w.remove(); }); w.querySelector("input").focus();
   };

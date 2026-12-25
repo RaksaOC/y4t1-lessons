@@ -1,46 +1,17 @@
-/* Read aloud: reads a subject page out loud and highlights the sentence and word being spoken.
-   The voices are recorded ahead of time with Kokoro (an open text-to-speech model), one file per
-   paragraph and voice, kept in object storage (AUDIO_BASE). Each page has a small list per voice that
-   gives, for every recorded paragraph, its length and the time each word starts, so the word
-   highlight follows the audio exactly. A paragraph that isn't recorded (the page changed since the
-   last recording, or a demo shows live numbers) is read by the device's own voice.
+/* Read aloud: reads a lesson out loud with the device's own voice (one voice, the best English one it has) and highlights the sentence and
+   word being spoken.
    The page is turned into "reading units" first: formulas are spoken in words, tables are read row
    by row with their column names, figures read their caption and image description, interactive
-   demos and quizzes are announced, not read, and slide references, buttons and controls are skipped.
-   To record again after editing a page: tools/tts (see the README). */
+   demos and quizzes are announced, not read, and slide references, buttons and controls are skipped. */
 (function(){
   "use strict";
-  if(window.top!==window.self)return;
+  if(window.top!==window.self&&!window.LESSON)return;
   var main=document.querySelector("main");if(!main)return;
 
   /* ================================================================ settings */
-  /* where the recordings live: <voice>/<page>.json lists them, <voice>/<id>.mp3 is the audio */
-  var AUDIO_BASE="https://files.chanraksa.com/study-hub-tts/";
-  var PAGE=(location.pathname.split("/").pop()||"").replace(/\.html?$/,"").replace(/^lessons$/,"index")||"index";
-  /* the names shown are ours; kv is the Kokoro voice the files were recorded with */
-  var VOICES=[
-    {id:"clara",name:"Clara",note:"Female, American, warm",kv:"af_heart"},
-    {id:"maya",name:"Maya",note:"Female, American, bright",kv:"af_bella"},
-    {id:"iris",name:"Iris",note:"Female, British, clear",kv:"bf_emma"},
-    {id:"nina",name:"Nina",note:"Female, British, calm",kv:"bf_isabella"},
-    {id:"leo",name:"Leo",note:"Male, American, friendly",kv:"am_michael"},
-    {id:"owen",name:"Owen",note:"Male, American, deeper",kv:"am_fenrir"},
-    {id:"ethan",name:"Ethan",note:"Male, British, steady",kv:"bm_george"},
-    {id:"theo",name:"Theo",note:"Male, British, warm",kv:"bm_fable"}
-  ];
-  /* the voice picked before the switch to Kokoro keeps its name */
-  var OLD_IDS={"g-kore":"clara","g-sulafat":"maya","g-erinome":"iris","g-achernar":"nina","g-achird":"leo","g-charon":"owen","g-iapetus":"ethan","g-sadaltager":"theo"};
+  var PAGE=window.LESSON_PAGE||(location.pathname.split("/").pop()||"").replace(/\.html?$/,"").replace(/^lessons$/,"index")||"index";
 
-  /* Ask first uses Gemini for the answer text. On the study hub's own server the key stays there
-     (/api/ask). Without the server a visitor can paste their own key in the voice menu (kept in that
-     browser only), or on localhost put it in tts-config.local.js, which git ignores:
-     window.STUDY_HUB_TTS={geminiKey:"..."}; The key is never written into this file. */
-  var KEY_STORE="tts-gemini-key";
-  var LOCAL=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-  if(LOCAL&&!window.STUDY_HUB_TTS){var cfg=document.createElement("script");cfg.src="tts-config.local.js";cfg.onerror=function(){cfg.remove();};document.head.appendChild(cfg);}
-  function storedKey(){try{return localStorage.getItem(KEY_STORE)||"";}catch(e){return "";}}
-  function localKey(){var c=window.STUDY_HUB_TTS;return LOCAL&&c&&typeof c.geminiKey==="string"?c.geminiKey.trim():"";}
-  function apiKey(){return storedKey()||localKey();}
+  /* Ask first is answered by the server (/api/ask), which holds the key. */
   var SERVER=null,serverP=null;
   function checkServer(){
     if(!serverP)serverP=fetch("/api/health",{cache:"no-store"}).then(function(r){return r.ok?r.json():false;}).then(function(j){SERVER=j&&typeof j==="object"?j:false;return SERVER;},function(){SERVER=false;return false;});
@@ -49,26 +20,14 @@
   if(location.protocol!=="file:")checkServer();
   function onServer(p){return !!(SERVER&&SERVER[p]);}
 
-  var DEFAULTS={voice:"clara",rate:1,alt:true,tables:true,formulas:true,follow:true};
+  var DEFAULTS={rate:1,alt:true,tables:true,formulas:true,follow:true};
   var KEY="tts-settings";
   var S=Object.assign({},DEFAULTS);
   try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&typeof saved==="object")Object.assign(S,saved);}catch(e){}
-  if(S.voices&&S.voices.gemini&&OLD_IDS[S.voices.gemini])S.voice=OLD_IDS[S.voices.gemini];
-  delete S.voices;delete S.gmodel;
-  if(!VOICES.some(function(v){return v.id===S.voice;}))S.voice=DEFAULTS.voice;
+  delete S.voices;delete S.gmodel;delete S.voice;
   /* fixed rules: formulas in words, tables row by row, picture descriptions, follow along */
   Object.assign(S,{alt:true,tables:true,formulas:true,follow:true});
   function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
-  function pick(list,id){for(var i=0;i<list.length;i++)if(list[i].id===id)return list[i];return list[0];}
-  function voice(){return pick(VOICES,S.voice);}
-  /* a short id for a paragraph's text (cyrb53); the recorder stores each file under it */
-  function textId(str){
-    var h1=0xdeadbeef,h2=0x41c6ce57;
-    for(var i=0,c;i<str.length;i++){c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}
-    h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);
-    h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);
-    return (4294967296*(2097151&h2)+(h1>>>0)).toString(36);
-  }
 
   /* ================================================================ text to speech wording */
   var DIGIT=["zero","one","two","three","four","five","six","seven","eight","nine"];
@@ -655,7 +614,7 @@
 
   /* ================================================================ engines */
   var SILENT="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
-  var player=null,cache=new Map();
+  var player=null;
   var gen=0,playing=false,paused=false,chunk=null,raf=0,dev={start:0,bound:false};
   function errText(e){if(!e)return "unknown error";if(typeof e==="string")return e;if(e.error&&e.error.message)return e.error.message;if(e.message)return e.message;try{return JSON.stringify(e).slice(0,160);}catch(x){return String(e);}}
   function withTimeout(p,ms,msg){return Promise.race([p,new Promise(function(_,no){setTimeout(function(){no(new Error(msg));},ms);})]);}
@@ -666,35 +625,6 @@
     return h.buffer;
   }
 
-  /* The recordings of this page for one voice: {u:{id:[length, [start of each word]]}}, times in 1/100 s.
-     MAN is the list for the voice in use; null reads everything with the device voice. */
-  var lists={},MAN=null,vgen=0;
-  function loadList(v){
-    v=v||voice();
-    if(!lists[v.id])lists[v.id]=fetch(AUDIO_BASE+v.kv+"/"+PAGE+".json",{cache:"no-cache"})
-      .then(function(r){return r.ok?r.json():null;}).then(function(j){return j&&j.u?(j.vid=v.id,j):null;},function(){return null;})
-      .then(function(j){if(!j)delete lists[v.id];return j;});
-    return lists[v.id];
-  }
-  /* a whole paragraph, cut exactly as the recorder saw it */
-  function unitChunk(ui){var u=units[ui];return u&&u.first<=u.last?chunkFrom(u.first,1e9,u.last):null;}
-  function recorded(ui){
-    var c=unitChunk(ui);if(!c||!MAN||MAN.vid!==voice().id)return null;
-    var id=textId(c.text),r=MAN.u[id];if(!r)return null;
-    c.id=id;c.dur=r[0]/100;c.wt=r[1]&&r[1].length===c.words.length?r[1].map(function(x){return x/100;}):null;
-    return c;
-  }
-  /* each file is fetched whole, so the next paragraphs are ready before they're needed */
-  function audioUrl(id){
-    var key=voice().kv+"/"+id,p=cache.get(key);
-    if(p){cache.delete(key);cache.set(key,p);return p;}
-    p=fetch(AUDIO_BASE+key+".mp3").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.blob();}).then(function(b){return URL.createObjectURL(b);});
-    p.catch(function(){cache.delete(key);});
-    cache.set(key,p);
-    while(cache.size>8){var old=cache.keys().next().value,op=cache.get(old);cache.delete(old);op.then(function(u){URL.revokeObjectURL(u);},function(){});}
-    return p;
-  }
-  function prefetch(ui,n){for(var k=ui+1,got=0;k<units.length&&got<n;k++){var c=recorded(k);if(c){audioUrl(c.id).catch(function(){});got++;}}}
   function wordAtWeight(ch,x){
     var ws=ch.words,lo=0,hi=ws.length-1;
     while(lo<hi){var mid=(lo+hi+1)>>1;if(ws[mid].w0<=x)lo=mid;else hi=mid-1;}
@@ -703,11 +633,7 @@
   function tick(){
     raf=0;if(!playing||paused||!chunk)return;
     var w=null;
-    if(chunk.via==="rec"&&player){
-      var ct=player.currentTime;
-      if(chunk.wt){var lo=0,hi=chunk.wt.length-1;while(lo<hi){var md=(lo+hi+1)>>1;if(chunk.wt[md]<=ct+0.02)lo=md;else hi=md-1;}w=chunk.words[lo];}
-      else{var d=isFinite(player.duration)&&player.duration>0?player.duration:chunk.dur;if(d)w=wordAtWeight(chunk,Math.min(1,Math.max(0,ct-0.08)/Math.max(0.2,d-0.25))*chunk.total);}
-    }else if(chunk.via==="device"&&!dev.bound&&dev.start){
+    if(chunk.via==="device"&&!dev.bound&&dev.start){
       var cps=14*S.rate,el=(performance.now()-dev.start)/1000;
       w=wordAtWeight(chunk,Math.min(chunk.total-0.01,el*cps*chunk.total/Math.max(1,chunk.text.length)));
     }
@@ -722,41 +648,15 @@
     if(window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}
     if(raf){cancelAnimationFrame(raf);raf=0;}
   }
-  /* not recorded: the device voice reads it, a few sentences at a time, up to the end of the paragraph */
+  /* a few sentences at a time, up to the end of the paragraph */
   function deviceFrom(idx,my){
     var un=sents[idx].u;chunk=chunkFrom(idx,380,units[un].last);chunk.via="device";
     show(idx,chunk.words[0]);speakDevice(chunk,my);
   }
-  async function playFrom(idx){
+  function playFrom(idx){
     stopAudio();var my=gen;
     if(idx>=sents.length){finish();return;}
-    playing=true;paused=false;paint();
-    var un=sents[idx].u,ch=recorded(un);
-    if(!ch){deviceFrom(idx,my);return;}
-    chunk=ch;ch.via="rec";
-    /* starting mid-paragraph: jump to the first word of that sentence */
-    var k=0;while(k<ch.words.length-1&&ch.words[k].si<idx)k++;
-    var at=idx>ch.start?(ch.wt?Math.max(0,ch.wt[k]-0.05):ch.dur*ch.words[k].w0/Math.max(1,ch.total)):0;
-    show(idx,ch.words[k]);
-    ui.bar.classList.add("tts-wait");
-    var url;
-    try{url=await audioUrl(ch.id);}
-    catch(e){if(my!==gen)return;ui.bar.classList.remove("tts-wait");deviceFrom(idx,my);return;}
-    if(my!==gen)return;
-    ui.bar.classList.remove("tts-wait");
-    prefetch(un,2);
-    player.onended=function(){if(my===gen)playFrom(ch.end+1);};
-    player.onerror=function(){if(my!==gen)return;player.onerror=null;deviceFrom(idx,my);};
-    player.src=url;player.defaultPlaybackRate=S.rate;player.playbackRate=S.rate;
-    try{player.preservesPitch=true;}catch(e){}
-    if(at>0){
-      await new Promise(function(ok){if(player.readyState>=1)return ok();player.addEventListener("loadedmetadata",ok,{once:true});setTimeout(ok,4000);});
-      if(my!==gen)return;
-      try{player.currentTime=at;}catch(e){}
-    }
-    if(paused)return;
-    try{await player.play();}catch(e){if(my!==gen)return;if(e&&e.name==="NotAllowedError"){paused=true;paint();state("Press play to start the audio.",true);return;}}
-    if(my===gen)loop();
+    playing=true;paused=false;paint();deviceFrom(idx,my);
   }
   var devVoice=null;
   function pickDeviceVoice(){
@@ -779,19 +679,18 @@
       if(w)show(w.si,w);
     };
     u.onend=function(){if(my===gen)playFrom(ch.end+1);};
-    u.onerror=function(e){if(my!==gen||e.error==="interrupted"||e.error==="canceled")return;state("The device voice stopped: "+e.error,true);};
+    u.onerror=function(e){if(my!==gen||e.error==="interrupted"||e.error==="canceled")return;if(e.error==="not-allowed"){paused=true;paint();state("Press play to start.",true);return;}state("The device voice stopped: "+e.error,true);};
     speechSynthesis.cancel();speechSynthesis.speak(u);
   }
   function pause(){
     if(!playing)return;paused=true;
-    if(chunk&&chunk.via==="rec"&&player)player.pause();else if(window.speechSynthesis)speechSynthesis.pause();
+    if(window.speechSynthesis)speechSynthesis.pause();
     paint();
   }
   function resume(){
     if(!playing){playFrom(Math.max(0,curSent));return;}
     paused=false;
-    if(chunk&&chunk.via==="rec"&&player){if(player.src&&player.src!==SILENT&&!player.ended){player.play().catch(function(){});loop();}else playFrom(Math.max(0,curSent));}
-    else if(window.speechSynthesis){if(speechSynthesis.paused)speechSynthesis.resume();else playFrom(Math.max(0,curSent));loop();}
+    if(window.speechSynthesis){if(speechSynthesis.paused)speechSynthesis.resume();else playFrom(Math.max(0,curSent));loop();}
     paint();
   }
   function finish(quiet){stopAudio();playing=false;paused=false;if(!quiet)state("Finished the page.");paint();}
@@ -821,16 +720,9 @@
     try{player.src=SILENT;player.play().catch(function(){});}catch(e){}
     if(window.speechSynthesis){try{var w=new SpeechSynthesisUtterance(" ");w.volume=0;speechSynthesis.speak(w);}catch(e){}}
     showBar(true);
-    var v=voice(),my=++vgen,listP=loadList(v);
     if(window.MathJax&&MathJax.startup&&MathJax.startup.promise){try{await withTimeout(MathJax.startup.promise,5000,"");}catch(e){}}
     build();
     if(!sents.length){state("Nothing to read here.",true);return;}
-    try{MAN=await withTimeout(listP,6000,"");}catch(e){MAN=null;}
-    if(my!==vgen)return;
-    if(!MAN){
-      state(v.name+" isn't available for this page right now, so your device's voice is reading.",true);
-      listP.then(function(m){if(m&&my===vgen)MAN=m;});
-    }
     var i=fromEl&&unitOf.has(fromEl)?units[unitOf.get(fromEl)].first:firstVisible();
     playFrom(i);
   }
@@ -926,11 +818,6 @@
     "@media (hover:none){.tts-askbtn{opacity:1;transform:none}}"+
     /* voice settings beside Listen */
     ".tts-launch .tts-go{flex:1 1 auto;width:auto;min-width:0;margin:0}"+
-    ".tts-vmenu{font-family:var(--f-body);text-transform:none;letter-spacing:normal}.tts-vmenu[hidden]{display:none}"+
-    ".tts-vmenu .tts-auth{margin:6px 0 0}"+
-    ".tts-vhead{display:block;margin:8px 2px 0;font-size:11.5px;font-weight:700;color:var(--muted)}.tts-vhead:empty{display:none}"+
-    ".tts-vico{grid-row:span 2;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid rgba(128,128,128,.55);color:var(--muted)}.tts-vico svg{width:14px;height:14px}"+
-    ".look-opt[aria-pressed=\"true\"] .tts-vico{color:var(--hi,var(--ink));border-color:currentColor}"+
     ".tts-left{justify-self:start}.tts-right{justify-self:end}.tts-mid{display:flex;gap:6px;align-items:center}"+
     ".tts-bar .btn{margin:0;display:inline-grid;place-items:center;min-width:40px;min-height:40px;padding:0 8px}"+
     ".tts-bar .btn svg{width:20px;height:20px;display:block}"+
@@ -940,7 +827,6 @@
     ".tts-auth[hidden]{display:none}"+
     ".tts-auth{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:space-between;margin:6px 0 2px;padding:8px;background:var(--surface-2);border-radius:min(var(--r-in,0px),10px);font-size:12.5px}.tts-auth .btn{flex:none;min-height:34px;padding:0 10px;font-size:12.5px}"+
     ".tts-auth>span{flex:1 1 220px}.tts-auth a{font-size:12px}"+
-    ".tts-key{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}.tts-key input{flex:1 1 100%!important}.tts-key input{flex:1 1 auto;min-width:0;font:inherit;font-size:13px;min-height:34px;padding:0 8px;border:var(--bw15,1.5px) solid var(--box,var(--ink));background:var(--bg);color:var(--ink);border-radius:var(--r-btn,0)}"+
     "html.tts-open body{padding-bottom:150px}"+
     "::highlight(tts-sent){background-color:color-mix(in srgb,var(--hi,#f4c430) 26%,transparent)}"+
     "::highlight(tts-word){background-color:var(--hi,#f4c430);color:var(--on-hi,#000)}"+
@@ -971,6 +857,7 @@
     ui.pp.innerHTML=on?ICON.pause:ICON.play;ui.pp.setAttribute("aria-label",on?"Pause":"Play");ui.pp.title=on?"Pause":"Play";
     if("mediaSession" in navigator)try{navigator.mediaSession.playbackState=on?"playing":"paused";}catch(e){}
     ui.launches.forEach(function(b){b.querySelector("b").textContent=ui.bar.hidden?"Listen":"Listening…";});
+    if(APP&&ui.on!==!ui.bar.hidden){ui.on=!ui.bar.hidden;LESSON.tell({t:"listen",on:ui.on});}
   }
   /* the player spans the content column, not the contents panel */
   function placeBar(){
@@ -1013,63 +900,8 @@
     if(!v){hist(false);if(ui.toast)ui.toast.hidden=true;}
     placeAskBtn();paint();
   }
-  /* the voice menu opens under whichever Listen button was used */
-  function menu(v,box){
-    if(v&&box&&ui.vmenu.parentNode!==box)box.appendChild(ui.vmenu);
-    ui.vmenu.hidden=!v;
-    ui.vbtns.forEach(function(b){b.setAttribute("aria-expanded",v&&b.closest(".tts-launch")===ui.vmenu.parentNode?"true":"false");});
-    if(v)paintMenu();
-  }
-  /* Ask first needs Gemini: on the server nothing to do, otherwise a key kept in this browser */
-  function paintAuth(){
-    if(!ui.auth)return;
-    ui.auth.innerHTML="";
-    var txt=el("span");
-    if(storedKey()){
-      txt.textContent="Your Gemini key for Ask first is saved in this browser only.";
-      var rm=el("button","btn");rm.type="button";rm.textContent="Remove key";
-      rm.addEventListener("click",function(){try{localStorage.removeItem(KEY_STORE);}catch(e){}paintAuth();});
-      ui.auth.appendChild(txt);ui.auth.appendChild(rm);
-    }else if(!localKey()&&!onServer("ask")&&(SERVER===false||location.protocol==="file:")){
-      txt.textContent="Ask first (✦) needs a Gemini API key. It stays in this browser.";
-      var form=el("form","tts-key"),g=el("input"),ok=el("button","btn");
-      g.type="password";g.autocomplete="off";g.spellcheck=false;g.placeholder="Gemini API key";g.setAttribute("aria-label","Gemini API key");form.appendChild(g);
-      ok.type="submit";ok.textContent="Save";form.appendChild(ok);
-      form.addEventListener("submit",function(e){
-        e.preventDefault();var gk=g.value.trim();if(!gk)return;
-        try{localStorage.setItem(KEY_STORE,gk);}catch(z){state("This browser blocked saving the key.",true);return;}
-        paintAuth();
-      });
-      var link=el("a");link.href="https://aistudio.google.com/apikey";link.target="_blank";link.rel="noopener";link.textContent="Get a Gemini key";
-      ui.auth.appendChild(txt);ui.auth.appendChild(form);ui.auth.appendChild(link);
-    }
-    ui.auth.hidden=!ui.auth.firstChild;
-  }
-  function setVoice(v){
-    S.voice=v.id;save();paintMenu();
-    var my=++vgen;
-    loadList(v).then(function(m){
-      if(my!==vgen)return;
-      MAN=m;
-      if(!ui.bar||ui.bar.hidden)return;
-      if(!m)state(v.name+" isn't available for this page right now, so your device's voice is reading.",true);
-      if(playing&&!paused&&curSent>=0)playFrom(units[sents[curSent].u].first);
-    });
-  }
-  function paintMenu(){
-    paintAuth();if(SERVER===null&&location.protocol!=="file:")checkServer().then(function(){if(!ui.vmenu.hidden)paintAuth();});
-    ui.voices.innerHTML="";ui.vhead.textContent="Voices";
-    VOICES.forEach(function(v){
-      var li=el("li"),b=el("button","look-opt");b.type="button";b.setAttribute("aria-pressed",v.id===S.voice?"true":"false");
-      var ic=el("span","tts-vico",ICON.voice);ic.setAttribute("aria-hidden","true");
-      var t=el("b");t.textContent=v.name;var s=el("small");s.textContent=v.note;b.appendChild(ic);b.appendChild(t);b.appendChild(s);li.appendChild(b);ui.voices.appendChild(li);
-      b.addEventListener("click",function(){if(v.id!==S.voice)setVoice(v);});
-    });
-  }
   /* ================================================================ Ask first: a quick spoken question about the paragraph being read */
-  var ASK_MODEL="gemini-3.5-flash-lite"; /* the cheapest text model; recall answers are short */
-  var ASK_URL="https://generativelanguage.googleapis.com/v1beta/models/"+ASK_MODEL+":streamGenerateContent?alt=sse";
-  var HKEY="tts-history:"+location.pathname.replace(/^\/lessons$/,"/index").replace(/^(\/[\w-]+)$/,"$1.html"); /* saved under the page's file name */
+  var HKEY="tts-history:"+(window.LESSON_PAGE?"/"+LESSON_PAGE:location.pathname).replace(/^\/lessons$/,"/index").replace(/^(\/[\w-]+)$/,"$1.html"); /* saved under the page's file name */
   var ask={mode:"",unit:-1,gen:0,rec:null,abort:null,q:"",a:"",speaking:false,clear:0,sel:"",fromSel:false};
   function loadHistory(){try{var h=JSON.parse(localStorage.getItem(HKEY)||"[]");return Array.isArray(h)?h:[];}catch(e){return [];}}
   function saveHistory(h){try{localStorage.setItem(HKEY,JSON.stringify(h.slice(-100)));}catch(e){}}
@@ -1116,8 +948,7 @@
     return {q:m[1].trim(),a:(m[2]||"").trim(),hasA:m[2]!==undefined};
   }
   async function askGemini(q,onText){
-    var key=apiKey(),srv=onServer("ask");
-    if(!key&&!srv){var ne=new Error("Add a Gemini API key (the voice button next to Listen) to ask questions.");ne.auth=true;throw ne;}
+    if(!onServer("ask"))throw new Error("The AI isn\u2019t available right now.");
     var contents=[];
     loadHistory().slice(-4).forEach(function(h){
       contents.push({role:"user",parts:[{text:"(At section \""+h.sec+"\") "+h.q}]});
@@ -1127,7 +958,7 @@
     if(q.audio)parts.push({inlineData:{mimeType:"audio/wav",data:q.audio}});
     contents.push({role:"user",parts:parts});
     var ctrl=window.AbortController?new AbortController():null;ask.abort=ctrl;
-    var r=await fetch(srv?"/api/ask":ASK_URL,{method:"POST",signal:ctrl&&ctrl.signal,headers:srv?{"Content-Type":"application/json"}:{"Content-Type":"application/json","x-goog-api-key":key},
+    var r=await fetch("/api/ask",{method:"POST",signal:ctrl&&ctrl.signal,headers:{"Content-Type":"application/json"},
       body:JSON.stringify({systemInstruction:{parts:[{text:askSystem(ask.unit)}]},contents:contents,generationConfig:{maxOutputTokens:300,temperature:0.4}})});
     if(!r.ok){var j=null;try{j=await r.json();}catch(e){}var err=new Error((j&&j.error&&j.error.message)||("HTTP "+r.status));err.status=r.status;throw err;}
     var full="";
@@ -1214,8 +1045,11 @@
     startRec();
   }
   /* Not reading: select some text and ask about it. The bar opens in ask mode and closes again on "Got it". */
+  var APP=!!window.LESSON&&!LESSON.edit&&document.documentElement.classList.contains("in-app"); /* in Studio questions about selected text go to its own assistant */
+  if(APP)window.LessonCmd.listen=function(v){if(v===false)close();else if(ui.bar.hidden)open();else if(!playing||paused)resume();};
   function startSelAsk(){
     var s=selAsk;if(!s)return;
+    if(APP){LESSON.tell({t:"ask-ai"});ui.askBtn.hidden=true;return;}
     if(!player){player=new Audio();player.preload="auto";}
     try{player.src=SILENT;player.play().catch(function(){});}catch(e){}
     if(!units.length)build();
@@ -1405,31 +1239,22 @@
   function buildUI(){
     if(ui.bar)return;
     var st=el("style");st.textContent=CSS_TEXT;document.head.appendChild(st);
-    /* launch: Listen, with the voice settings button beside it */
-    ui.launches=[];ui.vbtns=[];
+    /* launch: Listen */
+    ui.launches=[];
     function launch(where,before){
       if(!where)return;
       var box=el("div","tts-launch dl tts-ui"),row=el("div","dl-row");
       var b=el("button","btn tts-go",ICON.speaker+'<span><b>Listen</b></span>');b.type="button";
       b.addEventListener("click",function(){if(ui.bar.hidden)open();else if(!playing||paused)resume();else ui.pp.focus();});
-      var v=btn("dl-fs tts-vbtn",ICON.voice,"Voice");v.setAttribute("aria-expanded","false");
-      v.addEventListener("click",function(){var openHere=!ui.vmenu.hidden&&ui.vmenu.parentNode===box;menu(!openHere,box);});
-      row.appendChild(b);row.appendChild(v);
+      row.appendChild(b);
       /* the full screen button (from export.js) joins this row */
       var lone=where.querySelector(".dl.dl-fs-only"),fs=lone&&lone.querySelector(".dl-fs");
       if(fs){row.appendChild(fs);if(before===lone)before=lone.nextSibling;lone.remove();}
       box.appendChild(row);where.insertBefore(box,before||null);
-      ui.launches.push(b);ui.vbtns.push(v);
+      ui.launches.push(b);
     }
     var toc=document.getElementById("toc-nav"),d=document.getElementById("toc-d");
     if(toc)launch(toc,d&&d.parentNode===toc?d:toc.children[1]||null);
-    ui.vmenu=el("div","tts-vmenu");ui.vmenu.hidden=true;
-    ui.auth=el("div","tts-auth");ui.voices=el("ul","look-list tts-voices");
-    ui.vhead=el("small","tts-vhead");
-    ui.vmenu.appendChild(ui.auth);ui.vmenu.appendChild(ui.vhead);ui.vmenu.appendChild(ui.voices);
-    document.addEventListener("click",function(e){if(!ui.vmenu.hidden&&e.target.isConnected&&!e.target.closest(".tts-launch"))menu(false);});
-    document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!ui.vmenu.hidden){menu(false);}});
-
     /* the player */
     var bar=el("div","tts-bar tts-ui");bar.hidden=true;bar.setAttribute("role","region");bar.setAttribute("aria-label","Read aloud");bar.setAttribute("data-mode","player");
     ui.sec=el("b");
@@ -1481,8 +1306,7 @@
     ui.histB.addEventListener("click",function(){hist(ui.hist.hidden);});
     ui.rate.addEventListener("change",function(){
       S.rate=parseFloat(ui.rate.value)||1;save();
-      if(chunk&&chunk.via==="rec"&&player){player.defaultPlaybackRate=S.rate;player.playbackRate=S.rate;}
-      else if(playing&&!paused&&curSent>=0)playFrom(curSent);
+      if(playing&&!paused&&curSent>=0)playFrom(curSent);
     });
     bar.addEventListener("keydown",function(e){
       if(e.key!=="Escape")return;e.stopPropagation();
@@ -1491,7 +1315,7 @@
 
     /* the Ask first button */
     ui.askBtn=el("button","tts-askbtn tts-ui",ICON.spark);ui.askBtn.type="button";ui.askBtn.hidden=true;
-    ui.askBtn.setAttribute("aria-label","Ask first");ui.askBtn.setAttribute("data-tip","Ask first");
+    ui.askBtn.setAttribute("aria-label","Ask first");ui.askBtn.setAttribute("data-tip",APP?"Ask AI":"Ask first");
     ui.askBtn.addEventListener("click",function(e){e.stopPropagation();ui.askBtn.classList.remove("on");if(ui.askBtn.dataset.sel)startSelAsk();else startAsk();});
     ["pointerdown","mousedown"].forEach(function(t){ui.askBtn.addEventListener(t,function(e){askDown=Date.now();if(ui.askBtn.dataset.sel)e.preventDefault();});});
     ui.askBtn.addEventListener("mouseenter",function(){askVisible(true);});ui.askBtn.addEventListener("mouseleave",function(){askVisible(false);});
@@ -1521,7 +1345,7 @@
     paint();
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",buildUI);else buildUI();
-  if(window.speechSynthesis&&speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",function(){devVoice=null;if(ui.vmenu&&!ui.vmenu.hidden)paintMenu();});
+  if(window.speechSynthesis&&speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",function(){devVoice=null;});
 
   /* for testing in the console: StudyHubTTS.tex("\\frac{1}{\\sqrt2}") */
   /* recordList() is what tools/tts records: one entry per paragraph, keyed by its text */

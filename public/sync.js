@@ -162,7 +162,7 @@
     enabled = !!me.enabled;
     if (me.user) {
       /* someone else signed in here: the last one's copy goes (it stays in their account), so two people's notes never mix */
-      if (user && user.email !== me.user.email) { keys().forEach(function (k) { raw.rem.call(LS, k); }); [META, SINCE, DIRTY, WHEN].forEach(function (k) { raw.rem.call(LS, k); }); jset(USER, me.user); location.reload(); return; }
+      if (user && user.email !== me.user.email) { forget(); keys().forEach(function (k) { raw.rem.call(LS, k); }); [META, SINCE, DIRTY, WHEN].forEach(function (k) { raw.rem.call(LS, k); }); jset(USER, me.user); location.reload(); return; }
       var fresh = !user;
       user = me.user; jset(USER, user);
       if (fresh) { raw.rem.call(LS, SINCE); flash = "Signed in. Your progress is saved to your account."; }
@@ -173,42 +173,37 @@
   }).catch(function () {});
 
   function signIn() { location.href = "/login?next=" + encodeURIComponent(location.pathname + location.search); }
+  /* lessons are kept in a database of their own (lesson-store.js) */
+  function forget() { try { indexedDB.deleteDatabase("hub-lessons"); } catch (e) {} }
   function signOut(del) {
     (del ? req("POST", "auth/delete") : push().then(function () { return req("POST", "auth/logout"); })).catch(function () {}).then(function () {
-      keys().forEach(function (k) { raw.rem.call(LS, k); });
+      forget(); keys().forEach(function (k) { raw.rem.call(LS, k); });
       [META, USER, SINCE, DIRTY, WHEN].forEach(function (k) { raw.rem.call(LS, k); });
       location.reload();
     });
   }
 
-  /* ---------- the account button, next to the theme buttons ---------- */
+  /* ---------- the account button and its menu ---------- */
   var flash = /[?&]signin=failed/.test(location.search) ? "Sign-in didn't finish. Try again." : "";
-  var box, btn, menu;
+  var box, btn, menu, gear, SV = function (p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>"; };
+  var MI = { gear: SV('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-2.8 1.2v.1a2 2 0 1 1-4 0V21a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.9l.1-.1A1.7 1.7 0 0 0 3 14h-.1a2 2 0 1 1 0-4H3a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.9-2.8l.1.1A1.7 1.7 0 0 0 10 3v-.1a2 2 0 1 1 4 0V3a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.9l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z"/>'), wrap: SV('<path d="M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z"/>'), out: SV('<path d="M10 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h4M15 8l4 4-4 4M19 12H9.5"/>') };
   var G = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="4"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg>';
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   function build() {
     if (box) return;
-    var tb = document.getElementById("theme-btn"); if (!tb) return;
+    var ctl = document.querySelector(".hub-ctl"); if (!ctl) return;
     var st = document.createElement("style");
     st.textContent =
-      ".acct{position:relative;display:inline-flex}" +
-      ".acct-btn{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}" +
-      /* lesson pages: pinned to the bottom of the sidebar, the menu opens upwards */
-      ".toc>.acct{position:sticky;bottom:0;z-index:3;display:flex;margin-top:18px;padding:12px 0 calc(env(safe-area-inset-bottom,0px) + 6px);background:var(--bg,#fff);border-top:var(--bw2,2px) solid var(--box,var(--ink,#000))}" +
-      ".toc>.acct .acct-btn{width:100%;justify-content:flex-start}" +
-      ".toc .acct-menu{top:auto;bottom:calc(100% + 6px);left:0;right:0;min-width:0;max-width:none}" +
-      ".acct-btn svg{width:16px;height:16px;flex:none}" +
-      ".acct{gap:8px;align-items:stretch}.acct .notes-btn{flex:none;width:auto;min-width:40px;aspect-ratio:1;padding:0!important;margin:0;display:inline-grid;place-items:center;text-decoration:none;color:var(--ink,#000)}.acct .notes-btn svg{width:19px;height:19px;display:block}" +
-      ".slidebar .acct .notes-btn{border-radius:50%!important}" +
-      ".toc>.acct .acct-btn{flex:1 1 auto;min-width:0}" +
+      ".acct{position:relative;display:inline-flex;gap:8px;align-items:stretch}" +
+      ".acct-btn{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.acct-btn svg{width:16px;height:16px;flex:none}" +
+      ".hub-ctl .acct-gear{display:inline-grid;place-items:center;flex:none;width:40px;min-width:40px;padding:0}.hub-ctl .acct-gear svg{width:18px;height:18px}.acct-gear[hidden]{display:none!important}" +
+      ".acct .notes-btn{flex:none;width:auto;min-width:40px;aspect-ratio:1;padding:0!important;margin:0;display:inline-grid;place-items:center;text-decoration:none;color:var(--ink,#000)}.acct .notes-btn svg{width:19px;height:19px;display:block}.slidebar .acct .notes-btn{border-radius:50%!important}" +
       ".acct-av{width:22px;height:22px;border-radius:50%;flex:none;object-fit:cover;background:var(--ink,#000);color:var(--bg,#fff);display:inline-grid;place-items:center;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0}" +
       ".acct-nm{overflow:hidden;text-overflow:ellipsis;max-width:14ch}" +
-      ".acct-menu{position:absolute;z-index:60;top:calc(100% + 6px);right:0;min-width:300px;max-width:min(340px,92vw);padding:14px;display:grid;gap:10px;background:var(--bg,#fff);color:var(--ink,#000);border:var(--bw2,2px) solid var(--box,var(--ink,#000));border-radius:var(--r-in,0);box-shadow:var(--sh-pop,0 12px 32px rgba(0,0,0,.28));text-transform:none;letter-spacing:normal;font-weight:400}" +
-      ".acct-menu a,.acct-menu a:link{display:inline;padding:0;margin:0;border:0;background:none;font:inherit;color:inherit;text-decoration:underline}" +
-      ".acct-menu[hidden]{display:none}.acct-who{position:relative;display:grid;gap:2px;font-size:14px;padding-right:104px}.acct-who b,.acct-who small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acct-wr{position:absolute;right:0;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 10px;border:0;border-radius:99px;background:linear-gradient(120deg,#7c5cff,#ff5d8f);color:#fff;font:700 12.5px Inter,system-ui,sans-serif;cursor:pointer}.acct-wr:hover{filter:brightness(1.1)}.acct-wr svg{width:14px;height:14px}.acct-who b{font-size:15px}.acct-who small,.acct-st{font-size:12.5px;color:var(--muted,#666)}" +
-      ".acct-ic{display:flex;gap:8px}.acct-ic .btn{flex:1;display:grid!important;place-items:center;min-width:0;height:40px;padding:0!important;margin:0}.acct-ic .btn svg{width:18px;height:18px}.acct-ic .btn[aria-busy=true] svg{animation:acct-b 1s infinite alternate ease-in-out}@keyframes acct-b{to{opacity:.3}}" +
-      ".acct-menu .btn{justify-content:center}.acct-menu a{color:inherit}" +
-      ".acct-del{all:unset;cursor:pointer;text-decoration:underline;color:var(--muted,#666)}.acct-del[data-sure]{color:#d64545;font-weight:700}" +
+      ".acct-menu{position:absolute;z-index:60;top:calc(100% + 6px);right:0;width:272px;max-width:92vw;padding:6px;background:var(--pop-bg,var(--bg,#fff));color:var(--ink,#000);border:1px solid var(--nb,var(--line,#ccc));border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.28);font:400 14px/1.4 var(--f-body,system-ui);text-transform:none;letter-spacing:normal;text-align:left}.acct-menu[hidden]{display:none}" +
+      ".acct-who{display:grid;gap:1px;padding:8px 10px 10px}.acct-who b,.acct-who small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acct-who b{font-size:14.5px}.acct-who small{font-size:12.5px;color:var(--muted,#666)}" +
+      ".acct-menu button{display:flex;align-items:center;gap:11px;width:100%;min-height:38px;margin:0;padding:0 10px;border:0;border-radius:9px;background:none;color:inherit;font:500 14px/1.2 var(--f-body,system-ui);text-align:left;cursor:pointer}.acct-menu button:hover,.acct-menu button:focus-visible{background:var(--surface-2,#eee);outline:none}.acct-menu button svg{width:17px;height:17px;flex:none;opacity:.8}.acct-menu hr{height:1px;margin:5px 8px;border:0;background:var(--nb,var(--line,#ddd))}" +
+      ".acct-menu .acct-cr{display:grid;grid-template-columns:1fr auto;gap:7px 10px;padding:9px 10px;font-size:13px}.acct-cr:empty{display:none!important}.acct-cr span{color:var(--muted,#666)}.acct-cr b{font-weight:600}.acct-cr i{grid-column:1/3;height:5px;border-radius:9px;background:var(--nb,var(--line,#ddd));overflow:hidden}.acct-cr s{display:block;height:100%;border-radius:9px;background:var(--hi,var(--ink,#111))}" +
       ".acct-toast{position:fixed;z-index:80;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);max-width:min(440px,92vw);padding:10px 16px;font-size:14px;background:var(--ink,#111);color:var(--bg,#fff);border-radius:var(--r-in,0);box-shadow:0 10px 30px rgba(0,0,0,.3);text-transform:none;letter-spacing:normal}";
     document.head.appendChild(st);
     box = document.createElement("span"); box.className = "acct";
@@ -218,39 +213,25 @@
     box.appendChild(btn);
     /* the Workspace button sits right of the account button (not on the workspace itself) */
     if (!onWs) {
-      var ws = document.createElement("a"); ws.className = "btn notes-btn"; ws.target = "studyhub-notes";
-      var pg = (location.pathname.split("/").pop() || "").replace(/\.html?$/, "").replace(/^lessons$/, "index").replace(/^exam-/, "");
-      ws.href = "notes" + (pg && pg !== "index" ? "?subject=" + encodeURIComponent(pg) : "");
-      ws.setAttribute("aria-label", "Notes");
-      if (!tb.closest(".toc")) ws.title = "Notes";
+      var ws = document.createElement("a"); ws.className = "btn notes-btn"; ws.target = "studyhub-notes"; ws.href = "notes"; ws.title = "Notes"; ws.setAttribute("aria-label", "Notes");
       ws.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
       box.appendChild(ws);
     }
-    box.appendChild(menu);
-    /* lesson pages: the foot of the sidebar; elsewhere just before the theme picker
-       (themes.js may already have wrapped the theme button in it) */
-    var toc = tb.closest(".toc"), at = tb.closest(".look") || tb;
-    if (toc) {
-      toc.appendChild(box);
-      /* sit flush on the sidebar's bottom edge, over its bottom padding (the phone drawer has some) */
-      var flush = function () { var pb = parseFloat(getComputedStyle(toc).paddingBottom) || 0; box.style.bottom = -pb + "px"; box.style.marginBottom = -pb + "px"; box.style.paddingBottom = "calc(env(safe-area-inset-bottom,0px) + " + (6 + pb) + "px)"; };
-      flush(); addEventListener("resize", flush);
-    } else at.parentNode.insertBefore(box, at);
+    box.appendChild(menu); ctl.prepend(box);
+    /* someone who isn't signed in has no menu: Settings is a button beside Sign in */
+    gear = document.createElement("button"); gear.type = "button"; gear.className = "btn acct-gear"; gear.title = "Settings"; gear.setAttribute("aria-label", "Settings"); gear.innerHTML = MI.gear; gear.addEventListener("click", function () { api.settings("look"); }); box.after(gear);
     btn.addEventListener("click", function () { if (!user) return signIn(); open(menu.hidden); });
     menu.addEventListener("click", function (e) {
-      var a = e.target.closest("[data-acct]"); if (!a) return;
-      if (a.dataset.acct === "out") { a.disabled = true; a.style.opacity = 0.5; signOut(); }
-      if (a.dataset.acct === "agents") { open(false); api.agents(); }
-      if (a.dataset.acct === "privacy") { open(false); need("HubInfo", "/info.js", function () { HubInfo.open("/privacy"); }); }
-      if (a.dataset.acct === "wrap") { open(false); wrapped(); }
-      if (a.dataset.acct === "del") {
-        if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Click again to delete everything"; return; }
-        a.disabled = true; a.textContent = "Deleting…"; signOut(true);
-      }
+      var a = e.target.closest("[data-acct]"); if (!a) return; var k = a.dataset.acct;
+      if (k === "out") { a.disabled = true; a.style.opacity = 0.5; return signOut(); }
+      open(false); if (k === "set") api.settings(); if (k === "ai") api.settings("ai"); if (k === "wrap") wrapped();
     });
     /* composedPath: opening redraws the button, so the clicked element may no longer be inside it */
     document.addEventListener("click", function (e) { if (!menu.hidden && (e.composedPath ? e.composedPath().indexOf(box) < 0 : !box.contains(e.target))) open(false); });
-    box.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { open(false); btn.focus(); } });
+    box.addEventListener("keydown", function (e) {
+      if (menu.hidden) return; if (e.key === "Escape") { open(false); btn.focus(); }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); var L = [].slice.call(menu.querySelectorAll("button")).filter(function (b) { return b.offsetWidth; }), i = L.indexOf(document.activeElement), d = e.key === "ArrowDown" ? 1 : -1; L[i < 0 ? (d > 0 ? 0 : L.length - 1) : (i + d + L.length) % L.length].focus(); }
+    });
     paint();
     if (flash) { toast(flash); flash = ""; if (/signin=failed/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); }
   }
@@ -259,25 +240,28 @@
     if (window.HubWrapped) return HubWrapped.open(); var need = [["NoteClean", "note-clean.js"], ["PetArt", "pet-art.js"], ["HubWrapped", "wrapped.js"]].filter(function (x) { return !window[x[0]]; });
     need.reduce(function (p, x) { return p.then(function () { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = x[1]; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }); }, Promise.resolve()).then(function () { HubWrapped.open(); }, function () { toast("That didn\u2019t load. Check your connection."); });
   }
-  /* the agents that can use the notes (connect.js), over whatever is open */
-  api.agents = function () { need("HubConnect", "/connect.js", function () { HubConnect.open(); }); };
+  /* Settings (settings.js), at a section: me, look, ai, act, write, keys, agents, data or about */
+  api.settings = function (k, o) { need("HubSettings", "/settings.js", function () { HubSettings.open(k, o); }); };
+  api.agents = function () { api.settings("agents"); };
+  api.signIn = signIn; api.signOut = signOut; api.wrapped = wrapped;
   function need(has, src, then) { if (window[has]) return then(); var s = document.createElement("script"); s.src = src; s.onload = then; s.onerror = function () { s.remove(); toast("That didn\u2019t load. Check your connection."); }; document.head.appendChild(s); }
-  function open(v) { menu.hidden = !v; btn.setAttribute("aria-expanded", v ? "true" : "false"); if (v) paint(); }
+  function open(v) { menu.hidden = !v; btn.setAttribute("aria-expanded", v ? "true" : "false"); if (v) { paint(); credits(); } }
+  /* this month's AI credits (lib/credits.ts) */
+  var cr = null;
+  function crRow() { return "<span>AI credits</span><b>" + cr.left.toLocaleString("en") + " left</b><i><s style=\"width:" + Math.round(100 * cr.left / (cr.limit || 1)) + '%"></s></i>'; }
+  function credits() { fetch("/api/credits", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (!j) return; cr = j; var e = menu.querySelector(".acct-cr"); if (e) e.innerHTML = crRow(); }).catch(function () { /* offline: nothing to show */ }); }
   function paint() {
     mark();
     if (!box) return;
-    box.hidden = !enabled && !user;
+    box.hidden = !enabled && !user; gear.hidden = !!user;
     if (!user) { btn.innerHTML = G + "<span>Sign in</span>"; btn.setAttribute("aria-label", "Sign in to save your work"); btn.removeAttribute("aria-expanded"); menu.hidden = true; return; }
     var first = (user.name || user.email || "?").split(" ")[0];
     var av = user.picture ? '<img class="acct-av" alt="" referrerpolicy="no-referrer" src="' + esc(user.picture) + '">' : '<span class="acct-av">' + esc(first[0]) + "</span>";
     btn.innerHTML = av + '<span class="acct-nm">' + esc(first) + "</span>";
     btn.setAttribute("aria-label", "Account: " + (user.name || user.email));
     btn.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
-    menu.innerHTML = '<div class="acct-who"><b>' + esc(user.name) + "</b><small>" + esc(user.email) + '</small><button type="button" class="acct-wr" data-acct="wrap" title="Your year in study"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.3 6.2 6.2 2.3-6.2 2.3L12 19.5l-2.3-6.2L3.5 11l6.2-2.3z"/></svg>Wrapped</button></div>' +
-      (window.HubFocus ? HubFocus.stats() : "") +
-      '<div class="acct-ic"><button type="button" class="btn" data-acct="out" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h4M15 8l4 4-4 4M19 12H9.5"/></svg></button></div>' +
-      '<p class="acct-st" style="margin:0"><button type="button" class="acct-del" data-acct="agents">Agents</button> · <button type="button" class="acct-del" data-acct="privacy">Privacy</button> · <button type="button" class="acct-del" data-acct="del">Delete account</button></p>';
-    if (window.HubApp) HubApp.paint(); /* install and offline (offline.js) */
+    var it = function (k, t) { return '<button type="button" data-acct="' + k + '">' + MI[k === "set" ? "gear" : k] + t + "</button>"; };
+    menu.innerHTML = '<div class="acct-who"><b>' + esc(user.name) + "</b><small>" + esc(user.email) + '</small></div><button type="button" class="acct-cr" data-acct="ai">' + (cr ? crRow() : "") + "</button><hr>" + it("set", "Settings") + it("wrap", "Wrapped") + "<hr>" + it("out", "Sign out");
   }
   function toast(t) {
     var d = document.createElement("div"); d.className = "acct-toast"; d.setAttribute("role", "status"); d.textContent = t;

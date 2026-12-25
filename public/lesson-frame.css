@@ -1,0 +1,25 @@
+/* A lesson inside Studio: Studio's own bar is above it, so the page starts right away. */
+html{background:var(--bg)}
+body{margin:0}
+body:not(.ready) .shell{visibility:hidden}
+.toc-top .hub-back,.lai-bar .hub-back{display:none!important}
+.shell{padding-block:22px 96px}
+@media (max-width:960px){.shell{padding-top:66px}}
+/* the exam takes the lesson's place */
+#exam-run{display:none}
+.exam-on #exam-run{display:block}
+.exam-on .shell,.exam-on .progress-pill,.exam-on .toc-scrim{display:none!important}
+#exam-run{max-width:900px;margin:0 auto;padding:20px 0 80px}
+.xe-top{display:flex;gap:8px;margin-bottom:18px}
+/* a picture on its way keeps its place */
+img[data-img]{background:var(--surface-2)}
+img[data-gone]{outline:1.5px dashed var(--line);min-height:80px}
+[data-trouble]{position:relative}
+[data-trouble]::after{content:"This demo has an error: " attr(data-trouble);display:block;margin-top:8px;padding:8px 12px;border:1.5px solid #d9480f;color:#d9480f;font-size:13px;font-weight:600}
+/* light, dark and the look come from Studio: the row keeps the assistant and search */
+#look-btn,#look-list{display:none!important}
+.in-app .toc-top,.in-app .toc .dl{display:none!important} /* these are in Studio's bar */
+.see,.see body{background:transparent!important}
+.in-share .toc-top{display:flex!important;gap:8px;align-items:stretch}
+.toc-top .lai-bar{flex:1;margin:0}.toc-top .lai-bar .lai-open{flex:1;width:auto;height:40px!important;min-height:0;aspect-ratio:auto;padding:0 12px!important;display:flex;align-items:center;justify-content:flex-start;gap:9px;white-space:nowrap}.toc-top .lai-open::after{content:"Ask AI";font-weight:700}
+.toc-top .look{flex:none;margin:0;width:auto}.editing .toc-top{display:none!important}

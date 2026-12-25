@@ -3,6 +3,7 @@ import { publish } from "@/lib/bus";
 import { getDb } from "@/lib/db";
 import { FILE_TYPE, MAX_FILE, saveFile, useTicket } from "@/lib/files";
 import { json, limit, originAllowed } from "@/lib/guard";
+import { savePic } from "@/lib/lesson";
 
 /* Files an agent put in a workspace. They wait here so each of the person's devices can fetch its own copy; files people add
    themselves never come here.
@@ -25,6 +26,9 @@ export async function PUT(req: Request): Promise<Response> {
   const slow = limit(req, "files-put", 30); if (slow) return slow;
   if (Number(req.headers.get("content-length")) > MAX_FILE) return json({ error: "Files can be up to 10 MB." }, 413);
   const t = useTicket(new URL(req.url).searchParams.get("up") ?? ""); if (!t) return json({ error: "This upload address has expired. Ask for a new one." }, 403);
+  if (t.lesson) { // a picture for a lesson: it is named after what is in it, so its name is only known now
+    const n = savePic(t.user, t.lesson, new Uint8Array(await req.arrayBuffer()), t.type); return typeof n === "string" ? json({ ok: true, image: `image:${n}` }) : json(n, 413);
+  }
   const r = saveFile(t.user, { id: t.id, name: t.name, type: t.type, folder: t.folder }, new Uint8Array(await req.arrayBuffer()), t.agent);
   return typeof r === "string" ? json({ error: r }, 413) : json({ ok: true, file: r.id });
 }

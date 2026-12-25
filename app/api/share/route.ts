@@ -6,6 +6,7 @@ import { json, limit, originAllowed } from "@/lib/guard";
 import { cleanHtml } from "@/lib/note-html";
 import { cleanBoard } from "@/lib/note-board";
 import { MAX_FILES } from "@/lib/files";
+import { copyLesson } from "@/lib/lesson";
 import { getNote, history, MAX_NOTE, newId, putNote, type Note } from "@/lib/notes";
 
 /* Links to a note, to read or (if its owner says so) to edit: /s/<id> (public/share.html) reads GET ?id= here.
@@ -32,7 +33,7 @@ type File = { type: string; data: Uint8Array<ArrayBuffer> };
 
 const readNote = (userId: string, noteId: string): { note: Note; rev: number } | null => { const n = getNote(userId, noteId); return n && !n.note.trashed ? n : null; };
 const link = (id: string | null) => (id && ID.test(id) ? (getDb().prepare("SELECT id, user_id, note_id, edit FROM shares WHERE id = ?").get(id) as Row | undefined) : undefined);
-const asText = (n: Note, rev: number) => ({ title: n.title, html: n.html, updated: n.updated, rev });
+const asText = (n: Note, rev: number) => ({ kind: n.kind, title: n.title, html: n.html, updated: n.updated, rev });
 /* files an agent put in the note are on the server already */
 const agentPics = (user: string, html: string): string[] => {
   const used = new Set([...html.matchAll(/data-file="([a-z0-9]{4,40})"/gi)].map((m) => m[1])); if (!used.size) return [];
@@ -65,7 +66,7 @@ export async function PUT(req: Request): Promise<Response> {
   const slow = limit(req, "share-put", 240, 60_000, { room: 5 }); if (slow) return slow;
   const s = link(new URL(req.url).searchParams.get("id")), got = s && readNote(s.user_id, s.note_id);
   if (!s || !got) return json({ error: "gone" }, 404);
-  if (!s.edit) return json({ error: "read only" }, 403);
+  if (!s.edit || got.note.kind === "lesson") return json({ error: "read only" }, 403); // a lesson is changed through /api/lessons
   if (Number(req.headers.get("content-length")) > MAX_NOTE) return json({ error: "too large" }, 413);
   let b: { rev?: number; title?: string; html?: string; c?: string; boards?: Record<string, unknown> };
   try { b = await req.json(); } catch { return json({ error: "bad request" }, 400); }
@@ -93,7 +94,9 @@ export async function POST(req: Request): Promise<Response> {
   const slow = limit(req, "share-post", 60); if (slow) return slow;
   if (to.get("copy") !== null) {
     const s = link(to.get("copy")), got = s && readNote(s.user_id, s.note_id); if (!s || !got) return json({ error: "gone" }, 404);
-    const db = getDb(), now = Date.now(); let html = cleanHtml(got.note.html);
+    const db = getDb(), now = Date.now();
+    if (got.note.kind === "lesson") { const id = newId(), r = copyLesson(s.user_id, s.note_id, user.id, id); return !r ? json({ error: "gone" }, 404) : "rev" in r ? json({ note: id }) : json({ error: "storage full" }, 413); }
+    let html = cleanHtml(got.note.html);
     const pics = [...(db.prepare("SELECT file_id AS id, type, data FROM share_files WHERE share_id = ?").all(s.id) as (File & { id: string })[]), ...agentPics(s.user_id, html).map((id) => ({ id, ...(db.prepare("SELECT type, data FROM files WHERE id = ?").get(id) as File) }))];
     const used = (db.prepare("SELECT COALESCE(SUM(size), 0) AS n FROM files WHERE user_id = ?").get(user.id) as { n: number }).n;
     if (used + pics.reduce((n, p) => n + p.data.length, 0) > MAX_FILES) return json({ error: "storage full" }, 413);
@@ -101,7 +104,7 @@ export async function POST(req: Request): Promise<Response> {
       const id = newId(); html = html.replaceAll(`data-file="${p.id}"`, `data-file="${id}"`);
       db.prepare("INSERT INTO files (id, user_id, name, type, folder, size, created, data) VALUES (?, ?, ?, ?, '', ?, ?, ?)").run(id, user.id, "Picture", p.type, p.data.length, now, p.data);
     }
-    const n: Note = { id: newId(), title: got.note.title, html, subject: "", folder: "", tags: [], pinned: false, created: now, updated: now, trashed: 0, ...(got.note.boards ? { boards: got.note.boards } : {}) };
+    const n: Note = { id: newId(), title: got.note.title, html, subject: "", folder: "", tags: [], pinned: false, created: now, updated: now, trashed: 0, ...(got.note.kind === "canvas" ? { kind: "canvas" } : {}), ...(got.note.boards ? { boards: got.note.boards } : {}) };
     if (!putNote(user.id, n)) return json({ error: "storage full" }, 413);
     publish(`u:${user.id}`, { t: "files" });
     return json({ note: n.id });

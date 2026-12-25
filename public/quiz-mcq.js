@@ -67,5 +67,18 @@
     }
     return out.filter(Boolean);
   }
-  window.QuizMCQ = { from: asMCQ, pick: pick, shuffle: shuffle };
+  /* Questions are HTML, and a lesson can come from someone else: only plain formatting is left when they are shown on this site's own pages. */
+  var KEEP = { B: 1, I: 1, EM: 1, STRONG: 1, CODE: 1, SUB: 1, SUP: 1, BR: 1, SPAN: 1, U: 1, P: 1, UL: 1, OL: 1, LI: 1, PRE: 1, SMALL: 1 };
+  function safe(h) {
+    var d = new DOMParser().parseFromString("<body>" + String(h == null ? "" : h), "text/html").body;
+    (function walk(n) {
+      [].slice.call(n.childNodes).forEach(function (c) {
+        if (c.nodeType === 3) return; if (c.nodeType !== 1 || /^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|TEMPLATE|SVG|MATH|NOSCRIPT|TEXTAREA|TITLE)$/i.test(c.tagName)) return c.remove();
+        walk(c); if (!KEEP[c.tagName]) return c.replaceWith.apply(c, [].slice.call(c.childNodes));
+        [].slice.call(c.attributes).forEach(function (a) { if (a.name !== "class" || !/^rq-[a-z]+$/.test(a.value)) c.removeAttribute(a.name); });
+      });
+    })(d);
+    return d.innerHTML;
+  }
+  window.QuizMCQ = { safe: safe, from: asMCQ, pick: pick, shuffle: shuffle };
 })();

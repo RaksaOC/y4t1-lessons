@@ -2,6 +2,7 @@ import { currentUser } from "@/lib/auth";
 import { saved as tell } from "@/lib/bus";
 import { getDb } from "@/lib/db";
 import { json, limit, originAllowed } from "@/lib/guard";
+import { dropLesson } from "@/lib/lesson";
 
 /* The signed-in user's saved data: everything the pages keep in localStorage (progress, notes, highlights, quiz
    answers, exam runs, quiz results, settings...), one row per key. public/sync.js keeps it in step.
@@ -54,7 +55,7 @@ export async function POST(req: Request): Promise<Response> {
       if (v && (total += v.length) > MAX_TOTAL) { db.exec("ROLLBACK"); return json({ error: "storage full" }, 413); }
       if (Number(it.b) > 0) { const cur = read.get(user.id, key) as { value: string | null; t: number } | undefined; if (cur && cur.t !== Number(it.b) && cur.value !== null && cur.value !== v) { refused[key] = { v: cur.value, t: cur.t, b: 1 }; continue; } }
       const r = upsert.run(user.id, key, v, t, now);
-      if (r.changes) { saved++; done.push(key); }
+      if (r.changes) { saved++; done.push(key); if (v === null && key.startsWith("hub-note-")) dropLesson(user.id, key.slice(9)); }
       else { const cur = read.get(user.id, key) as { value: string | null; t: number } | undefined; if (cur) refused[key] = { v: cur.value, t: cur.t }; }
     }
     db.exec("COMMIT");

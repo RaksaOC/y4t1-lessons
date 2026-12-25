@@ -34,17 +34,17 @@
 <div class="hm-page">
   <header class="hm-top">
     <a class="lp-br" href="/landing" aria-label="Spacebar, front page"><img src="logo.svg" alt="" width="292" height="198"><b aria-hidden="true"><span>Space</span><i></i>Bar</b></a>
-    <a class="hm-les" href="lessons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C9.5 4.5 6.5 4 3.5 4.5v14c3-.5 6 0 8.5 2 2.5-2 5.5-2.5 8.5-2v-14c-3-.5-6 0-8.5 2zM12 6.5v14"/></svg>Lessons</a>
-    <span class="hub-ctl"><button class="btn" id="theme-btn" type="button">Dark mode</button></span>
+    <span class="hub-ctl"></span>
   </header>
   <main>
     <section class="hm-hero" id="hero">
       <h1>What’s on your mind?</h1>
       <div class="hm-kb">
         <div class="hm-keys" id="keys"></div>
-        <form class="hm-bar" id="find" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="q" type="text" placeholder="Search, or name a new note" aria-label="Search, or name a new note" autocomplete="off" spellcheck="false" maxlength="200" role="combobox" aria-expanded="false" aria-controls="hits"><i aria-hidden="true"></i></form>
+        <form class="hm-bar" id="find" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="q" type="text" placeholder="Search, ask, or name a new note" aria-label="Search, ask, or name a new note" autocomplete="off" spellcheck="false" maxlength="200" role="combobox" aria-expanded="false" aria-controls="hits"><i aria-hidden="true"></i><button aria-label="Ask all my notes" title="Ask all my notes (Enter)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v11H11L6.5 20v-3.5H4z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke-width="2.6"/></svg><span>Ask</span></button></form>
         <div class="hm-hits" id="hits" role="listbox" aria-label="Found" hidden></div>
       </div>
+      <div class="hm-ans" id="ans" hidden></div>
     </section>
     <section id="recent" hidden><div class="hm-h"><h2>Recent</h2></div><div class="rc-grid" id="rc"></div></section>
     <section id="projects"><div class="hm-h" id="ph"></div><div class="pj-grid" id="grid"></div></section>

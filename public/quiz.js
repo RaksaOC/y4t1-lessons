@@ -540,7 +540,7 @@
     }
     function results() {
       const got = qs.reduce((a, q, i) => a + S.res[i].score * marks(q), 0), pct = Math.round(got / totalMarks * 100), pass = pct >= def.pass, num = numbering();
-      const rows = secs.map((x, si) => { const g = x.ids.reduce((a, i) => a + S.res[i].score * marks(qs[i]), 0), m = x.ids.reduce((a, i) => a + marks(qs[i]), 0), p = Math.round(g / m * 100), href = x.ch ? BANK.page + '#ch' + x.ch : BANK.page; return '<a class="xe-topic" href="' + href + '"><span>' + LETTER[si] + ' · ' + esc(x.name) + '</span><i><s style="width:' + p + '%"></s></i><span class="mono">' + p + '%</span></a>'; }).join('');
+      const rows = secs.map((x, si) => { const g = x.ids.reduce((a, i) => a + S.res[i].score * marks(qs[i]), 0), m = x.ids.reduce((a, i) => a + marks(qs[i]), 0), p = Math.round(g / m * 100), at = window.LESSON ? '' : BANK.page, href = x.ch ? at + '#ch' + x.ch : at || '#start'; return '<a class="xe-topic" href="' + href + '"><span>' + LETTER[si] + ' · ' + esc(x.name) + '</span><i><s style="width:' + p + '%"></s></i><span class="mono">' + p + '%</span></a>'; }).join('');
       const m = Math.floor(S.sec / 60);
       host.innerHTML = '<div class="xq xe-done"><div class="eyebrow">Result</div><div class="xq-result"><b class="xq-big">' + pct + '%</b><span>' + fmtMarks(got) + ' of ' + totalMarks + ' marks · ' + (pass ? 'Pass' : 'Below the ' + def.pass + '% pass mark') + ' · ' + m + ' min</span></div><p class="xe-lead">' + (pct >= 90 ? 'That is exam-ready. Skim the review for anything you got by luck.' : pass ? 'A solid pass. The section scores show where the remaining marks are.' : pct >= 50 ? 'Close. Revisit your weakest sections below, then sit it again.' : 'Worth going back through the chapters first. Start with your lowest section.') + '</p><h2 class="xe-h">By section</h2><div class="xe-topics">' + rows + '</div><div class="row xe-revbar"><button type="button" class="btn sm" data-rev="miss">Missed only</button><button type="button" class="btn sm" data-rev="all">All questions</button><button type="button" class="btn primary sm" data-a="again">Sit it again</button></div><div class="xe-review"></div></div>';
       const list = $('.xe-review', host), paintRev = mode => {
@@ -560,6 +560,7 @@
   }
 
   window.XQ = { TYPES, sim, toOps, ketString, overlap, circuitMatches, fillOK };
+  window.StudyQuiz = { quiz: Quiz, exam: Exam };
   if (!BANK) return;
   $$('[data-xq]').forEach(host => { const def = BANK.chapters && BANK.chapters[host.dataset.xq]; if (def) Quiz(host, host.dataset.xq, def); });
   const ex = $('[data-xexam]'); if (ex && BANK.exam) Exam(ex, BANK.exam);

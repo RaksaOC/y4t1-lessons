@@ -4,6 +4,7 @@
    together, before a request reaches Next. In memory only: right for one server, and nothing about a visitor is written down. */
 import { isIP, BlockList } from "node:net";
 import { currentUser } from "./auth";
+import { costOf, left, resets } from "./credits";
 
 /* Cloudflare's own addresses (cloudflare.com/ips): only what comes from there may say, in cf-connecting-ip, who the visitor is. */
 const CF = new BlockList();
@@ -90,5 +91,10 @@ export function guestLimit(req: Request): Response | null {
 export function refuse(req: Request, bucket: string, max: number): Response | null {
   if (!originAllowed(req)) return json({ error: { message: "This site is not allowed to use this service." } }, 403);
   const s = tooSoon(req, bucket, max) || tooSoon(req, bucket === "voice" ? "voice-hour" : "ai-hour", 300, 36e5, { room: 3 });
-  return s ? json({ error: { message: waitText(s) } }, 429, { "retry-after": String(s) }) : null;
+  if (s) return json({ error: { message: waitText(s) } }, 429, { "retry-after": String(s) });
+  try {
+    const u = currentUser(req); if (!u) return null;
+    if (left(u.id) < costOf(bucket)) return json({ error: { message: `You've used this month's AI credits. They start again on ${new Date(resets()).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}.` } }, 402);
+  } catch { /* the database is busy: let it through */ }
+  return null;
 }

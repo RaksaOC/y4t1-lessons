@@ -4,6 +4,7 @@
 import http from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { currentUser } from "./auth";
+import { costOf, spend } from "./credits";
 import { getDb } from "./db";
 import { take, visitor } from "./guard";
 
@@ -16,10 +17,12 @@ export type AiEnd = { status: 0 | 1 | 2; provider?: string; model?: string; tin?
 export function aiUse(req: Request, tool: string, action = ""): AiUse {
   let user: string | null = null;
   try { user = currentUser(req)?.id ?? null; } catch { /* count it without a name */ }
+  if (user) try { spend(user, costOf(tool, action)); } catch { /* not counted this time */ }
   return { t: Date.now(), tool, action: action.slice(0, 40), user, fails: [] };
 }
 export function aiDone(u: AiUse | undefined, e: AiEnd): void {
   if (!u) return;
+  if (!e.status && u.user) try { spend(u.user, -costOf(u.tool, u.action)); } catch { /* it failed, so it should have cost nothing; one credit isn't worth an error */ }
   try {
     getDb().prepare("INSERT INTO ai_log (t, tool, action, user_id, provider, model, tin, tout, ms, status, fails) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .run(u.t, u.tool, u.action, u.user, e.provider ?? "", (e.model ?? "").slice(0, 80), e.tin ?? null, e.tout ?? null, Date.now() - u.t, e.status, u.fails.join(", ").slice(0, 200));

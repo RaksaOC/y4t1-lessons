@@ -7,7 +7,7 @@ import { newId } from "./notes";
 export const MAX_FILE = 10_000_000, MAX_FILES = 120_000_000;
 export const FILE_TYPE = /^[a-z]+\/[a-z0-9.+-]{1,80}$/i;
 export type FileInfo = { id: string; name: string; type: string; folder: string };
-type Ticket = FileInfo & { user: string; agent: string; until: number };
+type Ticket = FileInfo & { user: string; agent: string; until: number; lesson?: string };
 
 const TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", pdf: "application/pdf", txt: "text/plain", md: "text/markdown", csv: "text/csv", json: "application/json", mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", mp4: "video/mp4", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation" };
 export const typeOf = (name: string): string => TYPES[/\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase() ?? ""] ?? "application/octet-stream";
@@ -26,11 +26,11 @@ export function saveFile(user: string, f: FileInfo, data: Uint8Array, agent: str
 
 const store = globalThis as unknown as { hubTickets?: Map<string, Ticket> };
 const tickets = (store.hubTickets ??= new Map<string, Ticket>());
-export function newTicket(user: string, f: Omit<FileInfo, "id">, agent: string): { ticket: string; id: string } {
+export function newTicket(user: string, f: Omit<FileInfo, "id">, agent: string, lesson?: string): { ticket: string; id: string } {
   const now = Date.now(); for (const [k, t] of tickets) if (t.until < now) tickets.delete(k);
   if (tickets.size > 500) tickets.delete(tickets.keys().next().value!);
   const ticket = randomBytes(24).toString("base64url"), id = newId();
-  tickets.set(ticket, { ...f, id, user, agent, until: now + 10 * 60_000 });
+  tickets.set(ticket, { ...f, id, user, agent, lesson, until: now + 10 * 60_000 });
   return { ticket, id };
 }
 export function useTicket(k: string): Ticket | null { const t = tickets.get(k); if (!t) return null; tickets.delete(k); return t.until > Date.now() ? t : null; }

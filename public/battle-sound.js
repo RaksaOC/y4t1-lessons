@@ -45,6 +45,8 @@
       hiss(c, d, t + 0.05, 0.14, 0.35, 600, 1300); click(c, d, t + f.fire - 0.2, 0.9); shot(c, d, t + f.fire); shot(c, d, t + f.fire + 0.02); hiss(c, d, t + f.fire + 0.04, 0.16, 0.25, 2600, 700);
       struck(c, d, t + f.impact, f.me ? 1 : 0.75, f.me); strum(c, d, t + f.impact, f.me ? [82.4, 123.5, 164.8, 207.7, 246.9] : AM, 1.8, 0.46, 0.012); spur(c, d, t + f.impact + 0.45, 0.3); spur(c, d, t + f.impact + 0.95, 0.2);
     },
+    /* the others in the street, further off */
+    far: function (c, d, t, at) { var g = c.createGain(); g.gain.value = 0.3; g.connect(d); at.forEach(function (x) { shot(c, g, t + x); }); },
     bang: function (c, d, t) { shot(c, d, t); shot(c, d, t + 0.02); },
     right: function (c, d, t, quiet) { if (!quiet) { shot(c, d, t); struck(c, d, t + 0.16, 0.4); } [220, 329.6, 440, 554.4].forEach(function (f, i) { pluck(c, d, t + 0.3 + i * 0.08, f, 1.4, 0.3); }); },
     wrong: function (c, d, t, quiet) { if (!quiet) { shot(c, d, t); struck(c, d, t + 0.1, 0.95, true); } [110, 103.8, 82.4].forEach(function (f, i) { sing(c, d, t + 0.6 + i * 0.22, f, 1.2, 0.4); }); },

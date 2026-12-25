@@ -1,4 +1,4 @@
-import { json, refuse } from "@/lib/guard";
+import { guestLimit, json, refuse } from "@/lib/guard";
 import { aiReady, streamAI, type Content } from "@/lib/llm";
 import { aiUse } from "@/lib/usage";
 
@@ -16,7 +16,7 @@ type Turn = { q?: string; a?: string };
 type Body = { title?: string; page?: string; focus?: string; focusKind?: string; ask?: string; history?: Turn[] };
 
 export async function POST(req: Request): Promise<Response> {
-  const blocked = refuse(req, "lesson-ai", 20);
+  const blocked = refuse(req, "lesson-ai", 20) ?? guestLimit(req);
   if (blocked) return blocked;
   if (!aiReady()) return json({ error: { message: "AI isn't set up on this server." } }, 503);
 

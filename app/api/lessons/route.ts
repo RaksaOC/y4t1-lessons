@@ -1,0 +1,61 @@
+import { currentUser } from "@/lib/auth";
+import { getDb } from "@/lib/db";
+import { json, limit, originAllowed } from "@/lib/guard";
+import { getLesson, type Lesson, MAX_LESSON, MAX_PIC, pic, pics, putLesson, savePic, version, versions } from "@/lib/lesson";
+import { getNote, NOTE_ID } from "@/lib/notes";
+
+/* Lessons: notes of the kind "lesson" keep what is in them here (lib/lesson.ts).
+   Which one: ?id=<note>, one of my own, or ?share=<link>, someone's lesson with a link (to change it, the link has to allow that).
+   GET                the lesson, its version (rev) and the names of its pictures      &rev=<rev I have>  only if there is a newer one
+   GET &file=         a picture        GET &versions   the ones kept from before        GET &version=<t>   one of them
+   PUT  { lesson, rev, c }   save it. rev: the version it was made from; if there is a newer one, the answer is 409 with that one
+   PUT &file=1        body = a picture; the answer has its name */
+export const dynamic = "force-dynamic";
+const LINK = /^[A-Za-z0-9_-]{16,40}$/;
+
+type At = { user: string; id: string; edit: boolean; own: boolean };
+function which(req: Request, q: URLSearchParams): At | null {
+  const share = q.get("share"), id = q.get("id") ?? "";
+  if (share !== null) {
+    if (!LINK.test(share)) return null; const s = getDb().prepare("SELECT user_id, note_id, edit FROM shares WHERE id = ?").get(share) as { user_id: string; note_id: string; edit: number } | undefined, n = s && getNote(s.user_id, s.note_id);
+    return s && n && !n.note.trashed ? { user: s.user_id, id: s.note_id, edit: !!s.edit, own: false } : null;
+  }
+  const user = currentUser(req); return user && NOTE_ID.test(id) ? { user: user.id, id, edit: true, own: true } : null;
+}
+const gone = () => json({ error: "gone" }, 404);
+
+export function GET(req: Request): Response {
+  const slow = limit(req, "lessons-get", 900, 60_000, { room: 4 }); if (slow) return slow; // a long lesson has a hundred pictures
+  const q = new URL(req.url).searchParams, at = which(req, q); if (!at) return gone();
+  const file = q.get("file");
+  if (file !== null) {
+    const f = pic(at.user, at.id, file); if (!f) return gone();
+    /* a picture's name says what is in it, so it never changes */
+    return new Response(f.data, { headers: { "content-type": f.type, "content-disposition": "attachment", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox", "cache-control": "private, max-age=31536000, immutable" } });
+  }
+  if (q.has("versions")) return at.own ? json({ versions: versions(at.user, at.id) }) : gone();
+  if (q.has("version")) { const l = at.own ? version(at.user, at.id, Number(q.get("version"))) : null; return l ? json({ lesson: l }) : gone(); }
+  const got = getLesson(at.user, at.id); if (!got) return gone();
+  if (Number(q.get("rev")) === got.rev) return json({ rev: got.rev, same: true, files: pics(at.user, at.id) });
+  return json({ lesson: got.lesson, rev: got.rev, files: pics(at.user, at.id), edit: at.edit });
+}
+
+export async function PUT(req: Request): Promise<Response> {
+  if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
+  const slow = limit(req, "lessons-put", 600, 60_000, { room: 2 }); if (slow) return slow;
+  const q = new URL(req.url).searchParams, at = which(req, q); if (!at) return currentUser(req) || q.has("share") ? gone() : json({ error: "signed out" }, 401);
+  if (!at.edit) return json({ error: "read only" }, 403);
+  const size = Number(req.headers.get("content-length"));
+  if (q.has("file")) {
+    if (size > MAX_PIC) return json({ error: "too large" }, 413);
+    const r = savePic(at.user, at.id, new Uint8Array(await req.arrayBuffer()), (req.headers.get("content-type") ?? "").split(";")[0]);
+    return typeof r === "string" ? json({ file: r }) : json(r, 413);
+  }
+  if (size > MAX_LESSON * 2) return json({ error: "too large" }, 413);
+  let b: { lesson?: Lesson; rev?: number; c?: string }; try { b = await req.json(); } catch { return json({ error: "bad request" }, 400); }
+  if (!b.lesson || typeof b.lesson !== "object") return json({ error: "bad request" }, 400);
+  const now = getLesson(at.user, at.id); if (now && Number(b.rev) !== now.rev) return json({ lesson: now.lesson, rev: now.rev, files: pics(at.user, at.id) }, 409);
+  /* pictures may still be on their way: the page sends the lesson first */
+  const r = putLesson(at.user, at.id, b.lesson, { by: at.own ? String(b.c ?? "page").slice(0, 40) : "", loose: true });
+  return "rev" in r ? json({ rev: r.rev, files: pics(at.user, at.id) }) : "full" in r ? json({ error: "storage full" }, 413) : json({ error: "bad lesson", errors: r.errors }, 422);
+}

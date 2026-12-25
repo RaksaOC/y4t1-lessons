@@ -1,4 +1,4 @@
-/* Class battle: make a game or join one with a code, then answer together. The server runs the game (lib/battle.ts); this page
+/* Class battle: make a game or join one with a code, then answer together, one against one (a duel) or a whole class (multiplayer). The server runs the game (lib/battle.ts); this page
    draws whatever it says and sends the taps back. */
 (function () {
   "use strict";
@@ -8,9 +8,10 @@
   var set = function (s, k, v) { try { s.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
   var KEEP = "hub-battle", SEAT = "battle-seat", LET = "ABCDEFGH", root = document.documentElement, fx = $("#fx"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var hit = function (n, a) { BattleSound.hit(n, a); }, timers = [], after = function (ms, f) { timers.push(setTimeout(f, ms)); }, say = function (t) { $("#say").textContent = t; };
-  var opts = Object.assign({ name: "", subjects: [], n: 10, secs: 30 }, get(localStorage, KEEP, {}));
+  var opts = Object.assign({ name: "", mode: "duel", pick: {}, n: 10, secs: 30 }, get(localStorage, KEEP, {})); /* pick: lesson -> true, or some of its chapters */
+  if (Array.isArray(opts.subjects)) opts.subjects.forEach(function (x) { opts.pick[x] = true; }); delete opts.subjects;
   var info = null, seat = get(sessionStorage, SEAT, null), es = null, G = null, ends = 0, raf = 0, sig = "", err = "", busy = false;
-  var wantCode = (new URLSearchParams(location.search).get("c") || "").toUpperCase().slice(0, 5);
+  var asked = new URLSearchParams(location.search), wantCode = (asked.get("c") || "").toUpperCase().slice(0, 5), openL = "", seenL = "", look = "";
 
   function post(body) {
     return fetch("/api/battle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
@@ -29,7 +30,7 @@
     if (es) es.close();
     history.replaceState(null, "", "?c=" + seat.c);
     es = new EventSource("/api/battle?c=" + encodeURIComponent(seat.c) + "&k=" + encodeURIComponent(seat.k));
-    es.onmessage = function (e) { var v = JSON.parse(e.data); if (v.gone) return out("That game is over."); var was = G; G = v; ends = performance.now() + v.left; draw(was); };
+    es.onmessage = function (e) { var v = JSON.parse(e.data); if (v.gone) return out("That game is over."); if (v.tick) return counted(v.tick); if (v.q) { v.q.q = QuizMCQ.safe(v.q.q); v.q.opts = v.q.opts.map(QuizMCQ.safe); v.q.why = QuizMCQ.safe(v.q.why || ""); if (!/^\/notes\?/.test(v.q.href || "")) v.q.href = ""; } var was = G; G = v; ends = performance.now() + v.left; draw(was); };
     es.onerror = function () { if (es && es.readyState === 2) check(es, seat); };
   }
   /* a closed stream can also mean a reload or a server hiccup, so the seat is given up only when the server says the game is gone */
@@ -51,6 +52,27 @@
   var ARROW = '<svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
   function go(what, label, off) { return '<button type="button" class="go" data-do="' + what + '"' + (off ? " disabled" : "") + ">" + label + ARROW + "</button>"; }
   function pickOne(name, list, now) { return '<div class="opt-row" role="group">' + list.map(function (x) { return '<button type="button" class="' + (x === now ? "on" : "") + '" data-' + name + '="' + x + '" aria-pressed="' + (x === now) + '">' + x + "</button>"; }).join("") + "</div>"; }
+  /* what to ask: every lesson with a quiz, by project; a lesson opens to choose its chapters */
+  var HAT = '<g transform="translate(X 0)"><ellipse cx="0" cy="8" rx="8" ry="2.2"/><path d="M-4 7.5L-3 2q3 1.5 6 0L4 7.5zM-3.2 10.5a3.2 3.2 0 0 0 6.4 0zM-7 26c0-7 3-10 7-10s7 3 7 10z"/></g>', DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>', TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function lesson(id) { return info.lessons.filter(function (l) { return l.id === id; })[0]; }
+  function chosen(l) { var p = opts.pick[l.id]; return !p ? [] : p === true ? l.chapters : l.chapters.filter(function (c) { return p.indexOf(c.id) > -1; }); }
+  function count1(cs) { return cs.reduce(function (n, c) { return n + c.n; }, 0); }
+  function total() { return info.lessons.reduce(function (n, l) { return n + count1(chosen(l)); }, 0); }
+  function setPick(l, ids) { if (!ids.length) delete opts.pick[l.id]; else opts.pick[l.id] = ids.length === l.chapters.length ? true : ids; }
+  function found() { var W = look.toLowerCase().split(/\s+/).filter(Boolean); return info.lessons.filter(function (l) { var t = [l.title, l.course, l.folder, l.project.name].concat(l.chapters.map(function (c) { return c.name; })).join(" ").toLowerCase(); return W.every(function (w) { return t.indexOf(w) > -1; }); }); }
+  function groups(L) { var out = [], by = {}; L.forEach(function (l) { var g = by[l.project.id]; if (!g) out.push(g = by[l.project.id] = { p: l.project, list: [] }); g.list.push(l); }); return out; }
+  function rowsOf() {
+    var G2 = groups(found()); if (!G2.length) return '<p class="wait">Nothing found</p>';
+    return G2.map(function (g) {
+      var all = g.list.every(function (l) { return chosen(l).length === l.chapters.length; });
+      return '<section><h3 style="--c:' + (/^#[0-9a-f]{3,8}$/i.test(g.p.color) ? g.p.color : "#54a9ff") + '"><i></i><span>' + esc(g.p.name) + '</span><button type="button" data-g="' + esc(g.p.id) + '">' + (all ? "None" : "All") + "</button></h3>" + g.list.map(function (l) {
+        var c = chosen(l), full = c.length === l.chapters.length, on = c.length > 0, wide = openL === l.id, sub = [l.course && l.course !== l.title ? l.course : "", l.folder].filter(Boolean).join(" \u00b7 ");
+        return '<div class="ls' + (on ? " on" : "") + (wide ? " open" : "") + '"><button type="button" class="pickl" data-s="' + esc(l.id) + '" role="checkbox" aria-checked="' + (full ? "true" : on ? "mixed" : "false") + '"><span class="ck">' + (full ? TICK : on ? "<u></u>" : "") + '</span><span class="tt"><b>' + esc(l.title) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + '</span></button><button type="button" class="chs" data-x="' + esc(l.id) + '" aria-expanded="' + wide + '" aria-label="Chapters of ' + esc(l.title) + '">' + (on && !full ? c.length + " of " + l.chapters.length : l.chapters.length + (l.chapters.length === 1 ? " chapter" : " chapters")) + DOWN + "</button>"
+          + (wide ? '<div class="chl">' + l.chapters.map(function (x, i) { var y = c.indexOf(x) > -1; return '<button type="button" data-l="' + esc(l.id) + '" data-ch="' + esc(x.id) + '" role="checkbox" aria-checked="' + y + '"><span class="ck">' + (y ? TICK : "") + "</span><span>" + esc(x.name) + "</span><em>" + x.n + "</em></button>"; }).join("") + "</div>" : "") + "</div>";
+      }).join("") + "</section>";
+    }).join("");
+  }
+  function picker() { return '<div class="pick">' + (info.lessons.length > 6 ? '<input id="look" type="search" placeholder="Search lessons" aria-label="Search lessons" autocomplete="off" value="' + esc(look) + '">' : "") + '<div class="pk" role="group" aria-label="Lessons">' + rowsOf() + "</div></div>"; }
   var tab = wantCode ? "join" : "new";
   function home() {
     leaveBtn.hidden = true;
@@ -59,50 +81,69 @@
     if (first) { app.innerHTML = '<div class="split"><div class="art"><h1>Class battle</h1></div><div class="side" id="form"></div></div>'; form = $("#form"); idle(); }
     var name = '<div class="row"><label for="name">Your name</label><input id="name" maxlength="20" autocomplete="nickname" value="' + esc(opts.name) + '"></div>';
     var body = tab === "join" ? '<input class="code" id="code" aria-label="Code" placeholder="CODE" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" value="' + esc(wantCode) + '"><div class="rows">' + name + "</div>" + go("join", "Join")
-      : '<div class="subs" role="group" aria-label="Subjects">' + info.subjects.map(function (x, i) { var y = opts.subjects.indexOf(x.id) > -1; return '<button type="button" class="' + (y ? "on" : "") + '" data-s="' + x.id + '" aria-pressed="' + y + '">' + esc(x.name) + "</button>"; }).join("") + '</div><div class="rows">' + name + '<div class="row"><span>Questions</span>' + pickOne("n", info.counts, opts.n) + '</div><div class="row"><span>Seconds each</span>' + pickOne("t", info.seconds, opts.secs) + "</div></div>" + go("create", "Create game", !opts.subjects.length);
+      : !info.lessons.length ? '<p class="wait">' + (info.signed ? 'The questions come from the quizzes in your lessons, and you have none yet. <a href="/lessons">Lessons</a>' : 'Sign in to make a game from your lessons. <a href="/login">Sign in</a>') + "</p>"
+      : '<div class="modes" role="group" aria-label="Players">' + [["duel", "Duel", "One against one", 2], ["multi", "Multiplayer", "Up to " + info.seats.multi, 4]].map(function (m) { var y = opts.mode === m[0]; return '<button type="button" class="' + (y ? "on" : "") + '" data-m="' + m[0] + '" aria-pressed="' + y + '"><svg viewBox="0 0 ' + (m[3] === 2 ? 40 : 64) + ' 26" aria-hidden="true">' + (m[3] === 2 ? [10, 30] : [8, 24, 40, 56]).map(function (x) { return HAT.replace("X", x); }).join("") + "</svg><b>" + m[1] + "</b><small>" + m[2] + "</small></button>"; }).join("") + "</div>" + picker()
+      + '<div class="rows">' + name + '<div class="row"><span>Questions' + (total() ? ' <small id="of">of ' + total() + "</small>" : "") + "</span>" + pickOne("n", info.counts, opts.n) + '</div><div class="row"><span>Seconds each</span>' + pickOne("t", info.seconds, opts.secs) + "</div></div>" + go("create", "Create game", !total());
     form.classList.toggle("still", !first && form.dataset.tab === tab);
     if (form.dataset.tab !== tab) { var old = $(".slab", form); form.innerHTML = '<div class="tabs" role="tablist"><span class="slab' + (old ? (tab === "join" ? " b" : "") : tab === "new" ? " b" : "") + '"></span><button type="button" role="tab" data-tab="join">Join</button><button type="button" role="tab" data-tab="new">New game</button></div><div id="err"></div><div id="body" style="display:contents"></div>'; form.dataset.tab = tab; void form.offsetWidth; $(".slab", form).classList.toggle("b", tab === "new"); }
     [].forEach.call(form.querySelectorAll("[data-tab]"), function (b) { b.setAttribute("aria-selected", b.dataset.tab === tab); });
     $("#err").outerHTML = '<div id="err"' + (err ? ' class="err" role="alert">' + esc(err) : " hidden>") + "</div>";
-    var had = $("#body"); had.innerHTML = body;
+    var had = $("#body"), pk = $(".pk", had), top = pk ? pk.scrollTop : 0, at = document.activeElement, key = at && had.contains(at) && ["m", "n", "t", "s", "x", "ch", "g"].map(function (k) { return at.dataset[k] !== undefined ? "[data-" + k + '="' + CSS.escape(at.dataset[k]) + '"]' + (at.dataset.l ? '[data-l="' + CSS.escape(at.dataset.l) + '"]' : "") : ""; }).join(""); had.innerHTML = body; pk = $(".pk", had); if (pk) { pk.scrollTop = top; var wide = openL !== seenL && $(".ls.open", pk); seenL = openL; if (wide) { var y0 = pk.getBoundingClientRect().top, y = wide.getBoundingClientRect(); if (y.top < y0 + 44 || y.bottom > y0 + pk.clientHeight) pk.scrollTop += y.top - y0 - 44; } } if (key && $(key, had)) $(key, had).focus({ preventScroll: true });
   }
   function needName() { if (opts.name.trim()) return false; err = "Add your name first."; home(); $("#name").focus(); return true; }
   function join() { var c = $("#code").value.trim().toUpperCase(); wantCode = c; if (needName()) return; if (c.length !== 5) { err = "The code has 5 characters."; home(); return $("#code").focus(); } enter({ do: "join", c: c, name: opts.name }); }
-  app.addEventListener("input", function (e) { if (e.target.id === "name") opts.name = e.target.value; if (e.target.id === "code") wantCode = e.target.value.toUpperCase(); });
+  app.addEventListener("input", function (e) { if (e.target.id === "look") { look = e.target.value; $(".pk").innerHTML = rowsOf(); } if (e.target.id === "name") opts.name = e.target.value; if (e.target.id === "code") wantCode = e.target.value.toUpperCase(); });
   app.addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.target.id === "code" || (e.target.id === "name" && wantCode))) join(); });
 
   /* ---------- the game ---------- */
   function ranked() { return G.players.slice().sort(function (a, b) { return b.score - a.score || a.name.localeCompare(b.name); }); }
-  function placeOf(p) { return 1 + G.players.filter(function (x) { return x.score > p.score; }).length; }
+  function placeOf(p) { return p.place; }
+  function many() { return G.mode === "multi"; }
+  function byId(id) { return G.players.filter(function (p) { return p.id === id; })[0]; }
   function mine() { return G.players.filter(function (p) { return p.id === G.me; })[0]; }
   /* you on the left; on the right whoever leads, or the one closest behind you */
   function rival() { var f = G.foe && G.players.filter(function (p) { return p.id === G.foe; })[0]; if (f) return f; var me = mine(), o = G.players.filter(function (p) { return p !== me; }); return o.sort(function (a, b) { return (b.hpWas > 0) - (a.hpWas > 0) || b.was - a.was || b.on - a.on || a.name.localeCompare(b.name); })[0]; }
-  function fighter(side, p, hp, score) { if (!p) return "<span></span>"; var t = '<span class="n">' + esc(p.name) + '</span><span class="m">' + money(p[score]) + "</span>"; return '<div class="gs ' + side + (p[hp] <= 34 ? " low" : "") + (p[hp] ? "" : " down") + '" style="--hp:' + p[hp] + '%">' + t + '<div class="top" aria-hidden="true">' + t + "</div></div>"; }
+  function fighter(side, p, hp, score) { if (!p) return "<span></span>"; var t = '<span class="n">' + esc(p.name) + '</span><span class="m">' + money(p[score]) + "</span>"; if (many()) t = t.replace('<span class="n">', '<span class="n"><i>' + (score === "was" ? p.wasPlace : p.place) + "</i>"); return '<div class="gs ' + side + (p[hp] <= 34 ? " low" : "") + (p[hp] ? "" : " down") + '" style="--hp:' + p[hp] + '%">' + t + '<div class="top" aria-hidden="true">' + t + "</div></div>"; }
   var drained = -1;
   function shoot() {
     if (drained === G.at) return; drained = G.at;
-    [["l", mine()], ["r", rival()]].forEach(function (x) { var el = $(".gs." + x[0]), p = x[1]; if (!el || !p) return; el.style.setProperty("--hp", p.hp + "%"); el.classList.toggle("low", p.hp <= 34); el.classList.toggle("down", !p.hp); if (p.hp < p.hpWas) el.classList.add("ouch"); [].forEach.call(el.querySelectorAll(".m"), function (m) { countUp(m, p.was, p.score, 900); }); });
+    [["l", mine()], ["r", rival()]].forEach(function (x) { var el = $(".gs." + x[0]), p = x[1]; if (!el || !p) return; el.style.setProperty("--hp", p.hp + "%"); el.classList.toggle("low", p.hp <= 34); el.classList.toggle("down", !p.hp); if (p.hp < p.hpWas) el.classList.add("ouch"); [].forEach.call(el.querySelectorAll(".n i"), function (i) { i.textContent = p.place; }); [].forEach.call(el.querySelectorAll(".m"), function (m) { countUp(m, p.was, p.score, 900); }); });
   }
 
   /* ---------- the film (battle3d/film.js): only on screens that can draw it ---------- */
   var film = null;
   function loadFilm() { return calm ? Promise.reject() : new Promise(function (f) { requestAnimationFrame(function () { setTimeout(f, 350); }); }).then(function () { return import("./battle3d/film.js"); }).then(function (m) { return m.prepare().then(function () { return (film = m); }); }); }
-  function idle() { var a = $(".art"); stage(false); document.body.classList.toggle("on-art", !!a); if (!a) return; if (film) film.idle(a); else loadFilm().then(function () { if (a.isConnected) film.idle(a); }).catch(function () { /* the plain sunset stays */ }); }
+  function idle() { var a = $(".art"); stage(false); document.body.classList.toggle("on-art", !!a); if (!a) return; var on = function () { if (G && G.phase === "lobby") lobbyStreet(); else street([]); film.idle(a); }; if (film) on(); else loadFilm().then(function () { if (a.isConnected) on(); }).catch(function () { /* the plain sunset stays */ }); }
+  /* multiplayer: the others in the street, up to four beside the one you face. How they stand follows their own answer */
+  var tagBox = null, others = [];
+  function street(list, how) {
+    others = list.filter(Boolean).slice(0, 4); if (!film) return;
+    film.gang(others.map(how || function (p) { return p.hpWas ? "idle" : "dead"; })).catch(function () { /* just the two of them then */ });
+  }
+  function crowd(live) { if (!many()) return street([]); street(G.line.filter(function (id) { return id !== G.foe; }).map(byId), live && function (p) { return !p.hpWas ? "dead" : !p.hp ? "down" : p.gain ? "up" : "hit"; }); }
+  function tagged(first) {
+    if (!film) return; if (tagBox) tagBox.remove(); tagBox = null; film.names(null); if (!first || !many()) return;
+    tagBox = document.createElement("div"); tagBox.className = "tags"; [first].concat(others).forEach(function (p) { var b = document.createElement("b"); b.textContent = p.name; b.hidden = true; tagBox.append(b); }); scene.append(tagBox);
+    film.names(function (at) { if (!tagBox) return; var w = innerWidth, h = innerHeight, used = []; [].forEach.call(tagBox.children, function (b, i) { var a = at[i], hide = !a || used.some(function (u) { return Math.abs(u[0] - a[0]) * w < 90 && Math.abs(u[1] - a[1]) * h < 26; }); b.hidden = hide; if (!hide) { used.push(a); b.style.transform = "translate(" + (a[0] * w).toFixed(1) + "px," + (a[1] * h).toFixed(1) + "px) translate(-50%,-100%)"; } }); });
+  }
+  function shotsFar(fire) { var at = others.map(function (p, i) { return p.gain && p.hpWas ? 0.62 + film.LAG[i] : 0; }).filter(Boolean); if (at.length) hit("far", at); }
+  function fallen() { var f = G.fell || [], r = G.fallen - f.length; return !f.length ? "" : (r > 0 ? f.join(", ") + " and " + r + " more" : f.length > 1 ? f.slice(0, -1).join(", ") + " and " + f[f.length - 1] : f[0]) + (G.fallen > 1 ? " are down" : " is down"); }
   /* one scene for the whole game: it plays behind the question, and when the sheet of answers drops it carries on into the shot */
   var scene = $("#stage");
   function stage(on) { document.body.classList.toggle("on-scene", on); if (!on) document.body.classList.remove("acting", "cut"); }
   function hurt() { var f = rival(); if (film) film.scars(1 - mine().hp / 100, f ? 1 - f.hp / 100 : 0); }
   function open(now) { var h = innerHeight, s = $(".sheet"); if (!film) return; if (document.body.classList.contains("acting")) { var r = Math.min(1, innerWidth / h / (innerWidth > h ? 2.39 : document.body.classList.contains("cut") ? 1.34 : 1.2)); film.frame((1 - r) / 2, r, now); } else if (s) { var from = ($(".duel").getBoundingClientRect().top + scrollY) / h; film.frame(from, Math.min(1, ($(".gap").getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(root).getPropertyValue($(".shown") ? "--gap-s" : "--gap")) * h / 100) / h) - from, now); } }
   function face(chain) {
-    stage(true); if (calm) return; var go = function () { hurt(); open(!chain); film.face(scene, chain); };
+    stage(true); if (calm) return; var go = function () { hurt(); crowd(); tagged(); open(!chain); film.face(scene, chain); };
     if (film) go(); else loadFilm().then(function () { if (G && $(".sheet") && !document.body.classList.contains("acting")) { chain = false; go(); } }).catch(function () { /* the plain sunset stays */ });
   }
   function acting(on) { document.body.classList.toggle("acting", on); if (!on) document.body.classList.remove("cut"); if (on) scrollTo(0, 0); open(); }
   addEventListener("resize", function () { if (document.body.classList.contains("on-scene")) open(); });
   function movie(title) { document.body.classList.add("cut"); acting(true); fx.innerHTML = '<div class="movie fin' + (film ? "" : " plain") + '"><h2>' + esc(title) + "</h2></div>"; }
   function shootout(done) {
-    var me = mine(), foe = rival(), took = G.shot === "took", f = film.TIMES[took ? "took" : "hit"], close = me.gain && foe.gain;
-    if (close) { fx.innerHTML = '<h2 class="call">' + esc(took ? foe.name + " was faster" : "You were faster") + "</h2>"; say($(".call").textContent); }
+    var me = mine(), foe = rival(), took = G.shot === "took", f = film.TIMES[took ? "took" : "hit"], close = me.gain && foe.gain, down = many() ? fallen() : "";
+    crowd(true); tagged(foe); shotsFar();
+    if (close || down) { fx.innerHTML = '<h2 class="call">' + esc(down || (took ? foe.name + " was faster" : "You were faster")) + "</h2>"; say($(".call").textContent); }
     hit("fire", { me: took, fire: f.fire, impact: f.impact }); after(f.fire * 1000, function () { flash("#ffe9c0"); }); after(f.impact * 1000, function () { shoot(); if (took) splatter(); });
     film.shootout(scene, took ? "took" : "hit", done);
   }
@@ -110,13 +151,13 @@
   var filmed = -1;
   function finisher(win, lose, done) {
     filmed = G.phase === "reveal" ? G.at : -1;
-    var lost = lose === mine(), title = lost ? "You bit the dust" : win === mine() ? "You got " + lose.name : win.name + " got " + lose.name, end = function () { fx.textContent = ""; done(); }; if (film) film.scars(0, 0); say(lose.name + " is down");
+    var lost = lose === mine(), title = lost ? "You bit the dust" : win === mine() ? "You got " + lose.name : win.name + " got " + lose.name, end = function () { fx.textContent = ""; done(); }; if (film) { film.scars(0, 0); if (G.phase === "reveal") crowd(true); else street(many() ? ranked().filter(function (p) { return p !== win && p !== lose; }).slice(0, 4) : [], function (p) { return p.hp ? "idle" : "dead"; }); tagged(); if (G.phase === "reveal") shotsFar(); } say(lose.name + " is down");
     movie(title); var f = film && film.TIMES[lost ? "lost" : "won"];
     if (!film) { $("h2", fx).style.animationDelay = "0s"; hit(lost ? "wrong" : "right"); return after(2200, end); }
     hit("finish", { me: lost, fire: f.fire, impact: f.impact, knees: f.knees, thud: f.thud, spin: (lost ? f.sheath[1] : f.sheath[0]) - 0.42 });
     after(f.fire * 1000, function () { flash("#ffe9c0"); }); after(f.impact * 1000, shoot); film.finish(scene, !lost, end);
   }
-  function quiet() { cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = []; root.style.setProperty("--heat", 0); root.classList.remove("hot"); fx.textContent = ""; if (film) film.stop(); }
+  function quiet() { cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = []; root.style.setProperty("--heat", 0); root.classList.remove("hot"); fx.textContent = ""; tagged(); if (film) film.stop(); }
   var money = function (n) { return "$" + n; };
   function flash(c) { if (calm) return; var i = document.createElement("i"); i.style.background = c; fx.append(i); setTimeout(function () { i.remove(); }, 700); }
   /* shot: blood across the edges of the screen, thinning out in the middle so the answer stays readable */
@@ -133,11 +174,10 @@
   /* the scores before this question first; then points land and players slide past each other */
   function board(ol) {
     var list = ranked().slice(0, 5), me = mine(), max = Math.max(1, ranked()[0].score); if (list.indexOf(me) < 0) list.push(me);
-    var place = function (p, k) { return 1 + G.players.filter(function (x) { return x[k] > p[k]; }).length; };
-    ol.innerHTML = list.slice().sort(function (a, b) { return b.was - a.was || a.name.localeCompare(b.name); }).map(function (p) { return '<li data-id="' + p.id + '" class="' + (p.id === G.me ? "me" : "") + (p.on ? "" : " off") + '" style="--w:' + p.was / max * 100 + '%"><span class="p">' + place(p, "was") + '</span><span class="n">' + esc(p.name) + '</span><span class="t"><i></i><u></u><span class="hp' + (p.hp <= 34 ? " low" : "") + '"><s style="--hp:' + p.hpWas + '%"></s></span></span><span class="s">' + money(p.was) + "</span></li>"; }).join("");
+    ol.innerHTML = list.slice().sort(function (a, b) { return b.was - a.was || a.name.localeCompare(b.name); }).map(function (p) { return '<li data-id="' + p.id + '" class="' + (p.id === G.me ? "me" : "") + (p.on ? "" : " off") + '" style="--w:' + p.was / max * 100 + '%"><span class="p">' + p.wasPlace + '</span><span class="n">' + esc(p.name) + '</span><span class="t"><i></i><u></u><span class="hp' + (p.hp <= 34 ? " low" : "") + '"><s style="--hp:' + p.hpWas + '%"></s></span></span><span class="s">' + money(p.was) + "</span></li>"; }).join("");
     after(calm ? 0 : 900, function () {
       var rows = {}, y = {}; [].forEach.call(ol.children, function (li) { rows[li.dataset.id] = li; y[li.dataset.id] = li.offsetTop; });
-      list.forEach(function (p) { var li = rows[p.id]; ol.append(li); li.style.setProperty("--w", p.score / max * 100 + "%"); $(".p", li).textContent = place(p, "score"); $(".hp s", li).style.setProperty("--hp", p.hp + "%"); li.classList.toggle("down", !p.hp); $("u", li).textContent = p.gain ? "+" + money(p.gain) : ""; $(".t", li).classList.toggle("full", p.score / max > 0.9); countUp($(".s", li), p.was, p.score, 700); });
+      list.forEach(function (p) { var li = rows[p.id]; ol.append(li); li.style.setProperty("--w", p.score / max * 100 + "%"); $(".p", li).textContent = p.place; $(".hp s", li).style.setProperty("--hp", p.hp + "%"); li.classList.toggle("down", !p.hp); $("u", li).textContent = p.gain ? "+" + money(p.gain) : ""; $(".t", li).classList.toggle("full", p.score / max > 0.9); countUp($(".s", li), p.was, p.score, 700); });
       if (list.some(function (p) { return rows[p.id].offsetTop < y[p.id]; })) hit("pass");
       if (!calm) list.forEach(function (p) { var li = rows[p.id], d = y[p.id] - li.offsetTop; if (!d) return; li.style.zIndex = d > 0 ? 2 : 1; li.animate([{ transform: "translateY(" + d + "px)" }, { transform: "translateY(" + d + "px) scale(" + (d > 0 ? 1.04 : 0.97) + ")", offset: 0.2 }, { transform: "none" }], { duration: 750, easing: "cubic-bezier(.3,.9,.3,1)" }); });
     });
@@ -154,16 +194,20 @@
     var hostName = (G.players.filter(function (p) { return p.host; })[0] || {}).name || "the host";
     if (sig !== "lobby") {
       sig = "lobby"; loadMath();
-      app.innerHTML = '<div class="split lob"><div class="art"><h1>Class battle</h1></div><div class="side"><div class="join"><div><b>' + G.code + "</b><small>" + esc(location.host) + '/battle</small></div><div class="qr"></div></div><p class="wait">' + esc(G.subjects.join(", ")) + " · " + G.n + " questions · " + G.secs + ' s</p><ul class="who"></ul><div class="act"></div></div></div>'; idle();
+      app.innerHTML = '<div class="split lob"><div class="art"><h1>Class battle</h1></div><div class="side"><div class="join"><div><b>' + G.code + "</b><small>" + esc(location.host) + '/battle</small></div><div class="qr"></div></div><p class="wait">' + esc(G.subjects.join(", ")) + " · " + G.n + " questions · " + G.secs + " s</p>" + (many() ? '<p class="wait num" id="num"></p>' : "") + '<ul class="who' + (many() ? " many" : "") + '"></ul><div class="act"></div></div></div>'; idle();
       import("./viewers/qr.js").then(function (m) { var q = $(".qr"); if (q) q.innerHTML = m.svg(location.origin + "/battle?c=" + G.code); }).catch(function () { var q = $(".qr"); if (q) q.remove(); });
     }
     if (was && G.players.length > was.players.length) hit("join");
+    if (!was || was.players.length !== G.players.length) lobbyStreet();
+    var num = $("#num"); if (num) num.textContent = G.players.length + " of " + G.seats;
     var ul = $(".who"), ids = {};
     G.players.forEach(function (p) { ids[p.id] = 1; var li = ul.querySelector('[data-id="' + p.id + '"]'); if (!li) { li = document.createElement("li"); li.dataset.id = p.id; li.innerHTML = "<b>" + esc(p.name) + "</b>"; ul.append(li); } li.className = (p.id === G.me ? "me" : "") + (p.on ? "" : " off"); });
     [].slice.call(ul.children).forEach(function (li) { if (!ids[li.dataset.id]) li.remove(); });
-    var a = G.players.length < 2 ? '<p class="wait">Waiting for a rival</p>' : G.host ? go("start", "Start") : '<p class="wait">Waiting for ' + esc(hostName) + "</p>";
+    var a = G.players.length < 2 ? '<p class="wait">' + (many() ? "Waiting for players" : "Waiting for a rival") + "</p>" : G.host ? go("start", "Start") : '<p class="wait">Waiting for ' + esc(hostName) + "</p>";
     if ($(".act").dataset.v !== a) { $(".act").dataset.v = a; $(".act").innerHTML = a; }
   }
+  /* everyone who joined, standing in the street */
+  function lobbyStreet() { street(many() ? G.players.slice(2) : [], function () { return "idle"; }); }
   function count() {
     if (sig === "count") return; sig = "count";
     stage(false); app.innerHTML = '<div class="clash"></div>'; var box = $(".clash");
@@ -172,13 +216,15 @@
       after(Math.max(0, wait), function () { while (box.children.length > 1) box.firstChild.remove(); box.insertAdjacentHTML("beforeend", '<b style="--c:var(' + s[2] + ')"' + (s[0] > 0 ? "" : ' class="word"') + "><span>" + s[0] + "</span></b>"); say(s[0]); if (s[0] > 0) hit("count"); else hit("go"); });
     });
   }
+  /* in a full class only the number of answers comes while they are thinking */
+  function counted(t) { if (!G || G.phase !== "ask" || G.at !== t[0]) return; var more = t[1] > G.in; G.in = t[1]; G.of = t[2]; var c = $("#cnt"); if (c) c.textContent = G.in + " of " + G.of + " in"; if (more) hit("other"); }
   function options() {
     var q = G.q; return '<div class="opts" role="group" aria-label="Answers">' + q.opts.map(function (o, i) { return '<button type="button" class="opt' + (i === q.pick ? " on" : "") + '" style="--i:' + i + '" data-o="' + i + '"' + (G.phase === "reveal" || q.pick >= 0 ? " disabled" : "") + '><div class="in"><b>' + LET[i] + "</b><span>" + o + "</span><em></em></div></button>"; }).join("") + "</div>";
   }
   function question(was) {
     var q = G.q, shown = G.phase === "reveal", key = G.phase + G.at + ":" + q.pick;
-    var on = G.players.filter(function (p) { return p.on; }), n = on.filter(function (p) { return p.done; }).length, count = n + " of " + on.length + " in";
-    if (sig === key) { if (!shown) { if ($("#cnt").textContent !== count) { if (was && was.at === G.at && n > was.players.filter(function (p) { return p.on && p.done; }).length) hit("other"); $("#cnt").textContent = count; } if (!$(".gs.r") && rival()) $(".duel").lastChild.outerHTML = fighter("r", rival(), "hpWas", "was"); } else paintHost(); return; }
+    var count = G.in + " of " + G.of + " in";
+    if (sig === key) { if (!shown) { if ($("#cnt").textContent !== count) { if (was && was.at === G.at && G.in > was.in) hit("other"); $("#cnt").textContent = count; } if (!$(".gs.r") && rival()) $(".duel").lastChild.outerHTML = fighter("r", rival(), "hpWas", "was"); } else paintHost(); return; }
     var before = sig, same = before.indexOf("ask" + G.at + ":") === 0; sig = key;
     app.innerHTML = '<div class="ask' + (same ? " still" : "") + (q.pick >= 0 && !shown ? " picked" : "") + '"><div class="duel">' + fighter("l", mine(), "hpWas", "was") + '<div class="clock"><b></b></div>' + fighter("r", rival(), "hpWas", "was") + '</div><div class="gap"></div><div class="sheet"><div class="bar"><i></i></div><div class="meta"><span>' + (G.at + 1) + " of " + G.n + " · " + esc(q.src) + '</span><span id="cnt">' + (shown ? "" : count) + '</span></div><div class="q">' + (G.double ? '<b class="dbl">Final question ×2</b>' : "") + "<div>" + q.q + '</div></div><div id="after"></div>' + options() + "</div></div>";
     typeset();
@@ -189,7 +235,7 @@
         fx.textContent = ""; var me = mine(), ko = me.hpWas && !me.hp, got = rv && rv.hpWas && !rv.hp;
         if (rv && got && !ko) finisher(me, rv, reveal); else if (rv && ko && !got) finisher(rv, me, reveal); else if (film && rv && G.shot) shootout(function () { fx.textContent = ""; reveal(true); }); else reveal();
       };
-      hit("drum"); if (film) { hurtWas(); acting(true); film.standoff(scene, next); } else after(900, next);
+      hit("drum"); if (film) { hurtWas(); crowd(); tagged(rv); acting(true); film.standoff(scene, next); } else after(900, next);
     } else { drained = -1; reveal(); }
   }
   function hurtWas() { var f = rival(); film.scars(1 - mine().hpWas / 100, f ? 1 - f.hpWas / 100 : 0); }
@@ -199,9 +245,10 @@
     [].forEach.call(app.querySelectorAll(".opt"), function (b, i) { b.classList.remove("on"); if (i === q.a) b.classList.add("ok"); else if (i === q.pick) b.classList.add("bad"); $("em", b).textContent = q.counts[i] || ""; });
     shot = shot === true; shoot(); hit(good ? "right" : "wrong", shot || filmed === G.at); if (!good && !shot) splatter(); if (!shot) jolt(); acting(false); face(shot);
     var word = good ? "+" + money(me.gain) : q.pick >= 0 ? "Missed" : "Too slow"; say(good ? "Right, " + me.gain + " points" : word);
-    $("#after").innerHTML = '<div class="said' + (good ? "" : " no") + '"><b>' + word + (me.streak > 1 ? "<i>" + me.streak + " in a row</i>" : "") + '</b><span id="host"></span></div><ol class="board"></ol><p class="why">' + (q.why ? q.why + " " : "") + '<a href="' + esc(q.href) + '" target="_blank" rel="noopener">Open lesson</a></p>';
+    $("#after").innerHTML = '<div class="said' + (good ? "" : " no") + '"><b>' + word + (me.streak > 1 ? "<i>" + me.streak + " in a row</i>" : "") + (many() ? '<i class="pl">' + nth(me.place) + "</i>" : "") + '</b><span id="host"></span></div><ol class="board"></ol><p class="why">' + (q.why ? q.why + " " : "") + (q.href ? '<a href="' + esc(q.href) + '" target="_blank" rel="noopener">Open lesson</a>' : "") + "</p>";
     paintHost(); typeset(); board($(".board")); scrollTo(0, 0);
   }
+  function nth(n) { var t = n % 100; return n + (t > 10 && t < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"); }
   function paintHost() { var h = $("#host"), t = G.at === G.n - 1 ? "Results" : "Next question"; if (h && !!h.firstChild !== G.host) h.innerHTML = G.host ? '<button type="button" class="go next" data-do="next" title="' + t + '" aria-label="' + t + '">' + ARROW + "</button>" : ""; }
   function end(was) {
     var again = G.host && G.players.length > 1 ? go("start", "Play again") : "";
@@ -261,12 +308,16 @@
   app.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return; var d = b.dataset;
     if (d.o) return choose(+d.o);
-    if (d.s) { var i = opts.subjects.indexOf(d.s); if (i > -1) opts.subjects.splice(i, 1); else opts.subjects.push(d.s); return home(); }
+    if (d.m) { opts.mode = d.m; return home(); }
+    if (d.s) { var L = lesson(d.s); setPick(L, chosen(L).length ? [] : L.chapters.map(function (c) { return c.id; })); return home(); }
+    if (d.x) { openL = openL === d.x ? "" : d.x; return home(); }
+    if (d.ch) { var l2 = lesson(d.l), ids = chosen(l2).map(function (c) { return c.id; }), k = ids.indexOf(d.ch); if (k > -1) ids.splice(k, 1); else ids.push(d.ch); setPick(l2, ids); return home(); }
+    if (d.g) { var L3 = found().filter(function (l) { return l.project.id === d.g; }), full = L3.every(function (l) { return chosen(l).length === l.chapters.length; }); L3.forEach(function (l) { setPick(l, full ? [] : l.chapters.map(function (c) { return c.id; })); }); return home(); }
     if (d.n) { opts.n = +d.n; return home(); }
     if (d.t) { opts.secs = +d.t; return home(); }
     if (d.tab) { tab = d.tab; err = ""; return home(); }
     if (d.do === "join") return join();
-    if (d.do === "create") { if (!needName()) enter({ do: "create", subjects: opts.subjects, n: opts.n, secs: opts.secs, name: opts.name }); return; }
+    if (d.do === "create") { if (!needName()) enter({ do: "create", mode: opts.mode, lessons: info.lessons.filter(function (l) { return opts.pick[l.id]; }).map(function (l) { return { id: l.id, ch: chosen(l).map(function (c) { return c.id; }) }; }), n: opts.n, secs: opts.secs, name: opts.name }); return; }
     if (d.do === "start") return act("start");
     if (d.do === "next") return act("next", { at: G.at });
   });
@@ -284,7 +335,8 @@
 
   if (seat && wantCode && seat.c !== wantCode) seat = null;
   fetch("/api/battle").then(function (r) { return r.json(); }).then(function (j) {
-    info = j; opts.subjects = opts.subjects.filter(function (s) { return j.subjects.some(function (x) { return x.id === s; }); });
+    info = j; var kept = opts.pick, one = asked.get("lesson"); opts.pick = {}; j.lessons.forEach(function (l) { if (one ? l.id === one : kept[l.id]) { opts.pick[l.id] = one ? true : kept[l.id]; if (!chosen(l).length) delete opts.pick[l.id]; } });
+    if (one) { if (opts.pick[one]) openL = one; else if (j.signed) err = "That lesson has no quiz yet."; } if (j.counts.indexOf(opts.n) < 0) opts.n = 10; if (asked.has("lesson")) { seat = null; history.replaceState(null, "", location.pathname); }
     if (seat) connect(); else home();
   }).catch(function () { app.innerHTML = '<p class="wait">No connection.</p>'; });
 })();

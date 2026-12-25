@@ -1,0 +1,2598 @@
+{
+ "format": "spacebar-lesson",
+ "v": 1,
+ "title": "Who Owns the Sky?",
+ "course": "Space Operation and Satellite Regulation",
+ "label": "Fast Track · Foundation and Session 1",
+ "intro": [
+  {
+   "type": "paragraph",
+   "id": "bgtq8bhjt",
+   "look": "lede",
+   "text": "Hi. Thousands of satellites fly over Cambodia every day without asking permission, and that's perfectly legal. This course is about why: the rules, the radio lanes, the mission control rooms and the money behind every satellite. No law or economics background needed. We start with a tour of the space sector, then the 1967 treaty that still runs space today."
+  },
+  {
+   "type": "html",
+   "id": "bgtq8cnmq",
+   "html": "<div class=\"legend\" aria-label=\"How to read the boxes\">\n    <span class=\"chip dash\">Think of it like…</span>\n    <span class=\"chip real\">Real world</span>\n    <span class=\"chip thick\">Key idea</span>\n    <span class=\"chip inv\">Careful</span>\n  </div>"
+  },
+  {
+   "type": "paragraph",
+   "id": "bgtq8doea",
+   "look": "small",
+   "text": "<b>Pictures come from your slides,</b> and each caption gives the slide number. Tap any picture to see it larger."
+  },
+  {
+   "type": "box",
+   "id": "bgtq8fv0d",
+   "kind": "key",
+   "label": "The plan",
+   "blocks": [
+    {
+     "type": "list",
+     "id": "bgtq8ewqb",
+     "items": [
+      "<b>Chapter 1</b>: what the course covers, its eight modules, the road-traffic analogy it uses everywhere, and how it's graded.",
+      "<b>Chapter 2</b>: the space sector from the Sun down to today's satellite businesses, and why all that growth needs rules.",
+      "<b>Chapter 3</b>: Session 1, the birth of space law in the Cold War and the 1967 Outer Space Treaty, article by article."
+     ]
+    }
+   ]
+  }
+ ],
+ "chapters": [
+  {
+   "id": "ch1",
+   "num": "Chapter 1",
+   "title": "The Course in One Page",
+   "refs": [
+    "Course introduction",
+    "Intro slides · s.1–23"
+   ],
+   "blocks": [
+    {
+     "type": "section",
+     "id": "bgtq8kj82",
+     "anchor": "c1-what",
+     "title": "1.1 What this course is",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "bgtq8gske",
+       "text": "A 30-hour seminar for Year 4 space students: <b>20 sessions of 90 minutes</b>, with no hardware labs. Each session is about <b>55 minutes of lecture</b> and <b>35 minutes of team workshop</b>: case debates, budgets and startup pitches."
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtq8hzi2",
+       "text": "It's written for engineers with <b>no background in law, international relations or economics</b>. By the end you should be able to:"
+      },
+      {
+       "type": "list",
+       "id": "bgtq8izqa",
+       "items": [
+        "Explain the <b>UN space treaties</b> in plain words: national responsibility, registration and liability.",
+        "Describe how the <b>ITU</b> hands out radio frequencies and orbital slots, and the steps to coordinate them.",
+        "Follow how a satellite is flown: <b>TT&amp;C</b> (telemetry, tracking and command), mission control and rented cloud ground stations (<b>GSaaS</b>).",
+        "Compare the business models of <b>satellite communications</b>, <b>Earth observation</b> and <b>positioning, navigation and timing</b> (PNT).",
+        "Weigh budgets, licences, <b>space insurance</b> and <b>debris</b> rules.",
+        "Spot realistic ways for <b>startups, small businesses and developing countries</b> like Cambodia to join the space economy."
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtq8je2g",
+       "items": [
+        "Course introduction · §1–2",
+        "Intro slides · s.2"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtq8pel0",
+     "anchor": "c1-map",
+     "title": "1.2 Eight modules, twenty sessions",
+     "blocks": [
+      {
+       "type": "table",
+       "id": "bgtq8m1he",
+       "head": [
+        "Sessions",
+        "Module",
+        "The question it answers"
+       ],
+       "rows": [
+        [
+         "1–3",
+         "<b>International space law and UN treaties</b>",
+         "Who owns space? Who rescues, who pays for a crash, and why does every satellite need a \"licence plate\" at the UN? Real disputes and Moon mining."
+        ],
+        [
+         "4–5",
+         "<b>ITU structure and Radio Regulations</b>",
+         "Who stops radio signals from jamming each other, and which satellite services exist (TV, internet, mobile, weather, satellite control)?"
+        ],
+        [
+         "6–8",
+         "<b>Spectrum, filings and orbital slots</b>",
+         "How do you get international permission to transmit (advance notice → coordination → registration, with a 7-year deadline)? Who gets the crowded GEO parking spots?"
+        ],
+        [
+         "9–11",
+         "<b>Interference and space economics</b>",
+         "What is radio interference and why is spectrum worth money? How do the three big satellite businesses make money?"
+        ],
+        [
+         "12–13",
+         "<b>TT&amp;C operations and money</b>",
+         "How does mission control fly a satellite, from launch (LEOP) to daily work? Where does a mission's budget go?"
+        ],
+        [
+         "14–15",
+         "<b>Ground segment and startups</b>",
+         "How do small teams rent antennas by the minute? How do space startups raise money?"
+        ],
+        [
+         "16–18",
+         "<b>Debris, developing countries, small businesses</b>",
+         "How do we keep orbits clean? How can countries \"leapfrog\" with satellites, and how can a small company join without owning one?"
+        ],
+        [
+         "19–20",
+         "<b>Licensing, insurance, capstone</b>",
+         "How does a government license a launch, and what does space insurance cover? Then your team's pitch."
+        ]
+       ]
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtq8njqg",
+       "text": "The reading list is eight free books and reports, including the <b>UN's space treaties</b>, the <b>ITU Handbook on Small Satellites</b>, the <b>ITU Radio Regulations</b>, the <b>NASA Systems Engineering Handbook</b>, and the open-access textbook <i>Space Business</i>. They're listed in the course introduction under Course materials."
+      },
+      {
+       "type": "refs",
+       "id": "bgtq8oarm",
+       "items": [
+        "Course introduction · §3",
+        "Intro slides · s.3–22"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtq8vhzh",
+     "anchor": "c1-road",
+     "title": "1.3 The road-traffic analogy",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "bgtq8q2yu",
+       "text": "The whole course hangs its ideas on one picture: <b>driving a car on a highway</b>."
+      },
+      {
+       "type": "table",
+       "id": "bgtq8rzxy",
+       "head": [
+        "In space",
+        "On the road"
+       ],
+       "rows": [
+        [
+         "<b>UN space treaties</b>",
+         "International traffic conventions: the basic rights of passage for all drivers"
+        ],
+        [
+         "<b>National space licensing</b>",
+         "Driver's licence, safety inspection and vehicle registration"
+        ],
+        [
+         "<b>ITU spectrum filing</b>",
+         "Reserving highway lanes so radio \"traffic\" doesn't collide"
+        ],
+        [
+         "<b>Space insurance</b>",
+         "Car insurance for liability and damage"
+        ],
+        [
+         "<b>Debris mitigation</b>",
+         "Road-safety laws that make you tow away a broken-down car"
+        ]
+       ]
+      },
+      {
+       "type": "box",
+       "id": "bgtq8tb6w",
+       "kind": "analogy",
+       "label": "Think of it like…",
+       "blocks": [
+        {
+         "type": "paragraph",
+         "id": "bgtq8s7ij",
+         "text": "When a rule seems abstract, ask \"what's the road version?\". A satellite with no national licence is a car with no plates. Two satellites on the same frequency are two cars in one lane."
+        }
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtq8uhcn",
+       "items": [
+        "Course introduction · §4",
+        "Session 1 · s.12"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtq9112t",
+     "anchor": "c1-grade",
+     "title": "1.4 How you're graded",
+     "blocks": [
+      {
+       "type": "numbers",
+       "id": "bgtq8wvg8",
+       "items": [
+        {
+         "value": "30%",
+         "label": "Four team worksheets"
+        },
+        {
+         "value": "30%",
+         "label": "Mid-course quiz"
+        },
+        {
+         "value": "40%",
+         "label": "Capstone pitch"
+        }
+       ],
+       "style": "max-width:36rem"
+      },
+      {
+       "type": "list",
+       "id": "bgtq8xt02",
+       "items": [
+        "<b>Worksheets</b>: four one-page team worksheets done in class workshops.",
+        "<b>Mid-course quiz</b> after Session 11: multiple choice and short answers on space governance, ITU rules and space economics. It tests <b>concepts, not article numbers</b>.",
+        "<b>Capstone</b> in Session 20: a 10-minute team pitch plus 5 minutes of questions, on a case the lecturer assigns. It must cover four pillars: a real <b>market and customer</b>, a realistic <b>budget</b>, the <b>licences and ITU permits</b>, and an <b>end-of-life debris plan</b>."
+       ]
+      },
+      {
+       "type": "box",
+       "id": "bgtq8zfap",
+       "kind": "key",
+       "label": "Key idea",
+       "blocks": [
+        {
+         "type": "paragraph",
+         "id": "bgtq8yp7k",
+         "text": "The capstone pillars are the course in miniature: a satellite business only works if it makes money, is legal, has radio rights and cleans up after itself. Keep a note of each session's rule under one of the four."
+        }
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtq901m6",
+       "items": [
+        "Course introduction · §4",
+        "Intro slides · s.22–23"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "recap",
+     "id": "bgtq93rdz",
+     "title": "Chapter 1 recap",
+     "blocks": [
+      {
+       "type": "list",
+       "id": "bgtq92beo",
+       "items": [
+        "20 sessions × 90 min: about 55 min lecture, 35 min workshop. No labs.",
+        "Eight modules: law, ITU, spectrum and slots, interference and economics, operations and money, ground and startups, debris and developing countries, licensing and insurance.",
+        "The road analogy: treaties = traffic conventions, licence = driver's licence, ITU filing = reserved lanes, insurance = car insurance, debris rules = towing broken cars.",
+        "Grades: 30% worksheets, 30% quiz after Session 11, 40% capstone pitch (market, budget, permits, debris plan)."
+       ]
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "id": "bgtq949od",
+     "level": 3,
+     "text": "Check yourself: Chapter 1",
+     "anchor": "quiz1",
+     "menu": "Check yourself"
+    },
+    {
+     "type": "quiz",
+     "id": "bgtq95usl",
+     "quiz": "1"
+    }
+   ],
+   "menu": "1 · The course in one page"
+  },
+  {
+   "id": "ch2",
+   "num": "Chapter 2",
+   "title": "Overview of the Space Sector",
+   "refs": [
+    "Overview · s.1–15"
+   ],
+   "blocks": [
+    {
+     "type": "paragraph",
+     "id": "bgtq967yw",
+     "text": "Before the rules, the playing field. This lecture goes from the Sun down to the business of satellites, in four parts: the Sun and planets, why orbits work around Earth, the Moon and Mars, and how space technology got here."
+    },
+    {
+     "type": "section",
+     "id": "bgtq9dg7l",
+     "anchor": "c2-sun",
+     "title": "2.1 The Sun and the planets",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "bgtq97psr",
+       "text": "The <b>Sun holds 99.86% of the Solar System's mass</b>. Its gravity keeps the eight planets in stable orbits: four rocky inner planets and four outer gas and ice giants. For space engineering it matters in three ways:"
+      },
+      {
+       "type": "list",
+       "id": "bgtq983k9",
+       "items": [
+        "<b>Energy</b>: it powers spacecraft solar panels across the inner Solar System.",
+        "<b>Space weather</b>: solar flares and the solar wind disturb satellite electronics and GPS signals.",
+        "<b>Only Earth</b> naturally supports human life: liquid water, an oxygen atmosphere and mild temperatures. Mars is the closest future candidate, with life-support habitats."
+       ]
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtq99j7s",
+       "text": "The other planets teach and protect us. <b>Jupiter</b>, 318 times heavier than Earth, captures or flings away many comets. Engineers also use Jupiter and Saturn for <b>gravity assists</b>: fly close and borrow their speed to reach deep space with less fuel. <b>Venus</b> (465°C under thick CO₂) is a warning about runaway greenhouse gases. <b>Mars</b> lost its magnetic shield, and the solar wind stripped away its air and oceans."
+      },
+      {
+       "type": "box",
+       "id": "bgtq9b4cf",
+       "kind": "warn",
+       "label": "Careful",
+       "blocks": [
+        {
+         "type": "paragraph",
+         "id": "bgtq9adiw",
+         "text": "Jupiter as Earth's \"cosmic vacuum cleaner\" is a popular idea, but scientists debate it: Jupiter's gravity also throws some comets <i>towards</i> the inner planets. Treat it as \"Jupiter strongly shapes where comets go\", not as a guaranteed shield."
+        }
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtq9ciuz",
+       "items": [
+        "Overview · s.3–4"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtq9hthh",
+     "anchor": "c2-earth",
+     "title": "2.2 Why satellites work around Earth",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "bgtq9eu4u",
+       "text": "Four features of our planet make space technology possible:"
+      },
+      {
+       "type": "table",
+       "id": "bgtq9fzqe",
+       "head": [
+        "Feature",
+        "Why it matters"
+       ],
+       "rows": [
+        [
+         "<b>Gravity well</b>",
+         "At the right speed (about 7.8 km/s in low orbit) a satellite falls around Earth forever, without fuel."
+        ],
+        [
+         "<b>24-hour rotation</b>",
+         "At 35,786 km an orbit takes exactly one day, so a satellite there hovers over one spot: geostationary orbit."
+        ],
+        [
+         "<b>Magnetosphere</b>",
+         "Earth's magnetic shield blocks much of the Sun's harmful radiation."
+        ],
+        [
+         "<b>Radio windows</b>",
+         "The atmosphere lets microwave and optical signals through, so satellites can talk to the ground."
+        ]
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtq9gq81",
+       "items": [
+        "Overview · s.5"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtq9pv9f",
+     "anchor": "c2-orbits",
+     "title": "2.3 Three orbits, three jobs",
+     "blocks": [
+      {
+       "type": "table",
+       "id": "bgtq9inhd",
+       "head": [
+        "Orbit",
+        "Altitude",
+        "Typical jobs"
+       ],
+       "rows": [
+        [
+         "<b>LEO</b>, low Earth orbit",
+         "300–2,000 km",
+         "Earth imaging, weather, low-latency broadband (Starlink)"
+        ],
+        [
+         "<b>MEO</b>, medium Earth orbit",
+         "2,000–35,786 km",
+         "Navigation: GPS, Galileo, BeiDou"
+        ],
+        [
+         "<b>GEO</b>, geostationary",
+         "35,786 km",
+         "TV broadcasting, fixed telecom, weather watch"
+        ]
+       ]
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtq9jaz2",
+       "text": "The slide's rule of thumb: <b>lower orbits give sharper photos, higher orbits cover wider continents</b>. Here is why, in numbers."
+      },
+      {
+       "type": "demo",
+       "id": "bgtq9k3of",
+       "anchor": "lab-orb",
+       "label": "Try it",
+       "title": "Pick an orbit",
+       "html": "      <div class=\"row\"><label class=\"ctl\" for=\"or-h\">Altitude</label><input type=\"range\" id=\"or-h\" min=\"0\" max=\"1000\" step=\"1\" value=\"200\" style=\"width:min(420px,100%)\"><b class=\"mono\" id=\"or-v\"></b></div>\n      <div class=\"row\" id=\"or-pre\"></div>\n      <div class=\"svgwrap\" id=\"or-svg\"></div>\n      <div class=\"kpis\" id=\"or-kpis\"></div>\n      <div class=\"msg\" id=\"or-msg\" aria-live=\"polite\"></div>",
+       "js": "  if(!$(\"or-h\"))return;\n  var MU=398600,RE=6371,C=299792,HMIN=200,HMAX=40000;\n  function hOf(t){return HMIN*Math.pow(HMAX/HMIN,t/1000);}\n  function tOf(h){return Math.round(Math.log(h/HMIN)/Math.log(HMAX/HMIN)*1000);}\n  var PRE=[[\"ISS\",408],[\"Starlink\",550],[\"Landsat\",705],[\"GPS\",20200],[\"GEO\",35786]];\n  $(\"or-pre\").innerHTML=PRE.map(function(p,i){return'<button class=\"btn sm\" type=\"button\" data-i=\"'+i+'\">'+p[0]+' · '+fmtN(p[1])+' km</button>';}).join(\"\");\n  var fixed=null;\n  function draw(){\n    var h=fixed!==null?fixed:Math.round(hOf(+$(\"or-h\").value)),r=RE+h,v=Math.sqrt(MU/r),T=2*Math.PI*Math.sqrt(r*r*r/MU),cov=(1-RE/r)/2,rt=2*h/C*1000;\n    var kind=h<2000?\"LEO\":h<35700?\"MEO\":h<=35900?\"GEO\":\"Beyond GEO\";\n    $(\"or-v\").textContent=fmtN(h)+\" km\";\n    $(\"or-pre\").querySelectorAll(\"button\").forEach(function(b){b.classList.toggle(\"on\",PRE[+b.dataset.i][1]===h);});\n    var W=360,CX=W/2,maxR=Math.max(r,RE*1.35),s=(CX-14)/maxR,ER=RE*s,OR=r*s,ang=Math.acos(RE/r);\n    var g='<svg class=\"chart\" viewBox=\"0 0 '+W+' '+W+'\" style=\"max-width:400px\" role=\"img\" aria-label=\"The Earth to scale with the orbit and the part of the Earth the satellite can see\">';\n    g+='<circle cx=\"'+CX+'\" cy=\"'+CX+'\" r=\"'+ER.toFixed(1)+'\" fill=\"var(--surface-2)\" stroke=\"var(--ink)\" stroke-width=\"1.5\"/>';\n    var a1=-Math.PI/2-ang,a2=-Math.PI/2+ang;\n    g+='<path d=\"M'+(CX+ER*Math.cos(a1)).toFixed(1)+' '+(CX+ER*Math.sin(a1)).toFixed(1)+' A'+ER.toFixed(1)+' '+ER.toFixed(1)+' 0 0 1 '+(CX+ER*Math.cos(a2)).toFixed(1)+' '+(CX+ER*Math.sin(a2)).toFixed(1)+'\" fill=\"none\" stroke=\"var(--ink)\" stroke-width=\"5\"/>';\n    g+='<circle cx=\"'+CX+'\" cy=\"'+CX+'\" r=\"'+OR.toFixed(1)+'\" fill=\"none\" stroke=\"var(--ink)\" stroke-dasharray=\"4 3\"/>';\n    var sy=CX-OR;\n    g+='<line x1=\"'+CX+'\" y1=\"'+sy.toFixed(1)+'\" x2=\"'+(CX+ER*Math.cos(a1)).toFixed(1)+'\" y2=\"'+(CX+ER*Math.sin(a1)).toFixed(1)+'\" stroke=\"var(--muted)\"/><line x1=\"'+CX+'\" y1=\"'+sy.toFixed(1)+'\" x2=\"'+(CX+ER*Math.cos(a2)).toFixed(1)+'\" y2=\"'+(CX+ER*Math.sin(a2)).toFixed(1)+'\" stroke=\"var(--muted)\"/>';\n    g+='<rect x=\"'+(CX-5)+'\" y=\"'+(sy-4).toFixed(1)+'\" width=\"10\" height=\"8\" fill=\"var(--ink)\"/>';\n    g+='<text x=\"'+CX+'\" y=\"'+(CX+4)+'\" font-size=\"12\" text-anchor=\"middle\" fill=\"var(--ink)\">Earth</text>';\n    g+='<text x=\"8\" y=\"'+(W-8)+'\" font-size=\"10.5\" fill=\"var(--muted)\">To scale, zoomed to the orbit. Thick arc: the part of the Earth it can see.</text></svg>';\n    $(\"or-svg\").innerHTML=g;\n    var per=T<7200?Math.round(T/60)+\" min\":(T/3600).toFixed(T<36000?1:2)+\" h\";\n    kpis($(\"or-kpis\"),[[kind,\"Orbit type\"],[v.toFixed(2)+\" km/s\",\"Speed\"],[per,\"One lap\"],[(cov*100).toFixed(cov<.1?1:0)+\"%\",\"Of Earth in view\"],[rt<10?rt.toFixed(1)+\" ms\":Math.round(rt)+\" ms\",\"Signal up and back\"]]);\n    var m;\n    if(kind===\"LEO\")m=\"<b>LEO.</b> Close and fast: a lap in about \"+Math.round(T/60)+\" minutes, so a ground station sees it for only a few minutes per pass. Sharp photos and quick replies, but it sees just \"+(cov*100).toFixed(1)+\"% of the Earth at once, so global coverage takes many satellites.\";\n    else if(kind===\"MEO\")m=\"<b>MEO.</b> The navigation zone: GPS flies at 20,200 km, about two laps a day. Each satellite sees a big part of the Earth, so a few dozen cover the globe.\";\n    else if(kind===\"GEO\")m=\"<b>Geostationary.</b> One lap takes \"+(T/3600).toFixed(2)+\" hours, the time Earth takes to turn once, so it hangs over one spot and a fixed dish never has to move. It sees \"+Math.round(cov*100)+\"% of the planet, but the signal needs about \"+Math.round(rt)+\" ms to go up and back.\";\n    else m=\"Above GEO the satellite falls behind the turning Earth. Few satellites live out here.\";\n    $(\"or-msg\").innerHTML=m;\n  }\n  $(\"or-h\").addEventListener(\"input\",function(){fixed=null;draw();});\n  group($(\"or-pre\"),function(b){fixed=PRE[+b.dataset.i][1];$(\"or-h\").value=tOf(fixed);draw();});\n  fixed=550;$(\"or-h\").value=tOf(550);draw();"
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtq9lam2",
+       "text": "Speed \\(v=\\sqrt{GM/r}\\) and one lap takes \\(T = 2\\pi\\sqrt{r^3/GM}\\), with \\(GM = 398{,}600\\ \\text{km}^3/\\text{s}^2\\) and \\(r\\) = 6,371 km + altitude. A satellite at height \\(h\\) sees a cap of the Earth covering \\(\\frac12\\left(1-\\frac{R}{R+h}\\right)\\) of the surface, and a radio signal takes \\(2h/c\\) to go up and back.",
+       "class": "say"
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtq9mq2c",
+       "text": "At 35,786 km the lap takes 23.93 hours, one turn of the Earth, so the satellite seems to stand still and a fixed dish can point at it forever. But it sees 42% of the planet from so far away that the round trip takes about a quarter of a second, which you notice on a video call. Starlink at 550 km answers in 4 ms but sees only 4% of the Earth, so it needs thousands of satellites."
+      },
+      {
+       "type": "refs",
+       "id": "bgtq9nhqt",
+       "items": [
+        "Overview · s.5–6"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtq9xtc5",
+     "anchor": "c2-moon",
+     "title": "2.4 The Moon and Mars",
+     "blocks": [
+      {
+       "type": "figure",
+       "id": "bgtq9q0f4",
+       "size": "lg",
+       "ref": "Overview · s.8",
+       "image": "image:6ac59aebf16f96c7d845",
+       "alt": "The Earth with its 23.5 degree tilt, linked by gravity to the Moon, labelled as the stabilizing pull that prevents chaotic wobble",
+       "w": 1200,
+       "h": 674,
+       "caption": "The Moon's pull steadies Earth's 23.5° tilt, which keeps the seasons predictable."
+      },
+      {
+       "type": "columns",
+       "id": "bgtq9v1g3",
+       "blocks": [
+        {
+         "type": "box",
+         "id": "bgtq9s454",
+         "kind": "",
+         "label": "The Moon",
+         "blocks": [
+          {
+           "type": "list",
+           "id": "bgtq9rkrl",
+           "items": [
+            "<b>Climate stabilizer</b>: holds Earth's 23.5° tilt steady, like a gyroscope.",
+            "<b>Tides</b>: two tidal bulges a day move ocean water and feed coastal life.",
+            "<b>Training ground</b>: just 3 days away, ideal for testing habitats and robots.",
+            "<b>South-pole ice</b>: drinking water, oxygen and rocket fuel."
+           ]
+          }
+         ],
+         "style": "margin:0"
+        },
+        {
+         "type": "box",
+         "id": "bgtq9uusi",
+         "kind": "",
+         "label": "Mars",
+         "blocks": [
+          {
+           "type": "list",
+           "id": "bgtq9ttbf",
+           "items": [
+            "<b>Earth's closest twin</b>: a 24.6-hour day, polar ice caps, past liquid water.",
+            "<b>Ancient life?</b> The clearest place to look beyond Earth.",
+            "<b>Climate clues</b>: how a warm, wet planet turned cold and dry.",
+            "<b>Resources</b>: CO₂ air and underground ice for future fuel."
+           ]
+          }
+         ],
+         "style": "margin:0"
+        }
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtq9wjv5",
+       "items": [
+        "Overview · s.8–9"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtqa3oeq",
+     "anchor": "c2-why",
+     "title": "2.5 Why go at all?",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "bgtq9y9t4",
+       "text": "The class discussion: <i>Earth has urgent problems, climate change and poverty, so why spend billions on the Moon and Mars?</i> The slides give three answers:"
+      },
+      {
+       "type": "list",
+       "id": "bgtq9zvga",
+       "ordered": true,
+       "items": [
+        "<b>Spin-offs</b>: closed-loop water recycling (turning wastewater, even sweat, back into drinking water in a sealed system), solar technology and telemedicine solve problems on Earth.",
+        "<b>The cislunar economy</b>: trade between Earth and the Moon, using lunar water and soil on the spot (<b>ISRU</b>, in-situ resource utilization) instead of launching everything from Earth.",
+        "<b>Species resilience</b>: protection against asteroid impacts, and inspiration for science and engineering talent."
+       ]
+      },
+      {
+       "type": "box",
+       "id": "bgtqa1n9o",
+       "kind": "real",
+       "label": "Real world",
+       "blocks": [
+        {
+         "type": "paragraph",
+         "id": "bgtqa01vu",
+         "text": "The second discussion question asks how emerging countries can join without building rockets. The usual routes: send instruments or data-analysis teams on other countries' missions, join UN and agency training programmes, and use the free data that comes back. Cambodia's own route is through COPUOS (3.4)."
+        }
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtqa2x7t",
+       "items": [
+        "Overview · s.7, s.10"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtqa648l",
+     "anchor": "c2-hist",
+     "title": "2.6 From 1957 to today",
+     "blocks": [
+      {
+       "type": "table",
+       "id": "bgtqa4hrk",
+       "head": [
+        "Era",
+        "What happened"
+       ],
+       "rows": [
+        [
+         "<b>1957–1969</b> · Space race dawn",
+         "Sputnik 1 (1957), Yuri Gagarin (1961), Apollo 11 on the Moon (1969)"
+        ],
+        [
+         "<b>1970s–1990s</b> · Utility satellites",
+         "GEO TV satellites, Landsat imaging, GPS navigation, the Space Shuttle"
+        ],
+        [
+         "<b>1998–2010s</b> · ISS and CubeSats",
+         "International Space Station cooperation; standard 10 cm CubeSats"
+        ],
+        [
+         "<b>2015–today</b> · NewSpace",
+         "Reusable rockets, LEO mega-constellations, commercial Moon landers"
+        ]
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtqa54gi",
+       "items": [
+        "Overview · s.11"
+       ]
+      }
+     ],
+     "menu": "1957 to today"
+    },
+    {
+     "type": "section",
+     "id": "bgtqac7km",
+     "anchor": "c2-cheap",
+     "title": "2.7 Why space got cheap",
+     "blocks": [
+      {
+       "type": "figure",
+       "id": "bgtqa7ktv",
+       "size": "sm",
+       "ref": "Overview · s.12",
+       "image": "image:8ea5bb3b543e2638a6d3",
+       "alt": "A rocket booster descending tail-first on its engine flame through grey clouds to land",
+       "w": 510,
+       "h": 330,
+       "caption": "A booster coming back to land, ready to fly again."
+      },
+      {
+       "type": "list",
+       "id": "bgtqa8s9n",
+       "items": [
+        "<b>Reusable rockets</b>: landing and reflying boosters cut launch prices dramatically.",
+        "<b>CubeSats</b>: smartphone electronics let university teams build real satellites.",
+        "<b>Rideshare launches</b>: many small satellites share one rocket and pay only for their mass.",
+        "<b>Cloud ground stations</b>: rent antennas by the minute instead of building dishes."
+       ]
+      },
+      {
+       "type": "box",
+       "id": "bgtqaa74s",
+       "kind": "warn",
+       "label": "Careful",
+       "blocks": [
+        {
+         "type": "paragraph",
+         "id": "bgtqa915v",
+         "text": "The overview deck says reusability cut launch prices \"by over 80%\", and the course introduction slides say \"−90%\". Both are rough: the figure depends on which old rocket you compare with and whether you count price per kilogram. Remember the direction and size (most of the cost gone), not one exact number."
+        }
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtqabewi",
+       "items": [
+        "Overview · s.12",
+        "Intro slides · s.12"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtqai8se",
+     "anchor": "c2-chain",
+     "title": "2.8 The space value chain",
+     "blocks": [
+      {
+       "type": "figure",
+       "id": "bgtqadssh",
+       "size": "lg",
+       "ref": "Overview · s.13",
+       "image": "image:6513a2ddebf7deda7b94",
+       "alt": "Three photos: a satellite in a clean room beside a rocket launch; ground antennas and a mission control room; four everyday satellite services such as rural internet, navigation, crop monitoring and disaster response",
+       "w": 1200,
+       "h": 222,
+       "caption": "Build and launch, operate from the ground, then sell what the data does for people."
+      },
+      {
+       "type": "table",
+       "id": "bgtqaev68",
+       "head": [
+        "Segment",
+        "What's in it"
+       ],
+       "rows": [
+        [
+         "<b>Upstream</b> · manufacturing and launch",
+         "Building satellites, rockets, spaceports, debris removal"
+        ],
+        [
+         "<b>Downstream</b> · ground and operations",
+         "Mission control, ground antennas, direct-to-phone terminals"
+        ],
+        [
+         "<b>Services</b> · data and everyday apps",
+         "Rural internet, crop maps, flood warnings, timing for banks, GPS apps"
+        ]
+       ]
+      },
+      {
+       "type": "box",
+       "id": "bgtqagcz6",
+       "kind": "key",
+       "label": "Key idea",
+       "blocks": [
+        {
+         "type": "paragraph",
+         "id": "bgtqafwdp",
+         "text": "Most of the money is at the end of the chain. The course introduction slides put the <b>downstream share above 75%</b> of the space economy's value. That's good news for a country like Cambodia: you can earn from space data without ever building a rocket."
+        }
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtqahtk5",
+       "items": [
+        "Overview · s.13",
+        "Intro slides · s.12"
+       ]
+      }
+     ],
+     "menu": "The value chain"
+    },
+    {
+     "type": "section",
+     "id": "bgtqam20t",
+     "anchor": "c2-rules",
+     "title": "2.9 Why fast growth needs rules",
+     "blocks": [
+      {
+       "type": "numbers",
+       "id": "bgtqajgt7",
+       "items": [
+        {
+         "value": "$600B+",
+         "label": "Global space economy"
+        },
+        {
+         "value": "11,000+",
+         "label": "Active satellites"
+        },
+        {
+         "value": "90+",
+         "label": "Countries in space"
+        }
+       ],
+       "style": "max-width:36rem"
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtqakvv4",
+       "text": "The wrap-up question: <i>if 90+ countries launch thousands of satellites into the same orbits, what happens without UN treaties and ITU radio rules?</i> Satellites would collide, radio signals would jam each other, nobody would know who to blame or who pays, and the first arrivals would take the best orbits for good. The rest of this course is the answer to that question, starting with the oldest rulebook of all."
+      },
+      {
+       "type": "refs",
+       "id": "bgtqaleab",
+       "items": [
+        "Overview · s.14–15"
+       ]
+      }
+     ],
+     "menu": "Why growth needs rules"
+    },
+    {
+     "type": "recap",
+     "id": "bgtqaobym",
+     "title": "Chapter 2 recap",
+     "blocks": [
+      {
+       "type": "list",
+       "id": "bgtqancy5",
+       "items": [
+        "The Sun has 99.86% of the Solar System's mass: it gives power and drives space weather.",
+        "Earth's gravity well, 24-hour spin, magnetosphere and radio windows make satellites work.",
+        "LEO 300–2,000 km (imaging, broadband), MEO up to 35,786 km (navigation), GEO at 35,786 km (TV, telecom, weather).",
+        "Lower = sharper and faster to reach, higher = wider coverage. A GEO lap takes one day.",
+        "The Moon steadies Earth's tilt and is a testbed 3 days away; Mars is the closest twin.",
+        "Reusable rockets, CubeSats, rideshares and cloud ground stations made space cheap.",
+        "Upstream (build, launch), downstream (operate), services (data apps): most value is downstream.",
+        "$600B+, 11,000+ satellites, 90+ countries: growth this fast needs rules."
+       ]
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "id": "bgtqap2kx",
+     "level": 3,
+     "text": "Check yourself: Chapter 2",
+     "anchor": "quiz2",
+     "menu": "Check yourself"
+    },
+    {
+     "type": "quiz",
+     "id": "bgtqaqmds",
+     "quiz": "2"
+    }
+   ],
+   "menu": "2 · Overview of the space sector"
+  },
+  {
+   "id": "ch3",
+   "num": "Chapter 3",
+   "title": "Foundations of Space Law and the 1967 Outer Space Treaty",
+   "refs": [
+    "Session 1 · s.1–28"
+   ],
+   "blocks": [
+    {
+     "type": "paragraph",
+     "id": "bgtqardw5",
+     "text": "Session 1 has four goals: see why rival superpowers agreed on space rules in 1967, explain why space is open to everyone yet nobody can own it, know the bans on nuclear weapons in orbit, and understand why a university CubeSat needs government approval."
+    },
+    {
+     "type": "section",
+     "id": "bgtqawx6y",
+     "anchor": "c3-cold",
+     "title": "3.1 The Cold War background",
+     "blocks": [
+      {
+       "type": "figure",
+       "id": "bgtqas9i0",
+       "size": "sm",
+       "ref": "Session 1 · s.3",
+       "image": "image:efa8027d5d8dba9d24e9",
+       "alt": "Churchill, Roosevelt and Stalin seated together with officers standing behind them at the Yalta Conference",
+       "w": 476,
+       "h": 431,
+       "caption": "Yalta, 1945: the Allies' last big meeting before they split into two blocs."
+      },
+      {
+       "type": "list",
+       "id": "bgtqatode",
+       "items": [
+        "<b>1945</b>: after World War II, cooperation between the Allies collapsed and Europe split into a US-led bloc and a Soviet bloc.",
+        "<b>1945–1949</b>: the US atomic bomb (1945) and the first Soviet test (1949) started a nuclear arms race.",
+        "<b>German rockets</b>: both sides recruited the V-2 engineers in 1945 to build long-range missiles."
+       ]
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtqauzn2",
+       "text": "Rockets had already reached space before any rules existed. Tsiolkovsky's rocket equation (1903) and Goddard's first liquid-fuel rocket (1926) showed spaceflight was possible, and Germany's V-2 crossed the 100 km Kármán line in 1944, as a weapon. Meanwhile the <b>1944 Chicago Convention</b> gave every country sovereignty over its <b>airspace</b>, and said nothing at all about what lies above it. Space was a legal vacuum."
+      },
+      {
+       "type": "refs",
+       "id": "bgtqav8u9",
+       "items": [
+        "Session 1 · s.3–4"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtqb2h3d",
+     "anchor": "c3-race",
+     "title": "3.2 What lit the space race",
+     "blocks": [
+      {
+       "type": "table",
+       "id": "bgtqaxmsd",
+       "head": [
+        "Cause",
+        "Why it mattered"
+       ],
+       "rows": [
+        [
+         "<b>Dual-use rockets</b>",
+         "A rocket that launches a satellite can just as well deliver a nuclear warhead across a continent (an ICBM)."
+        ],
+        [
+         "<b>Spy satellites</b>",
+         "Photographing a rival from above its airspace was safe and, legally, untested."
+        ],
+        [
+         "<b>Prestige</b>",
+         "\"Firsts\" in space were proof of political and scientific superiority, aimed at newly independent nations."
+        ],
+        [
+         "<b>International Geophysical Year</b>",
+         "The 1957–1958 global science programme gave both rivals a deadline to launch first."
+        ]
+       ]
+      },
+      {
+       "type": "figure",
+       "id": "bgtqaz81t",
+       "size": "xs",
+       "ref": "Session 1 · s.6",
+       "image": "image:38e3acf527e4ea5d8fe4",
+       "alt": "Sputnik 1, a polished metal sphere with four long antennas",
+       "w": 476,
+       "h": 431,
+       "caption": "Sputnik 1, 1957."
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtqb0op0",
+       "text": "Then events forced the issue. <b>Sputnik 1</b> (1957) and <b>Gagarin</b> (1961) showed what the rockets could do. In <b>1962</b>, the year of the Cuban Missile Crisis, the US <b>Starfish Prime</b> nuclear test high above the Pacific damaged satellites in orbit. In 1963 both sides agreed to keep weapons of mass destruction out of orbit. And by 1966–1967 neither knew who would reach the Moon first, so both preferred to <b>ban claiming it</b> before anyone landed."
+      },
+      {
+       "type": "refs",
+       "id": "bgtqb1c5s",
+       "items": [
+        "Session 1 · s.4–6"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtqb7ocs",
+     "anchor": "c3-born",
+     "title": "3.3 How space law was born, 1957–1967",
+     "blocks": [
+      {
+       "type": "table",
+       "id": "bgtqb3stc",
+       "head": [
+        "Year",
+        "Step"
+       ],
+       "rows": [
+        [
+         "<b>1957</b>",
+         "<b>Sputnik 1</b> flies over every country without asking permission, and nobody objects. Orbit is accepted as free."
+        ],
+        [
+         "<b>1958</b>",
+         "The UN sets up a committee on the peaceful uses of outer space (<b>COPUOS</b>)."
+        ],
+        [
+         "<b>1963</b>",
+         "The UN <b>Declaration of Legal Principles</b>: countries agree on the basic rules before writing a binding treaty."
+        ],
+        [
+         "<b>1967</b>",
+         "The <b>Outer Space Treaty</b> is signed in Washington, London and Moscow and enters into force on <b>10 October 1967</b>."
+        ]
+       ]
+      },
+      {
+       "type": "figure",
+       "id": "bgtqb4qn2",
+       "size": "md",
+       "ref": "Session 1 · s.1",
+       "image": "image:975e9c208e8e4ffc2408",
+       "alt": "Black-and-white photo of officials seated at a long table signing documents, with others standing behind",
+       "w": 600,
+       "h": 422,
+       "caption": "Signing the Outer Space Treaty, 1967."
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtqb51lz",
+       "text": "The treaty has <b>17 articles</b> and more than <b>116 countries</b> are bound by it, including every major spacefaring nation. That's why the slides call it the \"constitution\" of outer space. Four more UN treaties grew out of it: the <b>Rescue Agreement</b> (1968), the <b>Liability Convention</b> (1972), the <b>Registration Convention</b> (1975) and the <b>Moon Agreement</b> (1979), which most spacefaring nations never joined."
+      },
+      {
+       "type": "refs",
+       "id": "bgtqb6kna",
+       "items": [
+        "Session 1 · s.7, s.10",
+        "Intro slides · s.4–5"
+       ]
+      }
+     ],
+     "menu": "How space law was born"
+    },
+    {
+     "type": "section",
+     "id": "bgtqbi14l",
+     "anchor": "c3-un",
+     "title": "3.4 COPUOS and UNOOSA",
+     "blocks": [
+      {
+       "type": "columns",
+       "id": "bgtqbca2r",
+       "blocks": [
+        {
+         "type": "box",
+         "id": "bgtqb9yym",
+         "kind": "",
+         "label": "COPUOS",
+         "blocks": [
+          {
+           "type": "paragraph",
+           "id": "bgtqb8cuz",
+           "text": "The <b>Committee on the Peaceful Uses of Outer Space</b>, a permanent UN committee in <b>Vienna</b>. It drafted all <b>five UN space treaties</b> and meets every year. It has two subcommittees, <b>Scientific and Technical</b> and <b>Legal</b>, and decides by <b>consensus</b>, so every rule needs broad agreement."
+          }
+         ],
+         "style": "margin:0"
+        },
+        {
+         "type": "box",
+         "id": "bgtqbbgzy",
+         "kind": "",
+         "label": "UNOOSA",
+         "blocks": [
+          {
+           "type": "paragraph",
+           "id": "bgtqbawix",
+           "text": "The <b>UN Office for Outer Space Affairs</b>, also in Vienna: COPUOS's secretariat. It keeps the <b>UN Register of Objects Launched into Outer Space</b>, the long-term sustainability guidelines, and <b>UN-SPIDER</b>, which helps countries use satellite data in disasters."
+          }
+         ],
+         "style": "margin:0"
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "id": "bgtqbe8zb",
+       "kind": "warn",
+       "label": "Careful",
+       "blocks": [
+        {
+         "type": "paragraph",
+         "id": "bgtqbdx6q",
+         "text": "Slide 7 says COPUOS was created in 1958, and slide 9 says 1959. Both are right: the UN set it up as a temporary (ad hoc) committee in 1958, and made it permanent in 1959."
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "id": "bgtqbgv5o",
+       "kind": "real",
+       "label": "Cambodia",
+       "blocks": [
+        {
+         "type": "paragraph",
+         "id": "bgtqbfxrk",
+         "text": "Cambodia takes part in COPUOS as an <b>ad hoc observer in 2025 and 2026</b>, and is applying for <b>full membership in 2027</b>."
+        }
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtqbhlp5",
+       "items": [
+        "Session 1 · s.8–9"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtqbmkow",
+     "anchor": "c3-agree",
+     "title": "3.5 Why Cold War rivals agreed",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "bgtqbjjgs",
+       "text": "The US and the USSR agreed on almost nothing, yet they signed this. Each had a reason to want limits on the other:"
+      },
+      {
+       "type": "list",
+       "id": "bgtqbkl9d",
+       "items": [
+        "<b>No nuclear orbit</b>: neither wanted bombs circling overhead 24 hours a day.",
+        "<b>No lunar land grab</b>: each feared the other would land first and claim the whole Moon.",
+        "<b>Protecting latecomers</b>: developing countries insisted space stay open, so they'd never be locked out."
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtqblp51",
+       "items": [
+        "Session 1 · s.11"
+       ]
+      }
+     ],
+     "menu": "Why rivals agreed"
+    },
+    {
+     "type": "section",
+     "id": "bgtqbq1mh",
+     "anchor": "c3-seas",
+     "title": "3.6 Space and the high seas",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "bgtqbn76z",
+       "text": "The treaty borrowed its logic from an older commons: the ocean beyond national waters."
+      },
+      {
+       "type": "table",
+       "id": "bgtqborlb",
+       "head": [
+        "High seas (UNCLOS, 1982)",
+        "Outer space (OST, 1967)"
+       ],
+       "rows": [
+        [
+         "No country owns the ocean: ships sail freely beyond coastal waters",
+         "No country owns orbit: satellites pass freely over every nation"
+        ],
+        [
+         "<b>Flag state</b>: a ship follows the laws of the country whose flag it flies",
+         "<b>Registry state</b>: a satellite stays under the control of the country that registered it"
+        ],
+        [
+         "Ships must rescue sailors in distress",
+         "Every country must help astronauts in an emergency"
+        ]
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtqbpzxd",
+       "items": [
+        "Session 1 · s.12–13"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtqc09qg",
+     "anchor": "c3-1",
+     "title": "3.7 Articles I–III: open to all, owned by none, never lawless",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "bgtqbr94s",
+       "text": "<b>Article I, space belongs to all humankind.</b> Exploring and using space must benefit all countries, whatever their wealth. Every country, Cambodia included, has the same right to launch satellites and do science. In practice: <b>no country needs its neighbours' permission</b> when its satellite flies over them."
+      },
+      {
+       "type": "box",
+       "id": "bgtqbtm9p",
+       "kind": "real",
+       "label": "Real world",
+       "blocks": [
+        {
+         "type": "paragraph",
+         "id": "bgtqbskhb",
+         "text": "Freedom has a cost when space gets crowded. In 2021 China reported that Starlink satellites came close enough to the <b>Tiangong</b> space station to force collision-avoidance manoeuvres. And on 10 February 2009 the active US satellite <b>Iridium 33</b> hit the dead Russian <b>Cosmos 2251</b> at about 42,000 km/h, 789 km above Siberia, creating over 2,300 trackable pieces of debris that still pollute LEO."
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtqburm6",
+       "text": "<b>Article II, no country can claim space.</b> Space, the Moon and the planets can't become national territory, by flag, by occupation or by use. That includes <b>orbits</b>."
+      },
+      {
+       "type": "figure",
+       "id": "bgtqbvusz",
+       "size": "xs",
+       "ref": "Session 1 · s.15",
+       "image": "image:c28ef24f510bc0c52d37",
+       "alt": "An Apollo astronaut standing beside the US flag on the Moon",
+       "w": 476,
+       "h": 431,
+       "caption": "A flag honours the achievement. It doesn't make the Moon American."
+      },
+      {
+       "type": "box",
+       "id": "bgtqbxaga",
+       "kind": "warn",
+       "label": "Careful: two open fights",
+       "blocks": [
+        {
+         "type": "list",
+         "id": "bgtqbwjtw",
+         "items": [
+          "<b>The Bogotá Declaration</b> (3 December 1976): eight equatorial countries (Brazil, Colombia, Congo, Ecuador, Indonesia, Kenya, Uganda and Zaire) claimed the stretch of geostationary orbit above their territory. Other countries rejected it under Article II.",
+          "<b>Space resources</b>: the US (2015), Luxembourg (2017), Japan and the UAE let companies <b>own what they extract</b>, such as lunar ice, while not claiming the land. The Artemis Accords add temporary \"safety zones\" around lunar operations. Critics ask whether that is appropriation by another name."
+         ]
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtqby2f1",
+       "text": "<b>Article III, space is not a \"Wild West\".</b> (The phrase means the 19th-century American frontier, where weak policing let \"might make right\".) International law and the <b>UN Charter</b> apply in space. Disputes must be settled peacefully, and space activities must support peace and cooperation. The slides' example of a worrying case: North Korea's reconnaissance satellite launches in 2023 and 2024, which used ballistic missile technology."
+      },
+      {
+       "type": "refs",
+       "id": "bgtqbz3of",
+       "items": [
+        "Session 1 · s.14–16"
+       ]
+      }
+     ],
+     "menu": "Articles I–III: open, unowned, lawful"
+    },
+    {
+     "type": "section",
+     "id": "bgtqc9rm8",
+     "anchor": "c3-4",
+     "title": "3.8 Articles IV–V: peace and rescue",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "bgtqc1k9v",
+       "text": "<b>Article IV, keeping space peaceful.</b>"
+      },
+      {
+       "type": "list",
+       "id": "bgtqc2w8w",
+       "items": [
+        "<b>No nuclear weapons or other weapons of mass destruction</b> in orbit or anywhere in space.",
+        "The <b>Moon and planets are for peaceful purposes only</b>: no military bases, weapons tests or manoeuvres there.",
+        "Military people may support peaceful missions, as on the ISS."
+       ]
+      },
+      {
+       "type": "box",
+       "id": "bgtqc420a",
+       "kind": "warn",
+       "label": "Careful: what Article IV doesn't ban",
+       "blocks": [
+        {
+         "type": "paragraph",
+         "id": "bgtqc3jv6",
+         "text": "It bans weapons of mass destruction <i>in orbit</i>, not all military use of space. GPS is run by the US Space Force, and GLONASS, BeiDou and Galileo by military or defence agencies, yet the whole world uses them for navigation, bank timestamps and disaster response. The Soviet <b>FOBS</b> system pushed the wording to its limit: a warhead sent into low orbit and brought down before completing one lap, which Moscow argued was not \"in orbit\"."
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtqc5epo",
+       "text": "<b>Article V, astronauts are envoys of humankind.</b> Every country must rescue astronauts after an emergency landing and return them safely, astronauts must help each other in space, and countries must report dangers to people in space. The 1968 Rescue Agreement spells this out."
+      },
+      {
+       "type": "box",
+       "id": "bgtqc7dst",
+       "kind": "real",
+       "label": "Real world",
+       "blocks": [
+        {
+         "type": "paragraph",
+         "id": "bgtqc63rx",
+         "text": "When Apollo 13's oxygen tank exploded in April 1970, over a dozen countries, the Soviet Union among them, offered ships, aircraft and radio silence on emergency frequencies in case the crew came down off course. Today networks like the International Asteroid Warning Network share hazard and solar-storm warnings so crews on the ISS and Tiangong can shelter."
+        }
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtqc8s2e",
+       "items": [
+        "Session 1 · s.17–18"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtqcjz7d",
+     "anchor": "c3-6",
+     "title": "3.9 Article VI: national responsibility",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "bgtqca378",
+       "text": "The slides call this <b>the most important rule for engineers and startups</b>:"
+      },
+      {
+       "type": "html",
+       "id": "bgtqccqq4",
+       "html": "<blockquote class=\"call key\"><p>\"States Parties to the Treaty shall bear international responsibility for national activities in outer space … whether such activities are carried on by governmental agencies or by non-governmental entities…\"</p></blockquote>"
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtqcdgho",
+       "text": "In plain words: whoever builds the satellite, a government agency, a private startup or a student team, <b>its home government is responsible for it</b>, and must <b>authorize</b> it and <b>supervise</b> it."
+      },
+      {
+       "type": "figure",
+       "id": "bgtqcea4a",
+       "size": "lg",
+       "ref": "Session 1 · s.20",
+       "image": "image:1d2b10fb92a11aac6679",
+       "alt": "Three steps: a university or startup team designs a CubeSat; a government office licenses and authorizes the launch; a control room supervises the satellite in orbit",
+       "w": 1200,
+       "h": 675,
+       "caption": "Design, then a government licence, then continuous government oversight."
+      },
+      {
+       "type": "list",
+       "id": "bgtqcfvdf",
+       "ordered": true,
+       "items": [
+        "<b>Design</b>: the team builds the satellite and prepares the mission.",
+        "<b>Authorize</b>: national regulators check radio frequencies, safety and debris plans before approving it.",
+        "<b>Supervise</b>: the government keeps watching orbit, frequencies and safety for the satellite's whole life."
+       ]
+      },
+      {
+       "type": "box",
+       "id": "bgtqchhfg",
+       "kind": "key",
+       "label": "Key idea",
+       "blocks": [
+        {
+         "type": "paragraph",
+         "id": "bgtqcgdx7",
+         "text": "This is why space needs <b>national space laws and licences</b> (Session 19). If a Cambodian student CubeSat jams someone's radio, the world doesn't call the students. It calls the Cambodian government, so the government has to check the satellite first."
+        }
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtqcib7z",
+       "items": [
+        "Session 1 · s.19–20"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtqcu8q5",
+     "anchor": "c3-7",
+     "title": "3.10 Articles VII–VIII: liability and ownership",
+     "blocks": [
+      {
+       "type": "columns",
+       "id": "bgtqco4nr",
+       "blocks": [
+        {
+         "type": "box",
+         "id": "bgtqclm0g",
+         "kind": "",
+         "label": "Article VII · liability",
+         "blocks": [
+          {
+           "type": "paragraph",
+           "id": "bgtqckd63",
+           "text": "A country that <b>launches, or arranges the launch of</b>, a space object is internationally <b>liable</b> for damage it causes: on Earth, to aircraft in flight, or to other objects in space. The 1972 Liability Convention adds the details (Session 2)."
+          }
+         ],
+         "style": "margin:0"
+        },
+        {
+         "type": "box",
+         "id": "bgtqcnvzb",
+         "kind": "",
+         "label": "Article VIII · ownership",
+         "blocks": [
+          {
+           "type": "paragraph",
+           "id": "bgtqcmhgo",
+           "text": "Launching doesn't end ownership. The country that <b>registers</b> an object keeps <b>jurisdiction and control</b> over it, and it stays its owner's even if it breaks or falls in another country."
+          }
+         ],
+         "style": "margin:0"
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "id": "bgtqcqkdj",
+       "kind": "real",
+       "label": "Real world",
+       "blocks": [
+        {
+         "type": "paragraph",
+         "id": "bgtqcpbqx",
+         "text": "In 1962, before the treaty, a 20-pound piece of the Soviet Sputnik 4 fell onto a street in Manitowoc, Wisconsin. The US State Department handed it back to the Soviet Embassy, a practice later written into Article VIII and the Rescue Agreement."
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "id": "bgtqcspav",
+       "kind": "warn",
+       "label": "The slide's question",
+       "blocks": [
+        {
+         "type": "paragraph",
+         "id": "bgtqcrixr",
+         "text": "<i>If a launching state never joined the OST or the Liability Convention, do those treaties bind it?</i> As treaties, no: a treaty binds only its parties. But most lawyers consider the treaty's core principles (free use, no national appropriation, responsibility for national activities) to be <b>customary international law</b>, binding on every country. The Liability Convention's detailed claims procedure, though, only works between countries that joined it."
+        }
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtqcti53",
+       "items": [
+        "Session 1 · s.21"
+       ]
+      }
+     ],
+     "menu": "Articles VII–VIII: liability, ownership"
+    },
+    {
+     "type": "section",
+     "id": "bgtqczrvy",
+     "anchor": "c3-9",
+     "title": "3.11 Articles IX–XI: being a good neighbour",
+     "blocks": [
+      {
+       "type": "table",
+       "id": "bgtqcviml",
+       "head": [
+        "Article",
+        "Rule"
+       ],
+       "rows": [
+        [
+         "<b>IX</b> · due regard",
+         "Act with due regard for other countries' interests: avoid <b>harmful interference</b>, consult before risky activities, and avoid <b>contaminating</b> other planets (and Earth on the way back)."
+        ],
+        [
+         "<b>X</b> · observing flights",
+         "Consider other countries' requests to observe spacecraft flights."
+        ],
+        [
+         "<b>XI</b> · reporting",
+         "Inform the UN Secretary-General of each mission's nature, location and results."
+        ]
+       ]
+      },
+      {
+       "type": "figure",
+       "id": "bgtqcwsfv",
+       "size": "lg",
+       "ref": "Session 1 · s.22",
+       "image": "image:aa1fea2f652665b8259b",
+       "alt": "Space situational awareness in three panels: ground and space sensors track objects; analysts compute collision warnings; agencies share information internationally",
+       "w": 1200,
+       "h": 675,
+       "caption": "Due regard in practice: track everything, predict close approaches, share the warnings."
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtqcxgr3",
+       "text": "Article IX is where <b>space situational awareness</b> comes from: telescopes and radars track satellites and debris, analysts compute collision warnings, and countries share them, the kind of warning that made Tiangong dodge in 2021."
+      },
+      {
+       "type": "refs",
+       "id": "bgtqcyw9i",
+       "items": [
+        "Session 1 · s.22–23"
+       ]
+      }
+     ],
+     "menu": "Articles IX–XI: good neighbours"
+    },
+    {
+     "type": "section",
+     "id": "bgtqd3eya",
+     "anchor": "c3-which",
+     "title": "3.12 Which article applies?",
+     "blocks": [
+      {
+       "type": "demo",
+       "id": "bgtqd04jk",
+       "anchor": "lab-art",
+       "label": "Try it",
+       "title": "Match the case to the treaty",
+       "html": "      <p class=\"small muted\">Pick a case, tick the article or articles that decide it, then check.</p>\n      <div class=\"row\" id=\"ar-cases\"></div>\n      <div class=\"msg\" id=\"ar-case\"></div>\n      <div class=\"row\" id=\"ar-arts\" role=\"group\" aria-label=\"Articles\"></div>\n      <div class=\"row\"><button class=\"btn primary sm\" type=\"button\" id=\"ar-check\">Check</button><button class=\"btn sm\" type=\"button\" id=\"ar-show\">Show answer</button><span class=\"small muted\" id=\"ar-score\"></span></div>\n      <div class=\"msg\" id=\"ar-msg\" aria-live=\"polite\"></div>",
+       "js": "  if(!$(\"ar-cases\"))return;\n  var ARTS=[\"I\",\"II\",\"III\",\"IV\",\"V\",\"VI\",\"VII\",\"VIII\",\"IX\",\"XI\"];\n  var CASES=[\n    [\"Fly-over\",\"A foreign satellite photographs Cambodia from orbit. Does it need Cambodia's permission?\",[\"I\"],\"Article I: freedom of exploration and use. A satellite may pass over any country without asking.\"],\n    [\"Moon flag\",\"A company plants a flag on a lunar crater and announces that the crater now belongs to it.\",[\"II\"],\"Article II: no national appropriation by claim, use or occupation. A flag is symbolic.\"],\n    [\"GEO claim\",\"An equatorial country declares the geostationary orbit above it to be national territory, like the 1976 Bogotá Declaration.\",[\"II\"],\"Article II covers orbits too, which is why other countries rejected the Bogotá claim.\"],\n    [\"Nuke in orbit\",\"A country plans to park a nuclear warhead in a high orbit as a deterrent.\",[\"IV\"],\"Article IV: no nuclear weapons or other WMDs in orbit or anywhere in space.\"],\n    [\"Moon base\",\"A space force wants to test weapons at a lunar base.\",[\"IV\"],\"Article IV: the Moon and other celestial bodies are for peaceful purposes only. No bases for weapons or military manoeuvres.\"],\n    [\"Splashdown\",\"A foreign crew capsule comes down off course in the sea near Cambodia.\",[\"V\"],\"Article V (and the 1968 Rescue Agreement): help the astronauts and return them safely.\"],\n    [\"Student CubeSat\",\"A CADT student team wants to launch a 1 kg CubeSat on a foreign rocket.\",[\"VI\"],\"Article VI: Cambodia is responsible for national activities, private and academic ones too, so it must authorize and supervise the CubeSat.\"],\n    [\"Debris falls\",\"A rocket stage launched from Country A crashes onto a farm in Country B.\",[\"VII\"],\"Article VII: the launching state is liable for the damage. The 1972 Liability Convention gives the procedure.\"],\n    [\"Fallen parts\",\"Pieces of a registered satellite land in a neighbouring country. Who do they belong to?\",[\"VIII\"],\"Article VIII: ownership and control stay with the state of registry. The pieces must be returned, as with Sputnik 4 in 1962.\"],\n    [\"Close approach\",\"Your constellation keeps passing very close to another country's space station.\",[\"IX\"],\"Article IX: due regard. Avoid harmful interference and consult. This is what space situational awareness supports.\"],\n    [\"Private crash\",\"A private company's satellite smashes into another country's satellite.\",[\"VI\",\"VII\"],\"Article VI makes the company's government responsible for its activities, and Article VII makes the launching state liable for the damage.\"],\n    [\"Mission report\",\"A country launches a science probe to Mars. What must it tell the UN?\",[\"XI\"],\"Article XI: inform the UN Secretary-General of the mission's nature, conduct, location and results.\"]\n  ];\n  var cur=0,sel={},done={};\n  $(\"ar-cases\").innerHTML=CASES.map(function(c,i){return'<button class=\"btn sm\" type=\"button\" data-i=\"'+i+'\">'+c[0]+'</button>';}).join(\"\");\n  $(\"ar-arts\").innerHTML=ARTS.map(function(a){return'<button class=\"btn sm\" type=\"button\" data-a=\"'+a+'\" aria-pressed=\"false\">Art. '+a+'</button>';}).join(\"\");\n  function paint(){\n    $(\"ar-cases\").querySelectorAll(\"button\").forEach(function(b){var i=+b.dataset.i;b.classList.toggle(\"on\",i===cur);b.textContent=(done[i]?\"✓ \":\"\")+CASES[i][0];});\n    $(\"ar-arts\").querySelectorAll(\"button\").forEach(function(b){var on=!!sel[b.dataset.a];b.classList.toggle(\"on\",on);b.setAttribute(\"aria-pressed\",on?\"true\":\"false\");});\n    $(\"ar-case\").innerHTML=\"<b>Case \"+(cur+1)+\" of \"+CASES.length+\".</b> \"+CASES[cur][1];\n    var n=Object.keys(done).length;$(\"ar-score\").textContent=n?n+\" of \"+CASES.length+\" solved\":\"\";\n  }\n  function pick(i){cur=i;sel={};$(\"ar-msg\").innerHTML=\"\";paint();}\n  $(\"ar-cases\").addEventListener(\"click\",function(e){var b=e.target.closest(\"button\");if(b)pick(+b.dataset.i);});\n  $(\"ar-arts\").addEventListener(\"click\",function(e){var b=e.target.closest(\"button\");if(!b)return;var a=b.dataset.a;if(sel[a])delete sel[a];else sel[a]=1;paint();});\n  $(\"ar-check\").addEventListener(\"click\",function(){\n    var want=CASES[cur][2],got=Object.keys(sel);\n    if(!got.length){$(\"ar-msg\").innerHTML=\"Tick at least one article first.\";return;}\n    var ok=got.length===want.length&&want.every(function(a){return sel[a];});\n    if(ok){done[cur]=1;$(\"ar-msg\").innerHTML=\"<b>Right.</b> \"+CASES[cur][3]+(cur<CASES.length-1?' <button class=\"btn sm\" type=\"button\" id=\"ar-next\">Next case ›</button>':\"\");var nx=$(\"ar-next\");if(nx)nx.addEventListener(\"click\",function(){pick(cur+1);});}\n    else{var miss=want.filter(function(a){return !sel[a];}).length,extra=got.filter(function(a){return want.indexOf(a)<0;}).length;$(\"ar-msg\").innerHTML=\"Not quite: \"+(extra?extra+\" of your ticks \"+(extra>1?\"don't\":\"doesn't\")+\" fit\":\"\")+(extra&&miss?\", and \":\"\")+(miss?(miss>1?miss+\" articles are\":\"one article is\")+\" missing\":\"\")+\". Try again, or show the answer.\";}\n    paint();\n  });\n  $(\"ar-show\").addEventListener(\"click\",function(){sel={};CASES[cur][2].forEach(function(a){sel[a]=1;});$(\"ar-msg\").innerHTML=\"<b>Answer: Article \"+CASES[cur][2].join(\" and \")+\".</b> \"+CASES[cur][3];paint();});\n  pick(0);"
+      },
+      {
+       "type": "table",
+       "id": "bgtqd1q7c",
+       "head": [
+        "Article",
+        "Plain-language rule",
+        "What it means for you"
+       ],
+       "rows": [
+        [
+         "<b>I</b>",
+         "Free exploration for all nations",
+         "Any country can launch satellites without border tolls"
+        ],
+        [
+         "<b>II</b>",
+         "No national ownership of space",
+         "Nobody can claim territory on the Moon or in orbit"
+        ],
+        [
+         "<b>IV</b>",
+         "Peaceful purposes, no WMDs in orbit",
+         "Civilian science and commercial telecom can thrive safely"
+        ],
+        [
+         "<b>VI</b>",
+         "State responsibility and supervision",
+         "Universities and startups need government permits"
+        ],
+        [
+         "<b>VII</b>",
+         "The launching state pays for damage",
+         "Governments demand safety checks and insurance"
+        ],
+        [
+         "<b>VIII</b>",
+         "The registry state keeps jurisdiction",
+         "Your team keeps legal control of its satellite"
+        ]
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtqd2780",
+       "items": [
+        "Session 1 · s.23"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "section",
+     "id": "bgtqdaheb",
+     "anchor": "c3-now",
+     "title": "3.13 The 1967 rules in 2026",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "bgtqd4p5r",
+       "text": "<b>Mega-constellations.</b> Article I promises fair access for all, but thousands of LEO internet satellites from a few operators now fill the best orbital shells, first come first served. Developing countries at the UN ask about LEO's <b>carrying capacity</b>, and astronomers about \"dark and quiet skies\", as satellite streaks spoil telescope images."
+      },
+      {
+       "type": "figure",
+       "id": "bgtqd5dnd",
+       "size": "xs",
+       "ref": "Session 1 · s.26",
+       "image": "image:ad0a2444e62adb52bd44",
+       "alt": "An engineer in a clean-room suit working on a small cube-shaped satellite",
+       "w": 476,
+       "h": 431,
+       "caption": "Small satellite, same treaty."
+      },
+      {
+       "type": "paragraph",
+       "id": "bgtqd6026",
+       "text": "<b>University CubeSats.</b> A 1 kg student CubeSat is treated <b>exactly like a multi-ton telecom satellite</b>. Before a launch provider accepts it, the team must show national <b>radio and launch permits</b>, because under Article VI the home government answers for it."
+      },
+      {
+       "type": "heading",
+       "id": "bgtqd7gls",
+       "level": 4,
+       "text": "Questions for class"
+      },
+      {
+       "type": "list",
+       "id": "bgtqd8amr",
+       "ordered": true,
+       "items": [
+        "If a few big companies or countries fill the best orbits first, is that fair to Cambodia, which wants to launch later?",
+        "The US (Artemis) and China (the International Lunar Research Station) both plan Moon bases. How could Cambodia benefit?",
+        "If a private company's satellite (SpaceX, or China's Landspace) causes damage, who is legally responsible: the company or its government? <span class=\"small muted\">(Under Articles VI and VII: the government, internationally. It then holds the company to account through its national licence.)</span>"
+       ]
+      },
+      {
+       "type": "refs",
+       "id": "bgtqd9amq",
+       "items": [
+        "Session 1 · s.24–28"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "recap",
+     "id": "bgtqdctr6",
+     "title": "Chapter 3 recap",
+     "blocks": [
+      {
+       "type": "list",
+       "id": "bgtqdb77i",
+       "items": [
+        "Cold War rockets were dual-use, and space was a legal vacuum above the airspace of the 1944 Chicago Convention.",
+        "1957 Sputnik → 1958 COPUOS → 1963 Declaration → 1967 Outer Space Treaty (in force 10 Oct 1967, 17 articles, 116+ parties).",
+        "COPUOS (Vienna, consensus, two subcommittees) drafted the five treaties. UNOOSA keeps the UN Register. Cambodia observes, aiming for membership in 2027.",
+        "Space is like the high seas: nobody owns it, the registry state controls its objects, and everyone rescues.",
+        "I: free for all. II: no claims, orbits included. III: international law applies. IV: no WMDs in orbit, Moon only peaceful. V: rescue astronauts.",
+        "VI: governments are responsible for all national activities, private and academic ones too, so they authorize and supervise.",
+        "VII: the launching state is liable. VIII: the registry state keeps control. IX–XI: due regard, observation, reporting.",
+        "A 1 kg CubeSat follows the same rules as a big satellite."
+       ]
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "id": "bgtqddach",
+     "level": 3,
+     "text": "Check yourself: Chapter 3",
+     "anchor": "quiz3",
+     "menu": "Check yourself"
+    },
+    {
+     "type": "quiz",
+     "id": "bgtqdejpk",
+     "quiz": "3"
+    }
+   ],
+   "menu": "3 · Space law and the 1967 treaty"
+  },
+  {
+   "id": "exam",
+   "num": "Final",
+   "title": "Final Exam",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "id": "bgtqdgmow",
+     "look": "lede",
+     "text": "A paper on its own page. No feedback until you hand it in, then a score per section and a full review. It grows as new sessions are added."
+    },
+    {
+     "type": "numbers",
+     "id": "bgtqdhnac",
+     "items": [
+      {
+       "value": "14",
+       "label": "Questions"
+      },
+      {
+       "value": "24",
+       "label": "Marks"
+      },
+      {
+       "value": "35",
+       "label": "Minutes"
+      }
+     ],
+     "style": "max-width:32rem;margin:1rem 0"
+    },
+    {
+     "type": "exam",
+     "id": "bgtqdicjz"
+    }
+   ],
+   "menu": "Final exam"
+  },
+  {
+   "id": "sheet",
+   "num": "Reference",
+   "title": "Cheat Sheet and Glossary",
+   "blocks": [
+    {
+     "type": "table",
+     "id": "bgtqdj572",
+     "head": [
+      "Formula",
+      "Use it for"
+     ],
+     "rows": [
+      [
+       "\\(v = \\sqrt{GM/r},\\ GM = 398{,}600\\ \\text{km}^3/\\text{s}^2\\)",
+       "Circular orbit speed; r = 6,371 km + altitude"
+      ],
+      [
+       "\\(T = 2\\pi\\sqrt{r^3/GM}\\)",
+       "Time for one lap. At 35,786 km it is one day: geostationary."
+      ],
+      [
+       "\\(\\tfrac12\\left(1 - \\tfrac{R}{R+h}\\right)\\)",
+       "Share of the Earth's surface a satellite at height h can see"
+      ],
+      [
+       "\\(2h/c,\\ c = 299{,}792\\ \\text{km/s}\\)",
+       "Round trip for a signal straight up and back"
+      ]
+     ]
+    },
+    {
+     "type": "table",
+     "id": "bgtqdkbgp",
+     "head": [
+      "Term",
+      "Meaning"
+     ],
+     "rows": [
+      [
+       "<b>LEO / MEO / GEO</b>",
+       "Low (300–2,000 km), medium (2,000–35,786 km) and geostationary (35,786 km) Earth orbit."
+      ],
+      [
+       "<b>Upstream / downstream / services</b>",
+       "Building and launching / ground operations / the data apps people use."
+      ],
+      [
+       "<b>NewSpace</b>",
+       "Private companies, reusable rockets, small satellites and constellations."
+      ],
+      [
+       "<b>ISRU</b>",
+       "In-situ resource utilization: using local material, like lunar ice, instead of launching it from Earth."
+      ],
+      [
+       "<b>TT&amp;C</b>",
+       "Telemetry (health reports), tracking (where it is) and command (instructions): how a satellite is flown."
+      ],
+      [
+       "<b>ITU</b>",
+       "International Telecommunication Union: the UN agency that coordinates radio frequencies and orbital slots."
+      ],
+      [
+       "<b>Dual-use</b>",
+       "Technology with civilian and military uses, like a rocket that can launch a satellite or a warhead."
+      ],
+      [
+       "<b>Kármán line</b>",
+       "100 km up, the usual line where space begins. The V-2 crossed it in 1944."
+      ],
+      [
+       "<b>Chicago Convention (1944)</b>",
+       "The treaty giving each country sovereignty over its airspace. Silent about space."
+      ],
+      [
+       "<b>COPUOS</b>",
+       "UN Committee on the Peaceful Uses of Outer Space, Vienna. Ad hoc 1958, permanent 1959. Drafted the five space treaties."
+      ],
+      [
+       "<b>UNOOSA</b>",
+       "UN Office for Outer Space Affairs, COPUOS's secretariat. Keeps the UN Register of space objects."
+      ],
+      [
+       "<b>Outer Space Treaty (OST)</b>",
+       "The 1967 \"constitution\" of space: 17 articles, 116+ parties, in force 10 October 1967."
+      ],
+      [
+       "<b>Non-appropriation</b>",
+       "Article II: no country can claim space, the Moon, planets or orbits as territory."
+      ],
+      [
+       "<b>Bogotá Declaration (1976)</b>",
+       "Eight equatorial countries' rejected claim to the GEO arc above them."
+      ],
+      [
+       "<b>Launching state</b>",
+       "A state that launches, procures the launch, or provides the territory or facility for it. Liable for damage (Art. VII)."
+      ],
+      [
+       "<b>State of registry</b>",
+       "The state that registers an object and keeps jurisdiction and control over it (Art. VIII)."
+      ],
+      [
+       "<b>Due regard</b>",
+       "Article IX: take care not to harm other countries' activities or contaminate other worlds."
+      ],
+      [
+       "<b>Space situational awareness</b>",
+       "Tracking objects in orbit, predicting close approaches and sharing warnings."
+      ],
+      [
+       "<b>FOBS</b>",
+       "The Soviet Fractional Orbital Bombardment System, designed around Article IV's \"in orbit\" wording."
+      ],
+      [
+       "<b>Customary international law</b>",
+       "Rules that bind all states because states consistently follow them as law, even without signing a treaty."
+      ]
+     ]
+    },
+    {
+     "type": "heading",
+     "id": "bgtqdld89",
+     "level": 3,
+     "text": "Course materials",
+     "anchor": "materials"
+    },
+    {
+     "type": "paragraph",
+     "id": "bgtqdmzfp",
+     "text": "The original files this page was built from. Tap one to download it."
+    },
+    {
+     "type": "list",
+     "id": "bgtqdnbaf",
+     "items": [
+      "<a href=\"materials/reg/course_introduction.pdf\" download=\"Course_Introduction_Space_Operation_and_Satellite_Regulation.pdf\" data-dl=\"\">Course introduction · syllabus and reading list</a> <span class=\"small muted\">PDF · 157 KB</span> <span class=\"dl-st small\" aria-live=\"polite\"></span>",
+      "<a href=\"materials/reg/course_introduction_slides.pdf\" download=\"Space Operation and Satellite Regulation.pdf\" data-dl=\"\">Course introduction · slides</a> <span class=\"small muted\">PDF · 1 MB</span> <span class=\"dl-st small\" aria-live=\"polite\"></span>",
+      "<a href=\"materials/reg/overview_of_the_space_sector.pdf\" download=\"Overview_of_the_Space_Sector_From_Solar_System_to_Modern_Space_Tech.pdf\" data-dl=\"\">Overview of the space sector</a> <span class=\"small muted\">PDF · 765 KB</span> <span class=\"dl-st small\" aria-live=\"polite\"></span>",
+      "<a href=\"materials/reg/session1_foundations_of_space_law.pdf\" download=\"session1-Foundations of space law and 1967 OST treaty-Final.pdf\" data-dl=\"\">Session 1 · Foundations of space law and the 1967 OST</a> <span class=\"small muted\">PDF · 1.8 MB</span> <span class=\"dl-st small\" aria-live=\"polite\"></span>"
+     ],
+     "class": "dl"
+    },
+    {
+     "type": "paragraph",
+     "id": "bgtqdofwa",
+     "text": "Built from the course introduction, its slides, the space-sector overview and Session 1 of Space Operation and Satellite Regulation (Sopheak Cheang, Ph.D., CADT Fast Track). Figures are taken from the decks; image credits on the slides belong to their owners. Facts in the \"Real world\" boxes and the answers to the slides' open questions are from general knowledge, not the slides, so check them before quoting them in an assignment. The orbit demo uses simple circular-orbit physics.",
+     "class": "foot"
+    }
+   ],
+   "menu": "Cheat sheet and glossary"
+  }
+ ],
+ "quiz": {
+  "1": [
+   {
+    "t": "mc",
+    "q": "How is a typical 90-minute session of this course split?",
+    "o": [
+     "About 55 minutes of lecture and 35 minutes of team workshop",
+     "45 minutes of lecture and 45 minutes of hardware lab",
+     "90 minutes of lecture, with workshops only in the last week",
+     "30 minutes of quiz and 60 minutes of lecture"
+    ],
+    "a": 0,
+    "why": "Plain-language lectures with real analogies, then case debates, budgets and pitches in teams. There are no hardware labs."
+   },
+   {
+    "t": "match",
+    "q": "Match each part of space governance to its road-traffic version.",
+    "pairs": [
+     [
+      "UN space treaties",
+      "International traffic conventions"
+     ],
+     [
+      "National space licence",
+      "Driver's licence and safety inspection"
+     ],
+     [
+      "ITU spectrum filing",
+      "Reserving a highway lane"
+     ],
+     [
+      "Debris mitigation",
+      "Towing away a broken-down car"
+     ]
+    ],
+    "why": "The course hangs every rule on the road analogy. Space insurance is the fifth pair: car insurance."
+   },
+   {
+    "t": "tf",
+    "q": "True or false?",
+    "s": [
+     [
+      "The mid-course quiz tests concepts rather than memorised article numbers.",
+      true
+     ],
+     [
+      "The capstone pitch is worth 40% of the grade.",
+      true
+     ],
+     [
+      "The course needs a background in law or economics.",
+      false
+     ],
+     [
+      "The capstone must include an end-of-life debris plan.",
+      true
+     ]
+    ],
+    "why": "The four capstone pillars: market and customer, budget, licences and ITU permits, and orbital sustainability."
+   },
+   {
+    "t": "order",
+    "q": "Put these modules in the order the course teaches them.",
+    "items": [
+     "International space law and UN treaties",
+     "ITU structure and Radio Regulations",
+     "Spectrum, filings and orbital slots",
+     "TT&C operations",
+     "Commercial licensing, insurance and risk"
+    ],
+    "why": "Law first, then radio rules, then filings, then how satellites are flown, and licensing and insurance last, right before the capstone."
+   },
+   {
+    "t": "mc",
+    "q": "A team's capstone idea has paying customers and a budget, but no plan for radio permits. Which pillar is missing?",
+    "o": [
+     "Legal and ITU permits",
+     "Market and customer",
+     "Financial plan",
+     "Orbital sustainability"
+    ],
+    "a": 0,
+    "why": "A satellite with no frequency rights can't legally transmit, however good the business is."
+   }
+  ],
+  "2": [
+   {
+    "t": "mc",
+    "q": "What share of the Solar System's mass is in the Sun?",
+    "o": [
+     "99.86%",
+     "About 75%",
+     "About 50%",
+     "99.99% of the volume, but much less of the mass"
+    ],
+    "a": 0,
+    "why": "Slide 3. That's why its gravity anchors all eight planets."
+   },
+   {
+    "t": "bucket",
+    "q": "Which orbit fits each job best?",
+    "buckets": [
+     "LEO",
+     "MEO",
+     "GEO"
+    ],
+    "items": [
+     [
+      "Sharp Earth photos",
+      0
+     ],
+     [
+      "Low-latency broadband like Starlink",
+      0
+     ],
+     [
+      "GPS, Galileo and BeiDou",
+      1
+     ],
+     [
+      "TV broadcasting to a fixed dish",
+      2
+     ],
+     [
+      "Watching the weather over one region all day",
+      2
+     ]
+    ],
+    "why": "Slide 6: lower orbits give sharper photos, higher orbits cover wider areas. GEO hovers over one spot."
+   },
+   {
+    "t": "fill",
+    "q": "Use v = √(GM/r) with GM = 398,600 km³/s² and Earth radius 6,371 km.",
+    "text": "A satellite at 550 km moves at about {0} km/s. In GEO (35,786 km up) it moves at about {1} km/s.",
+    "blanks": [
+     {
+      "num": 7.59,
+      "tol": 0.05
+     },
+     {
+      "num": 3.07,
+      "tol": 0.05
+     }
+    ],
+    "why": "r = 6,921 km gives √57.6 = 7.59 km/s. r = 42,157 km gives √9.46 = 3.07 km/s. Higher orbits are slower."
+   },
+   {
+    "t": "mc",
+    "q": "Why does a geostationary satellite seem to stand still in the sky?",
+    "o": [
+     "At 35,786 km one lap takes the same time as one turn of the Earth",
+     "It has no speed at all at that height",
+     "Its engines keep pushing against Earth's gravity",
+     "Earth's magnetic field holds it in place"
+    ],
+    "a": 0,
+    "why": "Slide 5, \"24-hour rotation\". It still moves at about 3 km/s, just in step with the ground below."
+   },
+   {
+    "t": "tf",
+    "q": "True or false?",
+    "s": [
+     [
+      "Solar flares can disturb satellite electronics and GPS signals.",
+      true
+     ],
+     [
+      "Mars kept its magnetic shield, which is why it still has oceans.",
+      false
+     ],
+     [
+      "The Moon helps keep Earth's 23.5° tilt steady.",
+      true
+     ],
+     [
+      "A Mars day is about 24.6 hours.",
+      true
+     ]
+    ],
+    "why": "Mars lost its magnetic shield billions of years ago, and the solar wind stripped away its air and water."
+   },
+   {
+    "t": "mc",
+    "q": "What does ISRU mean?",
+    "o": [
+     "Using local resources, like lunar ice, instead of launching everything from Earth",
+     "International Space Regulation Union, which licenses Moon bases",
+     "Interplanetary Satellite Relay Unit for talking to Mars",
+     "The Indian space agency's research unit"
+    ],
+    "a": 0,
+    "why": "In-situ resource utilization: water from lunar ice for drinking, oxygen and rocket fuel."
+   },
+   {
+    "t": "order",
+    "q": "Put these eras of spaceflight in order.",
+    "items": [
+     "Sputnik, Gagarin and Apollo 11",
+     "GEO TV satellites, Landsat, GPS and the Shuttle",
+     "The ISS and standard CubeSats",
+     "Reusable rockets and mega-constellations"
+    ],
+    "why": "Space race (1957–69), utility satellites (1970s–90s), ISS and CubeSats (1998–2010s), NewSpace (2015–today)."
+   },
+   {
+    "t": "ms",
+    "q": "Which breakthroughs made space cheaper?",
+    "o": [
+     "Reusable rocket boosters",
+     "CubeSats built with smartphone electronics",
+     "Rideshare launches",
+     "Renting cloud ground stations by the minute",
+     "Bigger, heavier satellites"
+    ],
+    "a": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "why": "Slide 12. Heavier satellites cost more to launch, not less."
+   },
+   {
+    "t": "bucket",
+    "q": "Upstream, downstream or services?",
+    "buckets": [
+     "Upstream",
+     "Downstream",
+     "Services"
+    ],
+    "items": [
+     [
+      "Building a satellite",
+      0
+     ],
+     [
+      "A rocket launcher",
+      0
+     ],
+     [
+      "A mission control centre",
+      1
+     ],
+     [
+      "A ground antenna",
+      1
+     ],
+     [
+      "A flood-warning app",
+      2
+     ],
+     [
+      "Timing signals for banks",
+      2
+     ]
+    ],
+    "why": "Slide 13. Most of the money is at the services end."
+   },
+   {
+    "t": "mc",
+    "q": "Why does the lecture end on \"why fast growth needs rules\"?",
+    "o": [
+     "With 90+ countries and 11,000+ satellites, there would be collisions, jamming and no one to blame without treaties and ITU rules",
+     "Because the space economy is shrinking and needs protection",
+     "Because only governments are allowed to launch satellites",
+     "Because satellites are too expensive for private companies"
+    ],
+    "a": 0,
+    "why": "Slide 14's wrap-up question leads straight into Session 1: the treaties."
+   }
+  ],
+  "3": [
+   {
+    "t": "mc",
+    "q": "Why did rockets worry both superpowers so much in the late 1950s?",
+    "o": [
+     "A rocket that can launch a satellite can also carry a nuclear warhead across continents",
+     "Rockets polluted the upper atmosphere",
+     "Rockets were too expensive for either side to build",
+     "Rockets broke the 1944 Chicago Convention"
+    ],
+    "a": 0,
+    "why": "Dual use. Sputnik proved the USSR could reach anywhere, which is also what an ICBM does."
+   },
+   {
+    "t": "order",
+    "q": "Put the birth of space law in order.",
+    "items": [
+     "Sputnik 1 flies over every country",
+     "The UN creates COPUOS",
+     "The UN Declaration of Legal Principles",
+     "The Outer Space Treaty enters into force"
+    ],
+    "why": "1957, 1958 (made permanent 1959), 1963, 1967 (10 October)."
+   },
+   {
+    "t": "mc",
+    "q": "Why was space a \"legal vacuum\" before 1957?",
+    "o": [
+     "The 1944 Chicago Convention covered national airspace and said nothing about what lies above it",
+     "The UN had banned all rules about space",
+     "Space was already owned by the first countries to reach it",
+     "No rocket had ever reached space"
+    ],
+    "a": 0,
+    "why": "The V-2 crossed 100 km in 1944, yet no treaty applied above airspace."
+   },
+   {
+    "t": "tf",
+    "q": "COPUOS and UNOOSA: true or false?",
+    "s": [
+     [
+      "COPUOS drafted all five UN space treaties.",
+      true
+     ],
+     [
+      "COPUOS decides by simple majority vote.",
+      false
+     ],
+     [
+      "UNOOSA keeps the UN Register of Objects Launched into Outer Space.",
+      true
+     ],
+     [
+      "Cambodia is applying for full COPUOS membership in 2027.",
+      true
+     ]
+    ],
+    "why": "COPUOS works by consensus, so every rule needs broad agreement."
+   },
+   {
+    "t": "match",
+    "q": "Match each high-seas rule to its space equivalent.",
+    "pairs": [
+     [
+      "No country owns the ocean",
+      "No country owns orbit"
+     ],
+     [
+      "A ship follows its flag state's law",
+      "A satellite stays under its registry state"
+     ],
+     [
+      "Ships must rescue sailors",
+      "Countries must help astronauts"
+     ]
+    ],
+    "why": "The treaty borrowed the logic of the high seas: a shared commons, a responsible state for each vessel, and a duty to rescue."
+   },
+   {
+    "t": "match",
+    "q": "Match each article to its rule.",
+    "pairs": [
+     [
+      "Article I",
+      "Free exploration and use for all"
+     ],
+     [
+      "Article II",
+      "No national appropriation"
+     ],
+     [
+      "Article IV",
+      "No WMDs in orbit; the Moon only for peace"
+     ],
+     [
+      "Article VI",
+      "States are responsible for all national activities"
+     ],
+     [
+      "Article VII",
+      "The launching state is liable for damage"
+     ],
+     [
+      "Article VIII",
+      "The registry state keeps jurisdiction"
+     ]
+    ],
+    "why": "Slide 23's cheat sheet."
+   },
+   {
+    "t": "mc",
+    "q": "Eight equatorial countries claimed the geostationary orbit above them in 1976. Which article says they can't?",
+    "o": [
+     "Article II: no appropriation, orbits included",
+     "Article IV: peaceful use only",
+     "Article VII: liability for damage",
+     "Article XI: reporting to the UN"
+    ],
+    "a": 0,
+    "why": "The Bogotá Declaration was rejected because Article II forbids claiming any part of space."
+   },
+   {
+    "t": "tf",
+    "q": "Article IV: true or false?",
+    "s": [
+     [
+      "It bans nuclear weapons in orbit.",
+      true
+     ],
+     [
+      "It bans every military satellite, including GPS.",
+      false
+     ],
+     [
+      "It forbids military bases on the Moon.",
+      true
+     ],
+     [
+      "Military personnel may take part in peaceful missions.",
+      true
+     ]
+    ],
+    "why": "It bans WMDs in orbit and military use of celestial bodies, not all military use of space. GPS is run by the US Space Force."
+   },
+   {
+    "t": "mc",
+    "q": "A CADT student team builds a 1 kg CubeSat. Under Article VI, who is internationally responsible for it?",
+    "o": [
+     "The Cambodian government, which must authorize and supervise it",
+     "The students, as private individuals",
+     "The foreign company that launches it",
+     "Nobody: the treaty only covers government satellites"
+    ],
+    "a": 0,
+    "why": "Article VI covers governmental and non-governmental activities alike. That's why launch providers ask for national permits."
+   },
+   {
+    "t": "order",
+    "q": "Put Article VI supervision in practice in order.",
+    "items": [
+     "The team designs and builds the satellite",
+     "National regulators check frequencies, safety and debris plans",
+     "The government issues the licence",
+     "The government supervises the satellite through its whole life"
+    ],
+    "why": "Slide 20: design, authorize, supervise."
+   },
+   {
+    "t": "mc",
+    "q": "In 1962 a piece of Sputnik 4 landed in Wisconsin. What did the US do, and which later article matches it?",
+    "o": [
+     "Returned it to the Soviet Union, matching Article VIII: the owner keeps its object",
+     "Kept it as war booty, matching Article II",
+     "Sold it at auction, matching Article I",
+     "Billed the Soviet Union, matching Article XI"
+    ],
+    "a": 0,
+    "why": "Ownership doesn't end when an object falls in another country. This practice was later written into Article VIII and the Rescue Agreement."
+   },
+   {
+    "t": "bucket",
+    "q": "Which article fits each case?",
+    "buckets": [
+     "Article V",
+     "Article VII",
+     "Article IX"
+    ],
+    "items": [
+     [
+      "A foreign crew lands off course and needs help",
+      0
+     ],
+     [
+      "Apollo 13 rescue offers from many countries",
+      0
+     ],
+     [
+      "A rocket stage damages a farm abroad",
+      1
+     ],
+     [
+      "Debris hits another country's satellite",
+      1
+     ],
+     [
+      "Avoiding harmful interference with others",
+      2
+     ],
+     [
+      "Not contaminating Mars with Earth microbes",
+      2
+     ]
+    ],
+    "why": "V rescue, VII liability, IX due regard."
+   },
+   {
+    "t": "mc",
+    "q": "Country X never joined the Outer Space Treaty. Is it free to claim part of the Moon?",
+    "o": [
+     "Most lawyers say no: the core principles are customary international law, binding on all states",
+     "Yes: treaties only bind their parties, so nothing applies",
+     "Only if it lands there first",
+     "Only with COPUOS's permission"
+    ],
+    "a": 0,
+    "why": "A treaty binds its parties, but rules every state treats as law become customary law. Non-appropriation is widely seen that way."
+   },
+   {
+    "t": "ms",
+    "q": "Which are real tensions with the 1967 rules today?",
+    "o": [
+     "Mega-constellations filling the best LEO shells first",
+     "Satellite streaks spoiling astronomy",
+     "National laws letting companies own extracted space resources",
+     "Countries needing a neighbour's permission to fly over it",
+     "Nuclear weapons legally parked in orbit"
+    ],
+    "a": [
+     0,
+     1,
+     2
+    ],
+    "why": "Fly-over needs no permission (Article I), and nuclear weapons in orbit are banned (Article IV). The first three are live debates."
+   }
+  ]
+ },
+ "startMenu": "Before we begin",
+ "exam": {
+  "minutes": 35,
+  "pass": 60,
+  "intro": "Covers the course foundation and Session 1: how the course works, the space sector from the Sun to satellite businesses, and the birth of space law with the 1967 Outer Space Treaty. New sections are added as new sessions are covered.",
+  "sections": [
+   {
+    "ch": 1,
+    "name": "The course",
+    "q": [
+     {
+      "t": "match",
+      "q": "Match each part of space governance to its road-traffic version.",
+      "pairs": [
+       [
+        "ITU spectrum filing",
+        "Reserving a highway lane"
+       ],
+       [
+        "Space insurance",
+        "Car insurance"
+       ],
+       [
+        "National space licence",
+        "Driver's licence and safety inspection"
+       ],
+       [
+        "Debris mitigation",
+        "Towing away a broken-down car"
+       ]
+      ],
+      "why": "The course's analogy, from the introduction and Session 1 slide 12."
+     },
+     {
+      "t": "ms",
+      "q": "Which are pillars of the capstone pitch?",
+      "o": [
+       "A real market and customer",
+       "A realistic budget",
+       "National licences and ITU permits",
+       "An end-of-life debris plan",
+       "A working hardware prototype"
+      ],
+      "a": [
+       0,
+       1,
+       2,
+       3
+      ],
+      "why": "The course has no hardware labs. The pitch is about business, permits and sustainability."
+     }
+    ]
+   },
+   {
+    "ch": 2,
+    "name": "The space sector",
+    "q": [
+     {
+      "t": "fill",
+      "q": "GM = 398,600 km³/s², Earth radius 6,371 km, c = 299,792 km/s.",
+      "text": "A satellite 35,786 km up takes {0} hours per lap. A signal straight up to it and back takes about {1} ms.",
+      "blanks": [
+       {
+        "num": 23.93,
+        "tol": 0.05
+       },
+       {
+        "num": 239,
+        "tol": 3
+       }
+      ],
+      "why": "r = 42,157 km: T = 2π√(r³/GM) = 86,150 s = 23.93 h, one turn of the Earth. 2 × 35,786 / 299,792 = 0.239 s."
+     },
+     {
+      "t": "mc",
+      "q": "A Cambodian startup wants high-resolution photos of rice fields every few days. Which orbit should its satellites use?",
+      "o": [
+       "LEO: close to the ground, so the images are sharp",
+       "GEO: it stays over Cambodia all the time",
+       "MEO: the navigation orbit",
+       "Beyond GEO, to see the whole planet at once"
+      ],
+      "a": 0,
+      "why": "Lower orbits give sharper photos. GEO is 35,786 km away, far too distant for field-level detail."
+     },
+     {
+      "t": "tf",
+      "q": "True or false?",
+      "s": [
+       [
+        "Earth's magnetosphere blocks much of the Sun's harmful radiation.",
+        true
+       ],
+       [
+        "Venus is cooler than Earth because of its thick clouds.",
+        false
+       ],
+       [
+        "Gravity assists let spacecraft borrow speed from planets like Jupiter.",
+        true
+       ],
+       [
+        "Most of the space economy's value is upstream, in building rockets.",
+        false
+       ]
+      ],
+      "why": "Venus is about 465°C under its CO₂. Most value is downstream, in data services."
+     },
+     {
+      "t": "mc",
+      "q": "Starlink flies at about 550 km and sees only about 4% of the Earth at once. What follows?",
+      "o": [
+       "Global coverage needs thousands of satellites",
+       "Each satellite covers a whole continent",
+       "Its signals take about a quarter of a second to arrive",
+       "It must hover over one country"
+      ],
+      "a": 0,
+      "why": "Low orbits trade coverage for sharpness and speed. The quarter-second delay is GEO's."
+     }
+    ]
+   },
+   {
+    "ch": 3,
+    "name": "Space law and the 1967 treaty",
+    "q": [
+     {
+      "t": "order",
+      "q": "Put these events in order.",
+      "items": [
+       "The V-2 crosses the Kármán line",
+       "Sputnik 1",
+       "Starfish Prime damages satellites",
+       "The Outer Space Treaty enters into force",
+       "The Bogotá Declaration"
+      ],
+      "why": "1944, 1957, 1962, 1967, 1976."
+     },
+     {
+      "t": "mc",
+      "q": "Why did the US and the USSR, rivals on almost everything, sign the treaty?",
+      "o": [
+       "Each wanted to stop the other from orbiting nuclear weapons or claiming the Moon first",
+       "The UN forced them to sign",
+       "They had already agreed to share a Moon base",
+       "Neither planned to send people to space"
+      ],
+      "a": 0,
+      "why": "Mutual fear made limits attractive, and developing countries pushed for open access."
+     },
+     {
+      "t": "match",
+      "q": "Match each case to the article that decides it.",
+      "pairs": [
+       [
+        "A satellite flies over Cambodia without asking",
+        "Article I"
+       ],
+       [
+        "A company claims a lunar crater",
+        "Article II"
+       ],
+       [
+        "A warhead is parked in orbit",
+        "Article IV"
+       ],
+       [
+        "A university launches a CubeSat",
+        "Article VI"
+       ],
+       [
+        "A rocket stage hits a farm abroad",
+        "Article VII"
+       ]
+      ],
+      "why": "Free use, non-appropriation, peaceful use, national responsibility, liability."
+     },
+     {
+      "t": "mc",
+      "q": "A private company's satellite causes damage abroad. Who answers internationally?",
+      "o": [
+       "Its government, under Articles VI and VII, which then holds the company to account through its licence",
+       "Only the company, since it is private",
+       "The UN, through UNOOSA",
+       "No one, since the treaty only covers states"
+      ],
+      "a": 0,
+      "why": "Article VI makes states responsible for non-governmental activities, and VII makes the launching state liable."
+     },
+     {
+      "t": "tf",
+      "q": "True or false?",
+      "s": [
+       [
+        "COPUOS became a permanent committee in 1959.",
+        true
+       ],
+       [
+        "The OST has 17 articles.",
+        true
+       ],
+       [
+        "Under Article VIII, a satellite that crashes abroad belongs to the country it lands in.",
+        false
+       ],
+       [
+        "Article IX requires due regard and avoiding harmful contamination of other worlds.",
+        true
+       ]
+      ],
+      "why": "Ownership and control stay with the state of registry wherever the object ends up."
+     },
+     {
+      "t": "mc",
+      "q": "The Soviet FOBS sent a warhead into low orbit and brought it down before one full lap. Why was it argued to be legal?",
+      "o": [
+       "Article IV bans WMDs \"in orbit\", and the warhead never completed an orbit",
+       "Article IV only applies to the Moon",
+       "The USSR had not signed the treaty",
+       "Article VI allows military tests if the government supervises them"
+      ],
+      "a": 0,
+      "why": "A case of following the letter while defeating the purpose. It shows why treaty wording matters."
+     },
+     {
+      "t": "ms",
+      "q": "Which statements about university CubeSats are correct?",
+      "o": [
+       "A 1 kg CubeSat is treated like a big telecom satellite under the treaty",
+       "Launch providers ask for national radio and launch permits",
+       "If it jams radio signals, the home government answers for it",
+       "CubeSats under 10 kg need no government approval",
+       "Universities register CubeSats with the UN themselves, bypassing their government"
+      ],
+      "a": [
+       0,
+       1,
+       2
+      ],
+      "why": "Session 1 slide 26. Size changes nothing, and registration goes through the state."
+     },
+     {
+      "t": "mc",
+      "q": "Mega-constellations fill the best LEO shells first. Which article does that strain most?",
+      "o": [
+       "Article I: equitable access and benefit for all countries",
+       "Article V: rescue of astronauts",
+       "Article VIII: ownership of fallen parts",
+       "Article XI: reporting to the UN"
+      ],
+      "a": 0,
+      "why": "First-come access lets early operators occupy prime shells, which developing countries see as unfair to latecomers."
+     }
+    ]
+   }
+  ]
+ },
+ "code": "var $=function(id){return document.getElementById(id);};\nfunction esc(s){return String(s).replace(/[&<>\"]/g,function(c){return{\"&\":\"&amp;\",\"<\":\"&lt;\",\">\":\"&gt;\",'\"':\"&quot;\"}[c];});}\nfunction kpis(el,arr){el.innerHTML=arr.map(function(k){return'<div class=\"kpi\"><b>'+k[0]+'</b><span>'+k[1]+'</span></div>';}).join(\"\");}\nfunction group(el,fn){el.addEventListener(\"click\",function(e){var b=e.target.closest(\"button\");if(!b||!el.contains(b))return;el.querySelectorAll(\"button\").forEach(function(x){x.classList.toggle(\"on\",x===b);});fn(b);});}\nfunction fmtN(n){return n.toLocaleString(\"en-US\");}\nfunction sig3(x){var a=Math.abs(x);return a>=100?x.toFixed(0):a>=10?x.toFixed(1):x.toFixed(2);}\n\n(function(){var K=\"hub-progress-reg\",best=0,t=null;try{best=parseInt(localStorage.getItem(K),10)||0;}catch(e){}\nfunction save(){t=null;var h=document.documentElement.scrollHeight-innerHeight,p=h>0?Math.min(100,Math.round(scrollY/h*100)):0;if(p>best){best=p;try{localStorage.setItem(K,String(p));}catch(e){}}}\naddEventListener(\"scroll\",function(){if(!t)t=setTimeout(save,500);},{passive:true});})();\n",
+ "key": "reg",
+ "about": "The rules behind every satellite, in plain words: a tour of the space sector from the Sun to satellite businesses, then the Cold War birth of space law and the 1967 Outer Space Treaty, article by article.",
+ "cover": "<svg viewBox=\"0 0 440 104\" role=\"img\" aria-label=\"Satellites cross freely over several countries' borders on the Earth below, under the 1967 treaty\"><path class=\"box\" d=\"M0 104 Q220 62 440 104\"/><g class=\"w\" stroke-dasharray=\"3 4\"><line x1=\"110\" x2=\"110\" y1=\"84\" y2=\"104\"/><line x1=\"220\" x2=\"220\" y1=\"80\" y2=\"104\"/><line x1=\"330\" x2=\"330\" y1=\"84\" y2=\"104\"/></g><path class=\"w\" d=\"M10 52 Q220 2 430 52\" stroke-dasharray=\"6 4\"/><g><rect class=\"box\" x=\"96\" y=\"24\" width=\"16\" height=\"12\"/><rect class=\"dot\" x=\"78\" y=\"27\" width=\"16\" height=\"6\"/><rect class=\"dot\" x=\"114\" y=\"27\" width=\"16\" height=\"6\"/></g><g><rect class=\"box\" x=\"300\" y=\"22\" width=\"16\" height=\"12\"/><rect class=\"dot\" x=\"282\" y=\"25\" width=\"16\" height=\"6\"/><rect class=\"dot\" x=\"318\" y=\"25\" width=\"16\" height=\"6\"/></g><rect class=\"box\" x=\"176\" y=\"34\" width=\"88\" height=\"30\"/><text x=\"220\" y=\"54\" font-size=\"13\" font-weight=\"600\" text-anchor=\"middle\">OST 1967</text></svg>"
+}

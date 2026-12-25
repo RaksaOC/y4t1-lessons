@@ -55,11 +55,10 @@
   }
 
   /* subjects: one folder each */
-  var SUBJ = { rs: "Remote Sensing and GIS", aero: "Aerospace Engineering", prog: "Programming for Space Science", reg: "Space Operation and Regulation", sit: "Satellite Integration Theory", quantum: "Quantum Computing", ir: "Information Retrieval", ml: "Machine Learning", devops: "DevOps" };
   function pageKey(path) { return (String(path).split("/").pop() || "index").replace(/\.html?$/, "").replace(/^lessons$/, "index").replace(/^exam-/, "") || "index"; }
-  var PAGE = pageKey(location.pathname);
+  var PAGE = window.LESSON_PAGE || pageKey(location.pathname);
   var TITLE = document.title.split("·")[0].trim();
-  function subjName(k) { return SUBJ[k] || (k === PAGE ? TITLE.split(":")[0] : k.charAt(0).toUpperCase() + k.slice(1)); }
+  function subjName(k) { return (k === PAGE ? TITLE.split(":")[0] : k.charAt(0).toUpperCase() + k.slice(1)); }
 
   /* ---------- styles and the button ---------- */
   var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "lesson-ai.css"; document.head.appendChild(css);
@@ -76,17 +75,7 @@
   var chat = { id: uid(), page: PAGE, msgs: [] }, busy = null, showHist = false, scopeSel = "";
 
   /* ---------- the panel (same markup as the workspace's) ---------- */
-  var TOOLS = [
-    ["Explain this section", "smile", "Explain the section I'm on in plain words, with one short example."],
-    ["Summarise", "summary", "Summarise the section I'm on in 3 to 5 bullet points."],
-    ["Quiz me", "quiz", "Ask me 3 short questions on the section I'm on, then give the answers at the end."],
-    ["Key terms", "book", "List the key terms in the section I'm on, each with a one-line definition."],
-    ["Real-world example", "spark", "Give me one real-world example of the main idea in the section I'm on."],
-    ["Common mistakes", "spell", "What do students usually get wrong about the section I'm on?"],
-    ["Flashcards", "cards", "Make 6 flashcards (front and back) from the section I'm on, as a two-column table."],
-    ["Concept map", "map", "Make a concept map of the whole lesson, or of the passage I selected if there is one. Answer with one nested bullet list only (ul and li, nothing before or after it, no bold): exactly one top item, the subject itself in 2 to 5 words; under it 4 to 7 main ideas; under each 2 to 4 key points; a third level only where it really helps. Every item is 1 to 7 words, never a sentence.", "map", "The lesson's main ideas as a mind map you can move to your workspace"],
-    ["Whole lesson recap", "ul", "Give me a short recap of the whole lesson: the main ideas in order."]
-  ];
+  var TOOLS = window.LessonAsk; /* lesson-ask.js */
   var pane = el("aside", "ai"); pane.id = "lai"; pane.hidden = true; pane.setAttribute("aria-label", "AI assistant");
   pane.innerHTML = '<div class="pane-h"><span class="lai-ttl">' + ic("spark") + 'AI assistant</span><span class="ph-r">' +
     '<button class="ib" type="button" data-l="menu" aria-label="Chat menu" title="Chat" aria-haspopup="menu">' + ic("more") + "</button>" +
@@ -219,6 +208,7 @@
   }
   /* a new note in the workspace with the map on a canvas, ready to move around */
   function mapToNote(m) {
+    if (window.LESSON) return LESSON.tell({ t: "map", title: TITLE, html: m.a, dark: dark() }); /* Studio draws it and opens it */
     var id = uid(), bid = uid(), now = Date.now(), b = {}; b[bid] = MindMap.board(mapOf(m), dark());
     try { localStorage.setItem("hub-note-" + id, JSON.stringify({ id: id, title: "Concept map: " + subjName(PAGE), html: '<div class="emb" data-kind="board" data-board="' + bid + '" data-h="520"></div><p><br></p>', boards: b, subject: PAGE, tags: [], pinned: false, created: now, updated: now, trashed: 0 })); } catch (e) { return; }
     window.open("notes?note=" + id, "studyhub-notes");
@@ -230,7 +220,7 @@
     chatEl.innerHTML = chat.msgs.map(function (m, i) {
       var acts = m.busy ? '<button type="button" class="ai-rb" data-l="stop">' + ic("x") + "<span>Stop</span></button>"
         : m.err ? '<button type="button" class="ai-rb pri" data-l="retry" data-i="' + i + '">' + ic("restore") + "<span>Try again</span></button>"
-        : (m.map && mapOf(m) ? (window.StudyHubSync && StudyHubSync.user() ? '<button type="button" class="ai-rb pri" data-l="mapnote" data-i="' + i + '">' + ic("notes") + "<span>Open on a canvas</span></button>" : "") + '<span class="sp"></span><button type="button" class="ai-ib" data-l="mappng" data-i="' + i + '" aria-label="Download as a picture" title="Download as a picture">' + ic("dl") + "</button>" : '<span class="sp"></span>') + '<button type="button" class="ai-ib" data-l="copy" data-i="' + i + '" aria-label="Copy" title="Copy">' + ic("copy") + '</button><button type="button" class="ai-ib" data-l="retry" data-i="' + i + '" aria-label="Try again" title="Try again">' + ic("restore") + '</button><button type="button" class="ai-ib" data-l="drop" data-i="' + i + '" aria-label="Remove from the chat" title="Remove from the chat">' + ic("trash") + "</button>";
+        : (m.map && mapOf(m) ? ((window.LESSON && LESSON.own) || (window.StudyHubSync && StudyHubSync.user()) ? '<button type="button" class="ai-rb pri" data-l="mapnote" data-i="' + i + '">' + ic("notes") + "<span>Open on a canvas</span></button>" : "") + '<span class="sp"></span><button type="button" class="ai-ib" data-l="mappng" data-i="' + i + '" aria-label="Download as a picture" title="Download as a picture">' + ic("dl") + "</button>" : '<span class="sp"></span>') + '<button type="button" class="ai-ib" data-l="copy" data-i="' + i + '" aria-label="Copy" title="Copy">' + ic("copy") + '</button><button type="button" class="ai-ib" data-l="retry" data-i="' + i + '" aria-label="Try again" title="Try again">' + ic("restore") + '</button><button type="button" class="ai-ib" data-l="drop" data-i="' + i + '" aria-label="Remove from the chat" title="Remove from the chat">' + ic("trash") + "</button>";
       return '<div class="msg-u"><div class="bub-u">' + (m.sel ? '<span class="bu-sc">Selection</span>' : m.src === "ask" ? '<span class="bu-sc">Ask first</span>' : "") + esc(m.map ? "Concept map" : m.q) + "</div></div>" +
         '<div class="msg-a"><div class="ai-out' + (m.err ? " ai-err" : "") + '" data-o="' + i + '">' + (m.err ? esc(m.err) : m.a && !(m.map && m.busy) ? answer(m, i) : '<span class="typing"><i></i><i></i><i></i></span>') + '</div><div class="ai-acts">' + acts + "</div></div>";
     }).join("");

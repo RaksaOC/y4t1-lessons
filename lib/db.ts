@@ -10,6 +10,9 @@
             device (t, decides which copy wins) and when the server got it (st, what "changed since" asks about,
             so a device whose clock is off still gets every change)
    files    files an agent put in someone's workspace: kept here so every device can fetch them (app/api/files)
+   lessons  a note of the kind "lesson" keeps its words in kv like any note; the lesson itself (public/lesson-format.js) is here under the note's
+            id, with its pictures (lesson_files) and earlier versions (lesson_versions). lib/lesson.ts reads and writes them
+   credits  how much AI an account has used in a month (lib/credits.ts)
    agents, oauth_clients, oauth_codes   apps and agents a user connected, and the ones waiting to be (lib/oauth.ts)
    admins, admin_sessions, admin_log   the admin panel's own accounts, and what they did (lib/admin.ts)
    ai_log, req_log   how much the AI tools and the pages are used, never what was written (lib/usage.ts) */
@@ -57,6 +60,17 @@ export function getDb(): DatabaseSync {
       id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, type TEXT NOT NULL, folder TEXT NOT NULL,
       size INTEGER NOT NULL, created INTEGER NOT NULL, data BLOB NOT NULL);
     CREATE INDEX IF NOT EXISTS files_user ON files(user_id);
+    CREATE TABLE IF NOT EXISTS lessons (
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, id TEXT NOT NULL, doc TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL,
+      PRIMARY KEY (user_id, id));
+    CREATE TABLE IF NOT EXISTS lesson_files (
+      user_id TEXT NOT NULL, lesson TEXT NOT NULL, id TEXT NOT NULL, type TEXT NOT NULL, size INTEGER NOT NULL, data BLOB NOT NULL,
+      PRIMARY KEY (user_id, lesson, id), FOREIGN KEY (user_id, lesson) REFERENCES lessons(user_id, id) ON DELETE CASCADE);
+    CREATE TABLE IF NOT EXISTS lesson_versions (
+      user_id TEXT NOT NULL, lesson TEXT NOT NULL, t INTEGER NOT NULL, by TEXT NOT NULL, doc TEXT NOT NULL,
+      PRIMARY KEY (user_id, lesson, t), FOREIGN KEY (user_id, lesson) REFERENCES lessons(user_id, id) ON DELETE CASCADE);
+    CREATE TABLE IF NOT EXISTS credits (
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, month TEXT NOT NULL, used INTEGER NOT NULL, PRIMARY KEY (user_id, month));
     CREATE TABLE IF NOT EXISTS oauth_clients (id TEXT PRIMARY KEY, name TEXT NOT NULL, redirects TEXT NOT NULL, created INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS oauth_codes (
       hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, client TEXT NOT NULL, name TEXT NOT NULL, redirect TEXT NOT NULL,

@@ -2,7 +2,7 @@
    The page is rebuilt in a hidden copy at paper width, split only at gaps between blocks, and each
    sheet is drawn by the browser itself from the page's own CSS, so maths, fonts and themes match. */
 (function(){
-  if(window.top!==window.self)return;
+  if(window.top!==window.self&&!window.LESSON)return;
   var W=820,H=1160,MY=52,MX=52,SCALE=2,USABLE=H-MY*2,MAX_KEEP=USABLE*.72,PDF_W=595.28,PDF_H=841.89;
   var WEBKIT=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg/.test(navigator.userAgent);
   /* WebKit misplaces box shadows when an image is scaled while drawing, so there both the copy and the sheets are laid out at full size. */
@@ -28,7 +28,10 @@
   function fetchData(url){return fetch(url).then(function(r){if(!r.ok)throw new Error("Could not load "+url);return r.blob();}).then(toData);}
 
   /* ---------- the hidden copy ---------- */
+  /* a sealed lesson can't look into a frame of its own, so the page around it opens the copy (lesson-host.js, print) and this runs inside that copy */
+  var PRINT=!!window.LESSON&&document.documentElement.classList.contains("in-print");
   function openCopy(){
+    if(PRINT)return Promise.resolve({contentWindow:window,remove:function(){}});
     return new Promise(function(ok,no){
       var f=document.createElement("iframe");
       f.setAttribute("aria-hidden","true");f.tabIndex=-1;f.title="";
@@ -169,7 +172,13 @@
   }
 
   /* ---------- the page as an SVG image ---------- */
-  function collectCss(win){
+  /* without an origin the page's own style sheets can't be read where they are: read them again as text */
+  async function readable(s){
+    try{return s.cssRules;}catch(e){}
+    if(!s.href||/fonts\.googleapis\.com/.test(s.href))return null;
+    try{var n=new CSSStyleSheet();n.replaceSync(await (await fetch(s.href)).text());return n.cssRules;}catch(e){return null;}
+  }
+  async function collectCss(win){
     var out=[];
     function walk(rules){
       for(var i=0;i<rules.length;i++){
@@ -180,7 +189,7 @@
         else out.push(r.cssText);
       }
     }
-    [].forEach.call(win.document.styleSheets,function(s){var rules;try{rules=s.cssRules;}catch(e){return;}if(rules)walk(rules);});
+    for(var s of [].slice.call(win.document.styleSheets)){if(s.disabled)continue;var rules=await readable(s);if(rules)walk(rules);}
     /* Viewport units are fixed to the paper size, so scaling a sheet can't change its layout. */
     return out.join("\n").replace(/(^|[^\w.#-])(-?\d*\.?\d+)(vw|vh|vmin|vmax|svh|lvh|dvh|svw|lvw|dvw)\b/g,function(_,pre,n,u){
       var base=/w$/.test(u)||u==="vmin"?W:H;return pre+(parseFloat(n)*base/100)+"px";
@@ -318,14 +327,16 @@
     return new Blob(parts.concat(central,[hdr(0x06054b50,[[0,2],[0,2],[files.length,2],[files.length,2],[cdSize,4],[pos,4],[0,2]])]),{type:"application/zip"});
   }
   function save(blob,name){
+    if(PRINT)return LESSON.tell({t:"file",blob:blob,name:name});
     var url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download=name;a.style.display="none";document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(url);},120000);
   }
 
   /* ---------- running an export ---------- */
-  function status(msg){views.forEach(function(v){v.status.textContent=msg;v.status.hidden=!msg;});}
-  function setBusy(b){views.forEach(function(v){v.label.textContent=b?"Cancel download":"Download";v.ico.textContent=b?"×":"▾";v.menu.hidden=true;v.btn.setAttribute("aria-expanded","false");});}
+  var APP=!!window.LESSON&&document.documentElement.classList.contains("in-app");
+  function status(msg){if(APP||PRINT)LESSON.tell({t:"status",text:msg,busy:running});views.forEach(function(v){v.status.textContent=msg;v.status.hidden=!msg;});}
+  function setBusy(b){if(APP||PRINT)LESSON.tell({t:"status",text:"",busy:b});views.forEach(function(v){v.label.textContent=b?"Cancel download":"Download";v.ico.textContent=b?"×":"▾";v.menu.hidden=true;v.btn.setAttribute("aria-expanded","false");});}
   function fileBase(){
     var subject=document.title.split(":")[0],root=document.documentElement,lookEl=document.querySelector(".look-now");
     var look=root.getAttribute("data-look")||(lookEl?lookEl.textContent.replace(/^Theme:\s*/,""):"lecture-slides");
@@ -338,19 +349,22 @@
     [].forEach.call(c.querySelectorAll("script,style,button,canvas,iframe,svg,input,select,textarea,.quiz,.lab3d,.tts-ui,.ann-ui,.no-print,[aria-hidden=true]"),function(x){x.remove();});
     [].forEach.call(c.querySelectorAll("mark.ann-hl"),function(m){m.replaceWith.apply(m,[].slice.call(m.childNodes));});
     var host=document.createElement("div");host.style.cssText="position:fixed;left:-99999px;top:0;width:800px";host.appendChild(c);document.body.appendChild(host);
-    var text=(c.innerText||c.textContent||"").replace(/\n{3,}/g,"\n\n").trim(),html=c.innerHTML;host.remove();
+    var text=(c.innerText||c.textContent||"").replace(/\n{3,}/g,"\n\n").trim(),html=c.innerHTML;host.remove();if(APP)return LESSON.tell({t:"copy",html:html,text:text});
     var done=function(){status("Copied the lesson. Paste it anywhere.");setTimeout(function(){status("");},2600);};
     var fail=function(){status("Your browser wouldn't copy. Try again.");setTimeout(function(){status("");},2600);};
     if(navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([text],{type:"text/plain"})})]).then(done,function(){navigator.clipboard.writeText(text).then(done,fail);});}
     else if(navigator.clipboard)navigator.clipboard.writeText(text).then(done,fail);else fail();
   }
+  function halt(){cancelled=true;status("Cancelling.");if(window.LESSON&&!PRINT)LESSON.tell({t:"print",kind:"stop"});}
   async function run(kind){
     if(running)return;running=true;cancelled=false;setBusy(true);status("Preparing the pages. This can take a minute.");
+    if(window.LESSON&&!PRINT)return LESSON.tell({t:"print",kind:kind});
+    if(window.LessonImages)await LessonImages.all();
     var frame=null,started=Date.now();
     try{
       frame=await openCopy();stop();
       var win=frame.contentWindow,doc=win.document,wide=await prepare(win);stop();
-      var css=collectCss(win),fonts=await fontCss(doc);stop();
+      var css=await collectCss(win),fonts=await fontCss(doc);stop();
       await settle(doc);
       var plan=planPages(doc),total=plan.pages.length;
       var sheet=buildSheet(win,fonts+"\n"+css),cs=win.getComputedStyle(doc.body),cache={},out=[],base=fileBase();
@@ -379,6 +393,10 @@
       running=false;setBusy(false);
     }
   }
+
+  if(window.LESSON&&!PRINT)window.LessonCmd.printing=function(v){if(!running)return;if(v.text)status(v.text);if(!v.busy){running=false;setBusy(false);}};
+  if(PRINT)window.LessonCmd.download=run;
+  if(APP){window.LessonCmd.copy=copyLesson;window.LessonCmd.download=function(k){if(k==="stop"){if(running)halt();}else if(k==="pdf"||k==="png")run(k);};}
 
   /* ---------- the full screen button ---------- */
   var FS_ENTER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
@@ -423,7 +441,7 @@
     where.insertBefore(box,before||null);
     function open(v){menu.hidden=!v;btn.setAttribute("aria-expanded",v?"true":"false");ico.textContent=v?"▴":"▾";}
     if(fs)fs.addEventListener("click",function(){open(false);});
-    btn.addEventListener("click",function(){if(running){cancelled=true;status("Cancelling.");return;}open(menu.hidden);});
+    btn.addEventListener("click",function(){if(running){halt();return;}open(menu.hidden);});
     box.addEventListener("keydown",function(e){if(e.key==="Escape"&&!menu.hidden){open(false);btn.focus();e.stopPropagation();}});
     document.addEventListener("click",function(e){if(!menu.hidden&&!box.contains(e.target))open(false);});
     views.push({btn:btn,label:label,ico:ico,menu:menu,status:st});

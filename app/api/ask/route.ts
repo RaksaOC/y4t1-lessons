@@ -1,4 +1,4 @@
-import { json, refuse } from "@/lib/guard";
+import { guestLimit, json, refuse } from "@/lib/guard";
 import { aiReady, streamAI, type Content } from "@/lib/llm";
 import { aiUse } from "@/lib/usage";
 
@@ -14,7 +14,7 @@ type Clean = { text?: string; inlineData?: { mimeType: string; data: string } };
 type Body = { systemInstruction?: { parts?: Part[] }; contents?: { role?: string; parts?: Part[] }[] };
 
 export async function POST(req: Request): Promise<Response> {
-  const blocked = refuse(req, "ask", 12);
+  const blocked = refuse(req, "ask", 12) ?? guestLimit(req);
   if (blocked) return blocked;
   if (!aiReady()) return json({ error: { message: "No AI key on the server" } }, 503);
   const raw = await req.text();

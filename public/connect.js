@@ -1,5 +1,5 @@
 /* An agent asks to get into Spacebar: it sends the person to the page /connect?client_id=…. And the agents that already can, and how to add
-   one: a dialog over the app (HubConnect.open(), called by sync.js), which /connect on its own goes to. The agent's name and address are its own words: always shown as text, never as markup. */
+   one: a section of Settings (HubConnect.into(), called by settings.js), which /connect on its own goes to. The agent's name and address are its own words: always shown as text, never as markup. */
 (function () {
   "use strict";
   var M = document.getElementById("m"), Q = location.search, asking = /[?&]client_id=/.test(Q), D = null;
@@ -33,7 +33,7 @@
   function copy(text) { var d = el("div", "copy"); return add(d, el("code", "", text), button("Copy", function (b) { navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1600); }); })); }
   function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 2 ? "now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); }
   function list(j) {
-    M.textContent = ""; add(M, el("h1", "", "Agents"));
+    M.textContent = "";
     if (!j.agents) add(M, button("Sign in", signIn, "big"));
     else if (j.agents.length) {
       add(M, el("h2", "", "Connected"));
@@ -42,13 +42,10 @@
     add(M, el("h2", "", "Claude Code"), copy("claude mcp add --transport http spacebar " + j.address), el("h2", "", "Claude and other apps"), copy(j.address));
   }
   function load() { return get("/api/agents").then(list, function (e) { if (e.status === 401) list(e.body); else stop("That didn\u2019t load", e.message); }); }
-  /* in a shadow root, so the page's styles and these stay apart; the colours and letters are the page's (connect.css, :host) */
-  function open() {
-    if (D) return; var host = el("div"), root = host.attachShadow({ mode: "open" }), css = el("link"), d = D = el("dialog"), x = button("", function () { d.close(); }, "x");
-    css.rel = "stylesheet"; css.href = "/connect.css"; x.setAttribute("aria-label", "Close"); x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-    d.setAttribute("aria-label", "Agents"); d.tabIndex = -1; d.autofocus = true; M = el("main"); add(root, css, add(d, x, M)); document.body.appendChild(host);
-    d.addEventListener("click", function (e) { if (e.target === d) d.close(); }); d.addEventListener("close", function () { D = null; host.remove(); });
-    Promise.all([load(), new Promise(function (ok) { css.onload = css.onerror = ok; })]).then(function () { d.showModal(); d.focus(); });
+  /* inside Settings, in a shadow root, so these styles and those of the page stay apart; the colours and letters are the page's (connect.css, :host) */
+  function into(box) {
+    var root = box.attachShadow({ mode: "open" }), css = el("link"), on = el("div", "on"); D = on; css.rel = "stylesheet"; css.href = "/connect.css"; M = el("main"); on.hidden = true; add(root, css, add(on, M));
+    css.onload = css.onerror = function () { on.hidden = false; }; load();
   }
-  if (!M) window.HubConnect = { open: open }; else if (!asking) location.replace("/projects#agents"); else get("/api/oauth/ask" + Q).then(ask, function (e) { stop("This can\u2019t be connected", e.message); });
+  if (!M) window.HubConnect = { into: into }; else if (!asking) location.replace("/projects#agents"); else get("/api/oauth/ask" + Q).then(ask, function (e) { stop("This can\u2019t be connected", e.message); });
 })();

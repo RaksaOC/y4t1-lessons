@@ -1,9 +1,9 @@
-/* Random quiz on the home page: a round button right of the light/dark button opens a dialog in the current theme.
-   - First pick the subjects and how many questions: the Year 4 / Fast Track tabs down the left, that course's subjects
+/* Random quiz on the Lessons page: a round button right of the light/dark button opens a dialog in the current theme.
+   - First pick the lessons and how many questions: a tab for each folder down the left, its lessons
      stacked beside them, and a vertical slider for the count on the right, in steps of 5 (5 to 50). The subjects you read most recently
      are ticked for you (localStorage "hub-seen", written by search.js on every lesson page; "hub-progress-<page>" as
      a fallback).
-   - Questions come straight from the chapter quiz banks (quizzes/<page>.js), drawn at random each time and weighted
+   - Questions come straight from the quizzes in your own lessons (LessonStore.mine), drawn at random each time and weighted
      towards the chapters you've read, the more recently the more often. Unread chapters only fill in when needed.
    - Every question is asked as multiple choice with the answer shown at once: true/false statements as True/False,
      fill-ins with near-miss values, match/bucket/order as "which goes here". The last choice of subjects and count is kept in localStorage "hub-rq".
@@ -21,23 +21,12 @@
   var TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 16.9v.1"/></svg>';
 
-  /* the subjects on this page, with their chapter titles (from the subject cards) */
-  var SUBJECTS = [].slice.call(document.querySelectorAll("article.subj a.head[href]")).map(function (a) {
-    var page = a.getAttribute("href"), art = a.closest("article"), chapters = {};
-    art.querySelectorAll(".chapters a[href*='#ch']").forEach(function (c) { chapters[c.getAttribute("href").split("#ch")[1]] = c.textContent.trim(); });
-    return { page: page, name: ($(".eyebrow", a) || a).textContent.trim(), chapters: chapters, group: art.closest(".group") ? art.closest(".group").id : "" };
-  });
-
-  var banks = {};
-  function loadBank(page) {
-    if (banks[page]) return banks[page];
-    return (banks[page] = new Promise(function (ok) {
-      var prev = window.QUIZ_BANK, s = document.createElement("script");
-      s.src = "quizzes/" + page + ".js";
-      s.onload = function () { var b = window.QUIZ_BANK; window.QUIZ_BANK = prev; ok(b && b.chapters ? b : null); };
-      s.onerror = function () { window.QUIZ_BANK = prev; ok(null); };
-      document.head.appendChild(s);
-    }));
+  /* your lessons, with the quizzes in them (lesson-store.js) */
+  var SUBJECTS = [];
+  function lessons() {
+    return LessonStore.mine().then(function (L) {
+      SUBJECTS = L.filter(function (l) { return l.quizzes.length; }).map(function (l) { var ch = {}; l.quizzes.forEach(function (q) { ch[q.anchor] = q.ch; }); return { page: l.page, id: l.id, name: l.course || l.title, chapters: ch, group: l.folder ? l.folder.id : "", gname: l.folder ? l.folder.name : "Other", bank: l.quizzes }; });
+    });
   }
   /* formulas: MathJax only when a question has one */
   var mj = null;
@@ -202,24 +191,24 @@
     if (!S.picked.length) S.picked = sug;
     if (keep && keep.n && !S.touchedN) S.n = keep.n;
     S.n = snapN(S.n);
-    /* Year 4 and Fast Track tabs; picks are kept across tabs. It opens on the tab with most of your picks. */
-    var TABS = [["y4", "Year 4"], ["ft", "Fast Track"]].filter(function (t) { return SUBJECTS.some(function (s) { return s.group === t[0]; }); });
-    if (!S.tab || !TABS.some(function (t) { return t[0] === S.tab; })) {
+    /* a tab for each folder; picks are kept across tabs. It opens on the tab with most of your picks. */
+    var TABS = []; SUBJECTS.forEach(function (s) { if (!TABS.some(function (t) { return t[0] === s.group; })) TABS.push([s.group, s.gname]); });
+    if (S.tab == null || !TABS.some(function (t) { return t[0] === S.tab; })) {
       var most = TABS.map(function (t) { return [t[0], SUBJECTS.filter(function (s) { return s.group === t[0] && S.picked.indexOf(s.page) > -1; }).length]; }).sort(function (a, b) { return b[1] - a[1]; });
       S.tab = most.length ? most[0][0] : "";
     }
     var tabs = TABS.length > 1 ? '<div class="rq-tabs" role="tablist" aria-orientation="vertical">' + TABS.map(function (t) {
-      return '<button type="button" role="tab" class="btn sm' + (t[0] === S.tab ? " on" : "") + '" data-tab="' + t[0] + '" aria-selected="' + (t[0] === S.tab) + '">' + t[1] + "</button>";
+      return '<button type="button" role="tab" class="btn sm' + (t[0] === S.tab ? " on" : "") + '" data-tab="' + esc(t[0]) + '" aria-selected="' + (t[0] === S.tab) + '">' + esc(t[1]) + "</button>";
     }).join("") + "</div>" : "";
     var chips = SUBJECTS.filter(function (s) { return !tabs || s.group === S.tab; }).map(function (s) {
       var on = S.picked.indexOf(s.page) > -1;
-      return '<button type="button" class="btn sm' + (on ? " on" : "") + '" data-s="' + s.page + '" aria-pressed="' + on + '"><i class="rq-chk" aria-hidden="true">' + TICK + "</i>" + esc(s.name) + "</button>";
+      return '<button type="button" class="btn sm' + (on ? " on" : "") + '" data-s="' + esc(s.page) + '" aria-pressed="' + on + '"><i class="rq-chk" aria-hidden="true">' + TICK + "</i>" + esc(s.name) + "</button>";
     }).join("");
     var steps = [];
     for (var v = NMAX; v >= NMIN; v -= NSTEP) steps.push(v);
     dlg.innerHTML = top() + '<div class="rq-body rq-setup' + (tabs ? "" : " one") + '">' +
-      (tabs ? '<div class="rq-col"><p class="rq-lbl"><span>Course</span></p>' + tabs + "</div>" : "") +
-      '<div class="rq-col rq-subj"><p class="rq-lbl"><span>Subjects</span><button type="button" class="btn sm rq-pick" data-a="suggest">Pick for me</button></p><div class="rq-chips" role="tabpanel">' + chips + "</div></div>" +
+      (tabs ? '<div class="rq-col"><p class="rq-lbl"><span>Folder</span></p>' + tabs + "</div>" : "") +
+      '<div class="rq-col rq-subj"><p class="rq-lbl"><span>Lessons</span><button type="button" class="btn sm rq-pick" data-a="suggest">Pick for me</button></p><div class="rq-chips" role="tabpanel">' + chips + "</div></div>" +
       '<div class="rq-col rq-count"><p class="rq-lbl"><span>Questions</span></p><output class="rq-n" aria-hidden="true">' + S.n + "</output>" +
       '<div class="rq-vs"><input type="range" min="' + NMIN + '" max="' + NMAX + '" step="' + NSTEP + '" value="' + S.n + '" aria-label="Number of questions" style="--p:' + ((S.n - NMIN) / (NMAX - NMIN)) + '">' +
       '<ol class="rq-ticks">' + steps.map(function (v) { return '<li><button type="button" tabindex="-1" data-n="' + v + '"' + (v === S.n ? ' class="on"' : "") + ">" + v + "</button></li>"; }).join("") + "</ol></div></div>" +
@@ -242,18 +231,17 @@
   function start() {
     set("hub-rq", { p: S.picked, n: S.n });
     dlg.innerHTML = top() + '<div class="rq-body"><p class="rq-note">Picking questions…</p></div>';
-    Promise.all(S.picked.map(loadBank)).then(function (bs) {
-      var pool = [];
-      bs.forEach(function (b, k) {
-        if (!b) return;
-        var subj = SUBJECTS.filter(function (s) { return s.page === S.picked[k]; })[0], chs = Object.keys(b.chapters), info = readInfo(subj.page, chs.length);
-        chs.forEach(function (ch, idx) {
-          var w = weight(info, ch, idx), src = subj.name + " · " + (subj.chapters[ch] || "Chapter " + ch);
-          b.chapters[ch].forEach(function (q) { var m = asMCQ(q); if (m.length) pool.push({ w: w, m: m, src: src, subj: subj.name, ch: subj.chapters[ch] || "Chapter " + ch, href: subj.page + "#ch" + ch }); });
+    lessons().then(function () {
+      var pool = [], safe = QuizMCQ.safe;
+      SUBJECTS.forEach(function (subj) {
+        if (S.picked.indexOf(subj.page) < 0) return; var info = readInfo(subj.page, subj.bank.length);
+        subj.bank.forEach(function (c, idx) {
+          var w = weight(info, c.anchor.replace(/^ch/, ""), idx), ch = c.ch || "Chapter " + (idx + 1);
+          c.qs.forEach(function (q) { var m; try { m = asMCQ(q); } catch (e) { return; } m = m.map(function (x) { return { q: safe(x.q), opts: x.opts.map(safe), a: x.a, why: safe(x.why || "") }; }); if (m.length) pool.push({ w: w, m: m, src: subj.name + " \u00b7 " + ch, subj: subj.name, ch: ch, href: "/notes?note=" + encodeURIComponent(subj.id) + "#" + encodeURIComponent(c.anchor) }); });
         });
       });
       var qs = draw(pool, S.n).map(function (x) { var m = pick(x.m); m.src = x.src; m.subj = x.subj; m.ch = x.ch; m.href = x.href; return m; });
-      if (!qs.length) { dlg.innerHTML = top() + '<div class="rq-body"><p class="rq-note">No questions for those subjects yet.</p></div><div class="rq-foot"><button class="btn" type="button" data-a="setup">Back</button></div>'; return; }
+      if (!qs.length) { dlg.innerHTML = top() + '<div class="rq-body"><p class="rq-note">No questions in those lessons yet.</p></div><div class="rq-foot"><button class="btn" type="button" data-a="setup">Back</button></div>'; return; }
       R = { qs: qs, at: 0, chose: qs.map(function () { return -1; }), t: Date.now(), saved: false };
       ask();
     });
@@ -270,9 +258,9 @@
         var cls = !done ? "" : i === m.a ? " ok" : i === R.chose[R.at] ? " bad" : " dim";
         return '<button type="button" class="btn rq-opt' + cls + '" data-o="' + i + '"' + (done ? " disabled" : "") + '><b class="rq-let">' + LET[i] + "</b><span>" + o + "</span></button>";
       }).join("") + "</div>" +
-      (done ? '<div class="rq-fb ' + (R.chose[R.at] === m.a ? "ok" : "bad") + '"><b>' + (R.chose[R.at] === m.a ? "Right." : "Not quite.") + "</b> " + (m.why ? m.why + " " : "") + '<a href="' + m.href + '">Open lesson →</a></div>' : "") +
+      (done ? '<div class="rq-fb ' + (R.chose[R.at] === m.a ? "ok" : "bad") + '"><b>' + (R.chose[R.at] === m.a ? "Right." : "Not quite.") + "</b> " + (m.why ? m.why + " " : "") + '<a href="' + esc(m.href) + '">Open lesson →</a></div>' : "") +
       "</div>" +
-      '<div class="rq-foot"><button class="btn rq-l" type="button" data-a="setup">Change subjects</button>' +
+      '<div class="rq-foot"><button class="btn rq-l" type="button" data-a="setup">Change lessons</button>' +
       (done ? '<button class="btn primary" type="button" data-a="next">' + (R.at === R.qs.length - 1 ? "See results" : "Next") + "</button>" : "") + "</div>";
     typeset();
     var f = $(done ? "[data-a=next]" : ".rq-opt", dlg); if (f) f.focus({ preventScroll: true });
@@ -311,7 +299,7 @@
   function end() {
     var rec = record();
     dlg.innerHTML = top() + '<div class="rq-body rq-end">' + review(rec) + "</div>" +
-      '<div class="rq-foot"><button class="btn rq-l" type="button" data-a="setup">Change subjects</button>' +
+      '<div class="rq-foot"><button class="btn rq-l" type="button" data-a="setup">Change lessons</button>' +
       '<button class="btn" type="button" data-a="save"' + (R.saved ? " disabled" : "") + ">" + (R.saved ? "Saved ✓" : "Save result") + "</button>" +
       '<button class="btn primary" type="button" data-a="start">New quiz</button></div>';
     typeset();
@@ -363,7 +351,7 @@
     if (b.dataset.del) { var id = b.dataset.del; set(SAVE_KEY, saved().filter(function (x) { return String(x.id) !== String(id); })); if (R && String(R.t) === id) R.saved = false; savedList(); return; }
     if (b.dataset.s) { var p = b.dataset.s, i = S.picked.indexOf(p); if (i > -1) S.picked.splice(i, 1); else S.picked.push(p); setup(); return; }
     if (b.dataset.n) { showN(b.dataset.n); return; }
-    if (b.dataset.tab) { S.tab = b.dataset.tab; setup(); return; }
+    if (b.dataset.tab != null) { S.tab = b.dataset.tab; setup(); return; }
     var a = b.dataset.a;
     if (a === "close") dlg.close();
     else if (a === "suggest") { S.picked = suggested(); setup(); }
@@ -374,17 +362,20 @@
     else if (a === "saved") savedList();
   });
 
-  function openDlg() { S.picked = null; S.tab = null; S.touchedN = false; setup(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+  function openDlg() { S.picked = null; S.tab = null; S.touchedN = false; lessons().then(show, show); }
+  function show() { if (SUBJECTS.length) setup(); else dlg.innerHTML = top() + '<div class="rq-body"><p class="rq-note">Your lessons have no quizzes yet. Questions here come from the quizzes in your lessons.</p></div>'; if (dlg.open) return; if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
 
-  /* the button: right of the theme picker, after a divider (themes.js builds that bar); the notes button follows it */
+  /* the button: right of the account button, after a divider; Class battle and the notes button follow it */
   function mount() {
-    var look = $(".slidebar .look");
+    var look = $(".slidebar .acct-gear") || $(".slidebar .acct");
     if (!look || $(".rq-btn")) return !!look;
     var sep = document.createElement("span"); sep.className = "rq-sep"; sep.textContent = "|"; sep.setAttribute("aria-hidden", "true");
     var b = document.createElement("button"); b.type = "button"; b.className = "btn rq-btn"; b.innerHTML = ICON;
     b.setAttribute("aria-label", "Random quiz"); b.title = "Random quiz";
     b.addEventListener("click", openDlg);
-    look.after(sep, b);
+    var a = document.createElement("a"); a.className = "btn rq-btn"; a.href = "battle"; a.title = "Class battle"; a.setAttribute("aria-label", "Class battle"); a.style.color = "inherit";
+    a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5h8v5a4 4 0 0 1-8 0zM8 6H4.8c0 3 1.2 4.6 3.4 4.8M16 6h3.2c0 3-1.2 4.6-3.4 4.8M12 13.5V17M8.5 19.5h7M9.5 19.5c0-1.5 1-2.5 2.5-2.5s2.5 1 2.5 2.5"/></svg>';
+    look.after(sep, b, a);
     return true;
   }
   if (!mount()) { var n = 0, iv = setInterval(function () { if (mount() || ++n > 40) clearInterval(iv); }, 100); }

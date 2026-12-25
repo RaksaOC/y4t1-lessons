@@ -1,6 +1,6 @@
 /* Working without internet, and installing Spacebar as an app (the saving itself is in sw.js).
    Pages you open are kept by themselves. When you're signed in or have the app installed, every page, quiz and 3D lab is saved
-   in the background; "Save lessons for offline" adds their pictures too. The choices are in the account menu and the workspace's ... menu. */
+   in the background; "Save lessons for offline" adds their pictures too. The choices are in Settings, under Data. */
 (function () {
   "use strict";
   var sw = navigator.serviceWorker; if (window.top !== window.self) return;
@@ -38,17 +38,6 @@
     if (sw) a.push([st.all ? "tick" : "download", going || (st.all ? "Lessons saved for offline" : "Save lessons for offline"), function () { if (!going) save(true, true); }]);
     return a;
   }
-  /* in the account menu: small icon buttons beside Sign out */
-  var IC = { install: '<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M12 7.5v6M9.5 11l2.5 2.5 2.5-2.5M10.5 18h3"/>', save: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18.5"/><path d="M12 11.5v7M9.5 16l2.5 2.5 2.5-2.5"/>', saved: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.6 1.5 3.75 3.75 0 0 1-.5 7.46z"/><path d="M9.2 13.8l2 2 3.6-3.8"/>' };
-  function paint() {
-    var row = document.querySelector("#acct-menu .acct-ic"); if (!row) return;
-    [].forEach.call(row.querySelectorAll("[data-app]"), function (b) { b.remove(); });
-    items().map(function (x) {
-      var off = x[2] !== install, b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.setAttribute("data-app", ""); b.title = x[1]; b.setAttribute("aria-label", x[1]); if (off && going) b.setAttribute("aria-busy", "true");
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[off ? (st.all ? "saved" : "save") : "install"] + "</svg>";
-      b.addEventListener("click", function (e) { e.stopPropagation(); x[2](); }); return b;
-    }).reverse().forEach(function (b) { row.prepend(b); });
-  }
-  window.HubApp = { items: items, paint: paint };
-  paint();
+  function paint() { if (window.HubApp && HubApp.changed) HubApp.changed(); }
+  window.HubApp = { items: items, changed: null }; /* changed: Settings, while it shows them */
 })();

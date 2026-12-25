@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   var $ = function (s, r) { return (r || document).querySelector(s); }, all = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); }, id = location.pathname.split("/").pop(), adm = location.pathname === "/admin/note", root = document.documentElement;
-  var ed = $("#ed"), note = null, code = null, cols = null, insts = [], editor = null, reader = null;
+  var ed = $("#ed"), note = null, code = null, cols = null, insts = [], editor = null, reader = null, wide = null;
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   function get(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -103,6 +103,14 @@
     };
     x.addEventListener("click", function (e) { if (e.target.closest(".big")) return x._full(false); if (!x.classList.contains("full") && !e.target.closest(".emb-bar")) x._full(true); });
   }
+  /* a lesson or a canvas: share-wide.js shows it, over the whole page */
+  function big(n) {
+    if (note) return; note = n; heads(n); var s = document.createElement("script"); s.src = "/share-wide.js"; s.onerror = function () { note = null; gone("It couldn\u2019t be opened", "Check your connection and refresh the page."); };
+    s.onload = function () {
+      if (!n.edit && !adm) $(".ro").textContent = "Read only"; if (!adm) { $(".tools").hidden = false; ShareTools.wake(); }
+      ShareWide.show(n, { id: id, toast: toast, fetchNote: fetchNote, slot: $(".ro"), name: function (t) { heads(note = Object.assign({}, note, { title: t })); } }).then(function (w) { wide = w; if (!adm) HubLive.open({ share: id, on: function (m) { if (m.t === "link") return location.reload(); if (m.t === "lesson" || (m.t === "note" && m.by !== HubLive.id) || (m.t === "hello" && hello++)) wide.pull ? wide.pull() : later(); } }); }).catch(s.onerror);
+    }; document.head.appendChild(s);
+  }
   function fetchNote() { return fetch(adm ? "/api/admin/note" + location.search : "/api/share?id=" + encodeURIComponent(id), { cache: "no-store" }); }
   function load(quiet) {
     if (adm) root.classList.add("adm"); else if (!/^[\w-]{16,40}$/.test(id)) return gone("This link isn\u2019t complete", "Check that you copied all of it.");
@@ -112,7 +120,7 @@
       if (r.status === 429 && !quiet) return gone("Too many people at once", "Wait a minute, then refresh the page.");
       if (!r.ok) throw 0;
       return r.json().then(function (n) {
-        if (note && quiet && n.rev === note.rev && n.updated === note.updated) return; if (editor) return editor.take(n);
+        if (wide) return wide.take(n); if (note && quiet && n.rev === note.rev && n.updated === note.updated) return; if (editor) return editor.take(n); if (n.kind === "lesson" || n.kind === "canvas") return big(n);
         show(n); if (quiet) return; if (adm) return; $(".tools").hidden = false; ShareTools.note = slides; ShareTools.wake();
         if (n.edit) editor = ShareEdit.start({ id: id, ed: ed, title: $("#title"), note: function () { return note; }, set: function (x) { note = Object.assign({}, note, x); heads(note); }, show: show, whole: whole, dress: dress, toast: toast, svg: svg, esc: esc, fetchNote: fetchNote, close: shut, url: shareUrl, look: function () { return L; }, setLook: setLook, name: $(".ro") });
         else { $(".ro").textContent = "Read only"; reader = ShareRead.start({ id: id, ed: ed, toast: toast, clip: clip, pop: pop, close: shut, look: function () { return L; }, setLook: setLook, openLook: openLook, strip: strip, span: span, after: function () { if (code) code.refresh(); if (!fb.hidden) run(true); } }); }
@@ -146,7 +154,7 @@
     var io = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { io.unobserve(x.target); NoteFonts.load(NoteFonts.of(x.target.dataset.f)); } }); }, { root: $(".fl", p) }); all("[data-f]", p).forEach(function (x) { io.observe(x); }); var on = $("[aria-selected=true]", p); if (on) $(".fl", p).scrollTop = on.offsetTop - 80;
   }
   function openMore(b) {
-    var p = pop(b, "pop-menu", '<div class="apps">' + ShareTools.list.map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("") + '</div><div class="zm"><span>Zoom</span><button type="button" data-z="-1" aria-label="Zoom out">\u2212</button><button type="button" data-z="0" aria-label="Back to 100%"></button><button type="button" data-z="1" aria-label="Zoom in">+</button></div>' + (editor ? [["wide", "Full width"], ["page", "Page colours"]] : []).concat([["keep", "Save to my Spacebar"], ["pdf", "Save as PDF"], ["print", "Print"], ["copy", "Copy the text"], ["link", "Copy the link"]]).concat(document.fullscreenEnabled ? [["full", "Full screen"]] : []).map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("")); if (!p) return; var pz = function () { $("[data-z=\"0\"]", p).textContent = Math.round((L.z || 1) * 100) + "%"; }; pz(); if (editor) { var wd = $("[data-a=wide]", p); wd.setAttribute("aria-pressed", !!L.full); editor.extra(p); }
+    var p = pop(b, "pop-menu", '<div class="apps">' + ShareTools.list.filter(function (x) { return !wide || x[0] !== "present"; }).map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("") + '</div>' + (wide ? "" : '<div class="zm"><span>Zoom</span><button type="button" data-z="-1" aria-label="Zoom out">\u2212</button><button type="button" data-z="0" aria-label="Back to 100%"></button><button type="button" data-z="1" aria-label="Zoom in">+</button></div>') + (editor ? [["wide", "Full width"], ["page", "Page colours"]] : []).concat([["keep", "Save to my Spacebar"], ["pdf", "Save as PDF"], ["print", "Print"], ["copy", "Copy the text"], ["link", "Copy the link"]].filter(function (x) { return !wide || x[0] === "keep" || x[0] === "link"; })).concat(document.fullscreenEnabled ? [["full", "Full screen"]] : []).map(function (x) { return '<button type="button" data-a="' + x[0] + '">' + svg(x[0]) + x[1] + "</button>"; }).join("")); if (!p) return; var pz = function () { if (wide) return; $("[data-z=\"0\"]", p).textContent = Math.round((L.z || 1) * 100) + "%"; }; pz(); if (editor) { var wd = $("[data-a=wide]", p); wd.setAttribute("aria-pressed", !!L.full); editor.extra(p); }
     p.addEventListener("click", function (e) { var x = e.target.closest("button"); if (!x) return; if (x.dataset.z) { zoom(+x.dataset.z, true); return pz(); } var a = x.dataset.a; shut(); if (x.closest(".apps")) return tool(a, b); if (a === "wide") setLook("full", !L.full); if (a === "page") openLook(b, "t"); if (a === "full") { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {}); } if (a === "keep") keep(); if (a === "pdf") pdf(); if (a === "print") print(); if (a === "copy") clip(($("#title").textContent + "\n\n" + ed.innerText).trim(), "Copied"); if (a === "link") clip(location.href, "Link copied"); });
   }
   function tool(k, b) { ShareTools.open(k, b).catch(function (e) { if (e) console.error(e); toast("That couldn\u2019t be opened. Check your connection."); }); }
@@ -191,5 +199,5 @@
 
   window.NotesFonts = { list: NoteFonts.list, of: NoteFonts.of, load: NoteFonts.load, lazy: function (box) { all("[data-fv]", box).forEach(function (x) { NoteFonts.load(NoteFonts.of(x.getAttribute("data-fv"))); }); } }; /* a canvas uses the same fonts */
   look(); load();
-  document.addEventListener("visibilitychange", function () { if (!adm && !document.hidden && note && !$(".emb.full,.cr-out")) { if (editor) editor.pull(); else load(true); } }); /* back on the page: show the newest version */
+  document.addEventListener("visibilitychange", function () { if (!adm && !document.hidden && note && !$(".emb.full,.cr-out")) { if (wide && wide.pull) wide.pull(); else if (editor) editor.pull(); else load(true); } }); /* back on the page: show the newest version */
 })();

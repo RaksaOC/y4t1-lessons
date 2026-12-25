@@ -9,7 +9,7 @@
      shows its key, like "Listen (L)". */
 (function () {
   "use strict";
-  var PAGE = (location.pathname.split("/").pop() || "").replace(/\.html?$/, "").replace(/^lessons$/, "index") || "index";
+  var PAGE = window.LESSON_PAGE || (location.pathname.split("/").pop() || "").replace(/\.html?$/, "").replace(/^lessons$/, "index") || "index";
   var HKEY = "hub-search:" + PAGE, MAXH = 10;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -234,14 +234,13 @@
   var KEYS = [
     { k: " ", show: "Space", el: function () { return $(".srch-btn"); }, label: "Search", run: open },
     { k: "/", el: function () { return null; }, run: open },
-    { k: "b", el: function () { return $(".toc .hub-back"); }, label: "All subjects" },
+    { k: "b", el: function () { return window.LESSON ? null : $(".toc .hub-back"); }, label: "All subjects" },
     { k: "c", el: function () { return null; }, run: function () { var pp = $("#pp"); if (matchMedia("(max-width:960px)").matches && pp) pp.click(); else { var d = $("#toc-d"); if (d) { d.open = true; var a = d.querySelector("a.active") || d.querySelector("a"); if (a) a.focus(); } } } },
     { k: "t", el: function () { return $("#look-btn"); }, label: "Theme" },
     { k: "d", el: function () { return null; }, run: function () { var t = $("#theme-btn"); if (t) t.click(); } },
     { k: "s", el: function () { return $(".dl-btn"); }, label: "Download" },
     { k: "f", el: function () { var d = exportBox(); return (d && $(".dl-fs", d)) || $(".dl-fs-only .dl-fs"); }, label: "Full screen" },
     { k: "l", el: function () { return $(".tts-go"); }, label: null },
-    { k: "v", el: function () { return $(".tts-vbtn"); }, label: "Voice" },
     { k: "a", el: function () { return $(".ann-go"); }, label: "Annotate" },
     { k: "n", el: function () { return $(".ann-listbtn"); }, label: "My notes" },
     { k: "w", el: function () { var w = $(".toc .notes-btn"); return w && w.offsetParent ? w : null; }, label: "Notes" }
@@ -251,7 +250,7 @@
   document.addEventListener("pointerdown", function (e) { clicked = e.target.closest ? e.target.closest("button,summary,[role=button],a.btn") : null; }, true);
   document.addEventListener("keydown", function (e) { if (e.key === "Tab" || /^Arrow/.test(e.key)) clicked = null; }, true);
   var typing = function (t) { return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); };
-  var annOpen = function () { var d = $(".ann-dock"); return !!d && !d.hidden; };
+  var annOpen = function () { if (window.LESSON && !LESSON.edit && document.documentElement.classList.contains("in-app")) return true; /* Studio: always there */ var d = $(".ann-dock"); return !!d && !d.hidden; };
   document.addEventListener("keydown", function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     var key = e.key.length === 1 ? e.key.toLowerCase() : e.key, find = key === " " || key === "/" || e.code === "Slash";
@@ -323,5 +322,5 @@
     setInterval(function () { if (!document.hidden && !timer) timer = setTimeout(tick, 0); }, 2000);
   })();
 
-  window.StudyHubSearch = { open: open };
+  window.StudyHubSearch = { open: open }; if (window.LessonCmd) LessonCmd.search = open;
 })();

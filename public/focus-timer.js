@@ -1,5 +1,5 @@
 /* Focus timer: work for 25 minutes, break for 5, a longer break after four. It keeps going on every page and in every tab,
-   shows as a small clock you can drag, and adds up your focus time per day (HubFocus.stats, shown in the account menu).
+   shows as a small clock you can drag, and adds up your focus time per day (HubFocus.stats, shown in Settings).
    HubFocus.open(button) opens it (the Annotate toolbar in lessons, the ... menu in the workspace).
    Kept in localStorage: hub-focus (your settings), hub-focus-log (minutes per day, synced), hub-focus-run (the clock itself,
    this device only: see SKIP in sync.js). */
@@ -140,5 +140,11 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { tick(); paint(); } });
   addEventListener("storage", function (e) { if (e.key === RK || e.key === LK || e.key === SK) paint(); });
   var boot = function () { paint(); tick(); }; if (document.body) boot(); else addEventListener("DOMContentLoaded", boot);
-  window.HubFocus = { open: open, stats: stats };
+  /* the same settings as the card's, for Settings */
+  function set(k, v) {
+    var s = get(SK, {}), r = R();
+    if (k === "note" && v) return !window.Notification ? Promise.resolve(false) : Notification.requestPermission().then(function (p) { s = get(SK, {}); s.note = p === "granted"; put(SK, s); return s.note; });
+    s[k] = v; put(SK, s); if (k === r.mode && !r.end && localStorage.getItem(RK)) { r.left = v * 60; put(RK, r); } if (k === "sound" && v) chime(); if (card) card._k = ""; paint();
+  }
+  window.HubFocus = { open: open, stats: stats, prefs: S, set: set };
 })();

@@ -10,7 +10,7 @@ import { aiDone, type AiUse } from "./usage";
 
 export type Part = { text?: string; inlineData?: { mimeType: string; data: string } };
 export type Content = { role: "user" | "model"; parts: Part[] };
-type Opts = { system: string; contents: Content[]; maxTokens: number; temperature: number; geminiModel: string; use?: AiUse };
+type Opts = { system: string; contents: Content[]; maxTokens: number; temperature: number; geminiModel: string; use?: AiUse; also?: string[]; json?: boolean };
 type Msg = { role: string; content: string };
 type Rich = { role: string; content: string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[] };
 
@@ -50,7 +50,7 @@ export async function streamAI(o: Opts): Promise<Response> {
   const images = o.contents.flatMap((c) => c.parts).filter((p) => p.inlineData?.mimeType.startsWith("image/")).map((p) => p.inlineData!);
 
   const steps: (() => Promise<Response>)[] = [], tried: string[] = [];
-  if (gem) { tried.push("Gemini"); steps.push(() => gemini(o, gem)); }
+  if (gem) { tried.push("Gemini"); steps.push(() => gemini(o, gem)); for (const m of o.also ?? []) { tried.push("Gemini"); steps.push(() => gemini({ ...o, geminiModel: m }, gem)); } }
   if (grq && !images.length) { tried.push("Groq"); steps.push(async () => groq(o, await messages(), grq)); } // its text model can't see pictures
   if (opr) { tried.push("OpenRouter"); steps.push(async () => openrouter(o, await messages(), opr, images)); }
 
@@ -74,8 +74,9 @@ async function gemini(o: Opts, key: string): Promise<Response> {
     body: JSON.stringify({
       ...(o.system ? { systemInstruction: { parts: [{ text: o.system }] } } : {}),
       contents: o.contents,
-      generationConfig: { maxOutputTokens: o.maxTokens, temperature: o.temperature },
+      generationConfig: { maxOutputTokens: o.maxTokens, temperature: o.temperature, ...(o.json ? { responseMimeType: "application/json" } : {}) },
     }),
+    ...(o.json ? { signal: AbortSignal.timeout(200_000) } : {}), // a long answer may take a minute or two; one that hangs doesn't come
   });
   return r.ok && r.body ? relay(r.body, geminiText, o, "Gemini", o.geminiModel) : failure(r, "Gemini");
 }
