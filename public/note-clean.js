@@ -83,7 +83,7 @@
       }
       if (t === "SPAN" && c.classList.contains("math")) { /* an equation: only its LaTeX is kept, it is drawn again when shown */
         var tex = (c.getAttribute("data-tex") || "").slice(0, 4000); if (!tex.trim()) continue;
-        dst.appendChild(mathNode(tex, c.hasAttribute("data-block"), c.getAttribute("data-src"))); continue;
+        var mn = mathNode(tex, c.hasAttribute("data-block"), c.getAttribute("data-src")), ind = c.getAttribute("data-in"); if (/^[0-8]$/.test(ind || "") && c.hasAttribute("data-block")) mn.setAttribute("data-in", ind); dst.appendChild(mn); continue;
       }
       if (t === "SPAN") {
         /* keep meaning from styled spans (Google Docs, Word): bold, italic, underline, strike; colours only from this editor */

@@ -1460,12 +1460,13 @@
   }
   var saveSoon = debounce(save, 600);
   /* tables and pictures have their own tools (note-table.js, note-image.js); they change the note through change(), so each step can be undone */
-  var IMG = null, TBL = null, COL = null;
+  var IMG = null, TBL = null, COL = null, EQ = null, LISTS = NoteLists.attach(function () { return ed; });
   setTimeout(function () {
-    var base = { ed: function () { return ed; }, paper: $("#paper"), scroller: scroller, esc: esc, toast: toast, change: change, before: serialize, done: done, bare: bare, locked: function () { return !cur || !!cur.trashed; } };
+    var base = { ed: function () { return ed; }, paper: $("#paper"), scroller: scroller, esc: esc, toast: toast, change: change, before: serialize, done: done, bare: bare, lists: LISTS, locked: function () { return !cur || !!cur.trashed; } };
     IMG = NoteImage.attach(Object.assign({}, base, { align: imgAlign, setAlign: setImgAlign, wrap: setImgWrap, width: imgWidth, blob: function (id) { return fileGet(id).then(function (r) { return r && r.blob; }); }, cropped: imgCropped, open: openFile, onPick: function (im) { selImg = im; setTimeout(paintImgTools, 0); } }));
     TBL = NoteTable.attach(Object.assign({}, base, { cell: function () { var r = rangeIn(); return r ? cellOf(r.startContainer) : null; }, caret: placeCaret, bar: tableBar, closeBar: barOff, hush: hideBubble, pop: function (a, n, k) { popAt(a, n, { keep: k }); }, menu: function (a, i, k) { menuAt(a, i, { keep: k }); } }));
     COL = NoteCols.attach(Object.assign({}, base, { block: function (c) { var r = rangeIn(), n = r && nodeEl(r.startContainer); while (n && n.parentNode !== c) n = n === ed ? null : n.parentNode; return n; } })); NoteCols.watch(paper);
+    EQ = NoteEq.attach(Object.assign({}, base, { edit: function (m) { editMath(m); }, caret: placeCaret }));
     IMG.refresh(); TBL.refresh();
   }, 0);
   /* code blocks: a bar with Run on each one, output underneath (coderun.js) */
@@ -1804,14 +1805,15 @@
   /* put block HTML after the current top-level block (or replace it when it's empty) and keep a paragraph after it */
   function insertBlockHTML(h) {
     var r = rangeIn(); if (!r) { placeCaret(ed, false); r = rangeIn(); }
-    var tb = r && topBlock(r.startContainer); if (tb && tb.classList.contains("cols")) { var inn = nodeEl(r.startContainer); while (inn && inn.parentNode !== tb && inn !== tb) inn = inn.parentNode; if (inn && inn !== tb) tb = inn; }
+    var tail = r && LISTS.put(h, r); if (tail) { HubMath.drawAll(ed, true); placeCaret(tail, false); onEdit(); return; }
+    var bul = r && nodeEl(r.startContainer).closest("li"), tb = r && topBlock(r.startContainer); if (tb && tb.classList.contains("cols")) { var inn = nodeEl(r.startContainer); while (inn && inn.parentNode !== tb && inn !== tb) inn = inn.parentNode; if (inn && inn !== tb) tb = inn; }
     var empty = tb && tb.tagName === "P" && !tb.textContent.trim() && !tb.querySelector("img");
     var nx = tb && tb.nextElementSibling, on = nx && /^(P|H1|H2|H3|UL|OL|BLOCKQUOTE)$/.test(nx.tagName) && !nx.querySelector("img") ? nx : null, hold = document.createElement("div"); hold.innerHTML = h + (on ? "" : "<p><br></p>");
     var nodes = [].slice.call(hold.childNodes);
     if (tb && empty) { tb.replaceWith.apply(tb, nodes); }
     else if (tb) { var after = tb.nextSibling; nodes.forEach(function (n) { tb.parentNode.insertBefore(n, after); }); }
     else nodes.forEach(function (n) { ed.appendChild(n); });
-    placeCaret(on || nodes[nodes.length - 1], true);
+    placeCaret(on || nodes[nodes.length - 1], true); if (bul && bul.isConnected && ed.contains(bul)) LISTS.sweep(bul);
     onEdit();
   }
   function insertCallout(kind) {
@@ -1852,7 +1854,7 @@
       },
       stop: function () { if (ctrl) ctrl.abort(); }, save: function () { onEdit(); },
       gone: function (x) { var p = x.parentNode; x.remove(); if (p && p.tagName === "P" && !p.textContent.replace(/\u200b/g, "").trim() && !p.children.length) p.innerHTML = "<br>"; onEdit(); ed.focus(); if (p && p.isConnected) placeCaret(p, true); },
-      after: function () { var tb = topBlock(m), nx = near.nextElementSibling || tb && tb.nextElementSibling; ed.focus({ preventScroll: true }); if (nx && !nx.matches(".emb,.pics,table,hr")) placeCaret(nx, true); },
+      after: function () { var tb = topBlock(m), nx = near.nextElementSibling || tb && tb.nextElementSibling; ed.focus({ preventScroll: true }); if (near.tagName === "LI") placeCaret(near, false); else if (nx && !nx.matches(".emb,.pics,table,hr")) placeCaret(nx, true); },
       keys: function (x, cl) { if (cl) cl(); if (x.isConnected) editMath(x, true); else insertMath(); }
     });
   }
@@ -1860,7 +1862,7 @@
     if (m.hasAttribute("data-src") && !keys) return editSmart(m);
     HubMath.edit({ onSmart: function (v) { change(function () { m.setAttribute("data-tex", v); if (!m.getAttribute("data-src")) m.setAttribute("data-src", v); m.setAttribute("data-block", "1"); }); editSmart(m); }, tex: m.getAttribute("data-tex"), block: m.hasAttribute("data-block"), target: m,
       onDone: function (tex, block) { if (!m.isConnected) return; if (tex !== m.getAttribute("data-tex")) m.removeAttribute("data-src"); m.setAttribute("data-tex", tex); if (block) m.setAttribute("data-block", "1"); else m.removeAttribute("data-block"); HubMath.draw(m); HubMath.pad(m); onEdit(); },
-      onDelete: function () { m.remove(); onEdit(); ed.focus(); } });
+      onDelete: function () { var mp = m.parentNode; change(function () { m.remove(); LISTS.sweep(mp); }); ed.focus(); } });
     m.scrollIntoView({ block: "center", behavior: "smooth" });
   }
   function insertYt(v) { if (!cur || cur.trashed) return; change(function () { insertBlockHTML('<div class="emb" data-kind="yt" data-id="' + v.id + '"' + (v.t ? ' data-t="' + v.t + '"' : "") + "></div>"); }); }
@@ -2559,6 +2561,7 @@
       if (cell) { e.preventDefault(); moveCell(cell, e.shiftKey); return; }
       e.preventDefault();
       if (b && b.tagName === "PRE") { if (!e.shiftKey) document.execCommand("insertText", false, "  "); return; }
+      var eqs = b && b.tagName === "P" && $$(".math[data-block]", b); if (eqs && eqs.length === 1 && LISTS.hollow(b, eqs[0])) { EQ.tab(eqs[0], e.shiftKey); return; }
       if (b && b.closest("li")) { exec(e.shiftKey ? "outdent" : "indent"); return; }
       if (!e.shiftKey) document.execCommand("insertText", false, "\u00a0\u00a0\u00a0\u00a0");
       return;
@@ -2583,6 +2586,9 @@
       if (li && li.parentElement.classList.contains("checklist")) setTimeout(function () { var nb = curBlock(), nl = nb && nb.closest("li"); if (nl && nl !== li && nl.parentElement.classList.contains("checklist")) nl.setAttribute("data-checked", "false"); }, 0);
     }
     if (k === "Backspace" && b && r.collapsed && caretAtStart(b, r)) {
+      /* in front of a picture, an equation or a file: only the bullet goes, the thing stays */
+      var bl = b.closest("li"), th = bl && $("img,.math,.emb,.pics", bl); if (th && !th.matches(".math") && th.closest(".emb,.pics")) th = th.closest(".pics") || th.closest(".emb");
+      if (th && LISTS.own(th) && th.compareDocumentPosition(r.startContainer) !== 0 && beforeIt(r, th)) { e.preventDefault(); change(function () { LISTS.undot(th); var c = document.createRange(); c.setStartBefore(th); c.collapse(true); sel().removeAllRanges(); sel().addRange(c); }); return; }
       if (/^H[1-3]$|^PRE$/.test(b.tagName)) { e.preventDefault(); exec("formatBlock", "<p>"); return; }
       if (closestIn("blockquote", b) && b.tagName !== "LI") { e.preventDefault(); setBlock("blockquote"); return; }
       var cl2 = b.closest(".callout,.cols");
@@ -2590,6 +2596,7 @@
     }
     if (k === "Escape") { hideBubble(); closePops(); }
   });
+  function beforeIt(r, th) { var t = document.createRange(); t.selectNode(th); return r.compareBoundaryPoints(Range.START_TO_START, t) <= 0; }
   function lastTextNode(n) { var w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), last = null; while (w.nextNode()) last = w.currentNode; return last; }
   function caretAtEnd(b, r) { var t = document.createRange(); t.selectNodeContents(b); t.setStart(r.endContainer, r.endOffset); return !t.toString().replace(/\u200b/g, "").length && !t.cloneContents().querySelector("img"); }
   function caretAtStart(b, r) { var t = document.createRange(); t.selectNodeContents(b); t.setEnd(r.startContainer, r.startOffset); return !t.toString().replace(/\u200b/g, "").length; }
@@ -2623,7 +2630,7 @@
     var dm = ch === "$" && /(\$\$?)([^\s$](?:[^$]*[^\s$])?)\1$/.exec(head); /* $x^2$ in the line, $$x^2$$ on its own */
     if (dm && head.charAt(head.length - dm[0].length - 1) !== "$" && /[a-zA-Z=\\]/.test(dm[2]) && off >= dm[0].length) {
       var dr = document.createRange(); dr.setStart(n, off - dm[0].length); dr.setEnd(n, off); s.removeAllRanges(); s.addRange(dr);
-      if (dm[1] === "$$" && top && b.textContent.replace(/\u200b/g, "").trim() === dm[0]) { document.execCommand("delete", false, null); insertBlockHTML("<p>" + HubMath.span(MathRead.guess(dm[2]), true) + "</p>"); } else insertHTML(HubMath.span(MathRead.guess(dm[2])) + "\u200b"); onEdit(); return;
+      if (dm[1] === "$$" && (top || b.tagName === "LI") && b.textContent.replace(/\u200b/g, "").trim() === dm[0]) { document.execCommand("delete", false, null); insertBlockHTML("<p>" + HubMath.span(MathRead.guess(dm[2]), true) + "</p>"); } else insertHTML(HubMath.span(MathRead.guess(dm[2])) + "\u200b"); onEdit(); return;
     }
     if (ch === "`" && top && /^```$/.test(head)) { strip(); exec("formatBlock", "<pre>"); return; }
     if (ch === " ") {
@@ -4219,7 +4226,7 @@
     var mt = t.closest(".math"); if (mt && inEd && !ro) {
       var mtx = mt.getAttribute("data-tex"), mb = mt.hasAttribute("data-block"), redo = function (tex, blk) { change(function () { mt.setAttribute("data-tex", tex); var nxt = mt.nextSibling; if (blk && nxt && nxt.nodeType === 3) nxt.nodeValue = nxt.nodeValue.replace(/^[\s\u200b]+/, ""); if (blk) mt.setAttribute("data-block", "1"); else mt.removeAttribute("data-block"); HubMath.draw(mt); HubMath.pad(mt); }); };
       return ctxAt(e, ["Equation", ["edit", "Edit", function () { editMath(mt); }], mt.hasAttribute("data-src") ? ["sigma", "Maths keyboard", function () { editMath(mt, true); }] : ["spark", "Smart equation", function () { mt.setAttribute("data-src", mtx); editSmart(mt); }], ["copy", "Copy as LaTeX", function () { navigator.clipboard && navigator.clipboard.writeText(mtx).then(function () { toast("Copied"); }); }],
-        mb ? ["text", "Put in the line", function () { redo(mtx, false); }] : ["alignC", "On its own line", function () { redo(mtx, true); }], MathRead.steps(mtx) !== mtx ? ["ol", "One step per line", function () { redo(MathRead.steps(mtx), true); }] : null, ["trash", "Delete", function () { change(function () { mt.remove(); }); }]].filter(Boolean));
+      ].concat(EQ.menu(mt), [MathRead.steps(mtx) !== mtx ? ["ol", "One step per line", function () { redo(MathRead.steps(mtx), true); }] : null, ["trash", "Delete", function () { var mp = mt.parentNode; change(function () { mt.remove(); LISTS.sweep(mp); }); }]]).filter(Boolean));
     }
     /* a file or canvas card in the note */
     if (embEl && inEd && !ro) {

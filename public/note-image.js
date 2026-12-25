@@ -11,7 +11,7 @@
     grip: '<circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/>',
     wl: '<rect x="3.5" y="5" width="8" height="8" rx="1.2"/><path d="M15 6h5.5M15 9.500h5.500M15 13h5.500M3.500 17h17M3.500 20.500h12"/>', wr: '<rect x="12.5" y="5" width="8" height="8" rx="1.2"/><path d="M3.500 6H9M3.500 9.500H9M3.500 13H9M3.500 17h17M3.500 20.500h12"/>',
     al: '<path d="M3.500 4h17"/><rect x="3.500" y="7.500" width="10" height="9" rx="1.2"/><path d="M3.500 20h17"/>', ac: '<path d="M3.500 4h17"/><rect x="7" y="7.500" width="10" height="9" rx="1.2"/><path d="M3.500 20h17"/>', ar: '<path d="M3.500 4h17"/><rect x="10.500" y="7.500" width="10" height="9" rx="1.2"/><path d="M3.500 20h17"/>',
-    crop: '<path d="M7 2.500V17h14.500M2.500 7H17v14.500"/>', dl: '<path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 19.500h14"/>', trash: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13"/>', open: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>', file: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'
+    crop: '<path d="M7 2.500V17h14.500M2.500 7H17v14.500"/>', less: '<path d="M3.500 5h17M11 12h9.500M3.500 19h17M7 9l-3 3 3 3"/>', dot: '<circle cx="5" cy="12" r="1.8" fill="currentColor"/><path d="M10 12h10.500"/>', dl: '<path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 19.500h14"/>', trash: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13"/>', open: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>', file: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'
   };
   var svg = function (k) { return '<svg viewBox="0 0 24 24" fill="' + (k === "grip" ? "currentColor" : "none") + '" stroke="' + (k === "grip" ? "none" : "currentColor") + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[k].replace(/\.500/g, ".5") + "</svg>"; };
   function css() {
@@ -40,17 +40,17 @@
     function wrapUp(u) { if (u.classList.contains("emb")) return u; var p = document.createElement("p"); p.appendChild(u); return p; }
     function plain(u) { u.removeAttribute("data-wrap"); u.removeAttribute("data-al"); u.style.removeProperty("--ar"); }
     function dissolve(r) { var u = r.firstElementChild; if (!u) return r.remove(); u.style.removeProperty("--ar"); if (u.tagName === "IMG") { u.setAttribute("data-w", "l"); } if (!u.getAttribute("style")) u.removeAttribute("style"); r.replaceWith(wrapUp(u)); }
-    function takeOut(u) { var p = u.parentNode, r = row(u); u.remove(); if (r) { if (r.children.length < 2) dissolve(r); } else if (p && p !== A.ed() && /^(P|DIV)$/.test(p.tagName) && !p.classList.contains("cols") && hollow(p)) p.remove(); }
+    function takeOut(u) { var p = u.parentNode, r = row(u); u.remove(); if (r) { if (r.children.length < 2) dissolve(r); } else if (p && p !== A.ed()) A.lists.sweep(p); }
 
     /* ---------- the bar and corners ---------- */
     function pick(im) { if (sel && sel !== im) { sel.classList.remove("sel"); var o = sel.closest(".emb"); if (o) o.classList.remove("picked"); if (!sel.className) sel.removeAttribute("class"); } sel = im || null; if (im) { im.classList.add("sel"); var e = im.closest(".emb"); if (e) e.classList.add("picked"); } paint(); if (A.onPick) A.onPick(sel); }
     var shown = null;
     function paint() {
       var im = valid(sel) ? sel : valid(hov) ? hov : null; if (!im || A.locked()) { shown = null; bar.hidden = true; Object.keys(corners).forEach(function (k) { corners[k].hidden = true; }); return; }
-      var u = unit(im), r = row(u), w = u.getAttribute("data-wrap"), al = A.align(im), file = u !== im, key = [file ? u.getAttribute("data-file") : "", w, al, !!r, u.hasAttribute("data-ra"), u.hasAttribute("data-fx")].join("|");
+      var u = unit(im), r = row(u), w = u.getAttribute("data-wrap"), al = A.align(im), file = u !== im, li = A.lists.item(r || u) ? (A.lists.own(r || u) ? 2 : 1) : 0, key = [file ? u.getAttribute("data-file") : "", li, w, al, !!r, u.hasAttribute("data-ra"), u.hasAttribute("data-fx")].join("|");
       if (shown !== im || bar._k !== key) {
         shown = im; bar._k = key; var B = function (k, ic, tip, on) { return '<button type="button" data-i="' + k + '" data-tip="' + tip + '" aria-label="' + tip + '"' + (on ? ' class="on"' : "") + ">" + svg(ic) + "</button>"; };
-        bar.innerHTML = '<button type="button" class="g" data-tip="Drag to move" aria-label="Move">' + svg("grip") + "</button>" + (file ? "<span>" + A.esc(u.getAttribute("data-name") || "Picture") + "</span>" : "") + (r ? B("alone", "ac", "Out of the row") : B("left", "wl", "Text on the right", w === "left") + B("al", al === "left" ? "al" : al === "right" ? "ar" : "ac", "On its own line: move left, middle or right", !w) + B("right", "wr", "Text on the left", w === "right")) + "<i></i>" + (u.hasAttribute("data-ra") ? B("shape", "fit", "Back to its own shape") : "") + B("crop", "crop", "Crop (double-click)") + B("fx", "fx", "Filters", u.hasAttribute("data-fx")) + (file ? B("open", "open", "Open full size") : "") + B("dl", "dl", "Download") + B("del", "trash", "Remove");
+        bar.innerHTML = '<button type="button" class="g" data-tip="Drag to move" aria-label="Move">' + svg("grip") + "</button>" + (file ? "<span>" + A.esc(u.getAttribute("data-name") || "Picture") + "</span>" : "") + (r ? B("alone", "ac", "Out of the row") : B("left", "wl", "Text on the right", w === "left") + B("al", al === "left" ? "al" : al === "right" ? "ar" : "ac", "On its own line: move left, middle or right", !w) + B("right", "wr", "Text on the left", w === "right")) + (li ? "<i></i>" + B("out", "less", "Out of the bullet") + B("dot", "dot", li > 1 ? "Remove the bullet" : "Give it a bullet", li > 1) : "") + "<i></i>" + (u.hasAttribute("data-ra") ? B("shape", "fit", "Back to its own shape") : "") + B("crop", "crop", "Crop (double-click)") + B("fx", "fx", "Filters", u.hasAttribute("data-fx")) + (file ? B("open", "open", "Open full size") : "") + B("dl", "dl", "Download") + B("del", "trash", "Remove");
       }
       place();
     }
@@ -67,6 +67,7 @@
     bar.addEventListener("click", function (e) {
       var b = e.target.closest("[data-i]"), im = shown; if (!b || !im) return; var k = b.dataset.i, u = unit(im);
       if (k === "crop") return crop(im); if (k === "fx") return filters(im); if (k === "shape") return shape(im); if (k === "open") return A.open(u.getAttribute("data-file")); if (k === "dl") return save(im); if (k === "del") return remove(im);
+      if (k === "out" || k === "dot") { var th = row(u) || u; A.change(function () { if (k === "out") A.lists.out(th); else if (A.lists.own(th)) A.lists.undot(th); else A.lists.dot(th); }); bar._k = ""; pick(im); return refresh(); }
       A.change(function () { if (k === "alone") { var r = row(u), p; takeOut(u); plain(u); if (u.tagName === "IMG") u.setAttribute("data-w", "l"); p = wrapUp(u); var ref = r.isConnected ? r : A.ed().lastElementChild; ref.after(p); } if (k === "left" || k === "right") A.wrap(im, u.getAttribute("data-wrap") === k ? "" : k); if (k === "al") { if (u.hasAttribute("data-wrap")) A.setAlign(im, "center"); else { var o = ["left", "center", "right"]; A.setAlign(im, o[(o.indexOf(A.align(im)) + 1) % 3]); } } }); pick(im); refresh();
     });
     function remove(im) { im = im || sel; if (!im) return; A.change(function () { takeOut(unit(im)); }); sel = hov = null; paint(); refresh(); }
@@ -134,10 +135,11 @@
     function drop(u, s) {
       var im = imgOf(u), at = s.at; if (at === u || (u.parentNode === at && s.how !== "li" && s.how !== "beside" && hollow2(at, u))) return;
       if (s.how === "beside") { var r = row(at); if (r && row(u) === r) { if (s.side === "before") at.before(u); else at.after(u); return; } takeOut(u); r = row(at); if (!r) { r = document.createElement("div"); r.className = "pics"; var h = at.parentNode; if (at.tagName === "IMG" && h !== A.ed() && h.tagName === "P" && [].every.call(h.childNodes, function (n) { return n === at || !n.textContent.replace(/[\u200b\s]/g, "") && n.nodeName !== "IMG"; })) h.replaceWith(r); else at.before(r); r.appendChild(at); plain(at); bare(at); } plain(u); bare(u); if (s.side === "before") at.before(u); else at.after(u); return; }
+      var mark = document.createComment(""); if (s.how === "above") at.before(mark); else if (s.how === "below") at.after(mark); /* the list it leaves may go with it */
       takeOut(u); plain(u); if (!at.isConnected) at = A.ed().lastElementChild; if (u.tagName === "IMG" && !u.hasAttribute("data-pw") && !u.hasAttribute("data-w")) u.setAttribute("data-w", "l");
       if (s.how === "li") { var sub = at.querySelector(":scope>ul,:scope>ol"); if (sub) sub.before(u); else at.appendChild(u); return; }
       if (s.how === "left" || s.how === "right") { at.before(wrapUp(u)); A.wrap(im, s.how); return; }
-      var w = wrapUp(u); if (!at) A.ed().appendChild(w); else if (s.how === "above") at.before(w); else at.after(w);
+      mark.replaceWith(wrapUp(u));
     }
     function hollow2(p, u) { return p.children.length === 1 && p.firstElementChild === u && !p.textContent.trim(); }
     function bare(u) { ["data-pw", "data-w", "data-al"].forEach(function (a) { u.removeAttribute(a); }); if (u.tagName === "IMG") u.style.width = ""; else { u.style.removeProperty("--pw"); var w = u.querySelector(".ei-wrap"); if (w) w.style.width = ""; } if (!u.getAttribute("style")) u.removeAttribute("style"); }
