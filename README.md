@@ -37,6 +37,7 @@ Pages open without `.html`: `/notes` is `notes.html`, and `index.html` is `/less
 | `lesson-format.js` | What a lesson is: the kinds of block, how each is drawn, and the check every save goes through (the server uses the same file). |
 | `lesson-frame.html`, `lesson-boot.js`, `lesson-page.js`, `lesson-kit.js`, `lesson.css`, `lesson-frame.css` | A lesson runs here, in a sandboxed frame without an origin, because it can hold anyone's code. `lesson-kit.js` has the helpers for demos. |
 | `lesson-host.js` | The page's side of that frame: the only things a lesson can ask for. |
+| `file-store.js` | Files (PDFs, pictures, recordings): kept in the account (`app/api/my-files`, on the disk in `DATA_DIR/files`), with a copy in this browser. 50 MB each, 500 MB per person. |
 | `lesson-store.js` | Lessons on this device (IndexedDB), synced with `app/api/lessons`; files to export and import. |
 | `lesson-studio.js`, `lesson-edit.js`, `lesson-import.js`, `lesson-make.js` | Lessons in Studio: open, the block editor, from a web page, from a PDF with AI. |
 | `themes.css`, `themes.js` | The 14 extra themes, each with light and dark. They are chosen in Settings; only the admin panel keeps a picker of its own. |

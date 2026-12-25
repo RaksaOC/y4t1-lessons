@@ -10,6 +10,7 @@
             device (t, decides which copy wins) and when the server got it (st, what "changed since" asks about,
             so a device whose clock is off still gets every change)
    files    files an agent put in someone's workspace: kept here so every device can fetch them (app/api/files)
+   user_files  what people's own files are; what is in them is on the disk, in DATA_DIR/files (lib/user-files.ts)
    lessons  a note of the kind "lesson" keeps its words in kv like any note; the lesson itself (public/lesson-format.js) is here under the note's
             id, with its pictures (lesson_files) and earlier versions (lesson_versions). lib/lesson.ts reads and writes them
    credits  how much AI an account has used in a month (lib/credits.ts)
@@ -60,6 +61,10 @@ export function getDb(): DatabaseSync {
       id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, type TEXT NOT NULL, folder TEXT NOT NULL,
       size INTEGER NOT NULL, created INTEGER NOT NULL, data BLOB NOT NULL);
     CREATE INDEX IF NOT EXISTS files_user ON files(user_id);
+    CREATE TABLE IF NOT EXISTS user_files (
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, id TEXT NOT NULL, name TEXT NOT NULL, type TEXT NOT NULL, folder TEXT NOT NULL,
+      size INTEGER NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL, att INTEGER NOT NULL DEFAULT 0, trashed INTEGER NOT NULL DEFAULT 0,
+      note TEXT NOT NULL DEFAULT '', v INTEGER NOT NULL, gone INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, id)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS lessons (
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, id TEXT NOT NULL, doc TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL,
       PRIMARY KEY (user_id, id));

@@ -6,7 +6,7 @@ import { json, limit, originAllowed } from "@/lib/guard";
 import { savePic } from "@/lib/lesson";
 
 /* Files an agent put in a workspace. They wait here so each of the person's devices can fetch its own copy; files people add
-   themselves never come here.
+   themselves are in app/api/my-files.
    GET            the list        GET ?id=  one of them        DELETE { id }  remove it
    PUT ?up=<ticket>   an agent sends a big file: the ticket comes from its upload_file tool, works once and for ten minutes */
 export const dynamic = "force-dynamic";

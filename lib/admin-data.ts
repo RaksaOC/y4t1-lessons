@@ -85,7 +85,7 @@ const VIEWS: Record<string, (s: Span, q: URLSearchParams) => unknown> = {
   storage() {
     const fs = (() => { try { const f = statfsSync(/* turbopackIgnore: true */ dataDir()); return { free: f.bavail * f.bsize, total: f.blocks * f.bsize }; } catch { return null; } })(), m = process.memoryUsage();
     return {
-      db: fileSize("hub.db"), wal: fileSize("hub.db-wal"), disk: fs, kinds: all(`SELECT ${KIND} AS k, SUM(${SIZE}) AS n, COUNT(*) AS c FROM kv WHERE value IS NOT NULL GROUP BY 1`), pics: one("SELECT COALESCE(SUM(LENGTH(data)), 0) AS n, COUNT(*) AS c FROM share_files"),
+      db: fileSize("hub.db"), wal: fileSize("hub.db-wal"), disk: fs, kinds: all(`SELECT ${KIND} AS k, SUM(${SIZE}) AS n, COUNT(*) AS c FROM kv WHERE value IS NOT NULL GROUP BY 1`), pics: one("SELECT COALESCE(SUM(LENGTH(data)), 0) AS n, COUNT(*) AS c FROM share_files"), files: one("SELECT COALESCE(SUM(size), 0) AS n, COUNT(*) AS c FROM user_files WHERE gone = 0"),
       users: all(`SELECT u.id, u.name, u.email, SUM(${SIZE}) AS size FROM kv JOIN users u ON u.id = user_id WHERE value IS NOT NULL GROUP BY u.id ORDER BY size DESC LIMIT 12`), limit: 40_000_000,
       server: { up: process.uptime(), node: process.version, rss: m.rss, heap: m.heapUsed, load: os.loadavg()[0], cpus: os.cpus().length, memFree: os.freemem(), memTotal: os.totalmem() },
     };

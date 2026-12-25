@@ -35,13 +35,8 @@
     FILES.forEach(function (f) { if (!f.att && !f.trashed) by[of(f.folder)].files++; });
     return L.sort(order());
   }
-  function db(mode, fn) {
-    return new Promise(function (res, rej) {
-      var r = indexedDB.open("hub-workspace", 1); r.onupgradeneeded = function () { r.result.createObjectStore("files", { keyPath: "id" }); }; r.onerror = function () { rej(r.error); };
-      r.onsuccess = function () { var t = r.result.transaction("files", mode), q = fn(t.objectStore("files")); t.oncomplete = function () { r.result.close(); res(q && q.result); }; t.onerror = t.onabort = function () { r.result.close(); rej(t.error); }; };
-    });
-  }
-  function loadFiles() { return db("readonly", function (s) { return s.getAll(); }).then(function (a) { FILES = (a || []).map(function (f) { return { id: f.id, name: f.name || "File", folder: f.folder, att: f.att, trashed: f.trashed }; }); paint(); }).catch(function () {}); }
+  function loadFiles() { return HubFiles.all().then(function (a) { FILES = a.map(function (f) { return { id: f.id, name: f.name || "File", folder: f.folder, att: f.att, trashed: f.trashed }; }); paint(); }).catch(function () {}); }
+  HubFiles.on = loadFiles; HubFiles.say = function (t, b, fn) { toast(t, fn, b); };
 
   /* ---------- the folders on the page ---------- */
   function more(b, p, items) { b.type = "button"; b.setAttribute("aria-label", "More for " + p.n); b.setAttribute("aria-haspopup", "menu"); b.appendChild(svg(DOTS)); b.firstChild.setAttribute("stroke-width", "3"); b.addEventListener("click", function () { options(b, items()); }); return b; }
@@ -226,7 +221,7 @@
     if (!p.notes.length && !p.files) return drop(p);
     dialog("Delete \u201c" + p.n + "\u201d?", [el("p", "", [p.notes.length ? plural(p.notes.length, "note") : "", p.files ? plural(p.files, "file") : ""].filter(Boolean).join(" and ") + (p.notes.length + p.files === 1 ? " goes" : " go") + " to the trash for 30 days.")], "Delete", function () { drop(p); });
   }
-  function bin(ids, t) { FILES.forEach(function (f) { if (ids.indexOf(f.id) >= 0) f.trashed = t; }); return ids.length ? db("readwrite", function (s) { ids.forEach(function (id) { var g = s.get(id); g.onsuccess = function () { if (g.result) { g.result.trashed = t; g.result.updated = Date.now(); s.put(g.result); } }; }); }).catch(function () {}) : 0; }
+  function bin(ids, t) { FILES.forEach(function (f) { if (ids.indexOf(f.id) >= 0) f.trashed = t; }); ids.forEach(function (id) { HubFiles.meta(id, { trashed: t }).catch(function () {}); }); }
   function drop(p) {
     var F = folders(), of = finder(F), now = Date.now(), gone = F.filter(function (f) { return of(f.id) === p.id; }), ns = notes().filter(function (n) { return of(n.folder) === p.id; }).map(function (n) { return n.id; }), fs = FILES.filter(function (f) { return !f.trashed && !f.att && of(f.folder) === p.id; }).map(function (f) { return f.id; });
     var mark = function (t) { ns.forEach(function (id) { var n = jget(PFX + id, null); if (n) { n.trashed = t; jset(PFX + id, n); } }); bin(fs, t); };
@@ -234,7 +229,7 @@
     toast("\u201c" + p.n + "\u201d deleted", function () { var G = folders(); jset(FK, G.concat(gone.filter(function (f) { return !G.some(function (x) { return x.id === f.id; }); }))); mark(0); paint(); });
   }
   var tt = 0;
-  function toast(msg, undo) { var t = document.getElementById("toast"); t.replaceChildren(el("span", "", msg)); if (undo) { var b = el("button", "", "Undo"); b.type = "button"; b.addEventListener("click", function () { t.hidden = true; undo(); }); t.appendChild(b); } t.hidden = false; clearTimeout(tt); tt = setTimeout(function () { t.hidden = true; }, undo ? 9000 : 4000); }
+  function toast(msg, undo, label) { var t = document.getElementById("toast"); t.replaceChildren(el("span", "", msg)); if (undo) { var b = el("button", "", label || "Undo"); b.type = "button"; b.addEventListener("click", function () { t.hidden = true; undo(); }); t.appendChild(b); } t.hidden = false; clearTimeout(tt); tt = setTimeout(function () { t.hidden = true; }, undo ? 9000 : 4000); }
 
   /* ---------- changed in another tab, or on another device ---------- */
   var later = 0, mine = function (k) { return !k || k === FK || k === HK || k === GK || k === SK || k.indexOf(PFX) === 0; };
@@ -243,5 +238,5 @@
   if (window.StudyHubSync) StudyHubSync.hook = { before: function () {}, after: function (keys) { if (keys.some(mine)) soon(); return []; } };
   addEventListener("pageshow", function (e) { if (e.persisted) { paint(); loadFiles(); } });
   setInterval(function () { if (!document.hidden && !menu && !drag && !document.querySelector("dialog[open]")) paint(); }, 60e3);
-  route(); loadFiles();
+  route(); loadFiles().then(function () { setTimeout(HubFiles.sync, 1500); });
 })();

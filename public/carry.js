@@ -10,7 +10,7 @@
   "use strict";
   var FROM = ["https://spacebar.chanraksa.com", "https://studyhub.chanraksa.com"], TO = ["https://app.spacebar.chanraksa.com", "https://spacebar.chanraksa.com"], OLD = FROM[0], NEW = TO[0], FLAG = "sync:carried", LS = window.localStorage, P = Storage.prototype;
   if (window.HUB_CARRY) { FROM = [OLD = window.HUB_CARRY[0]]; TO = [NEW = window.HUB_CARRY[1]]; } /* for testing on this computer */
-  var SKIP = /^sync:(user|since|dirty|when|missed|slim|carried|spotify)$/; /* who is signed in, and what this device last sent: those start again here */
+  var SKIP = /^sync:(user|since|dirty|when|missed|slim|was|carried|spotify)$/; /* who is signed in, and what this device last sent: those start again here */
   function db(make) {
     return new Promise(function (ok) {
       if (!window.indexedDB) return ok(null); var r = indexedDB.open("hub-workspace", 1), fresh = false;

@@ -164,7 +164,7 @@
     var go = function () { var a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) || (a && a.isContentEditable)) return setTimeout(go, 3000); location.reload(); };
     if (document.readyState === "loading") addEventListener("DOMContentLoaded", go); else go();
   }
-  function signedOut() { user = null; [USER, SINCE, DIRTY, WHEN, MISS].forEach(function (k) { raw.rem.call(LS, k); }); paint(); }
+  function signedOut() { if (user) try { raw.set.call(LS, "sync:was", user.email); } catch (e) {} user = null; [USER, SINCE, DIRTY, WHEN, MISS].forEach(function (k) { raw.rem.call(LS, k); }); paint(); }
   /* <html data-signed-in>, for pages that show something else to guests */
   var onWs = document.documentElement.getAttribute("data-app") === "notes";
   function mark() { document.documentElement.toggleAttribute("data-signed-in", !!user); if (window.HubGuest) HubGuest.paint(); }
@@ -184,7 +184,7 @@
       /* someone else signed in here: the last one's copy goes (it stays in their account), so two people's notes never mix */
       if (user && user.email !== me.user.email) { forget(); keys().forEach(function (k) { raw.rem.call(LS, k); }); [META, SINCE, DIRTY, WHEN, MISS].forEach(function (k) { raw.rem.call(LS, k); }); jset(USER, me.user); location.reload(); return; }
       var fresh = !user;
-      user = me.user; jset(USER, user);
+      user = me.user; jset(USER, user); raw.rem.call(LS, "sync:was");
       if (fresh) { raw.rem.call(LS, SINCE); flash = "Signed in. Your progress is saved to your account."; }
       if (flash && box) { toast(flash); flash = ""; }
       pull();
@@ -195,10 +195,12 @@
   function signIn() { location.href = "/login?next=" + encodeURIComponent(location.pathname + location.search); }
   /* lessons are kept in a database of their own (lesson-store.js) */
   function forget() { try { indexedDB.deleteDatabase("hub-lessons"); } catch (e) {} }
+  /* files too (file-store.js): what the account has goes from here */
+  function files(all) { return new Promise(function (ok) { var go = function () { HubFiles.leave(all === true).then(ok, ok); }; if (window.HubFiles) return go(); var s = document.createElement("script"); s.src = "/file-store.js"; s.onload = go; s.onerror = ok; document.head.appendChild(s); }); }
   function signOut(del) {
-    (del ? req("POST", "auth/delete") : push().then(function () { return req("POST", "auth/logout"); })).catch(function () {}).then(function () {
+    (del ? req("POST", "auth/delete").then(function (r) { if (r.ok) return files(true); }) : push().then(files).then(function () { return req("POST", "auth/logout"); })).catch(function () {}).then(function () {
       forget(); keys().forEach(function (k) { raw.rem.call(LS, k); });
-      [META, USER, SINCE, DIRTY, WHEN, MISS].forEach(function (k) { raw.rem.call(LS, k); });
+      [META, USER, SINCE, DIRTY, WHEN, MISS, "sync:was"].forEach(function (k) { raw.rem.call(LS, k); });
       location.reload();
     });
   }

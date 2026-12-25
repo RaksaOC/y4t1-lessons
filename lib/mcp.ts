@@ -388,7 +388,7 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "list_files", title: "List files", annotations: R, description: `Files that agents added, with their ids. Files the person added themselves stay on their own device and aren't listed. Up to ${MAX_FILE / 1e6} MB each.`, inputSchema: S({}),
+    name: "list_files", title: "List files", annotations: R, description: `Files that agents added, with their ids. Files the person added themselves aren't listed. Up to ${MAX_FILE / 1e6} MB each.`, inputSchema: S({}),
     run: (_a, me) => { const F = folders(me.user_id), L = getDb().prepare("SELECT id, name, type, folder, size, created FROM files WHERE user_id = ? ORDER BY created DESC LIMIT 200").all(me.user_id) as { id: string; name: string; type: string; folder: string; size: number; created: number }[]; return L.length ? L.map((f) => `${f.id}  ${f.name}  ${f.type}  ${Math.ceil(f.size / 1024)} KB${pathOf(F, f.folder) ? `  in ${pathOf(F, f.folder)}` : ""}  ${day(f.created)}`).join("\n") : "No files from agents yet."; },
   },
   {
