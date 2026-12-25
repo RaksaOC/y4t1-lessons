@@ -1,6 +1,6 @@
 /* Chapter quizzes for Quantum Computing. Bit order throughout: q0 is the top wire and the leftmost bit. */
 window.QUIZ_BANK = {
-  subject: 'quantum', page: 'quantum.html',
+  subject: 'quantum', page: 'quantum',
   chapters: {
     1: [
       { t: 'mc', q: 'A startup claims its quantum chip "will solve any NP-complete problem in polynomial time, because qubits try every answer at once." What is the strongest objection?',

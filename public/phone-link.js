@@ -48,7 +48,7 @@
     api = a; css(); HubDock.card("Phone as a remote", function (b, c) {
       body = b; card = c; b.innerHTML = '<div class="pl"><div class="tx"><p>Making a code\u2026</p></div></div>';
       b.addEventListener("click", function (e) { var x = e.target.closest("button"), s = x && x.dataset; if (!x) return; if (s.pl === "end") { end(); c.close(); } if (s.pl === "new") go(); if (s.tab) { tab = s.tab; paint(); } if (s.show) { c.close(); api.show(+s.show); } if (s.rm) drop(+s.rm); });
-      var go = function () { start().then(paint, function (e) { b.innerHTML = '<div class="pl"><div class="tx"><p>' + (!navigator.onLine ? "You\u2019re offline. This needs the internet." : e.status === 401 ? "Sign in again to connect a phone." : "That didn\u2019t work. Try again in a moment.") + '</p><button type="button" class="hd-btn pri" data-pl="new">Try again</button></div></div>'; }); }; go();
+      var go = function () { start().then(paint, function (e) { b.innerHTML = '<div class="pl"><div class="tx"><p>' + (!navigator.onLine ? "You\u2019re offline. This needs the internet." : e.status === 401 ? "Sign in to connect a phone." : "That didn\u2019t work. Try again in a moment.") + '</p><button type="button" class="hd-btn pri" data-pl="new">Try again</button></div></div>'; }); }; go();
     }, function () { body = card = null; paint(); }, 480);
   }
   addEventListener("pagehide", function () { if (L) try { fetch("/api/phone?id=" + L.id, { method: "DELETE", keepalive: true, credentials: "same-origin" }); } catch (e) {} });

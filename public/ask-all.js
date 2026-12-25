@@ -48,11 +48,11 @@
   function loadLessons() {
     if (lessons) return lessons;
     lessons = Promise.all(LESSONS.map(function (L) {
-      return fetch(L[0] + ".html").then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
+      return fetch("/" + L[0]).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
         var out = [];
         parse(h).querySelectorAll("section.sub[id]").forEach(function (s) {
           var t = $("h3", s), name = t ? t.textContent.replace(/\s+/g, " ").trim() : "";
-          out = out.concat(pieces({ kind: "lesson", key: L[0] + s.id, title: L[1] + (name ? ": " + name : ""), href: L[0] + ".html#" + s.id }, textOf(s)));
+          out = out.concat(pieces({ kind: "lesson", key: L[0] + s.id, title: L[1] + (name ? ": " + name : ""), href: "/" + L[0] + "#" + s.id }, textOf(s)));
         });
         return out;
       }).catch(function () { return null; });
@@ -67,7 +67,7 @@
       var raw = localStorage.getItem(k), was = seen[k];
       if (!was || was.raw !== raw) {
         was = seen[k] = { raw: raw, list: [] };
-        try { var n = JSON.parse(raw); if (n && n.id && !n.trashed) { var title = String(n.title || "").trim() || "Untitled"; was.list = pieces({ kind: "note", key: "n" + n.id, id: n.id, title: title, href: "notes.html?note=" + encodeURIComponent(n.id) }, textOf(parse(String(n.html || "")).body) || title); } } catch (e) { /* a broken note is left out */ }
+        try { var n = JSON.parse(raw); if (n && n.id && !n.trashed) { var title = String(n.title || "").trim() || "Untitled"; was.list = pieces({ kind: "note", key: "n" + n.id, id: n.id, title: title, href: "/notes?note=" + encodeURIComponent(n.id) }, textOf(parse(String(n.html || "")).body) || title); } } catch (e) { /* a broken note is left out */ }
       }
       out = out.concat(was.list);
     }
@@ -202,7 +202,7 @@
   /* the home page: these two follow the random quiz button */
   function mount() {
     var rq = $(".slidebar .rq-btn"); if (!rq) return false;
-    var a = document.createElement("a"); a.className = "btn rq-btn"; a.href = "battle.html"; a.title = "Class battle"; a.setAttribute("aria-label", "Class battle"); a.style.color = "inherit";
+    var a = document.createElement("a"); a.className = "btn rq-btn"; a.href = "/battle"; a.title = "Class battle"; a.setAttribute("aria-label", "Class battle"); a.style.color = "inherit";
     a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5h8v5a4 4 0 0 1-8 0zM8 6H4.8c0 3 1.2 4.6 3.4 4.8M16 6h3.2c0 3-1.2 4.6-3.4 4.8M12 13.5V17M8.5 19.5h7M9.5 19.5c0-1.5 1-2.5 2.5-2.5s2.5 1 2.5 2.5"/></svg>';
     var b = document.createElement("button"); b.type = "button"; b.className = "btn rq-btn"; b.title = "Ask all my notes"; b.setAttribute("aria-label", "Ask all my notes"); b.innerHTML = ICON; b.addEventListener("click", open);
     rq.after(a, b); return true;

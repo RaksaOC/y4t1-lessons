@@ -154,8 +154,8 @@
     var hostName = (G.players.filter(function (p) { return p.host; })[0] || {}).name || "the host";
     if (sig !== "lobby") {
       sig = "lobby"; loadMath();
-      app.innerHTML = '<div class="split lob"><div class="art"><h1>Class battle</h1></div><div class="side"><div class="join"><div><b>' + G.code + "</b><small>" + esc(location.host) + '/battle.html</small></div><div class="qr"></div></div><p class="wait">' + esc(G.subjects.join(", ")) + " · " + G.n + " questions · " + G.secs + ' s</p><ul class="who"></ul><div class="act"></div></div></div>'; idle();
-      import("./viewers/qr.js").then(function (m) { var q = $(".qr"); if (q) q.innerHTML = m.svg(location.origin + "/battle.html?c=" + G.code); }).catch(function () { var q = $(".qr"); if (q) q.remove(); });
+      app.innerHTML = '<div class="split lob"><div class="art"><h1>Class battle</h1></div><div class="side"><div class="join"><div><b>' + G.code + "</b><small>" + esc(location.host) + '/battle</small></div><div class="qr"></div></div><p class="wait">' + esc(G.subjects.join(", ")) + " · " + G.n + " questions · " + G.secs + ' s</p><ul class="who"></ul><div class="act"></div></div></div>'; idle();
+      import("./viewers/qr.js").then(function (m) { var q = $(".qr"); if (q) q.innerHTML = m.svg(location.origin + "/battle?c=" + G.code); }).catch(function () { var q = $(".qr"); if (q) q.remove(); });
     }
     if (was && G.players.length > was.players.length) hit("join");
     var ul = $(".who"), ids = {};

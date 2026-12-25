@@ -5,7 +5,8 @@ import { saved } from "./bus";
 import { getDb } from "./db";
 
 export type Note = { id: string; title: string; html: string; subject: string; folder: string; tags: string[]; pinned: boolean; created: number; updated: number; trashed: number; boards?: Record<string, unknown>; [k: string]: unknown };
-export type Folder = { id: string; n: string; parent: string };
+/** p: a project, a folder at the top that the app shows on its own (projects.html). */
+export type Folder = { id: string; n: string; parent: string; p?: number };
 export const NOTE_ID = /^[a-z0-9]{4,40}$/i;
 const PFX = "hub-note-", HIST = "hub-notehist-", FOLDERS = "hub-notes-folders";
 export const MAX_NOTE = 2_000_000, MAX_TOTAL = 40_000_000;

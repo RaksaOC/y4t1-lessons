@@ -1,4 +1,4 @@
-import { json, refuse } from "@/lib/guard";
+import { json, guestLimit, refuse } from "@/lib/guard";
 import { aiReady, streamAI } from "@/lib/llm";
 import { aiUse } from "@/lib/usage";
 
@@ -9,7 +9,7 @@ const MAX_B64 = 8_000_000;
 const TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export async function POST(req: Request): Promise<Response> {
-  const blocked = refuse(req, "photo-text", 10);
+  const blocked = refuse(req, "photo-text", 10) ?? guestLimit(req);
   if (blocked) return blocked;
   if (!aiReady()) return json({ error: { message: "AI isn't set up on this server." } }, 503);
   if (Number(req.headers.get("content-length")) > MAX_B64 + 1000) return json({ error: { message: "That picture is too big." } }, 413);

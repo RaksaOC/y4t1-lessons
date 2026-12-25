@@ -113,7 +113,7 @@
   /* ---------- the card: the library on top, the player under it ---------- */
   function mkBar() {
     if (root) return; css(); root = document.createElement("div"); root.className = "hm"; root.hidden = true; root.setAttribute("role", "region"); root.setAttribute("aria-label", "Music");
-    root.innerHTML = '<div class="hm-top" hidden><div class="hm-h"><div class="hm-seg"><button type="button" data-tab="s">Sounds</button><button type="button" data-tab="p">Spotify</button></div><button type="button" class="hm-i" data-m="fold" aria-label="Close" title="Close">' + svg("x") + '</button></div><div class="hm-b"></div></div>' +
+    root.innerHTML = '<div class="hm-top" hidden><div class="hm-h"><div class="hm-seg"><button type="button" data-tab="s">Sounds</button>' + (SHARE ? "" : '<button type="button" data-tab="p">Spotify</button>') + '</div><button type="button" class="hm-i" data-m="fold" aria-label="Close" title="Close">' + svg("x") + '</button></div><div class="hm-b"></div></div>' +
       '<div class="hm-bar" hidden><div class="hm-sp" hidden></div><div class="hm-sn" hidden><button type="button" class="hm-pp" data-m="pp"></button><div class="hm-t"><b></b><small>Works offline</small></div><label>' + svg("vol") + '<input type="range" min="0" max="100" aria-label="Volume"></label></div>' +
       '<div class="hm-x"><button type="button" class="hm-i" data-m="lib" aria-label="Library" title="Library">' + svg("list") + '</button><button type="button" class="hm-i" data-m="stop" aria-label="Stop the music" title="Stop">' + svg("x") + "</button></div></div>";
     document.body.appendChild(root); box = root.querySelector(".hm-top"); bar = root.querySelector(".hm-bar");
@@ -128,6 +128,8 @@
     var n = document.documentElement.getAttribute("data-app") === "notes" && document.getElementById("main"); if (n && window.ResizeObserver) new ResizeObserver(place).observe(n);
     new MutationObserver(function () { requestAnimationFrame(place); }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); /* a lesson's AI panel opened or closed */
   }
+  /* a share page lets no other site in, so there only the sounds */
+  var SHARE = document.documentElement.getAttribute("data-app") === "share";
   function setVol(v) { S.vol = v; keep(); if (out) out.gain.setTargetAtTime(vol(), ac.currentTime, 0.05); document.querySelectorAll('.hm input[type=range]').forEach(function (r) { if (+r.value !== v) r.value = v; }); }
   /* The card sits at the bottom middle of the page you read: the note in the workspace (between the list, split view and a docked AI panel),
      the lesson beside an open AI panel. The focus timer moves up if it would sit under it. */
@@ -172,7 +174,7 @@
   }
   function open(want) {
     mkBar(); if (!box.hidden && !want) return fold();
-    tab = want ? want : now ? (now.k === "sp" ? "p" : "s") : S.last && S.last.k === "sp" ? "p" : "s"; box.hidden = false; paint();
+    tab = SHARE ? "s" : want ? want : now ? (now.k === "sp" ? "p" : "s") : S.last && S.last.k === "sp" ? "p" : "s"; box.hidden = false; paint();
   }
   window.HubMusic = { open: function () { open(); }, playing: function () { return playing; }, sound: function (id) { var s = soundOf(id); if (now && now.k === "sn" && now.id === id && playing) return; play("sn", id, s[1]); }, stop: stop };
 })();

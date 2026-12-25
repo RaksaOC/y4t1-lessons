@@ -1,6 +1,6 @@
 /* Chapter quizzes for Space Operation and Satellite Regulation. */
 window.QUIZ_BANK = {
-  subject: 'reg', page: 'reg.html',
+  subject: 'reg', page: 'reg',
   chapters: {
     1: [
       { t: 'mc', q: 'How is a typical 90-minute session of this course split?',

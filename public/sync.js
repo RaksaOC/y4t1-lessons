@@ -1,10 +1,10 @@
-/* Spacebar accounts: sign in with Google and everything this site keeps in the browser follows you (lesson
+/* Spacebar accounts: sign in (login.html) and everything this site keeps in the browser follows you (lesson
    progress, notes and highlights, quiz answers, exam runs, saved quiz results, theme, read-aloud settings...).
    Load it first, before the other scripts, so it sees every write.
-   - Every localStorage write is stamped (sync:meta, key -> ms). Signed out, nothing leaves the device.
+   - Every localStorage write is stamped (sync:meta, key -> ms). Signed out, nothing leaves the device (guest.js says how much a guest can keep).
    - Signed in: changed keys are sent to /api/sync a moment later (and on leaving the page); each page load asks for
      what changed elsewhere since the last time. The newer copy of a key wins. If another device changed something,
-     the page reloads once so it shows it. Studio doesn't reload: it listens for changes (note-live.js) and shows them as they come
+     the page reloads once so it shows it. Spacebar doesn't reload: it listens for changes (note-live.js) and shows them as they come
      (StudyHubSync.hook), and a note changed in two places at once is put together from both.
    - The first sync after signing in merges: what's only here goes up, what's only in the account comes down.
    - Signing out removes this device's copy (it stays in the account), so the next person here starts clean.
@@ -13,7 +13,7 @@
   var LS; try { LS = window.localStorage; LS.getItem("x"); } catch (e) { return; }
   var P = Storage.prototype, raw = { get: P.getItem, set: P.setItem, rem: P.removeItem, clear: P.clear, key: P.key };
   var META = "sync:meta", DIRTY = "sync:dirty", USER = "sync:user", SINCE = "sync:since", WHEN = "sync:when";
-  var SKIP = /^sync:|^hub-focus-run|gemini-key|token|secret|password/i;
+  var SKIP = /^sync:|^hub-focus-run|^hub-web-|gemini-key|token|secret|password/i;
   var API = "/api/", api = window.StudyHubSync = { push: function (k) { return push(k); }, pull: function () { return pull(); }, user: function () { return user; }, hook: null };
 
   function rd(k) { return raw.get.call(LS, k); }
@@ -21,7 +21,7 @@
   function jset(k, v) { try { raw.set.call(LS, k, JSON.stringify(v)); } catch (e) {} }
   var user = jget(USER, null);
   /* the first visit after the site's address changed: bring over what this browser saved at the old one (carry.js) */
-  if ((location.hostname === "spacebar.chanraksa.com" || window.HUB_CARRY) && window.top === window.self && rd("sync:carried") !== "1") addEventListener("load", function () { var c = document.createElement("script"); c.src = "/carry.js"; document.head.appendChild(c); });
+  if ((location.hostname === "app.spacebar.chanraksa.com" || window.HUB_CARRY) && window.top === window.self && rd("sync:carried") !== "1") addEventListener("load", function () { var c = document.createElement("script"); c.src = "/carry.js"; document.head.appendChild(c); });
 
   /* ---------- stamp every write ---------- */
   /* notes: the version the server had when this page started changing one, so two sets of changes can be put together (note-live.js) */
@@ -78,7 +78,7 @@
     jset(META, meta);
     return changed;
   }
-  /* show what changed: Studio does it in place, the other pages reload once */
+  /* show what changed: Spacebar does it in place, the other pages reload once */
   function show(keys) { if (!keys.length) return; if (api.hook) keys = api.hook.after(keys); else if (onWs && !window.StudyHubNotes) return; if (keys.length) soon(); }
   var timer = 0, busy = false, again = false;
   function later() { clearTimeout(timer); timer = setTimeout(push, quick ? 250 : 1200); }
@@ -100,6 +100,7 @@
       return p.then(function () {
         return req("POST", "sync", { items: items, c: window.HUB_PAGE }, keep).then(function (r) {
           if (r.status === 401) { signedOut(); throw 0; }
+          if (r.status === 429) { clearTimeout(timer); timer = setTimeout(push, (Math.min(300, +r.headers.get("retry-after") || 60) + Math.random() * 5) * 1000); }
           if (!r.ok) throw 0;
           return r.json();
         }).then(function (res) {
@@ -144,12 +145,9 @@
     if (document.readyState === "loading") addEventListener("DOMContentLoaded", go); else go();
   }
   function signedOut() { user = null; [USER, SINCE, DIRTY, WHEN].forEach(function (k) { raw.rem.call(LS, k); }); paint(); }
-  /* the workspace (notes.html) is for signed-in people: <html data-signed-in> shows its buttons, and the page itself sends anyone else home */
+  /* <html data-signed-in>, for pages that show something else to guests */
   var onWs = document.documentElement.getAttribute("data-app") === "notes";
-  function mark() {
-    document.documentElement.toggleAttribute("data-signed-in", !!user);
-    if (onWs && !user) location.replace("index.html");
-  }
+  function mark() { document.documentElement.toggleAttribute("data-signed-in", !!user); if (window.HubGuest) HubGuest.paint(); }
   mark();
 
   addEventListener("pagehide", function () { push(true); });
@@ -163,6 +161,8 @@
     if (!me) return;
     enabled = !!me.enabled;
     if (me.user) {
+      /* someone else signed in here: the last one's copy goes (it stays in their account), so two people's notes never mix */
+      if (user && user.email !== me.user.email) { keys().forEach(function (k) { raw.rem.call(LS, k); }); [META, SINCE, DIRTY, WHEN].forEach(function (k) { raw.rem.call(LS, k); }); jset(USER, me.user); location.reload(); return; }
       var fresh = !user;
       user = me.user; jset(USER, user);
       if (fresh) { raw.rem.call(LS, SINCE); flash = "Signed in. Your progress is saved to your account."; }
@@ -172,7 +172,7 @@
     paint();
   }).catch(function () {});
 
-  function signIn() { location.href = API + "auth/login?next=" + encodeURIComponent(location.pathname + location.search); }
+  function signIn() { location.href = "/login?next=" + encodeURIComponent(location.pathname + location.search); }
   function signOut(del) {
     (del ? req("POST", "auth/delete") : push().then(function () { return req("POST", "auth/logout"); })).catch(function () {}).then(function () {
       keys().forEach(function (k) { raw.rem.call(LS, k); });
@@ -184,7 +184,7 @@
   /* ---------- the account button, next to the theme buttons ---------- */
   var flash = /[?&]signin=failed/.test(location.search) ? "Sign-in didn't finish. Try again." : "";
   var box, btn, menu;
-  var G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+  var G = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="4"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg>';
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   function build() {
     if (box) return;
@@ -199,7 +199,7 @@
       ".toc .acct-menu{top:auto;bottom:calc(100% + 6px);left:0;right:0;min-width:0;max-width:none}" +
       ".acct-btn svg{width:16px;height:16px;flex:none}" +
       ".acct{gap:8px;align-items:stretch}.acct .notes-btn{flex:none;width:auto;min-width:40px;aspect-ratio:1;padding:0!important;margin:0;display:inline-grid;place-items:center;text-decoration:none;color:var(--ink,#000)}.acct .notes-btn svg{width:19px;height:19px;display:block}" +
-      ".slidebar .acct .notes-btn{border-radius:50%!important}:root:not([data-signed-in]) .notes-btn{display:none!important}" +
+      ".slidebar .acct .notes-btn{border-radius:50%!important}" +
       ".toc>.acct .acct-btn{flex:1 1 auto;min-width:0}" +
       ".acct-av{width:22px;height:22px;border-radius:50%;flex:none;object-fit:cover;background:var(--ink,#000);color:var(--bg,#fff);display:inline-grid;place-items:center;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0}" +
       ".acct-nm{overflow:hidden;text-overflow:ellipsis;max-width:14ch}" +
@@ -219,10 +219,10 @@
     /* the Workspace button sits right of the account button (not on the workspace itself) */
     if (!onWs) {
       var ws = document.createElement("a"); ws.className = "btn notes-btn"; ws.target = "studyhub-notes";
-      var pg = (location.pathname.split("/").pop() || "").replace(/\.html?$/, "").replace(/^exam-/, "");
-      ws.href = "notes.html" + (pg && pg !== "index" ? "?subject=" + encodeURIComponent(pg) : "");
-      ws.setAttribute("aria-label", "Studio");
-      if (!tb.closest(".toc")) ws.title = "Studio";
+      var pg = (location.pathname.split("/").pop() || "").replace(/\.html?$/, "").replace(/^lessons$/, "index").replace(/^exam-/, "");
+      ws.href = "notes" + (pg && pg !== "index" ? "?subject=" + encodeURIComponent(pg) : "");
+      ws.setAttribute("aria-label", "Notes");
+      if (!tb.closest(".toc")) ws.title = "Notes";
       ws.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
       box.appendChild(ws);
     }
@@ -240,6 +240,8 @@
     menu.addEventListener("click", function (e) {
       var a = e.target.closest("[data-acct]"); if (!a) return;
       if (a.dataset.acct === "out") { a.disabled = true; a.style.opacity = 0.5; signOut(); }
+      if (a.dataset.acct === "agents") { open(false); api.agents(); }
+      if (a.dataset.acct === "privacy") { open(false); need("HubInfo", "/info.js", function () { HubInfo.open("/privacy"); }); }
       if (a.dataset.acct === "wrap") { open(false); wrapped(); }
       if (a.dataset.acct === "del") {
         if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Click again to delete everything"; return; }
@@ -257,12 +259,15 @@
     if (window.HubWrapped) return HubWrapped.open(); var need = [["NoteClean", "note-clean.js"], ["PetArt", "pet-art.js"], ["HubWrapped", "wrapped.js"]].filter(function (x) { return !window[x[0]]; });
     need.reduce(function (p, x) { return p.then(function () { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = x[1]; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }); }, Promise.resolve()).then(function () { HubWrapped.open(); }, function () { toast("That didn\u2019t load. Check your connection."); });
   }
+  /* the agents that can use the notes (connect.js), over whatever is open */
+  api.agents = function () { need("HubConnect", "/connect.js", function () { HubConnect.open(); }); };
+  function need(has, src, then) { if (window[has]) return then(); var s = document.createElement("script"); s.src = src; s.onload = then; s.onerror = function () { s.remove(); toast("That didn\u2019t load. Check your connection."); }; document.head.appendChild(s); }
   function open(v) { menu.hidden = !v; btn.setAttribute("aria-expanded", v ? "true" : "false"); if (v) paint(); }
   function paint() {
     mark();
     if (!box) return;
     box.hidden = !enabled && !user;
-    if (!user) { btn.innerHTML = G + "<span>Sign in</span>"; btn.setAttribute("aria-label", "Sign in with Google to save your progress"); btn.removeAttribute("aria-expanded"); menu.hidden = true; return; }
+    if (!user) { btn.innerHTML = G + "<span>Sign in</span>"; btn.setAttribute("aria-label", "Sign in to save your work"); btn.removeAttribute("aria-expanded"); menu.hidden = true; return; }
     var first = (user.name || user.email || "?").split(" ")[0];
     var av = user.picture ? '<img class="acct-av" alt="" referrerpolicy="no-referrer" src="' + esc(user.picture) + '">' : '<span class="acct-av">' + esc(first[0]) + "</span>";
     btn.innerHTML = av + '<span class="acct-nm">' + esc(first) + "</span>";
@@ -271,7 +276,7 @@
     menu.innerHTML = '<div class="acct-who"><b>' + esc(user.name) + "</b><small>" + esc(user.email) + '</small><button type="button" class="acct-wr" data-acct="wrap" title="Your year in study"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.3 6.2 6.2 2.3-6.2 2.3L12 19.5l-2.3-6.2L3.5 11l6.2-2.3z"/></svg>Wrapped</button></div>' +
       (window.HubFocus ? HubFocus.stats() : "") +
       '<div class="acct-ic"><button type="button" class="btn" data-acct="out" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h4M15 8l4 4-4 4M19 12H9.5"/></svg></button></div>' +
-      '<p class="acct-st" style="margin:0"><a href="/connect">Agents</a> · <a href="privacy.html">Privacy</a> · <button type="button" class="acct-del" data-acct="del">Delete account</button></p>';
+      '<p class="acct-st" style="margin:0"><button type="button" class="acct-del" data-acct="agents">Agents</button> · <button type="button" class="acct-del" data-acct="privacy">Privacy</button> · <button type="button" class="acct-del" data-acct="del">Delete account</button></p>';
     if (window.HubApp) HubApp.paint(); /* install and offline (offline.js) */
   }
   function toast(t) {
@@ -279,6 +284,7 @@
     document.body.appendChild(d); setTimeout(function () { d.remove(); }, 4200);
   }
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", build); else build();
+  if (location.hash === "#agents") { history.replaceState(null, "", location.pathname + location.search); if (document.body) api.agents(); else addEventListener("DOMContentLoaded", api.agents); }
 
   api.quick = function (v) { quick = v; };
 })();

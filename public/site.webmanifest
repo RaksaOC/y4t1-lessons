@@ -2,9 +2,9 @@
   "id": "/",
   "name": "Spacebar",
   "short_name": "Spacebar",
-  "description": "Study notes with live demos, quizzes and exams, and Studio for writing your own. Sign in with Google to keep your work on every device.",
+  "description": "Notes, canvases and slides in one place, with lessons, quizzes and exams. Sign in to keep your work on every device.",
   "categories": ["education", "productivity"],
-  "start_url": "/",
+  "start_url": "/projects",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -29,8 +29,8 @@
   ],
   "shortcuts": [
     {
-      "name": "Studio",
-      "url": "/notes.html",
+      "name": "Lessons",
+      "url": "/lessons",
       "icons": [
         {
           "src": "icon-192.png",

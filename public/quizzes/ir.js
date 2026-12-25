@@ -1,6 +1,6 @@
 /* Chapter quizzes for Information Retrieval. */
 window.QUIZ_BANK = {
-  subject: 'ir', page: 'ir.html',
+  subject: 'ir', page: 'ir',
   chapters: {
     1: [
       { t: 'order', q: 'Put the lecture\'s chain of ideas in order, from what the system holds to what the person sees.',

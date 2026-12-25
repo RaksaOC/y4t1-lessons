@@ -1,5 +1,5 @@
 import { currentUser } from "@/lib/auth";
-import { json, originAllowed, rateLimited } from "@/lib/guard";
+import { json, originAllowed, limit } from "@/lib/guard";
 import { answer, newCode, readAsk } from "@/lib/oauth";
 
 /* Behind the page /connect, where a person decides.
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const place = (r: string): { kind: "web" | "local" | "app"; name: string } => { const u = new URL(r); return u.protocol === "https:" ? { kind: "web", name: u.host } : u.protocol === "http:" ? { kind: "local", name: u.host } : { kind: "app", name: u.protocol.slice(0, -1) }; };
 
 export async function GET(req: Request): Promise<Response> {
-  if (rateLimited(req, "oauth-ask", 60, 60_000)) return json({ error: "Too many tries. Wait a minute." }, 429);
+  const slow = limit(req, "oauth-ask", 60); if (slow) return slow;
   const a = await readAsk(req, new URL(req.url).searchParams);
   if ("fatal" in a) return json({ error: a.fatal }, 400);
   if ("error" in a) return json({ error: "The agent asked in a way that isn’t supported. Update it and try again." }, 400);
@@ -19,7 +19,7 @@ export async function GET(req: Request): Promise<Response> {
 }
 export async function POST(req: Request): Promise<Response> {
   if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
-  if (rateLimited(req, "oauth-ask", 60, 60_000)) return json({ error: "Too many tries. Wait a minute." }, 429);
+  const slow = limit(req, "oauth-ask", 60); if (slow) return slow;
   const u = currentUser(req); if (!u) return json({ error: "signed out" }, 401);
   let b: { yes?: boolean; scope?: string; user?: string }; try { b = await req.json(); } catch { return json({ error: "bad request" }, 400); }
   if (b.user !== u.id) return json({ error: "Another account is signed in now. Refresh the page." }, 409);

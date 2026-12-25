@@ -71,7 +71,18 @@
     });
     function remove(im) { im = im || sel; if (!im) return; A.change(function () { takeOut(unit(im)); }); sel = hov = null; paint(); refresh(); }
     /* what is downloaded is what you see: stretched and filtered the same way */
-    function save(im) { var u = unit(im), css = NoteClean.fxCss(u.getAttribute("data-fx")), ra = +u.getAttribute("data-ra"); fetch(im.src).then(function (r) { return r.blob(); }).then(function (b) { if (!css && !ra) return b; var c = document.createElement("canvas"), g = c.getContext("2d"); c.width = im.naturalWidth; c.height = ra ? Math.round(c.width * ra / 100) : im.naturalHeight; if (css) g.filter = css; g.drawImage(im, 0, 0, c.width, c.height); return new Promise(function (ok) { c.toBlob(function (x) { ok(x || b); }, "image/png"); }); }).then(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); var ext = (b.type.split("/")[1] || "png").replace("jpeg", "jpg").replace(/\+.*/, ""); a.download = (u.getAttribute("data-name") || "picture").replace(/\.[a-z0-9]{2,5}$/i, "") + "." + ext; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5e3); }, function () { window.open(im.src, "_blank", "noopener"); }); }
+    /* as it looks in the note, with its filter and shape */
+    function drawn(im) { var u = unit(im), css = NoteClean.fxCss(u.getAttribute("data-fx")), ra = +u.getAttribute("data-ra"), c = document.createElement("canvas"), g = c.getContext("2d"); c.width = im.naturalWidth; c.height = ra ? Math.round(c.width * ra / 100) : im.naturalHeight; if (css) g.filter = css; g.drawImage(im, 0, 0, c.width, c.height); return new Promise(function (ok, no) { c.toBlob(function (x) { if (x) ok(x); else no(new Error("")); }, "image/png"); }); }
+    /* the picked picture to the clipboard, as a real picture: here, or in any other app */
+    function copy(im, cut) {
+      im = im || sel; if (!im) return; var p; try { p = navigator.clipboard.write([new ClipboardItem({ "image/png": drawn(im) })]); } catch (e) { p = Promise.reject(e); }
+      p.then(function () { if (cut) remove(im); else A.toast("Picture copied"); }, function () { A.toast("This picture can\u2019t be copied. Try downloading it instead."); });
+    }
+    ["copy", "cut"].forEach(function (t) { document.addEventListener(t, function (e) {
+      if (!sel || !valid(sel) || e.defaultPrevented || document.querySelector("dialog[open],.ni-crop") || (e.target.closest && e.target.closest("input,textarea,select"))) return; var s = getSelection(); if (s && String(s).trim()) return;
+      e.preventDefault(); copy(sel, t === "cut" && !A.locked());
+    }); });
+    function save(im) { var u = unit(im), css = NoteClean.fxCss(u.getAttribute("data-fx")), ra = +u.getAttribute("data-ra"); fetch(im.src).then(function (r) { return r.blob(); }).then(function (b) { return !css && !ra ? b : drawn(im).catch(function () { return b; }); }).then(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); var ext = (b.type.split("/")[1] || "png").replace("jpeg", "jpg").replace(/\+.*/, ""); a.download = (u.getAttribute("data-name") || "picture").replace(/\.[a-z0-9]{2,5}$/i, "") + "." + ext; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5e3); }, function () { window.open(im.src, "_blank", "noopener"); }); }
     /* back to the picture's own shape */
     function shape(im) { A.change(function () { var u = unit(im); u.removeAttribute("data-ra"); NoteClean.look(im, u); }); pick(im); refresh(); }
     /* the filters: ready-made looks, then sliders. Kept as data-fx, so the picture itself never changes */
@@ -161,7 +172,7 @@
       o.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.dataset.r) { ar = b.dataset.r === "o" ? I.naturalWidth / I.naturalHeight : +b.dataset.r; o.querySelectorAll("[data-r]").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); shape(); } if (b.dataset.x === "reset") { c = [0, 0, 1, 1]; ar = 0; o.querySelectorAll("[data-r]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.r === "0"); }); paintC(); } if (b.dataset.x === "no") close(); if (b.dataset.x === "ok") done(); });
       o.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Escape") { e.preventDefault(); close(); } if (e.key === "Enter") { e.preventDefault(); done(); } });
     }
-    return { pick: pick, picked: function () { return valid(sel) ? sel : null; }, paint: paint, place: soon, refresh: refresh, remove: remove, crop: crop, save: save, shape: shape, filters: filters };
+    return { pick: pick, picked: function () { return valid(sel) ? sel : null; }, paint: paint, place: soon, refresh: refresh, remove: remove, crop: crop, copy: copy, save: save, shape: shape, filters: filters };
   }
   window.NoteImage = { attach: attach };
 })();

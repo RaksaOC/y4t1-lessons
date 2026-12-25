@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spacebar: notes, canvases and slides in one place</title>
+<meta name="description" content="Write it, draw it, present it. Spacebar keeps your notes, drawings and slides in one calm place, right in your browser.">
+<link rel="canonical" href="https://spacebar.chanraksa.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Spacebar">
+<meta property="og:title" content="Spacebar: notes, canvases and slides in one place">
+<meta property="og:description" content="Write it, draw it, present it. Your notes, drawings and slides in one calm place, right in your browser.">
+<meta property="og:url" content="https://spacebar.chanraksa.com/">
+<meta property="og:image" content="https://spacebar.chanraksa.com/assets/og/spacebar.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0e0e0e">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script>(function(d){d.className="js";try{if(localStorage.getItem("qc-theme")==="light")d.setAttribute("data-theme","light")}catch(e){}})(document.documentElement)</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="/brand.css">
+<link rel="stylesheet" href="/landing.css">
+<script src="/brand.js" defer></script>
+<script src="/landing.js" defer></script>
+<script src="/info.js" defer></script>
+</head>
+<body>
+<a class="lp-skip" href="#write">Skip to content</a>
+
+<header class="lp-top" id="nav">
+  <a class="lp-br" href="#top" aria-label="Spacebar, back to the top"><img src="/logo.svg" alt="" width="292" height="198"><b aria-hidden="true"><span>Space</span><i></i>Bar</b></a>
+  <button class="lp-ib" id="theme" type="button" aria-label="Light or dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></svg></button>
+  <a class="lp-go" id="enter" href="/projects"><canvas aria-hidden="true"></canvas><span class="pl" aria-hidden="true"><i></i></span><span class="tx">Open Spacebar</span><canvas class="fr" aria-hidden="true"></canvas></a>
+</header>
+
+<main>
+<!-- 1. The logo at full size: the note helmet, its ring, and a space bar. Drag the helmet: let go and it looks at you again. -->
+<section class="hero" id="top" data-stop="Start">
+  <canvas class="hero-sky" id="sky" aria-hidden="true"></canvas>
+  <div class="grab" id="grab" aria-hidden="true"></div>
+  <form class="hero-say" id="say" autocomplete="off">
+    <label for="thought" class="sr">Type a thought and press space to send it into orbit</label>
+    <input id="thought" type="text" maxlength="24" placeholder="type a word, press space" enterkeyhint="send" autocapitalize="off" spellcheck="false">
+  </form>
+  <h1 class="hero-h" aria-label="Spacebar">
+    <span class="hw" id="w1" aria-hidden="true"><span>Space</span></span>
+    <button class="key hero-key" id="launch" type="button" aria-label="Look inside"><span class="cap"><em><svg class="sp-sym" viewBox="0 0 44 16" aria-hidden="true"><path d="M3 3v10h38V3"/></svg></em></span></button>
+    <span class="hw" id="w2" aria-hidden="true"><span>Bar</span></span>
+  </h1>
+  <p class="hero-sub"><i aria-hidden="true"></i><svg class="hs-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12z"/></svg><span>Notes, <span class="hs-d">drawings<svg viewBox="0 0 120 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 6c9-6 14-4 20 0s13 4 20-1 13-4 20 0 13 4 20-1 13-4 34 1"/></svg></span> and slides, all in one place.</span><svg class="hs-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12z"/></svg><i aria-hidden="true"></i></p>
+</section>
+
+<!-- 2. The key opens up and becomes the app -->
+<section class="open" id="open" data-stop="Look inside" data-at=".4,.64,.92" aria-label="Inside Spacebar">
+  <div class="open-pin">
+    <div class="open-w" aria-hidden="true"><b>Come in.</b><b>Write it.</b><b>Draw it.</b><b>Show it.</b></div>
+    <div class="open-win" id="win">
+      <figure class="on"><img class="d big" src="/assets/landing/note-dark.webp" width="2880" height="1800" alt="A trip plan in Spacebar, with a picture, a table of days and a list of notes on the left" loading="lazy" decoding="async"><img class="l big" src="/assets/landing/note-light.webp" width="2880" height="1800" alt="A trip plan in Spacebar, with a picture, a table of days and a list of notes on the left" loading="lazy" decoding="async"><img class="d sm" src="/assets/landing/m-note-dark.webp" width="780" height="1520" alt="A trip plan in Spacebar on a phone" loading="lazy" decoding="async"><img class="l sm" src="/assets/landing/m-note-light.webp" width="780" height="1520" alt="A trip plan in Spacebar on a phone" loading="lazy" decoding="async"></figure>
+      <figure><img class="d big" src="/assets/landing/canvas-dark.webp" width="2880" height="1800" alt="A canvas planning the opening month of a bakery, with shapes, sticky notes, a chart and a table" loading="lazy" decoding="async"><img class="l big" src="/assets/landing/canvas-light.webp" width="2880" height="1800" alt="A canvas planning the opening month of a bakery, with shapes, sticky notes, a chart and a table" loading="lazy" decoding="async"><img class="d sm" src="/assets/landing/m-cv-dark.webp" width="780" height="1520" alt="The bakery canvas on a phone" loading="lazy" decoding="async"><img class="l sm" src="/assets/landing/m-cv-light.webp" width="780" height="1520" alt="The bakery canvas on a phone" loading="lazy" decoding="async"></figure>
+      <figure><img class="d big" src="/assets/landing/deck-dark.webp" width="2880" height="1800" alt="Slides for a talk about bees being edited in Spacebar" loading="lazy" decoding="async"><img class="l big" src="/assets/landing/deck-light.webp" width="2880" height="1800" alt="Slides for a talk about bees being edited in Spacebar" loading="lazy" decoding="async"><img class="d sm" src="/assets/landing/m-deck-dark.webp" width="780" height="1520" alt="Choosing a look for slides on a phone" loading="lazy" decoding="async"><img class="l sm" src="/assets/landing/m-deck-light.webp" width="780" height="1520" alt="Choosing a look for slides on a phone" loading="lazy" decoding="async"></figure>
+      <div class="open-cap" aria-hidden="true"><em><svg class="sp-sym" viewBox="0 0 44 16" aria-hidden="true"><path d="M3 3v10h38V3"/></svg></em></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. WRITE. One line, then the tools as cards that stack, then a wall of small ones -->
+<section class="write" id="write" data-stop="Write it">
+  <div class="wrap">
+    <h2 class="lock" data-fx="keys"><span class="ln">Write it.</span> <span class="ln sub">Type it, say it or snap it.</span></h2>
+  </div>
+  <div class="cards" id="cards" data-stop="Tools" data-at="0,.25,.5,.75,1">
+    <article class="card lay full" style="--c:#93b0f0;--n:0">
+      <div class="cd-l"><h3>Mess in, sense out.</h3><p>One tap fixes the spelling, makes it shorter or puts it in French. You see every change before you keep it.</p></div>
+      <div class="cd-r rw"><div class="wr">
+      <div class="wr-t" id="wr-t" aria-live="polite"></div>
+      <div class="wr-b" id="wr-b">
+        <div class="wr-ask" role="group" aria-label="Change the text">
+          <button type="button" data-a="fix"><svg viewBox="0 0 24 24"><path d="M12 3l1.900 5.600 5.600 1.900-5.600 1.900L12 18l-1.900-5.600L4.500 10.500l5.600-1.900z" fill="currentColor"/></svg>Fix it</button>
+          <button type="button" data-a="short">Shorter</button>
+          <button type="button" data-a="list">Make it a list</button>
+          <button type="button" data-a="fr">French</button>
+          <button type="button" data-a="ja">Japanese</button>
+        </div>
+        <div class="wr-keep" hidden><button type="button" class="pri" data-k="yes">Replace</button><button type="button" data-k="no">Discard</button></div>
+      </div>
+    </div></div>
+    </article>
+    <div class="lay pair" style="--n:1">
+    <article class="card" style="--c:#8fcf8b;--n:1">
+      <div class="cd-l"><h3>Maths that keeps up.</h3><p>Type it the way you’d say it. It comes out neat and draws itself.</p></div>
+      <div class="cd-r fx">
+        <label class="sr" for="fx">Type a sum with x in it</label><input id="fx" type="text" value="sin(2x) + x/3" maxlength="40" spellcheck="false" autocapitalize="off" autocomplete="off">
+        <div class="fx-m" aria-live="polite"><span>y =</span><span class="math" id="fx-m"></span></div>
+        <canvas id="fx-g" aria-hidden="true"></canvas>
+        <div class="fx-c" role="group" aria-label="Try one"><button type="button">x^2/4 - 2</button><button type="button">e^(-x^2)</button><button type="button">sqrt(9 - x^2)</button></div>
+      </div>
+    </article>
+    <article class="card" style="--c:#bda6e6;--n:2">
+      <div class="cd-l"><h3>Code that runs.</h3><p>Python or JavaScript, with the answer right under it.</p></div>
+      <div class="cd-r co">
+        <pre><i>cups</i> = [3, 5, 2, 7, 4]
+<b>for</b> day, n <b>in</b> enumerate(cups, 1):
+    print(day, <u>"▮"</u> * n)
+<b>print</b>(<u>"Tea this week:"</u>, sum(cups))</pre>
+        <div class="co-o" id="co-o" aria-live="polite"></div>
+        <button type="button" id="co-go"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/></svg>Run</button>
+      </div>
+    </article>
+    </div>
+    <div class="lay pair" style="--n:2">
+    <article class="card" style="--c:#f1cd75;--n:3">
+      <div class="cd-l"><h3>Talk. Snap. Drop it in.</h3><p>A voice or a photo of the paper becomes words. Songs and films play in the note.</p></div>
+      <div class="cd-r md">
+        <div class="md-v"><div class="wave" id="wave" aria-hidden="true"></div><p>Move the sofa under the window. <b>Measure it first.</b></p></div>
+        <div class="md-p"><div class="paper">eggs<br>candles<br>something for Mum</div><ul><li>Eggs</li><li>Candles</li><li>Something for Mum</li></ul></div>
+        <div class="md-f" aria-hidden="true"><i class="sun"></i><i class="hill"></i><i class="hill b"></i><span><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/></svg><u></u><em>2:14</em></span></div>
+      </div>
+    </article>
+    <article class="card" style="--c:#f08f78;--n:4">
+      <div class="cd-l"><h3>Your phone is the camera.</h3><p>Scan a code, take a photo, and it lands in the note on your computer. Nothing to sign into.</p></div>
+      <div class="cd-r cam" id="cam">
+        <div class="cam-n"><b>Neighbour’s cat</b><p>Comes by at four. Likes the blue bowl.</p><div class="cam-s" id="cam-s"></div></div>
+        <div class="cam-p"><div class="cam-v" id="cam-v" aria-hidden="true"></div><button type="button" id="cam-b" aria-label="Take the photo"></button></div>
+      </div>
+    </article>
+    </div>
+    <article class="card lay full tidy" id="tidy" style="--c:#1d2925;--n:5">
+      <div class="cd-l"><h3>Dump it all.</h3><p>Tidy reads your loose notes and puts them into folders, right on your device.</p></div>
+      <div class="pile" id="pile"><button type="button" class="tidy-go" id="tidy-go">Tidy</button><div class="bins" id="bins"></div></div>
+    </article>
+    <article class="card lay full mood" id="mood" style="--c:#0b0f26;--n:6">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <div class="mood-in"><h3>Sit anywhere.</h3><p>A view, a soft sound and a small friend.</p>
+      <div class="mood-t"><button type="button" class="clock" id="clock" aria-label="Start the focus timer"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="54" id="ring" pathLength="1"/></svg><b id="time">25:00</b><span id="time-s">Start</span></button><button type="button" class="snd" id="snd" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="wv" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></svg><span>Sound</span></button></div></div>
+      <div class="pets" id="pets" aria-hidden="true"></div>
+      <div class="scenes" id="scenes" role="group" aria-label="Backgrounds"></div>
+    </article>
+  </div>
+  <div class="bento wrap" id="bento" data-stop="More" data-mid>
+    <article class="bx2 b-w"><h3>Write together.</h3><p class="tg" id="tg"></p></article>
+    <article class="bx2 b-l"><h3>Eight languages.</h3><div class="hi" id="hi" aria-hidden="true">Good morning</div></article>
+    <article class="bx2 b-o"><h3>Works offline.</h3><ul class="off" id="off"><li>Over the sea</li><li>Saved here</li><li>Caught up</li></ul></article>
+    <article class="bx2 b-h"><h3>Wind it back.</h3><div class="wb"><p id="wb-p"></p><input id="wb" type="range" min="0" max="100" value="100" aria-label="Go back in time"></div></article>
+    <article class="bx2 b-a"><h3>Ask your note.</h3><div class="qa" id="qa"><p>What did we forget?</p><p>Nobody has booked day 5, and the umbrella isn’t ticked.</p></div></article>
+    <article class="bx2 b-b"><h3>A browser beside it.</h3><div class="om" id="om" aria-hidden="true"><div class="om-b"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg><span></span></div><ul><li>newton’s second law</li><li>newton’s cradle</li><li>newton’s apple tree</li></ul></div></article>
+  </div>
+  <div class="band" id="band" aria-hidden="true"><div><div><span>Tables and checklists</span><svg class="pl-i" viewBox="0 0 48 32" aria-hidden="true"><path d="M4.500 20.500C-1 27 8 28.500 24 21.500S49 5 43.500 7.500"/><circle cx="24" cy="16" r="10"/><path d="M4.500 20.500C8 24 18 23 30 16.500S46 5.500 43.500 7.500"/></svg><span>Find and replace</span><svg class="pl-i" viewBox="0 0 48 32" aria-hidden="true"><path d="M4.500 20.500C-1 27 8 28.500 24 21.500S49 5 43.500 7.500"/><circle cx="24" cy="16" r="10"/><path d="M4.500 20.500C8 24 18 23 30 16.500S46 5.500 43.500 7.500"/></svg><span>Music while you write</span><svg class="pl-i" viewBox="0 0 48 32" aria-hidden="true"><path d="M4.500 20.500C-1 27 8 28.500 24 21.500S49 5 43.500 7.500"/><circle cx="24" cy="16" r="10"/><path d="M4.500 20.500C8 24 18 23 30 16.500S46 5.500 43.500 7.500"/></svg><span>Ready-made templates</span><svg class="pl-i" viewBox="0 0 48 32" aria-hidden="true"><path d="M4.500 20.500C-1 27 8 28.500 24 21.500S49 5 43.500 7.500"/><circle cx="24" cy="16" r="10"/><path d="M4.500 20.500C8 24 18 23 30 16.500S46 5.500 43.500 7.500"/></svg><span>Concept maps</span><svg class="pl-i" viewBox="0 0 48 32" aria-hidden="true"><path d="M4.500 20.500C-1 27 8 28.500 24 21.500S49 5 43.500 7.500"/><circle cx="24" cy="16" r="10"/><path d="M4.500 20.500C8 24 18 23 30 16.500S46 5.500 43.500 7.500"/></svg><span>A calculator that draws</span><svg class="pl-i" viewBox="0 0 48 32" aria-hidden="true"><path d="M4.500 20.500C-1 27 8 28.500 24 21.500S49 5 43.500 7.500"/><circle cx="24" cy="16" r="10"/><path d="M4.500 20.500C8 24 18 23 30 16.500S46 5.500 43.500 7.500"/></svg><span>Tables and checklists</span><svg class="pl-i" viewBox="0 0 48 32" aria-hidden="true"><path d="M4.500 20.500C-1 27 8 28.500 24 21.500S49 5 43.500 7.500"/><circle cx="24" cy="16" r="10"/><path d="M4.500 20.500C8 24 18 23 30 16.500S46 5.500 43.500 7.500"/></svg><span>Find and replace</span><svg class="pl-i" viewBox="0 0 48 32" aria-hidden="true"><path d="M4.500 20.500C-1 27 8 28.500 24 21.500S49 5 43.500 7.500"/><circle cx="24" cy="16" r="10"/><path d="M4.500 20.500C8 24 18 23 30 16.500S46 5.500 43.500 7.500"/></svg><span>Music while you write</span><svg class="pl-i" viewBox="0 0 48 32" aria-hidden="true"><path d="M4.500 20.500C-1 27 8 28.500 24 21.500S49 5 43.500 7.500"/><circle cx="24" cy="16" r="10"/><path d="M4.500 20.500C8 24 18 23 30 16.500S46 5.500 43.500 7.500"/></svg><span>Ready-made templates</span><svg class="pl-i" viewBox="0 0 48 32" aria-hidden="true"><path d="M4.500 20.500C-1 27 8 28.500 24 21.500S49 5 43.500 7.500"/><circle cx="24" cy="16" r="10"/><path d="M4.500 20.500C8 24 18 23 30 16.500S46 5.500 43.500 7.500"/></svg><span>Concept maps</span><svg class="pl-i" viewBox="0 0 48 32" aria-hidden="true"><path d="M4.500 20.500C-1 27 8 28.500 24 21.500S49 5 43.500 7.500"/><circle cx="24" cy="16" r="10"/><path d="M4.500 20.500C8 24 18 23 30 16.500S46 5.500 43.500 7.500"/></svg><span>A calculator that draws</span><svg class="pl-i" viewBox="0 0 48 32" aria-hidden="true"><path d="M4.500 20.500C-1 27 8 28.500 24 21.500S49 5 43.500 7.500"/><circle cx="24" cy="16" r="10"/><path d="M4.500 20.500C8 24 18 23 30 16.500S46 5.500 43.500 7.500"/></svg></div></div></div>
+</section>
+
+<!-- 4. DRAW. A camera flies over one big board, and lands on the real canvas -->
+<section class="draw" id="draw" data-stop="Draw it" data-at="0,.29,.53,.77,1">
+  <div class="fly" id="fly">
+    <div class="world" id="world">
+      <svg class="route" viewBox="0 0 6000 2000" aria-hidden="true"><path d="M380 860C620 1240 700 1590 960 1500S1010 1180 1270 1250"/><path d="M2560 1480C2860 1720 3040 1500 2960 1200S2700 780 2960 640 3040 560 3120 560"/><path d="M4330 700C4600 960 4760 640 4620 520S4340 760 4560 1080 4760 1260 4880 1290"/></svg>
+      <div class="st s0"><h2 aria-label="Draw it. Think in every direction."><svg viewBox="0 0 1160 640" aria-hidden="true"><defs><mask id="ink"><path class="scr" d="M-60 60L1220 20-40 130 1230 90-50 205 1230 165-40 280 1220 240-50 355 1230 315-40 430 1230 390-40 500"/></mask></defs><g class="dw"><text x="0" y="430" textLength="1160" lengthAdjust="spacingAndGlyphs" class="ot">DRAW IT.</text><text x="0" y="430" textLength="1160" lengthAdjust="spacingAndGlyphs" class="fl" mask="url(#ink)">DRAW IT.</text><text x="0" y="585" textLength="1160" lengthAdjust="spacingAndGlyphs" class="sb">THINK IN EVERY DIRECTION.</text></g></svg></h2></div>
+      <div class="st s1"><h3>Stick it. Circle it. Point at it.</h3><div class="art">
+        <div class="sk a">Ask Dara about the oven delivery</div><div class="sk b">Window sign: big, blue, readable from the bus</div><div class="sk c">Free bun for the first 50</div>
+        <svg viewBox="0 0 600 440" aria-hidden="true"><path class="p1" pathLength="1" d="M322 40C420-6 588 10 592 116S520 246 408 236 268 170 282 104 340 40 388 32"/><path class="p2" pathLength="1" d="M300 218C270 250 236 262 206 286M246 288L200 290 214 246"/><path class="p3" pathLength="1" d="M322 388L520 380"/></svg></div></div>
+      <div class="st s2"><h3>Say what leads to what.</h3><div class="art fl-a"><div class="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.900 6.100L20 11l-6.100 1.900L12 19l-1.900-6.100L4 11l6.100-1.900z" fill="currentColor" stroke="none"/></svg><span data-say="Check the soil. If it’s dry, water it. If not, wait a day."></span></div>
+        <svg viewBox="0 0 600 330" aria-hidden="true"><g class="ar"><path pathLength="1" d="M170 164H214"/><path pathLength="1" d="M352 164C400 164 372 62 418 62"/><path pathLength="1" d="M352 164C400 164 372 268 418 268"/><path pathLength="1" d="M500 306C500 334 86 340 86 212"/></g>
+        <g class="bx" style="--n:0"><rect x="4" y="122" width="166" height="84" rx="16" fill="#1971c2"/><text x="87" y="171">Check the soil</text></g><g class="bx" style="--n:1"><path d="M283 100L356 164 283 228 210 164z" fill="#6741d9"/><text x="283" y="171">Dry?</text></g><g class="bx" style="--n:2"><rect x="418" y="20" width="166" height="84" rx="16" fill="#2f9e44"/><text x="501" y="69">Water it</text></g><g class="bx" style="--n:3"><rect x="418" y="226" width="166" height="84" rx="16" fill="#e8590c"/><text x="501" y="275">Wait a day</text></g></svg></div></div>
+      <div class="st s3"><h3>Let the numbers talk.</h3><div class="art ch-a"><div class="bars" aria-hidden="true"><i style="--h:52;--k:#54a9ff"><b>12</b>Rent</i><i style="--h:84;--k:#ff8a4c"><b>19</b>Oven</i><i style="--h:24;--k:#8ce99a"><b>5</b>Paint</i><i style="--h:37;--k:#ffd43b"><b>8</b>Flour</i></div><table><tr><th>What</th><th>Who</th><th>By</th></tr><tr><td>Menu board</td><td>Lin</td><td>Friday</td></tr><tr><td>Test bake</td><td>Everyone</td><td>Sunday</td></tr></table></div></div>
+    </div>
+    <div class="land" id="land"><div class="draw-c" id="board"><img class="d big" src="/assets/landing/canvas-dark.webp" width="2880" height="1800" alt="A canvas with shapes, sticky notes, a chart and a table" loading="lazy" decoding="async"><img class="l big" src="/assets/landing/canvas-light.webp" width="2880" height="1800" alt="A canvas with shapes, sticky notes, a chart and a table" loading="lazy" decoding="async"><img class="d sm" src="/assets/landing/m-cv-dark.webp" width="780" height="1520" alt="The bakery canvas on a phone" loading="lazy" decoding="async"><img class="l sm" src="/assets/landing/m-cv-light.webp" width="780" height="1520" alt="The bakery canvas on a phone" loading="lazy" decoding="async"><button type="button" class="lp-btn big" id="board-go" hidden>Draw on it</button></div><h3 class="turn" id="turn">Your turn.</h3></div>
+  </div>
+</section>
+
+<!-- 5. SHOW. Fly through the title into the slides -->
+<section class="show" id="show">
+  <div class="zoom" id="zoom" data-stop="Show it"><canvas aria-hidden="true"></canvas></div>
+  <div class="show-in" data-stop="Present">
+    <div class="wrap">
+      <h2 class="lock" data-fx="flip" data-say="Show it. "><span class="ln">Your note is</span> <span class="ln">already a talk.</span> <span class="ln sub">Pick a look. Your phone turns the pages.</span></h2>
+    </div>
+    <div class="run" id="run" data-stop="Pages" data-at="0,.2,.4,.6,.8,1">
+      <div class="run-pin" id="run-pin"><div class="run-v" id="run-v"><div class="track" id="track"></div></div>
+      <div class="phone" role="group" aria-label="Phone remote">
+        <div class="ph-h"><img src="/logo.svg" alt="" width="38" height="26"><span><small>Presenting</small><b>How a hive makes up its mind</b></span></div>
+        <div class="ph-c" id="ph-c">1 / 6</div>
+        <p id="ph-n" aria-live="polite"></p>
+        <div class="ph-nav"><button type="button" data-n="-1" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="nx" data-n="1" aria-label="Next slide"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      </div>
+      <div class="reel" id="reel" role="group" aria-label="Looks for your slides"></div></div>
+    </div>
+    <div class="wrap"><p class="send" id="send" data-stop="Send it" data-mid>Then send it as a <b>link</b>, a <b>PDF</b>, <b>Markdown</b> or a <b>web page</b>.</p></div>
+  </div>
+</section>
+
+<!-- 6. The same note in every look: scrolling dresses it -->
+<section class="looks" id="looks" data-stop="Dress up" data-at="0,.167,.278,.389,.5,.611,.722,.833,1">
+  <div class="looks-in">
+    <div class="looks-l">
+      <h2 class="lock" data-fx="rise"><span class="ln">Same notes,</span> <span class="ln">new room.</span></h2>
+      <div class="lk" id="lk" role="group" aria-label="Looks"></div>
+    </div>
+    <div class="lk-w" id="lk-w"><img src="/assets/landing/l-studio.webp" width="2880" height="1800" alt="The trip plan in the chosen look" loading="lazy" decoding="async"></div>
+  </div>
+</section>
+
+<!-- 7. The last press -->
+<section class="fin" id="fin" data-stop="Open Spacebar">
+  <canvas class="hero-sky" id="sky2" aria-hidden="true"></canvas>
+  <div class="grab" id="grab2" aria-hidden="true"></div>
+  <div class="fin-in">
+    <h2 class="lock" data-fx="keys"><span class="ln">Press space.</span> <span class="ln sub">Sign in once. Your notes follow you, online or off.</span></h2>
+    <a class="key fin-key" id="go" href="/projects"><span class="cap"><em>Open Spacebar</em></span></a>
+  </div>
+</section>
+</main>
+
+<canvas class="belt" id="belt" aria-hidden="true"></canvas>
+<footer class="lp-foot"><nav aria-label="About Spacebar"><a href="/about" style="--c:#93b0f0">About</a><a href="/faq" style="--c:#8fcf8b">Questions</a><a href="/privacy" style="--c:#f1cd75">Privacy</a><a href="/terms" style="--c:#f08f78">Terms</a><a href="/credits" style="--c:#bda6e6">Credits</a></nav></footer>
+</body>
+</html>

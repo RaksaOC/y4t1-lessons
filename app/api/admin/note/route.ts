@@ -1,10 +1,11 @@
 import { adminNote, currentAdmin } from "@/lib/admin";
 import { getDb } from "@/lib/db";
-import { json } from "@/lib/guard";
+import { json, limit } from "@/lib/guard";
 
 /* One user's note, for the read-only page (/admin/note, the same page a share link opens). Every time a note is opened it is written in the admin log. */
 export const dynamic = "force-dynamic";
 export function GET(req: Request): Response {
+  const slow = limit(req, "admin-get", 120, 60_000, { ip: true }); if (slow) return slow;
   const admin = currentAdmin(req);
   if (!admin) return json({ error: "signed out" }, 401);
   const q = new URL(req.url).searchParams, user = q.get("user") ?? "", id = q.get("id") ?? "";

@@ -1,6 +1,8 @@
 # Spacebar: source
 
-Live at https://spacebar.chanraksa.com, self-hosted.
+Self-hosted. The landing page is at https://spacebar.chanraksa.com and the app at https://app.spacebar.chanraksa.com: one server for both, `proxy.ts` tells them apart by `SITE_URL` and `APP_URL`.
+
+People can start as a guest (5 notes, 5 files, `public/guest.js`), and sign in with Google or an email and password (`/login`, `lib/accounts.ts`, `lib/mail.ts`).
 
 It used to be called Study Hub at studyhub.chanraksa.com. That address still answers: `next.config.ts` sends its links on, and `public/carry.*` moves what a browser had saved there to the new one. Names that only code sees (`hub-…` keys, the `study-hub` container and audio folder) stayed the same, so nothing saved is lost.
 
@@ -19,9 +21,16 @@ The site itself is still plain HTML, JS and CSS. It all lives in `public/` and i
 
 The files inside `public/`:
 
+Pages open without `.html`: `/notes` is `notes.html`, and `index.html` is `/lessons`. Old links go on to the new address. A new page needs a line in `PAGES` in `next.config.ts`.
+
 | File | What it is |
 |---|---|
-| `index.html` | The landing page where you pick a subject. |
+| `landing.html`, `landing.js`, `landing.css` | The landing page. |
+| `projects.html`, `projects.js`, `projects.css` | Home, the first page of the app: new notes, search, recent notes and all projects. A project is a top-level folder marked `p`; what is in none belongs to the first one. Projects can sit in folders of their own (`hub-project-folders`). |
+| `notes.html`, `notes.js` | The app: notes, canvases and slides. |
+| `keys.css` | Makes every button a key: the cap, the edge under it and the press. |
+| `brand.css`, `brand.js` | The logo, and what it does when you point at it. |
+| `index.html` | The lessons: where you pick a subject. |
 | `quantum.html` | Quantum Computing, "From Bits to Shor" (the page from your quantum artifact). |
 | `lecture.js` | The script behind `quantum.html`: simulator and demos. |
 | `ir.html` | Information Retrieval, "From Substring to NDCG". Its script is inside the file. |
@@ -44,7 +53,7 @@ The files inside `public/`:
 | `quiz.js`, `quiz.css` | The quiz and exam engine: question types, the drag-and-drop circuit builder, marking and saved progress. |
 | `quizzes/` | The questions. `<subject>.js` holds the chapter quizzes and `<subject>-exam.js` holds the final exam. |
 | `exam-*.html` | One separate final exam page per subject. |
-| `favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`, `icon-*.png`, `site.webmanifest` | Site icons and the install manifest. |
+| `logo.svg`, `favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`, `icon-*.png`, `site.webmanifest` | Site icons and the install manifest. |
 | `robots.txt`, `sitemap.xml`, `assets/og/` | For search engines and link previews. Each page's description, canonical link and share image are in its `<head>`. |
 | `materials/` | The original course files offered for download at the end of each page (notebooks are zipped). |
 | `assets/` | Figures cropped from the slides and notebooks: `assets/ml`, `assets/ir`, `assets/qc`, `assets/dv`, `assets/rs`, `assets/aero`, `assets/sr`, `assets/sit`. Publish these along with the pages. |

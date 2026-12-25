@@ -1,6 +1,6 @@
 /* Final exam for Space Operation and Satellite Regulation. */
 window.QUIZ_BANK = {
-  subject: 'reg', page: 'reg.html', course: 'Space Operation and Satellite Regulation',
+  subject: 'reg', page: 'reg', course: 'Space Operation and Satellite Regulation',
   exam: {
     minutes: 35, pass: 60,
     intro: 'Covers the course foundation and Session 1: how the course works, the space sector from the Sun to satellite businesses, and the birth of space law with the 1967 Outer Space Treaty. New sections are added as new sessions are covered.',

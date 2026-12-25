@@ -1,7 +1,7 @@
 import http from "node:http";
 import https from "node:https";
 import { isIP } from "node:net";
-import { json, originAllowed, rateLimited } from "@/lib/guard";
+import { json, limit, originAllowed } from "@/lib/guard";
 import { isPrivate, safeLookup } from "@/lib/net";
 
 /* The browser panel in split view asks here whether a site lets other pages show it: POST {url} -> { ok } or { ok:false, why:"blocked"|"missing" }.
@@ -19,7 +19,7 @@ function headers(u: URL, ua: string): Promise<{ status: number; h: http.Incoming
 
 export async function POST(req: Request): Promise<Response> {
   if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
-  if (rateLimited(req, "frame", 60, 60_000)) return json({ error: "slow down" }, 429);
+  const slow = limit(req, "frame", 60); if (slow) return slow;
   let u: URL;
   try { const raw = await req.text(); if (raw.length > 6000) throw 0; u = new URL(String(JSON.parse(raw).url)); } catch { return json({ error: "bad request" }, 400); }
   const ua = "Mozilla/5.0 (compatible; browser panel)";

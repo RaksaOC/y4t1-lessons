@@ -1,6 +1,6 @@
 /* Chapter quiz for Programming for Space Science. */
 window.QUIZ_BANK = {
-  subject: 'prog', page: 'prog.html',
+  subject: 'prog', page: 'prog',
   chapters: {
     1: [
       { t: 'mc', q: 'A loop goes over Mercury, Venus, Earth, Mars, Jupiter. It runs break when planet is "Mars", and prints the planet after that check. What is printed?',

@@ -54,7 +54,7 @@ function draw(subjects: string[], n: number): Question[] {
   for (let i = randomInt(pools.length); out.length < n && pools.some((p) => p.length); i++) {
     const pool = pools[i % pools.length]; if (!pool.length) continue;
     const [{ s, ch, q }] = pool.splice(randomInt(pool.length), 1), forms = maker.from(q);
-    if (forms.length) out.push({ ...rnd([...forms]), src: SUBJECTS[s].name, href: `${s}.html#ch${ch}` });
+    if (forms.length) out.push({ ...rnd([...forms]), src: SUBJECTS[s].name, href: `/${s}#ch${ch}` });
   }
   return out;
 }

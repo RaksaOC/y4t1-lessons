@@ -1,6 +1,6 @@
 /* Chapter quizzes for Satellite Integration Theory. */
 window.QUIZ_BANK = {
-  subject: 'sit', page: 'sit.html',
+  subject: 'sit', page: 'sit',
   chapters: {
     1: [
       { t: 'mc', q: 'What does a systems engineer try to optimise?',

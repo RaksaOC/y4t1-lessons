@@ -1,13 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { STATE_COOKIE, cookie, googleConfigured, redirectUri, safeNext } from "@/lib/auth";
-import { rateLimited } from "@/lib/guard";
+import { tooSoon } from "@/lib/guard";
 
 /* Sign in with Google: off to Google's account chooser, with a one-time state (kept in a short cookie) to check on the way back. */
 export const dynamic = "force-dynamic";
 
 export function GET(req: Request): Response {
   if (!googleConfigured()) return new Response("Sign-in isn't set up on this server.", { status: 503 });
-  if (rateLimited(req, "login", 20, 60_000)) return new Response("Too many tries. Wait a minute.", { status: 429 });
+  const wait = tooSoon(req, "login", 40, 60_000, { ip: true }); if (wait) return new Response("Too many tries. Wait a minute.", { status: 429, headers: { "retry-after": String(wait) } });
   const next = safeNext(new URL(req.url).searchParams.get("next"));
   const state = randomBytes(18).toString("base64url");
   const q = new URLSearchParams({

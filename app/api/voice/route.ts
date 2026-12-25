@@ -1,4 +1,4 @@
-import { json, refuse } from "@/lib/guard";
+import { json, guestLimit, refuse } from "@/lib/guard";
 import { aiReady, speechToText } from "@/lib/llm";
 import { aiUse } from "@/lib/usage";
 
@@ -11,7 +11,7 @@ const TYPES = /^audio\/(webm|ogg|mp4|m4a|x-m4a|aac|mpeg|wav|x-wav)\b/;
 const LANGS = new Set(["Auto", "English", "Khmer"]);
 
 export async function POST(req: Request): Promise<Response> {
-  const blocked = refuse(req, "voice", 30);
+  const blocked = refuse(req, "voice", 30) ?? guestLimit(req);
   if (blocked) return blocked;
   if (!aiReady()) return json({ error: { message: "AI isn't set up on this server." } }, 503);
   if (Number(req.headers.get("content-length")) > MAX_AUDIO + 10_000) return json({ error: { message: "That recording is too long." } }, 413);

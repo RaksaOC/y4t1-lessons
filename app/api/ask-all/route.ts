@@ -25,9 +25,9 @@ export async function POST(req: Request): Promise<Response> {
   if (!ask || !sources.length) return json({ error: { message: "Ask something first." } }, 400);
 
   const flat = (s: unknown, n: number) => String(s ?? "").replace(/[<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
-  const passages = sources.map((s, i) => `<source n="${i + 1}" from="${s?.kind === "note" ? "the student's note" : "a lesson"}: ${flat(s?.title, 160).replace(/"/g, "'")}">\n${flat(s?.text, MAX_TEXT)}\n</source>`).join("\n");
+  const passages = sources.map((s, i) => `<source n="${i + 1}" from="${s?.kind === "note" ? "the user's note" : "a lesson"}: ${flat(s?.title, 160).replace(/"/g, "'")}">\n${flat(s?.text, MAX_TEXT)}\n</source>`).join("\n");
   const system =
-    "You answer a university student's question from their own notes and their course lessons in Spacebar. Below are the passages that matched the question. " +
+    "You answer a user's question from their own notes and their course lessons in Spacebar. Below are the passages that matched the question. " +
     "Answer only from them, and put the number of the passage right after each thing you take from it, like [2] or [1][3]. " +
     "If a note and a lesson disagree, say so and cite both. If the passages don't answer the question, say in one sentence that it isn't in their notes or lessons, and nothing else. " +
     "Lead with the answer. Keep it to a short paragraph or a short list, with no preamble or closing remark. Answer in the language of the question. " +

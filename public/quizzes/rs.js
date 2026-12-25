@@ -1,6 +1,6 @@
 /* Chapter quizzes for Remote Sensing and GIS. */
 window.QUIZ_BANK = {
-  subject: 'rs', page: 'rs.html',
+  subject: 'rs', page: 'rs',
   chapters: {
     1: [
       { t: 'order', q: 'A satellite image of a flooded province becomes a relief map. Put the elements of remote sensing in order, A to G.',

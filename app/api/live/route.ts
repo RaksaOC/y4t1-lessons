@@ -1,7 +1,7 @@
 import { currentUser } from "@/lib/auth";
 import { here, left, noteRoom, people, subscribe, type Msg } from "@/lib/bus";
 import { getDb } from "@/lib/db";
-import { json, originAllowed, rateLimited } from "@/lib/guard";
+import { json, limit, originAllowed, visitorOf } from "@/lib/guard";
 import { NOTE_ID } from "@/lib/notes";
 
 /* What changes, as it happens (server-sent events), and who is in a shared note.
@@ -18,14 +18,14 @@ type Share = { user_id: string; note_id: string; edit: number };
 const shareOf = (s: string | null) => (s && LINK.test(s) ? (getDb().prepare("SELECT user_id, note_id, edit FROM shares WHERE id = ?").get(s) as Share | undefined) : undefined);
 
 export function GET(req: Request): Response {
-  if (rateLimited(req, "live-get", 60, 60_000)) return json({ error: "slow down" }, 429);
+  const slow = limit(req, "live-get", 60, 60_000, { room: 5 }); if (slow) return slow;
   const q = new URL(req.url).searchParams, c = q.get("c") ?? "", s = q.get("s");
   if (!PAGE.test(c)) return json({ error: "bad request" }, 400);
   let room: string, names = true; // on a link that only reads, nobody is told who else is there
   if (s !== null) { const sh = shareOf(s); if (!sh) return json({ error: "gone" }, 404); room = noteRoom(sh.user_id, sh.note_id); names = !!sh.edit; }
   else { const user = currentUser(req); if (!user) return json({ error: "signed out" }, 401); room = `u:${user.id}`; }
   /* a page keeps one of these open: enough for many tabs, not for someone trying to use them all up */
-  const who = s !== null ? `ip:${(req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local"}` : room;
+  const who = s !== null ? `ip:${visitorOf(req) || "local"}` : room;
   const total = [...open.values()].reduce((a, b) => a + b, 0);
   if (total >= MAX_OPEN || (open.get(who) ?? 0) >= MAX_EACH) return json({ error: "too many pages open" }, 503);
 
@@ -51,7 +51,7 @@ export function GET(req: Request): Response {
 
 export async function POST(req: Request): Promise<Response> {
   if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
-  if (rateLimited(req, "live-post", 600, 60_000)) return json({ error: "slow down" }, 429);
+  const slow = limit(req, "live-post", 600, 60_000, { room: 5 }); if (slow) return slow;
   let b: { c?: string; s?: string; note?: string; at?: unknown; name?: string; leave?: boolean };
   try { b = await req.json(); } catch { return json({ error: "bad request" }, 400); }
   const c = String(b.c ?? ""); if (!PAGE.test(c)) return json({ error: "bad request" }, 400);

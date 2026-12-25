@@ -2,7 +2,7 @@
 <!-- seo -->
 <title>Machine Learning Notes: From Rules to Recall · Spacebar</title>
 <meta name="description" content="Machine learning from the basics: regression, preprocessing, evaluation, SVMs, neural networks and K-Means, with NumPy and pandas, live demos and quizzes.">
-<link rel="canonical" href="https://spacebar.chanraksa.com/ml.html">
+<link rel="canonical" href="https://app.spacebar.chanraksa.com/ml">
 <meta name="robots" content="max-image-preview:large">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -16,17 +16,18 @@
 <meta property="og:site_name" content="Spacebar">
 <meta property="og:title" content="Machine Learning Notes: From Rules to Recall · Spacebar">
 <meta property="og:description" content="Machine learning from the basics: regression, preprocessing, evaluation, SVMs, neural networks and K-Means, with NumPy and pandas, live demos and quizzes.">
-<meta property="og:url" content="https://spacebar.chanraksa.com/ml.html">
-<meta property="og:image" content="https://spacebar.chanraksa.com/assets/og/ml.png">
+<meta property="og:url" content="https://app.spacebar.chanraksa.com/ml">
+<meta property="og:image" content="https://app.spacebar.chanraksa.com/assets/og/ml.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Machine Learning Notes: From Rules to Recall · Spacebar">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","name":"Machine Learning Notes: From Rules to Recall","url":"https://spacebar.chanraksa.com/ml.html","description":"Machine learning from the basics: regression, preprocessing, evaluation, SVMs, neural networks and K-Means, with NumPy and pandas, live demos and quizzes.","image":"https://spacebar.chanraksa.com/assets/og/ml.png","inLanguage":"en","educationalLevel":"Undergraduate, year 4","learningResourceType":"Lesson","about":"Machine learning","isAccessibleForFree":true,"hasPart":{"@type":"LearningResource","learningResourceType":"Quiz","name":"Machine Learning final exam","url":"https://spacebar.chanraksa.com/exam-ml.html"},"isPartOf":{"@id":"https://spacebar.chanraksa.com/#site"}},{"@type":"WebSite","@id":"https://spacebar.chanraksa.com/#site","name":"Spacebar","alternateName":"Study Hub","url":"https://spacebar.chanraksa.com/"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Spacebar","item":"https://spacebar.chanraksa.com/"},{"@type":"ListItem","position":2,"name":"Machine Learning Notes: From Rules to Recall","item":"https://spacebar.chanraksa.com/ml.html"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","name":"Machine Learning Notes: From Rules to Recall","url":"https://app.spacebar.chanraksa.com/ml","description":"Machine learning from the basics: regression, preprocessing, evaluation, SVMs, neural networks and K-Means, with NumPy and pandas, live demos and quizzes.","image":"https://app.spacebar.chanraksa.com/assets/og/ml.png","inLanguage":"en","educationalLevel":"Undergraduate, year 4","learningResourceType":"Lesson","about":"Machine learning","isAccessibleForFree":true,"hasPart":{"@type":"LearningResource","learningResourceType":"Quiz","name":"Machine Learning final exam","url":"https://app.spacebar.chanraksa.com/exam-ml"},"isPartOf":{"@id":"https://spacebar.chanraksa.com/#site"}},{"@type":"WebSite","@id":"https://spacebar.chanraksa.com/#site","name":"Spacebar","alternateName":"Study Hub","url":"https://spacebar.chanraksa.com/"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Lessons","item":"https://app.spacebar.chanraksa.com/lessons"},{"@type":"ListItem","position":2,"name":"Machine Learning Notes: From Rules to Recall","item":"https://app.spacebar.chanraksa.com/ml"}]}]}</script>
 <!-- /seo -->
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 
 <link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="keys.css">
 <script src="sync.js"></script>
 <script src="themes.js"></script>
 <script src="export.js" defer></script>
@@ -481,7 +482,7 @@ tr.rowcur td{background:var(--surface-2);font-weight:700}
 <div class="shell">
 <nav class="toc" id="toc-nav" aria-label="Contents">
   <div class="toc-top">
-  <a class="hub-back" href="index.html">← All subjects</a>
+  <a class="hub-back" href="lessons">← All subjects</a>
   <button class="btn theme-btn" id="theme-btn" type="button" aria-label="Switch colour theme"><span id="theme-lbl">Dark mode</span><span class="ico" aria-hidden="true">◐</span></button>
   </div>
   <details id="toc-d" open>
@@ -1359,12 +1360,12 @@ df[numeric_cols] = imp.fit_transform(df[numeric_cols])</pre>
       <h4 style="margin-top:0">One-hot encoding</h4>
       <p>Use it when there's no order: one new 0/1 column per value.</p>
       <div class="tbl" style="margin:.4rem 0"><table>
-        <thead><tr><th>Country</th><th class="num">_Cambodia</th><th class="num">_Thai</th><th class="num">_Lao</th></tr></thead>
-        <tbody><tr><td>Cambodia</td><td class="num">1</td><td class="num">0</td><td class="num">0</td></tr><tr><td>Thai</td><td class="num">0</td><td class="num">1</td><td class="num">0</td></tr><tr><td>Lao</td><td class="num">0</td><td class="num">0</td><td class="num">1</td></tr></tbody></table></div>
+        <thead><tr><th>Country</th><th class="num">_Cambodia</th><th class="num">_Vietnam</th><th class="num">_Lao</th></tr></thead>
+        <tbody><tr><td>Cambodia</td><td class="num">1</td><td class="num">0</td><td class="num">0</td></tr><tr><td>Vietnam</td><td class="num">0</td><td class="num">1</td><td class="num">0</td></tr><tr><td>Lao</td><td class="num">0</td><td class="num">0</td><td class="num">1</td></tr></tbody></table></div>
     </div>
   </div>
   <div class="call warn"><span class="tag">Careful</span>
-    <p>If you label-encode countries as Cambodia = 0, Thai = 1, Lao = 2, you've told a linear model that Lao is "twice" Thai and that the average of Cambodia and Lao is Thai. It will believe you. One-hot avoids that, at the cost of one column per value, which is why a column with thousands of values (like a city list) needs other methods such as hashing.</p>
+    <p>If you label-encode countries as Cambodia = 0, Vietnam = 1, Lao = 2, you've told a linear model that Lao is "twice" Vietnam and that the average of Cambodia and Lao is Vietnam. It will believe you. One-hot avoids that, at the cost of one column per value, which is why a column with thousands of values (like a city list) needs other methods such as hashing.</p>
   </div>
   <div class="refs"><span class="ref">ML 06 · s.41–43</span></div>
   </section>
@@ -2548,7 +2549,7 @@ print(km.cluster_centers_)   # the centroids, in scaled units</pre>
   </div>
   <p class="lede">A long paper on its own page, covering every chapter. No feedback until you hand it in, then a score per section and a full review.</p>
   <div class="kpis" style="max-width:32rem;margin:1rem 0"><div class="kpi"><b>66</b><span>Questions</span></div><div class="kpi"><b>139</b><span>Marks</span></div><div class="kpi"><b>150</b><span>Minutes</span></div></div>
-  <p><a class="btn primary" href="exam-ml.html" style="display:inline-block;text-decoration:none;font-size:15px;padding:10px 20px">Open the final exam</a></p>
+  <p><a class="btn primary" href="exam-ml" style="display:inline-block;text-decoration:none;font-size:15px;padding:10px 20px">Open the final exam</a></p>
 </section>
 
 <section class="chapter" id="sheet">

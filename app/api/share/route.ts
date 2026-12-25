@@ -2,8 +2,9 @@ import { randomBytes } from "node:crypto";
 import { currentUser } from "@/lib/auth";
 import { publish, noteRoom } from "@/lib/bus";
 import { getDb } from "@/lib/db";
-import { json, originAllowed, rateLimited } from "@/lib/guard";
+import { json, limit, originAllowed } from "@/lib/guard";
 import { cleanHtml } from "@/lib/note-html";
+import { cleanBoard } from "@/lib/note-board";
 import { MAX_FILES } from "@/lib/files";
 import { getNote, history, MAX_NOTE, newId, putNote, type Note } from "@/lib/notes";
 
@@ -13,9 +14,10 @@ import { getNote, history, MAX_NOTE, newId, putNote, type Note } from "@/lib/not
    GET    ?id=<link>            the note (anyone with the link)
    GET    ?id=<link>&file=<id>  a picture in it
    GET                          my own links
-   PUT    ?id=<link>  { rev, title, html, c }   an edit, on a link that allows it. rev is the version it was made from: if the note
-                                has moved on, the answer is 409 with the newest one, and the page puts the two together
-   POST   ?copy=<link>          a copy of the note, with its pictures, for my own Studio
+   PUT    ?id=<link>  { rev, title, html, boards?, c }   an edit, on a link that allows it. rev is the version it was made from: if the
+                                note has moved on, the answer is 409 with the newest one, and the page puts the two together. boards:
+                                the canvases that were drawn on, { id: drawing }
+   POST   ?copy=<link>          a copy of the note, with its pictures, for my own Spacebar
    POST   { note, edit? }       make a link for my note (or get the one it has); edit: people with the link can change it
    POST   ?id=<link>&file=<id>  body = a picture, for a note that uses one from my files; without file, on an edit link: a new picture
                                 someone puts in the note, the answer has its id
@@ -39,7 +41,7 @@ const agentPics = (user: string, html: string): string[] => {
 
 export function GET(req: Request): Response {
   const q = new URL(req.url).searchParams, id = q.get("id");
-  if (rateLimited(req, "share-get", 240, 60_000)) return json({ error: "slow down" }, 429);
+  const slow = limit(req, "share-get", 240, 60_000, { room: 5 }); if (slow) return slow;
   if (id === null) {
     const user = currentUser(req);
     if (!user) return json({ error: "signed out" }, 401);
@@ -60,16 +62,21 @@ export function GET(req: Request): Response {
 
 export async function PUT(req: Request): Promise<Response> {
   if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
-  if (rateLimited(req, "share-put", 240, 60_000)) return json({ error: "slow down" }, 429);
+  const slow = limit(req, "share-put", 240, 60_000, { room: 5 }); if (slow) return slow;
   const s = link(new URL(req.url).searchParams.get("id")), got = s && readNote(s.user_id, s.note_id);
   if (!s || !got) return json({ error: "gone" }, 404);
   if (!s.edit) return json({ error: "read only" }, 403);
   if (Number(req.headers.get("content-length")) > MAX_NOTE) return json({ error: "too large" }, 413);
-  let b: { rev?: number; title?: string; html?: string; c?: string };
+  let b: { rev?: number; title?: string; html?: string; c?: string; boards?: Record<string, unknown> };
   try { b = await req.json(); } catch { return json({ error: "bad request" }, 400); }
   if (typeof b.html !== "string" || typeof b.title !== "string" || b.html.length > MAX_NOTE) return json({ error: "bad request" }, 400);
   if (b.rev !== got.rev) return json(asText(got.note, got.rev), 409);
   const n: Note = { ...got.note, title: b.title.replace(/\s+/g, " ").trim().slice(0, 300), html: cleanHtml(b.html), updated: Date.now() };
+  if (b.boards && typeof b.boards === "object") { // the canvases they drew on: only ones that are in the note
+    const boards: Record<string, unknown> = { ...(got.note.boards ?? {}) };
+    for (const [k, v] of Object.entries(b.boards).slice(0, 50)) if (NOTE.test(k) && n.html.includes(`data-board="${k}"`)) { const d = cleanBoard(v); if (!d) return json({ error: "bad request" }, 400); boards[k] = d; }
+    n.boards = boards;
+  }
   if (!putNote(s.user_id, n, String(b.c ?? ""), "", history(s.user_id, got.note, 0, 10 * 60_000))) return json({ error: "storage full" }, 413);
   return json({ rev: readNote(s.user_id, s.note_id)?.rev ?? 0, updated: n.updated });
 }
@@ -78,12 +85,12 @@ export async function POST(req: Request): Promise<Response> {
   if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
   const user = currentUser(req), to = new URL(req.url).searchParams;
   if (to.get("id") !== null && to.get("file") === null) { // someone on an edit link adds a picture
-    if (rateLimited(req, "share-pic", 30, 60_000)) return json({ error: "slow down" }, 429);
+    const slow = limit(req, "share-pic", 30); if (slow) return slow;
     const s = link(to.get("id")); if (!s?.edit) return json({ error: "gone" }, 404);
     const file = newId(), bad = await keepPic(req, s, file); return bad ?? json({ file });
   }
   if (!user) return json({ error: "signed out" }, 401);
-  if (rateLimited(req, "share-post", 60, 60_000)) return json({ error: "slow down" }, 429);
+  const slow = limit(req, "share-post", 60); if (slow) return slow;
   if (to.get("copy") !== null) {
     const s = link(to.get("copy")), got = s && readNote(s.user_id, s.note_id); if (!s || !got) return json({ error: "gone" }, 404);
     const db = getDb(), now = Date.now(); let html = cleanHtml(got.note.html);
@@ -134,6 +141,7 @@ async function keepPic(req: Request, s: Row, file: string): Promise<Response | n
 
 export async function DELETE(req: Request): Promise<Response> {
   if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
+  const slow = limit(req, "share-del", 60); if (slow) return slow;
   const user = currentUser(req);
   if (!user) return json({ error: "signed out" }, 401);
   let body: { note?: string };

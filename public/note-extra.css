@@ -23,4 +23,3 @@
 .live-a{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px 0 8px;border-radius:99px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);font-size:12.5px;font-weight:650;white-space:nowrap;max-width:220px}.live-a svg{width:15px;height:15px;flex:none}.live-a>span{overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:no-preference){.live-a svg{animation:live-a 1.2s ease-in-out infinite alternate}@keyframes live-a{to{opacity:.35}}}
 @media (max-width:600px){.live-a>span{display:none}.live-a{padding:0 7px}}
-.sh-seg{margin-bottom:10px}

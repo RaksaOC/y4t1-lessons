@@ -9,7 +9,7 @@
      shows its key, like "Listen (L)". */
 (function () {
   "use strict";
-  var PAGE = (location.pathname.split("/").pop() || "").replace(/\.html?$/, "") || "index";
+  var PAGE = (location.pathname.split("/").pop() || "").replace(/\.html?$/, "").replace(/^lessons$/, "index") || "index";
   var HKEY = "hub-search:" + PAGE, MAXH = 10;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -244,7 +244,7 @@
     { k: "v", el: function () { return $(".tts-vbtn"); }, label: "Voice" },
     { k: "a", el: function () { return $(".ann-go"); }, label: "Annotate" },
     { k: "n", el: function () { return $(".ann-listbtn"); }, label: "My notes" },
-    { k: "w", el: function () { var w = $(".toc .notes-btn"); return w && w.offsetParent ? w : null; }, label: "Studio" }
+    { k: "w", el: function () { var w = $(".toc .notes-btn"); return w && w.offsetParent ? w : null; }, label: "Notes" }
   ];
   /* the button you last clicked: Space shouldn't press it again (moving with Tab hands Space back to buttons) */
   var clicked = null;

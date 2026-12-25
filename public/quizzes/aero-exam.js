@@ -1,6 +1,6 @@
 /* Final exam for Introduction to Aerospace Engineering. */
 window.QUIZ_BANK = {
-  subject: 'aero', page: 'aero.html', course: 'Introduction to Aerospace Engineering',
+  subject: 'aero', page: 'aero', course: 'Introduction to Aerospace Engineering',
   exam: {
     minutes: 60, pass: 60,
     intro: 'Covers Lecture 1, Introduction to Spaceflight (what space is, aeronautics versus astronautics, why we go to space, the five stages of spaceflight history, and today\'s spacecraft, satellites and orbits) and Lecture 2, Space Environment (the Sun and space weather, radiation, plasma and charging, drag and atomic oxygen, microgravity, vacuum, heat, and debris). New sections are added as new lectures arrive.',
