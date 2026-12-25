@@ -1,4 +1,4 @@
-import { answer, choices, COUNTS, create, find, join, leave, listen, next, picks, player, SEATS, SECONDS, start } from "@/lib/battle";
+import { answer, choices, choose, COUNTS, create, find, join, leave, listen, next, PACE, picks, player, ROUNDS, SEATS, SECONDS, start, target } from "@/lib/battle";
 import { currentUser } from "@/lib/auth";
 import { json, originAllowed, rateLimited } from "@/lib/guard";
 
@@ -6,12 +6,13 @@ import { json, originAllowed, rateLimited } from "@/lib/guard";
    GET                      your lessons and their chapters to choose from
    GET  ?c=<code>&k=<key>   the game as this player may see it, as it happens (server-sent events); with &check=1, only whether it is still on
    POST { do: "create", mode, lessons: [{ id, ch }], n, secs, name } | { do: "join", c, name }     answers { c, k }; k is this player's own key
-   POST { do: "start" | "next" | "answer" | "leave", c, k, at, pick }           start and next are the host's */
+   POST { do: "start" | "next" | "answer" | "leave", c, k, at, pick }           start and next are the host's
+   POST { do: "choose" | "target", c, k, at, pick | who }                       Last Hand: which card, and who a 21 shoots */
 export const dynamic = "force-dynamic";
 
 export function GET(req: Request): Response {
   const q = new URL(req.url).searchParams, code = q.get("c");
-  if (code === null) { const slow = rateLimited(req, "battle-list", 60, 60_000); if (slow) return json({ error: "slow down" }, 429); const u = currentUser(req); return json({ signed: !!u, lessons: u ? choices(u.id) : [], seats: SEATS, counts: COUNTS, seconds: SECONDS }); }
+  if (code === null) { const slow = rateLimited(req, "battle-list", 60, 60_000); if (slow) return json({ error: "slow down" }, 429); const u = currentUser(req); return json({ signed: !!u, lessons: u ? choices(u.id) : [], seats: SEATS, counts: COUNTS, seconds: SECONDS, rounds: ROUNDS, pace: PACE }); }
   if (rateLimited(req, "battle-get", 400, 60_000)) return json({ error: "slow down" }, 429);
   const room = find(code), me = room && player(room, q.get("k") ?? "");
   if (!room || !me) return json({ error: "gone" }, 404);
@@ -34,7 +35,7 @@ export function GET(req: Request): Response {
   return new Response(body, { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store, no-transform", "x-accel-buffering": "no" } });
 }
 
-type Body = { do?: string; c?: string; k?: string; name?: string; mode?: string; lessons?: unknown; n?: number; secs?: number; at?: number; pick?: number };
+type Body = { do?: string; c?: string; k?: string; name?: string; mode?: string; lessons?: unknown; n?: number; secs?: number; at?: number; pick?: number; who?: string };
 
 export async function POST(req: Request): Promise<Response> {
   if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
@@ -48,7 +49,8 @@ export async function POST(req: Request): Promise<Response> {
     if (rateLimited(req, "battle-new", 20, 60_000)) return json({ error: "Too many games. Wait a minute." }, 429);
     const u = currentUser(req); if (!u) return json({ error: "Sign in to make a game with your lessons." }, 401);
     const from = picks(u.id, b.lessons); if (!from.length) return json({ error: "Pick a lesson." }, 400);
-    const made = create(u.id, b.mode === "multi" ? "multi" : "duel", from, COUNTS.includes(Number(b.n)) ? Number(b.n) : 10, SECONDS.includes(Number(b.secs)) ? Number(b.secs) : 30, String(b.name ?? ""));
+    const mode = b.mode === "multi" || b.mode === "cards" ? b.mode : "duel", cards = mode === "cards", among = (list: number[], v: unknown, d: number) => (list.includes(Number(v)) ? Number(v) : d);
+    const made = create(u.id, mode, from, among(cards ? ROUNDS : COUNTS, b.n, cards ? 5 : 10), among(cards ? PACE : SECONDS, b.secs, cards ? 15 : 30), String(b.name ?? ""));
     return made ? json({ c: made.room.code, k: made.me.key }) : json({ error: "Too many games right now." }, 503);
   }
   const room = find(String(b.c ?? ""));
@@ -62,10 +64,11 @@ export async function POST(req: Request): Promise<Response> {
   if (!room || !me) return json({ error: "gone" }, 404);
   if (b.do === "leave") { leave(room, me); return json({ ok: true }); }
   if (b.do === "answer") return json({ ok: answer(room, me, Number(b.at), Number(b.pick)) });
+  if (b.do === "choose") return json({ ok: choose(room, me, Number(b.at), Number(b.pick)) });
+  if (b.do === "target") return json({ ok: target(room, me, Number(b.at), String(b.who ?? "")) });
   if (room.host !== me.id) return json({ error: "Only the host can do that." }, 403);
   if (b.do === "start" && (room.phase === "lobby" || room.phase === "end")) {
-    if (room.players.size < 2) return json({ error: "Waiting for players." }, 409);
-    start(room); return json({ ok: true });
+    return start(room) ? json({ ok: true }) : json({ error: "Waiting for players." }, 409);
   }
   if (b.do === "next" && room.phase === "reveal" && Number(b.at) === room.at) { next(room); return json({ ok: true }); }
   return json({ ok: false });

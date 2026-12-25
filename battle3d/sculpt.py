@@ -1,4 +1,5 @@
-"""Sculpts the Class battle gunslinger and writes public/battle3d/man.bin. Run: python battle3d/sculpt.py (needs numpy)."""
+"""Sculpts the Class battle gunslinger and writes public/battle3d/man.bin. Run: python battle3d/sculpt.py (needs numpy).
+The head and the hands are a real person's, from human.npz (human.py)."""
 import gzip, json, os, sys
 import numpy as np
 
@@ -159,9 +160,11 @@ def f_belt(p):
     shell = np.maximum(shell, np.abs(y) - 0.024)
     shell = np.where(np.abs(th) > 0.6, shell, 1.0)
     buckle = box(p, (0, 0.975, 0.148), (0.032, 0.026, 0.007), 0.006)
-    hol = box(p @ rot_x(0.16).T + 0, A((-0.205, 0.845, 0.0)) @ rot_x(0.16).T, (0.022, 0.125, 0.045), 0.018)
-    hol = smin(hol, cone(p, (-0.198, 0.98, 0.0), (-0.203, 0.9, 0.0), 0.016, 0.02), 0.03)
-    tie = np.abs(cone(p, (-0.098, 0.75, 0.0), (-0.099, 0.76, 0.0), 0.099, 0.099)) - 0.005
+    r = p * R3(-1, 1, 1)
+    r[:, 0] = -np.abs(p[:, 0])
+    hol = box(r @ rot_x(0.16).T + 0, A((-0.205, 0.845, 0.0)) @ rot_x(0.16).T, (0.022, 0.125, 0.045), 0.018)
+    hol = smin(hol, cone(r, (-0.198, 0.98, 0.0), (-0.203, 0.9, 0.0), 0.016, 0.02), 0.03)
+    tie = np.abs(cone(r, (-0.098, 0.75, 0.0), (-0.099, 0.76, 0.0), 0.099, 0.099)) - 0.005
     tie = np.maximum(tie, np.abs(p[:, 1] - 0.76) - 0.008)
     return np.minimum(np.minimum(np.minimum(d, shell), buckle), np.minimum(hol, tie))
 
@@ -174,7 +177,7 @@ def rot_x(a):
 def w_belt(p):
     W = np.zeros((len(p), len(BONES)))
     t = (1 - sm(p[:, 1], 0.78, 0.94)) * 0.75
-    W[:, B["thighR"]] = t
+    W[np.arange(len(p)), side("thigh", p)] = t
     W[:, B["hips"]] = 1 - t
     return W
 
@@ -216,7 +219,7 @@ def f_coat(p):
     gap = np.interp(y, [0.3, 0.7, 0.98, 1.15, 1.38], [0.2, 0.15, 0.1, 0.075, 0.055])
     d = np.where(z > -0.02, smax(d, gap - np.abs(x), 0.012), d)
     back = -0.035 + 1.6 * np.maximum(y - 0.99, 0) + 0.10 * np.maximum(0.9 - y, 0)
-    d = np.where((x < 0) & (y < 1.12), smax(d, z - back, 0.012), d)
+    d = np.where(y < 1.12, smax(d, z - back, 0.012), d)
     d = np.where(z < 0, smax(d, 0.011 * sm(-y, -0.86, -0.7) - np.abs(x), 0.008), d)
     seam = np.exp(-((y - 1.0) / 0.012) ** 2) * (z < 0.02) * 0.006
     q, up, lo, al = sleeve(p)
@@ -308,19 +311,19 @@ def face(p):
     return smin(d, cone(p, (0, 1.5, -0.012), (0, 1.58, -0.006), 0.054, 0.052), 0.03)
 
 
-f_eyes = lambda p: length(flip(p) - R3(0.0305, 1.6685, 0.0695)) - 0.0135
+f_eyes = lambda p: length(flip(p) - R3(0.0305, 1.6685, 0.0695)) - 0.0118
 
 
 def f_hair(p):
     q = flip(p)
     x, y, z = p.T
     st = 0.0022 * np.sin(np.arctan2(x, z - 0.02) * 46 + y * 30)
-    d = ell(p, (0, 1.672, -0.016), (0.083, 0.104, 0.1)) + st
+    d = ell(p, (0, 1.672, -0.016), (0.0845, 0.109, 0.1035)) + st
     d = smax(d, z - 0.012 - 0.55 * np.maximum(y - 1.67, 0) * 1.0, 0.012)
     d = smax(d, 1.575 - y, 0.014)
     burn = smax(ell(q, (0.071, 1.645, 0.022), (0.008, 0.045, 0.014)), 1.61 - y, 0.004)
-    m = cone(q, (0.003, 1.6225, 0.1), (0.027, 1.613, 0.089), 0.0085, 0.0085)
-    m = smin(m, cone(q, (0.027, 1.613, 0.089), (0.045, 1.588, 0.07), 0.0085, 0.0035), 0.008) + 0.001 * np.sin(q[:, 0] * 900)
+    m = cone(q, (0.003, 1.609, 0.099), (0.027, 1.602, 0.087), 0.0078, 0.0078)
+    m = smin(m, cone(q, (0.027, 1.602, 0.087), (0.044, 1.577, 0.069), 0.0078, 0.0032), 0.008) + 0.001 * np.sin(q[:, 0] * 900)
     brow = cone(q, (0.013, 1.692, 0.0885), (0.05, 1.695, 0.0685), 0.0052, 0.003)
     return np.minimum(np.minimum(np.minimum(d, burn), m), brow)
 
@@ -475,7 +478,7 @@ SPEC = [
     ("legs", f_legs, w_legs, (-0.22, 0.17, -0.16), (0.22, 1.13, 0.16), 0.015, 0.002),
     ("boots", f_boots, w_boots, (-0.2, -0.01, -0.16), (0.2, 0.42, 0.22), 0.0085, 0.001),
     ("torso", f_torso, w_torso, (-0.2, 0.92, -0.15), (0.2, 1.6, 0.15), 0.014, 0.002),
-    ("belt", f_belt, w_belt, (-0.26, 0.68, -0.18), (0.24, 1.04, 0.18), 0.0062, 0.001),
+    ("belt", f_belt, w_belt, (-0.26, 0.68, -0.18), (0.26, 1.04, 0.18), 0.0062, 0.001),
     ("coat", f_coat, w_coat, (-0.62, 0.28, -0.36), (0.62, 1.52, 0.36), 0.0118, 0.0025),
     ("cape", f_cape, w_cape, (-0.52, 1.12, -0.26), (0.52, 1.6, 0.26), 0.0102, 0.002),
     ("head", face, only("head"), (-0.11, 1.47, -0.13), (0.11, 1.79, 0.14), 0.0062, 0.001),
@@ -489,13 +492,59 @@ SPEC = [
 ]
 
 
+def human(name):
+    """points, faces, normals, contact shade, tint and weights of the head or of both hands, on this skeleton"""
+    Z_ = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "human.npz"))
+    if name == "head":
+        v, F, ao = Z_["head"].astype(float), Z_["head_f"], Z_["head_ao"]
+        P = np.stack([(v[:, 0] - 1.786) * 0.953, 1.6685 + (v[:, 2] - 0.766) * 0.953, 0.0695 + (-0.125 - v[:, 1]) * 0.953], -1)
+        ok = P[:, 1] > 1.475
+        W = only("head")(P)
+        q = flip(P)
+        beard = sm(-P[:, 1], -1.632, -1.6) * sm(P[:, 2], -0.005, 0.03) * sm(P[:, 1], 1.525, 1.55)
+        lips = np.exp(-(((P[:, 1] - 1.5935) / 0.0075) ** 2) - (q[:, 0] / 0.021) ** 4) * (P[:, 2] > 0.08)
+        tint = np.clip(0.5 * beard * (1 - lips) + 0.62 * lips, 0, 1)
+    else:
+        v, F, ao = Z_["hand"].astype(float), Z_["hand_f"], Z_["hand_ao"]
+        al, ac, pn = 0.171 - (v[:, 2] - 0.149) * 0.87, (v[:, 0] - 1.405) * 0.87, (v[:, 1] - 0.012) * 0.87 + 0.002
+        L = WR + D * al[:, None] + Z * ac[:, None] + N * pn[:, None]
+        ok = np.tile(al > -0.045, 2)
+        th = sm(ac - 0.15 * np.maximum(al - 0.05, 0), 0.03, 0.05) * (1 - sm(al, 0.1, 0.112)) * sm(al, 0.005, 0.035)
+        f1, f2 = sm(al, 0.076, 0.094) * (1 - th), sm(al, 0.114, 0.13) * (1 - th)
+        P = np.concatenate([L, L * R3(-1, 1, 1)])
+        W = np.zeros((len(P), len(BONES)))
+        for k, s in enumerate("LR"):
+            r = slice(k * len(L), (k + 1) * len(L))
+            W[r, B["th" + s]], W[r, B["f2" + s]], W[r, B["f1" + s]], W[r, B["hand" + s]] = th, f2, f1 - f2, 1 - th - f1
+        F, ao, tint = np.concatenate([F, F[:, ::-1] + len(L)]), np.tile(ao, 2), np.zeros(len(P))
+    F = F[ok[F].all(1)]
+    keep = np.unique(F)
+    F = np.searchsorted(keep, F)
+    P, W, ao, tint = P[keep], W[keep], ao[keep], tint[keep]
+    a = P[F]
+    mid = P.mean(0) if name == "head" else np.abs(P).mean(0) * np.sign(a.mean(1) * R3(1, 0, 0) + R3(0, 1, 1))
+    if np.einsum("ij,ij->", np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]), a.mean(1) - mid) < 0:
+        F = F[:, ::-1]
+    a = P[F]
+    f = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])
+    n = np.zeros_like(P)
+    for i in range(3):
+        np.add.at(n, F[:, i], f)
+    return P, F, n / np.maximum(length(n), 1e-12)[:, None], ao, tint, W
+
+
 def main(out):
     head, blob = {"bones": [[n, p, [round(float(x), 5) for x in v]] for n, p, v in BONES], "meshes": []}, b""
     for name, f, w, lo, hi, h, e in SPEC:
-        P, F = nets(f, lo, hi, h)
-        for _ in range(3):
-            P = P - grad(f, P, e) * np.clip(f(P), -h, h)[:, None] * 0.8
-        n = grad(f, P, e)
+        real = name in ("head", "hands")
+        if real:
+            P, F, n, own, skin, weight = human(name)
+            w = lambda p: weight
+        else:
+            P, F = nets(f, lo, hi, h)
+            for _ in range(3):
+                P = P - grad(f, P, e) * np.clip(f(P), -h, h)[:, None] * 0.8
+            n = grad(f, P, e)
         if name in ("coat", "cape", "hat", "band", "scarf"):
             E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
             for _ in range(2):
@@ -505,20 +554,23 @@ def main(out):
                 P = P * 0.55 + a / c * 0.45
                 n = n * 0.5 + m / c * 0.5
                 n /= np.maximum(length(n), 1e-6)[:, None]
-        fa = every if name != "gun" else f
+        others = [g for g in BODY if g is not f]
+        fa = f if name == "gun" else (lambda p: np.minimum.reduce([g(p) for g in others])) if real else every
         ao = np.ones(len(P))
         for s, k in ((0.012, 0.3), (0.035, 0.35), (0.08, 0.35)):
             ao -= k * np.clip(1 - np.maximum(fa(P + n * s), 0) / s, 0, 1)
+        if real:
+            ao = ao * own
         if name in ("head", "eyes", "hair"):
             ao *= 0.55 + 0.45 * (1 - sm(P[:, 1], 1.655, 1.72))
-        tint = np.zeros(len(P))
+        tint = skin if real else np.zeros(len(P))
         if name == "gun":
             m, g = gun(P)
             tint = (g < m).astype(float)
         if name == "belt":
             yy = P[:, 1] - 0.975 + 0.16 * P[:, 0]
             r = np.hypot(P[:, 0] / 0.19, P[:, 2] / 0.142)
-            tint = ((r > 1.045) & (np.abs(yy) < 0.0245) & (P[:, 0] > -0.17)).astype(float)
+            tint = ((r > 1.045) & (np.abs(yy) < 0.0245) & (np.abs(P[:, 0]) < 0.17)).astype(float)
         if name == "boots":
             q, a, b, c, d = boots(P)
             tint = (d < np.minimum(np.minimum(a, b), c)).astype(float)

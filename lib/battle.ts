@@ -1,14 +1,16 @@
-/* Class battle: people join with a code and answer the same questions at the same time. A duel is one against one; multiplayer is a whole class.
+/* Class battle: people join with a code and answer the same questions at the same time. A duel is one against one; multi (Standoff) and cards
+   (Last Hand, played by the rules in cards.ts) are for a whole class.
    A game lives in memory only and is gone soon after the last player leaves. The questions come from the quizzes in the lessons of whoever made
    the game. They are HTML that someone else wrote, so battle.js cleans them before it shows them. */
 import { randomBytes, randomInt } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { Cards, LIVES, MIN, type Question } from "./cards";
 import { getDb } from "./db";
 import { plainTitle } from "./lesson";
 
-export type Mode = "duel" | "multi";
+export type Mode = "duel" | "multi" | "cards";
 type Chapter = { id: string; name: string; n: number };
 /** What the host can choose: a lesson with a quiz, the project it is in, and how many questions each chapter has. */
 export type Choice = { id: string; title: string; course: string; project: { id: string; name: string; color: string }; folder: string; chapters: Chapter[] };
@@ -47,18 +49,26 @@ export function picks(user: string, wanted: unknown): Pick[] {
     const on = l.chapters.map((c) => c.id).filter((id) => !ch || ch.includes(id)); return on.length ? [{ id: l.id, name: l.course || l.title, ch: on }] : [];
   });
 }
-export const COUNTS = [5, 10, 15, 20, 30], SECONDS = [20, 30, 45], SEATS: Record<Mode, number> = { duel: 2, multi: 40 };
+export const COUNTS = [5, 10, 15, 20, 30], SECONDS = [20, 30, 45], ROUNDS = [3, 5, 8, 12], PACE = [15, 20, 30], SEATS: Record<Mode, number> = { duel: 2, multi: 40, cards: 40 };
 
 type Mcq = { q: string; opts: string[]; a: number; why: string };
-type Question = Mcq & { src: string; href: string };
 type Send = (view: unknown) => void;
-type Player = { id: string; key: string; name: string; score: number; gain: number; was: number; streak: number; hp: number; hpWas: number; pick: number; left: number; foe: string; owner?: boolean; shot: "" | "hit" | "took"; streams: Set<Send>; back?: NodeJS.Timeout };
-type Phase = "lobby" | "count" | "ask" | "reveal" | "end";
-export type Room = { code: string; mode: Mode; order: string[]; pulse?: NodeJS.Timeout; full?: NodeJS.Timeout; host: string; owner: string; picks: Pick[]; n: number; secs: number; phase: Phase; qs: Question[]; at: number; ends: number; players: Map<string, Player>; total: number; timer?: NodeJS.Timeout; away?: NodeJS.Timeout; made: number; used: number };
+/** in: playing. out: no health left, watching until the next game. watch: came while a game was on, plays from the next one. */
+type State = "in" | "out" | "watch";
+/** What a question came to. shot: whoever scored less than the best lost health. even: all scored the same. miss: nobody was right. Only "shot" hurts. */
+type Outcome = "shot" | "even" | "miss";
+type Player = { id: string; key: string; name: string; state: State; hp: number; hpWas: number; pts: number; sum: number; streak: number; fell: number; pick: number; left: number; owner?: boolean; streams: Set<Send>; back?: NodeJS.Timeout };
+type Phase = "lobby" | "count" | "ask" | "reveal" | "play" | "end";
+export type Room = { code: string; mode: Mode; game?: Cards; round: { kind: Outcome; best: string[] } | null; over: boolean; line: number; pulse?: NodeJS.Timeout; full?: NodeJS.Timeout; host: string; owner: string; picks: Pick[]; n: number; secs: number; phase: Phase; qs: Question[]; at: number; ends: number; players: Map<string, Player>; total: number; timer?: NodeJS.Timeout; away?: NodeJS.Timeout; made: number; used: number };
 
 const store = globalThis as unknown as { hubBattles?: Map<string, Room> };
 const rooms = (store.hubBattles ??= new Map<string, Room>());
-const MAX_ROOMS = 150, MAX_STREAMS = 3, IDLE = 10 * 60_000, LIFE = 4 * 3600_000, COUNT = 3800, REVEAL = 17_000, FINISH = 8800, HOST_AWAY = 10_000, BACK = 5000;
+const MAX_ROOMS = 150, MAX_STREAMS = 3, IDLE = 10 * 60_000, LIFE = 4 * 3600_000, COUNT = 3800, REVEAL = 17_000, VOLLEY = 4000, FINISH = 11_000, HOST_AWAY = 10_000, BACK = 5000;
+/** Like GeoGuessr: everyone starts with the same health, and each question costs you what you scored less than the best, times a number that grows. */
+export const HEALTH = 6000, RIGHT = 1000, SPEED = 1000, CALM = 3;
+export const times = (at: number): number => 1 + 0.5 * Math.max(0, at + 1 - CALM);
+/** How many last words the winner can choose from: LINES in public/battle.js. */
+const LAST_WORDS = 12;
 const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 /* ---------- questions ---------- */
@@ -108,7 +118,7 @@ export function join(r: Room, wanted: string): Player | null {
   if (r.players.size >= SEATS[r.mode]) return null;
   const base = cleanName(wanted), taken = new Set([...r.players.values()].map((p) => p.name.toLowerCase()));
   let name = base; for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${base} ${i}`;
-  const p: Player = { id: randomBytes(5).toString("hex"), key: randomBytes(18).toString("base64url"), name, score: 0, gain: 0, was: 0, streak: 0, hp: 100, hpWas: 100, pick: -1, left: 0, foe: "", shot: "", streams: new Set() };
+  const p: Player = { id: randomBytes(5).toString("hex"), key: randomBytes(18).toString("base64url"), name, state: r.phase === "lobby" ? "in" : "watch", hp: HEALTH, hpWas: HEALTH, pts: 0, sum: 0, streak: 0, fell: -1, pick: -1, left: 0, streams: new Set() };
   r.players.set(p.id, p); r.used = Date.now(); soon(r);
   return p;
 }
@@ -117,7 +127,7 @@ export function create(owner: string, mode: Mode, picks: Pick[], n: number, secs
   if (rooms.size >= MAX_ROOMS) return null;
   let code = ""; do code = Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join(""); while (rooms.has(code));
   const now = Date.now();
-  const room: Room = { code, mode, order: [], host: "", owner, picks, n, secs, phase: "lobby", qs: [], at: 0, ends: 0, total: 0, players: new Map(), made: now, used: now };
+  const room: Room = { code, mode, round: null, over: false, line: 0, host: "", owner, picks, n, secs, phase: "lobby", qs: [], at: 0, ends: 0, total: 0, players: new Map(), made: now, used: now };
   rooms.set(code, room);
   const me = join(room, name)!; room.host = me.id; me.owner = true; // the lessons are theirs, so only they get links into them
   return { room, me };
@@ -125,78 +135,89 @@ export function create(owner: string, mode: Mode, picks: Pick[], n: number, secs
 export function leave(r: Room, p: Player): void {
   r.players.delete(p.id);
   for (const s of p.streams) s(null);
+  if (r.phase === "play" && r.players.size) r.game?.leave(p.id);
   if (!r.players.size) return drop(r);
   if (r.host === p.id) r.host = (online(r)[0] ?? [...r.players.values()][0]).id;
+  if ((r.phase === "count" || r.phase === "ask") && standing(r).length < 2) return finish(r);
+  if (r.phase === "reveal") r.over ||= standing(r).length < 2;
   if (!settle(r)) soon(r);
 }
 
 /* ---------- the game ---------- */
-/** Everyone, from who leads to who is last. The fallen come last. You face whoever leads, or the one closest behind you when that is you. */
-function line(r: Room): string[] {
-  return [...r.players.values()].sort((a, b) => Number(b.hpWas > 0) - Number(a.hpWas > 0) || b.was - a.was || b.streams.size - a.streams.size || a.name.localeCompare(b.name)).map((p) => p.id);
-}
-const facing = (r: Room, me: Player, n: number): string[] => (r.phase === "lobby" ? [...r.players.keys()] : r.order).filter((id) => id !== me.id && r.players.has(id)).slice(0, n);
+const standing = (r: Room) => [...r.players.values()].filter((p) => p.state === "in");
+/** From first to last: who still stands by health, then the fallen, the last to fall first. Equal ones share a place. */
+const better = (a: Player, b: Player): number => Number(b.state === "in") - Number(a.state === "in") || b.hp - a.hp || b.fell - a.fell || (a.state === "in" ? 0 : b.sum - a.sum);
+/** Last Hand keeps its own order. */
+const rank = (r: Room) => (r.mode === "cards" && r.game ? (a: Player, b: Player) => r.game!.order(a.id, b.id) : better);
+const played = (r: Room) => [...r.players.values()].filter((p) => p.state !== "watch");
+const winners = (r: Room): Player[] => { const by = rank(r), all = played(r).sort(by); return all.filter((p) => !by(all[0], p)); };
 function later(r: Room, ms: number, fn: () => void): void {
   clearTimeout(r.timer); r.ends = Date.now() + ms; r.total = ms; r.timer = setTimeout(fn, ms); r.timer.unref();
 }
-export function start(r: Room): void {
-  r.qs = draw(r.owner, r.picks, r.n); r.at = -1;
-  for (const p of r.players.values()) { p.score = p.gain = p.was = p.streak = 0; p.hp = p.hpWas = 100; p.pick = -1; }
-  r.used = Date.now(); r.phase = "count"; later(r, COUNT, () => next(r)); tell(r);
+/** Whoever is here plays; a seat whose page is closed only watches. False when that leaves nobody to play against. */
+export function start(r: Room): boolean {
+  const here = [...r.players.values()].filter((p) => p.streams.size || p.back); if (here.length < (r.mode === "cards" ? MIN : 2)) return false;
+  r.qs = draw(r.owner, r.picks, r.n); r.at = -1; r.round = null; r.over = false; r.line = randomInt(LAST_WORDS);
+  for (const p of r.players.values()) { p.state = here.includes(p) ? "in" : "watch"; p.hp = p.hpWas = HEALTH; p.pts = p.sum = p.streak = 0; p.fell = p.pick = -1; }
+  if (r.mode === "cards") return play(r, here);
+  r.used = Date.now(); r.phase = "count"; later(r, COUNT, () => next(r)); tell(r); return true;
 }
+/** The questions never run out: when all of them were asked, they come again in another order. */
+function play(r: Room, here: Player[]): boolean {
+  const more = () => { if (!r.qs.length) r.qs = draw(r.owner, r.picks, 60); return r.qs.length; }; r.qs = []; if (!more()) return false;
+  const here_ = (id: string) => { const p = r.players.get(id); return !!p && (p.streams.size > 0 || !!p.back); };
+  const game = new Cards({ pull: () => { more(); return r.qs.pop()!; }, here: here_, rand: randomInt, timer: (ms, fn) => later(r, ms, fn), end: () => { for (const p of played(r)) p.state = game.seats.get(p.id)?.alive ? "in" : "out"; finish(r); }, tell: (ids) => { r.used = Date.now(); if (ids) for (const id of new Set([...ids, ...watching(r, ids)])) { const p = r.players.get(id); if (p) send(r, p); } else tell(r); } }, here.map((p) => p.id), r.secs, r.n);
+  r.game = game; r.phase = "play"; game.start(); return true;
+}
+/** Those who are out, or came late, see what happens at the table they are at. */
+const watching = (r: Room, ids: string[]): string[] => { const g = r.game!, t = g.seats.get(ids[0])?.table ?? 0; return [...r.players.keys()].filter((id) => !g.seats.get(id)?.alive && (g.seats.get(id)?.table ?? 0) === t); };
+function finish(r: Room): void { clearTimeout(r.timer); r.phase = "end"; r.over = true; r.round = null; r.used = Date.now(); tell(r); }
 export function next(r: Room): void {
-  r.at++; r.used = Date.now();
-  for (const p of r.players.values()) { p.pick = -1; p.gain = 0; p.left = 0; p.shot = ""; p.hpWas = p.hp; p.was = p.score; }
-  r.order = line(r); for (const p of r.players.values()) p.foe = facing(r, p, 1)[0] ?? "";
-  if (r.at >= r.qs.length) { clearTimeout(r.timer); r.phase = "end"; return tell(r); }
+  if (r.over || r.at + 1 >= r.qs.length) return finish(r);
+  r.at++; r.used = Date.now(); r.round = null;
+  for (const p of r.players.values()) { p.pick = -1; p.pts = 0; p.left = 0; p.hpWas = p.hp; }
   r.phase = "ask"; later(r, r.secs * 1000, () => reveal(r)); tell(r);
 }
-const last = (r: Room): boolean => r.at === r.qs.length - 1;
 function reveal(r: Room): void {
   if (r.phase !== "ask") return;
-  // about half the questions missed and you are down; you can still answer, for half the money
-  const q = r.qs[r.at], hurt = Math.ceil(100 / Math.max(3, Math.round(r.qs.length / 2)));
-  for (const p of r.players.values()) {
-    const right = p.pick === q.a;
-    p.was = p.score; p.streak = right ? p.streak + 1 : 0;
-    p.gain = right ? (500 + Math.round((500 * p.left) / (r.secs * 1000)) + 100 * Math.min(3, p.streak - 1)) * (last(r) ? 2 : 1) * (p.hp ? 1 : 0.5) : 0;
-    p.gain = Math.round(p.gain); p.hpWas = p.hp; if (!right) p.hp = Math.max(0, p.hp - hurt);
-    p.score += p.gain;
-  }
-  // both right: the faster one draws first and the slower one is grazed. A graze never puts anyone down
-  const all = [...r.players.values()], up = all.filter((p) => p.hpWas), right = (p: Player) => p.pick === q.a;
-  for (const p of up) {
-    if (right(p) && up.some((o) => (o.foe === p.id || p.foe === o.id) && right(o) && o.left > p.left)) p.hp = Math.max(1, p.hp - Math.ceil(hurt / 3));
-    const foe = up.find((o) => o.id === p.foe);
-    p.shot = !foe ? "" : !right(p) || (right(foe) && foe.left > p.left) ? "took" : right(foe) && foe.left === p.left ? "" : "hit";
-  }
-  r.phase = "reveal"; later(r, REVEAL + ([...r.players.values()].some((p) => p.hpWas && !p.hp) ? FINISH : 0), () => next(r)); tell(r);
+  const q = r.qs[r.at], up = standing(r);
+  // in tens, so two people who answer in the same blink are even
+  for (const p of up) { const right = p.pick === q.a; p.pts = right ? RIGHT + 10 * Math.round((SPEED * p.left) / (r.secs * 10_000)) : 0; p.sum += p.pts; p.streak = right ? p.streak + 1 : 0; }
+  const top = Math.max(0, ...up.map((p) => p.pts));
+  for (const p of up) { p.hpWas = p.hp; p.hp = Math.max(0, p.hp - Math.round((top - p.pts) * times(r.at))); if (!p.hp) { p.state = "out"; p.fell = r.at; } }
+  const kind: Outcome = !top ? "miss" : up.every((p) => p.pts === top) ? "even" : "shot";
+  r.round = { kind, best: top ? up.filter((p) => p.pts === top).map((p) => p.id) : [] }; r.over = standing(r).length < 2;
+  r.phase = "reveal"; later(r, REVEAL + (r.over ? FINISH : r.mode === "multi" ? VOLLEY : 0), () => next(r)); tell(r);
 }
+/** The question is over once everyone who still plays has answered. The fallen and the watchers are not waited for. */
 function settle(r: Room): boolean {
-  const on = [...r.players.values()].filter((p) => p.streams.size || p.back);
+  if (r.phase === "play") { r.game?.check(); return true; }
+  const on = standing(r).filter((p) => p.streams.size || p.back);
   if (r.phase !== "ask" || !on.length || on.some((p) => p.pick < 0)) return false;
   reveal(r); return true;
 }
 export function answer(r: Room, p: Player, at: number, pick: number): boolean {
-  if (r.phase !== "ask" || at !== r.at || p.pick >= 0 || !Number.isInteger(pick) || pick < 0 || pick >= r.qs[r.at].opts.length) return false;
+  if (r.phase === "play") return !!r.game?.answer(p.id, at, pick);
+  if (r.phase !== "ask" || p.state !== "in" || at !== r.at || p.pick >= 0 || !Number.isInteger(pick) || pick < 0 || pick >= r.qs[r.at].opts.length) return false;
   p.pick = pick; p.left = Math.max(0, r.ends - Date.now()); r.used = Date.now();
   if (!settle(r)) { if (r.mode === "duel") tell(r); else { send(r, p); tick(r); } }
   return true;
 }
 
+/** What only Last Hand has: a card to take, leave or throw back, and the person a 21 picks. */
+export const choose = (r: Room, p: Player, at: number, k: number): boolean => r.phase === "play" && !!r.game?.choose(p.id, at, k);
+export const target = (r: Room, p: Player, at: number, who: string): boolean => r.phase === "play" && !!r.game?.target(p.id, at, who);
+
 /* ---------- what each player sees ---------- */
-const LINE = 5, TOP = 5;
-/** Between questions a full class would be a long list to send to each of them, so everyone gets the leaders, themselves and who they face. */
 function view(r: Room, me: Player): unknown {
-  const q = r.phase === "ask" || r.phase === "reveal" ? r.qs[r.at] : null, shown = r.phase === "reveal", all = [...r.players.values()], on = all.filter((p) => p.streams.size);
-  const foes = facing(r, me, r.mode === "duel" ? 1 : LINE); if (me.foe && r.players.has(me.foe) && foes[0] !== me.foe) foes.unshift(me.foe);
-  const few = r.mode === "multi" && q !== null, seen = new Set(few ? [...[...all].sort((a, b) => b.score - a.score).slice(0, TOP).map((p) => p.id), me.id, r.host, ...foes] : all.map((p) => p.id));
-  const fell = shown ? all.filter((p) => p.hpWas && !p.hp && p !== me).map((p) => p.name) : [];
+  const q = r.phase === "ask" || r.phase === "reveal" ? r.qs[r.at] : null, shown = r.phase === "reveal", all = [...r.players.values()], on = standing(r).filter((p) => p.streams.size), game = played(r), by = rank(r), cards = r.mode === "cards", life = (p: Player) => (cards ? r.game?.seats.get(p.id)?.lives ?? LIVES : p.hp);
   return {
-    code: r.code, mode: r.mode, seats: SEATS[r.mode], phase: r.phase, subjects: r.picks.map((s) => s.name), n: r.phase === "lobby" ? r.n : r.qs.length, secs: r.secs,
-    at: r.at, left: q || r.phase === "count" ? Math.max(0, r.ends - Date.now()) : 0, total: r.total, double: last(r), me: me.id, foe: foes[0] ?? "", line: foes.slice(0, LINE), shot: shown ? me.shot : "", host: r.host === me.id,
-    size: all.length, in: on.filter((p) => p.pick >= 0).length, of: on.length, fell: fell.slice(0, 3), fallen: fell.length,
-    players: all.filter((p) => seen.has(p.id)).map((p) => ({ id: p.id, name: p.name, score: p.score, on: p.streams.size > 0, gain: shown ? p.gain : 0, was: p.was, streak: p.streak, hp: p.hp, hpWas: p.hpWas, host: p.id === r.host, place: 1 + all.filter((x) => x.score > p.score).length, wasPlace: 1 + all.filter((x) => x.was > p.was).length })),
+    code: r.code, mode: r.mode, seats: SEATS[r.mode], phase: r.phase, subjects: r.picks.map((s) => s.name), n: r.phase === "lobby" || cards ? r.n : r.qs.length, secs: r.secs, full: cards ? LIVES : HEALTH, need: cards ? MIN : 2, ...(r.phase === "play" ? { game: r.game!.view(me.id) } : {}),
+    at: r.at, left: q || r.phase === "count" ? Math.max(0, r.ends - Date.now()) : 0, total: r.total, times: times(Math.max(0, r.at)), me: me.id, host: r.host === me.id,
+    round: shown ? r.round : null, over: r.over, win: r.over || r.phase === "end" ? winners(r).map((p) => p.id) : [], line: r.line,
+    in: on.filter((p) => p.pick >= 0).length, of: on.length,
+    // always in the order they joined: that is where they stand in the circle
+    players: all.map((p) => ({ id: p.id, name: p.name, state: p.state, on: p.streams.size > 0, hp: life(p), hpWas: cards ? life(p) : p.hpWas, host: p.id === r.host, streak: p.streak, place: p.state === "watch" ? 0 : 1 + game.filter((x) => by(x, p) < 0).length })),
     // the right answer leaves the server only once nobody can answer any more
     q: q && { q: q.q, opts: q.opts, src: q.src, pick: me.pick, ...(shown ? { a: q.a, why: q.why, href: me.owner ? q.href : "", counts: q.opts.map((_, i) => all.filter((p) => p.pick === i).length) } : {}) },
   };
@@ -212,7 +233,7 @@ function soon(r: Room): void {
 function tick(r: Room): void {
   r.pulse ??= setTimeout(() => {
     r.pulse = undefined; if (r.phase !== "ask") return;
-    const on = online(r), v = { tick: [r.at, on.filter((p) => p.pick >= 0).length, on.length] }; for (const p of on) for (const s of [...p.streams]) s(v);
+    const on = standing(r).filter((p) => p.streams.size), v = { tick: [r.at, on.filter((p) => p.pick >= 0).length, on.length] }; for (const p of online(r)) for (const s of [...p.streams]) s(v);
   }, 250); r.pulse.unref();
 }
 export function listen(r: Room, p: Player, to: Send): (() => void) | null {

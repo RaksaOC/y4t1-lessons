@@ -8,17 +8,21 @@
   var set = function (s, k, v) { try { s.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
   var KEEP = "hub-battle", SEAT = "battle-seat", LET = "ABCDEFGH", root = document.documentElement, fx = $("#fx"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var hit = function (n, a) { BattleSound.hit(n, a); }, timers = [], after = function (ms, f) { timers.push(setTimeout(f, ms)); }, say = function (t) { $("#say").textContent = t; };
-  var opts = Object.assign({ name: "", mode: "duel", pick: {}, n: 10, secs: 30 }, get(localStorage, KEEP, {})); /* pick: lesson -> true, or some of its chapters */
+  var opts = Object.assign({ name: "", mode: "duel", pick: {}, n: 10, secs: 30, rounds: 5, pace: 15 }, get(localStorage, KEEP, {})); /* pick: lesson -> true, or some of its chapters */
   if (Array.isArray(opts.subjects)) opts.subjects.forEach(function (x) { opts.pick[x] = true; }); delete opts.subjects;
   var info = null, seat = get(sessionStorage, SEAT, null), es = null, G = null, ends = 0, raf = 0, sig = "", err = "", busy = false;
-  var asked = new URLSearchParams(location.search), wantCode = (asked.get("c") || "").toUpperCase().slice(0, 5), openL = "", seenL = "", look = "";
+  var cards = null, asked = new URLSearchParams(location.search), wantCode = (asked.get("c") || "").toUpperCase().slice(0, 5), openL = "", seenL = "", look = "";
 
-  function post(body) {
-    return fetch("/api/battle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+  function post(body, wait) {
+    return fetch("/api/battle", { method: "POST", signal: wait && AbortSignal.timeout ? AbortSignal.timeout(wait) : undefined, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "That didn't work. Try again."); return j; }); },
         function () { throw new Error("No connection."); });
   }
-  function act(what, extra) { if (seat) post(Object.assign({ do: what, c: seat.c, k: seat.k }, extra)).catch(function () { /* the stream shows where the game really is */ }); }
+  /* sent again when the connection drops it or hangs; the server takes each answer only once */
+  function act(what, extra, tried) {
+    if (!seat) return; var s = seat, n = tried || 0;
+    post(Object.assign({ do: what, c: s.c, k: s.k }, extra), 2500).catch(function (e) { if (e.message === "No connection." && n < 5 && seat === s) setTimeout(function () { if (seat === s) act(what, extra, n + 1); }, 300 + 300 * n); });
+  }
 
   /* ---------- in and out ---------- */
   function enter(body) {
@@ -30,7 +34,7 @@
     if (es) es.close();
     history.replaceState(null, "", "?c=" + seat.c);
     es = new EventSource("/api/battle?c=" + encodeURIComponent(seat.c) + "&k=" + encodeURIComponent(seat.k));
-    es.onmessage = function (e) { var v = JSON.parse(e.data); if (v.gone) return out("That game is over."); if (v.tick) return counted(v.tick); if (v.q) { v.q.q = QuizMCQ.safe(v.q.q); v.q.opts = v.q.opts.map(QuizMCQ.safe); v.q.why = QuizMCQ.safe(v.q.why || ""); if (!/^\/notes\?/.test(v.q.href || "")) v.q.href = ""; } var was = G; G = v; ends = performance.now() + v.left; draw(was); };
+    es.onmessage = function (e) { var v = JSON.parse(e.data); if (v.gone) return out("That game is over."); if (v.tick) return counted(v.tick); [v.q, v.game && v.game.q].forEach(function (q) { if (q) { q.q = QuizMCQ.safe(q.q); q.opts = q.opts.map(QuizMCQ.safe); q.why = QuizMCQ.safe(q.why || ""); } }); if (v.q) { if (!/^\/notes\?/.test(v.q.href || "")) v.q.href = ""; } var was = G; G = v; ends = performance.now() + v.left; draw(was); };
     es.onerror = function () { if (es && es.readyState === 2) check(es, seat); };
   }
   /* a closed stream can also mean a reload or a server hiccup, so the seat is given up only when the server says the game is gone */
@@ -41,7 +45,7 @@
     });
   }
   function out(why) {
-    if (es) es.close(); es = null; G = null; sig = ""; quiet(); delete root.dataset.phase; music("theme");
+    if (es) es.close(); es = null; G = null; sig = ""; quiet(); away(); delete root.dataset.phase; delete root.dataset.look; music("theme");
     if (seat) wantCode = why ? "" : seat.c;
     seat = null; try { sessionStorage.removeItem(SEAT); } catch (e) { /* storage blocked */ }
     err = why || ""; home();
@@ -53,6 +57,7 @@
   function go(what, label, off) { return '<button type="button" class="go" data-do="' + what + '"' + (off ? " disabled" : "") + ">" + label + ARROW + "</button>"; }
   function pickOne(name, list, now) { return '<div class="opt-row" role="group">' + list.map(function (x) { return '<button type="button" class="' + (x === now ? "on" : "") + '" data-' + name + '="' + x + '" aria-pressed="' + (x === now) + '">' + x + "</button>"; }).join("") + "</div>"; }
   /* what to ask: every lesson with a quiz, by project; a lesson opens to choose its chapters */
+  var CARDS = '<svg viewBox="0 0 44 26" aria-hidden="true"><path d="M3.5 6.6 14 2.3l7 17.2-10.5 4.3z"/><path d="M23.4 1.6h12.2a1.8 1.8 0 0 1 1.8 1.8v19.2a1.8 1.8 0 0 1-1.8 1.8H23.4a1.8 1.8 0 0 1-1.8-1.8V3.4a1.8 1.8 0 0 1 1.8-1.8zm6.1 6.2-1.5 3.4-3.6.3 2.8 2.4-.9 3.6 3.2-1.9 3.2 1.9-.9-3.6 2.8-2.4-3.6-.3z" fill-rule="evenodd"/></svg>';
   var HAT = '<g transform="translate(X 0)"><ellipse cx="0" cy="8" rx="8" ry="2.2"/><path d="M-4 7.5L-3 2q3 1.5 6 0L4 7.5zM-3.2 10.5a3.2 3.2 0 0 0 6.4 0zM-7 26c0-7 3-10 7-10s7 3 7 10z"/></g>', DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>', TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   function lesson(id) { return info.lessons.filter(function (l) { return l.id === id; })[0]; }
   function chosen(l) { var p = opts.pick[l.id]; return !p ? [] : p === true ? l.chapters : l.chapters.filter(function (c) { return p.indexOf(c.id) > -1; }); }
@@ -82,13 +87,13 @@
     var name = '<div class="row"><label for="name">Your name</label><input id="name" maxlength="20" autocomplete="nickname" value="' + esc(opts.name) + '"></div>';
     var body = tab === "join" ? '<input class="code" id="code" aria-label="Code" placeholder="CODE" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" value="' + esc(wantCode) + '"><div class="rows">' + name + "</div>" + go("join", "Join")
       : !info.lessons.length ? '<p class="wait">' + (info.signed ? 'The questions come from the quizzes in your lessons, and you have none yet. <a href="/lessons">Lessons</a>' : 'Sign in to make a game from your lessons. <a href="/login">Sign in</a>') + "</p>"
-      : '<div class="modes" role="group" aria-label="Players">' + [["duel", "Duel", "One against one", 2], ["multi", "Multiplayer", "Up to " + info.seats.multi, 4]].map(function (m) { var y = opts.mode === m[0]; return '<button type="button" class="' + (y ? "on" : "") + '" data-m="' + m[0] + '" aria-pressed="' + y + '"><svg viewBox="0 0 ' + (m[3] === 2 ? 40 : 64) + ' 26" aria-hidden="true">' + (m[3] === 2 ? [10, 30] : [8, 24, 40, 56]).map(function (x) { return HAT.replace("X", x); }).join("") + "</svg><b>" + m[1] + "</b><small>" + m[2] + "</small></button>"; }).join("") + "</div>" + picker()
-      + '<div class="rows">' + name + '<div class="row"><span>Questions' + (total() ? ' <small id="of">of ' + total() + "</small>" : "") + "</span>" + pickOne("n", info.counts, opts.n) + '</div><div class="row"><span>Seconds each</span>' + pickOne("t", info.seconds, opts.secs) + "</div></div>" + go("create", "Create game", !total());
+      : '<div class="modes" role="group" aria-label="Players">' + [["duel", "Duel", "One against one"], ["cards", "Last Hand", "Cards, 3 to " + info.seats.cards], ["multi", "Standoff", "Up to " + info.seats.multi]].map(function (m) { var y = opts.mode === m[0], two = m[0] === "duel"; return '<button type="button" class="m-' + m[0] + (y ? " on" : "") + '" data-m="' + m[0] + '" aria-pressed="' + y + '">' + (m[0] === "cards" ? CARDS + '<em>Best for 3+</em>' : '<svg viewBox="0 0 ' + (two ? 40 : 64) + ' 26" aria-hidden="true">' + (two ? [10, 30] : [8, 24, 40, 56]).map(function (x) { return HAT.replace("X", x); }).join("") + "</svg>") + "<b>" + m[1] + "</b><small>" + m[2] + "</small></button>"; }).join("") + "</div>" + picker()
+      + '<div class="rows">' + name + '' + (opts.mode === "cards" ? '<div class="row"><span>Rounds</span>' + pickOne("r", info.rounds, opts.rounds) + '</div><div class="row"><span>Seconds each</span>' + pickOne("p", info.pace, opts.pace) : '<div class="row"><span>Questions' + (total() ? ' <small id="of">of ' + total() + "</small>" : "") + "</span>" + pickOne("n", info.counts, opts.n) + '</div><div class="row"><span>Seconds each</span>' + pickOne("t", info.seconds, opts.secs)) + "</div></div>" + go("create", "Create game", !total());
     form.classList.toggle("still", !first && form.dataset.tab === tab);
     if (form.dataset.tab !== tab) { var old = $(".slab", form); form.innerHTML = '<div class="tabs" role="tablist"><span class="slab' + (old ? (tab === "join" ? " b" : "") : tab === "new" ? " b" : "") + '"></span><button type="button" role="tab" data-tab="join">Join</button><button type="button" role="tab" data-tab="new">New game</button></div><div id="err"></div><div id="body" style="display:contents"></div>'; form.dataset.tab = tab; void form.offsetWidth; $(".slab", form).classList.toggle("b", tab === "new"); }
     [].forEach.call(form.querySelectorAll("[data-tab]"), function (b) { b.setAttribute("aria-selected", b.dataset.tab === tab); });
     $("#err").outerHTML = '<div id="err"' + (err ? ' class="err" role="alert">' + esc(err) : " hidden>") + "</div>";
-    var had = $("#body"), pk = $(".pk", had), top = pk ? pk.scrollTop : 0, at = document.activeElement, key = at && had.contains(at) && ["m", "n", "t", "s", "x", "ch", "g"].map(function (k) { return at.dataset[k] !== undefined ? "[data-" + k + '="' + CSS.escape(at.dataset[k]) + '"]' + (at.dataset.l ? '[data-l="' + CSS.escape(at.dataset.l) + '"]' : "") : ""; }).join(""); had.innerHTML = body; pk = $(".pk", had); if (pk) { pk.scrollTop = top; var wide = openL !== seenL && $(".ls.open", pk); seenL = openL; if (wide) { var y0 = pk.getBoundingClientRect().top, y = wide.getBoundingClientRect(); if (y.top < y0 + 44 || y.bottom > y0 + pk.clientHeight) pk.scrollTop += y.top - y0 - 44; } } if (key && $(key, had)) $(key, had).focus({ preventScroll: true });
+    var had = $("#body"), pk = $(".pk", had), top = pk ? pk.scrollTop : 0, at = document.activeElement, key = at && had.contains(at) && ["m", "n", "t", "r", "p", "s", "x", "ch", "g"].map(function (k) { return at.dataset[k] !== undefined ? "[data-" + k + '="' + CSS.escape(at.dataset[k]) + '"]' + (at.dataset.l ? '[data-l="' + CSS.escape(at.dataset.l) + '"]' : "") : ""; }).join(""); had.innerHTML = body; pk = $(".pk", had); if (pk) { pk.scrollTop = top; var wide = openL !== seenL && $(".ls.open", pk); seenL = openL; if (wide) { var y0 = pk.getBoundingClientRect().top, y = wide.getBoundingClientRect(); if (y.top < y0 + 44 || y.bottom > y0 + pk.clientHeight) pk.scrollTop += y.top - y0 - 44; } } if (key && $(key, had)) $(key, had).focus({ preventScroll: true });
   }
   function needName() { if (opts.name.trim()) return false; err = "Add your name first."; home(); $("#name").focus(); return true; }
   function join() { var c = $("#code").value.trim().toUpperCase(); wantCode = c; if (needName()) return; if (c.length !== 5) { err = "The code has 5 characters."; home(); return $("#code").focus(); } enter({ do: "join", c: c, name: opts.name }); }
@@ -96,69 +101,123 @@
   app.addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.target.id === "code" || (e.target.id === "name" && wantCode))) join(); });
 
   /* ---------- the game ---------- */
-  function ranked() { return G.players.slice().sort(function (a, b) { return b.score - a.score || a.name.localeCompare(b.name); }); }
-  function placeOf(p) { return p.place; }
-  function many() { return G.mode === "multi"; }
+  /* What the winner says. The server picks which (LAST_WORDS in lib/battle.ts), so everyone reads the same one */
+  var LINES = ["Class dismissed.", "Don\u2019t bring a guess to a gunfight.", "Gravity always wins. So do I.", "This galaxy ain\u2019t big enough for wrong answers.", "Should\u2019ve read the chapter, partner.", "Fastest brain this side of Saturn.", "One small step for me. One long nap for you.", "In space, no one can hear you guess.", "I don\u2019t miss deadlines either.", "School\u2019s out, partner.", "Tell the moon I said howdy.", "That\u2019s going on your permanent record."];
+  function many() { return G.mode !== "duel"; }
+  function hand() { return G.mode === "cards"; }
   function byId(id) { return G.players.filter(function (p) { return p.id === id; })[0]; }
-  function mine() { return G.players.filter(function (p) { return p.id === G.me; })[0]; }
-  /* you on the left; on the right whoever leads, or the one closest behind you */
-  function rival() { var f = G.foe && G.players.filter(function (p) { return p.id === G.foe; })[0]; if (f) return f; var me = mine(), o = G.players.filter(function (p) { return p !== me; }); return o.sort(function (a, b) { return (b.hpWas > 0) - (a.hpWas > 0) || b.was - a.was || b.on - a.on || a.name.localeCompare(b.name); })[0]; }
-  function fighter(side, p, hp, score) { if (!p) return "<span></span>"; var t = '<span class="n">' + esc(p.name) + '</span><span class="m">' + money(p[score]) + "</span>"; if (many()) t = t.replace('<span class="n">', '<span class="n"><i>' + (score === "was" ? p.wasPlace : p.place) + "</i>"); return '<div class="gs ' + side + (p[hp] <= 34 ? " low" : "") + (p[hp] ? "" : " down") + '" style="--hp:' + p[hp] + '%">' + t + '<div class="top" aria-hidden="true">' + t + "</div></div>"; }
-  var drained = -1;
-  function shoot() {
-    if (drained === G.at) return; drained = G.at;
-    [["l", mine()], ["r", rival()]].forEach(function (x) { var el = $(".gs." + x[0]), p = x[1]; if (!el || !p) return; el.style.setProperty("--hp", p.hp + "%"); el.classList.toggle("low", p.hp <= 34); el.classList.toggle("down", !p.hp); if (p.hp < p.hpWas) el.classList.add("ouch"); [].forEach.call(el.querySelectorAll(".n i"), function (i) { i.textContent = p.place; }); [].forEach.call(el.querySelectorAll(".m"), function (m) { countUp(m, p.was, p.score, 900); }); });
+  function mine() { return byId(G.me); }
+  function game() { return G.players.filter(function (p) { return p.state !== "watch"; }); }
+  function ranked() { return game().sort(function (a, b) { return a.place - b.place || a.name.localeCompare(b.name); }); }
+  /* on the left you, or when you only watch, the first who plays; on the right whoever is best off of the rest */
+  function lead() { var me = mine(); return me.state === "watch" ? game()[0] : me; }
+  function rival() { var l = lead(); return game().filter(function (p) { return p !== l; }).sort(function (a, b) { return b.hpWas - a.hpWas || a.place - b.place || b.on - a.on; })[0]; }
+  /* three or more stand in a circle for the whole game, also when somebody leaves */
+  var circled = false;
+  function ring() { if (G.phase === "lobby" || G.phase === "count" || G.at < 1 || !circled) circled = many() && (G.phase === "lobby" ? G.players : game()).length > 2; return circled; }
+  function num(n) { return Math.round(n).toLocaleString("en-US"); }
+  function pct(n) { return n / G.full * 100; }
+  function fighter(side, p, hp) { if (!p) return "<span></span>"; var t = '<span class="n">' + esc(p.name) + '</span><span class="m">' + num(p[hp]) + "</span>"; return '<div class="gs ' + side + (pct(p[hp]) <= 25 ? " low" : "") + (p[hp] ? "" : " down") + '" data-p="' + p.id + '" style="--hp:' + pct(p[hp]) + '%">' + t + '<div class="top" aria-hidden="true">' + t + "</div></div>"; }
+  /* everyone else at a glance: a small tile each, filled as high as their health */
+  function posse(hp) {
+    var l = lead(), list = game().filter(function (p) { return p !== l; }), n = list.length, rows = n < 6 ? 1 : n < 19 ? 2 : 3;
+    return '<div class="posse' + (n < 6 ? " few" : "") + '" style="--n:' + Math.ceil(n / rows) + '">' + list.map(function (p) { return '<i class="' + (pct(p[hp]) <= 25 ? "low" : "") + (p[hp] ? "" : " down") + (p.on ? "" : " off") + '" data-p="' + p.id + '" title="' + esc(p.name) + '" style="--hp:' + pct(p[hp]) + '%"><b>' + esc(n < 6 ? p.name : p.name.slice(0, n < 19 ? 2 : 1)) + "</b></i>"; }).join("") + "</div>";
   }
+  function against(hp) { return ring() ? posse(hp) : fighter("r", rival(), hp); }
+  var drained = {};
+  function drain(p) {
+    if (!p || drained[p.id] === G.at) return; drained[p.id] = G.at; var el = $('.duel [data-p="' + p.id + '"]'); if (!el) return; el.style.setProperty("--hp", pct(p.hp) + "%"); el.classList.toggle("low", pct(p.hp) <= 25); el.classList.toggle("down", !p.hp); if (p.hp === p.hpWas) return;
+    el.classList.add("ouch"); if (!el.classList.contains("gs")) return; [].forEach.call(el.querySelectorAll(".m"), function (m) { countUp(m, p.hpWas, p.hp, 900); }); var d = document.createElement("em"); d.className = "dmg"; d.textContent = "\u2212" + num(p.hpWas - p.hp); el.after(d); d.style.left = el.offsetLeft + el.offsetWidth / 2 + "px"; setTimeout(function () { d.remove(); }, 1900);
+  }
+  function shoot() { G.players.forEach(drain); }
 
   /* ---------- the film (battle3d/film.js): only on screens that can draw it ---------- */
   var film = null;
   function loadFilm() { return calm ? Promise.reject() : new Promise(function (f) { requestAnimationFrame(function () { setTimeout(f, 350); }); }).then(function () { return import("./battle3d/film.js"); }).then(function (m) { return m.prepare().then(function () { return (film = m); }); }); }
-  function idle() { var a = $(".art"); stage(false); document.body.classList.toggle("on-art", !!a); if (!a) return; var on = function () { if (G && G.phase === "lobby") lobbyStreet(); else street([]); film.idle(a); }; if (film) on(); else loadFilm().then(function () { if (a.isConnected) on(); }).catch(function () { /* the plain sunset stays */ }); }
-  /* multiplayer: the others in the street, up to four beside the one you face. How they stand follows their own answer */
-  var tagBox = null, others = [];
-  function street(list, how) {
-    others = list.filter(Boolean).slice(0, 4); if (!film) return;
-    film.gang(others.map(how || function (p) { return p.hpWas ? "idle" : "dead"; })).catch(function () { /* just the two of them then */ });
+  function idle() { var a = $(".art"); stage(false); document.body.classList.toggle("on-art", !!a); if (!a) return; if (G && hand()) { if (film) film.stop(); loadCards().then(function () { if (a.isConnected && G && G.phase === "lobby") cards.waiting(a, G); }).catch(function () { /* the plain dusk stays */ }); return; } if (film) street(a); else loadFilm().then(function () { if (a.isConnected) street(a); }).catch(function () { /* the plain dusk stays */ }); }
+  /* Last Hand has its own scene (battle3d/cards.js), and a plain page for screens that cannot draw it */
+  var plain = false;
+  function loadCards() { return cards ? Promise.resolve(cards) : import("./battle3d/cards.js").then(function (m) { return m.prepare().then(function () { return (cards = m); }); }); }
+  function away(lobby) { document.body.classList.remove("on-cards"); if (cards && !lobby) cards.stop(); }
+  function table(was) {
+    if (sig !== "play") {
+      sig = "play"; stage(false); tagged(); if (film) film.stop(); if (cards) cards.stop(); app.innerHTML = ""; scrollTo(0, 0); document.body.classList.add("on-cards"); plain = false;
+      loadCards().then(function () { if (!G || G.phase !== "play") return; cards.play(scene, app, { send: act, say: say, typeset: typeset, music: BattleSound.music, line: function () { return LINES[G.line % LINES.length]; } }); cards.show(G); }).catch(function (e) { console.warn(e); plain = true; if (G && G.phase === "play") flat(); });
+    } else if (plain) flat(); else if (cards) cards.show(G);
   }
-  function crowd(live) { if (!many()) return street([]); street(G.line.filter(function (id) { return id !== G.foe; }).map(byId), live && function (p) { return !p.hpWas ? "dead" : !p.hp ? "down" : p.gain ? "up" : "hit"; }); }
-  function tagged(first) {
-    if (!film) return; if (tagBox) tagBox.remove(); tagBox = null; film.names(null); if (!first || !many()) return;
-    tagBox = document.createElement("div"); tagBox.className = "tags"; [first].concat(others).forEach(function (p) { var b = document.createElement("b"); b.textContent = p.name; b.hidden = true; tagBox.append(b); }); scene.append(tagBox);
-    film.names(function (at) { if (!tagBox) return; var w = innerWidth, h = innerHeight, used = []; [].forEach.call(tagBox.children, function (b, i) { var a = at[i], hide = !a || used.some(function (u) { return Math.abs(u[0] - a[0]) * w < 90 && Math.abs(u[1] - a[1]) * h < 26; }); b.hidden = hide; if (!hide) { used.push(a); b.style.transform = "translate(" + (a[0] * w).toFixed(1) + "px," + (a[1] * h).toFixed(1) + "px) translate(-50%,-100%)"; } }); });
+  var SUIT = { star: "\u2605", moon: "\u263e", planet: "\u25c9", rocket: "\u25b2" };
+  function flat() {
+    var g = G.game, me = g.me, pic = function (c) { return '<i class="fc ' + (c ? c[1] : "back") + '">' + (c ? c[0] + SUIT[c[1]] : "") + "</i>"; }, q = g.q, aim = g.aim && g.gun === G.me, dodge = g.stage === "dodge";
+    music(g.stage === "ask" ? "duel" : "");
+    app.innerHTML = '<div class="flat"><ul>' + g.seats.map(function (s) { var p = byId(s.id) || { name: "" }, cs = s.hand || Array(s.n).fill(null); return '<li class="' + (s.id === G.me ? "me" : "") + (g.hits.indexOf(s.id) > -1 ? " hit" : "") + (g.gun === s.id ? " gun" : "") + (s.alive ? "" : " gone") + '"><b>' + esc(p.name) + "</b><span>" + "\u25cf".repeat(s.lives) + "</span><p>" + cs.map(pic).join("") + "</p>" + (aim && s.id !== G.me && s.alive && g.hits.indexOf(s.id) < 0 ? '<button type="button" class="ib" data-who="' + esc(s.id) + '" title="Shoot" aria-label="Shoot">\u271b</button>' : s.fate ? "<em>" + (s.fate === "hit" ? "Hit" : "Dodged") + "</em>" : "") + "</li>"; }).join("") + "</ul>"
+      + (me && (me.offer || me.drop) ? '<div class="deal"><b>' + (me.drop ? "Throw one back" : "Take one") + "</b>" + (me.offer || g.seats.filter(function (s) { return s.id === G.me; })[0].hand).map(function (c, i) { return '<button type="button" data-k="' + i + '">' + pic(c) + "</button>"; }).join("") + (me.offer ? '<button type="button" class="ib" data-k="-1" title="Leave" aria-label="Leave">\u2715</button>' : "") + "</div>" : "")
+      + (q ? "<h3>" + (dodge ? "Dodge! " : "") + q.q + '</h3><div class="lh-an">' + q.opts.map(function (o, i) { return '<button type="button" data-f="' + i + '"' + (me && q.pick < 0 && q.a === undefined ? "" : " disabled") + ' class="' + (q.a === i ? "ok" : q.pick === i ? (q.a === undefined ? "mine" : "no") : "") + '"><s>' + LET[i] + "</s><span>" + o + "</span></button>"; }).join("") + "</div>" : "") + (g.stage === "won" ? "<h2>" + esc(LINES[G.line % LINES.length]) + "</h2>" : "") + "</div>"; typeset();
   }
-  function shotsFar(fire) { var at = others.map(function (p, i) { return p.gain && p.hpWas ? 0.62 + film.LAG[i] : 0; }).filter(Boolean); if (at.length) hit("far", at); }
-  function fallen() { var f = G.fell || [], r = G.fallen - f.length; return !f.length ? "" : (r > 0 ? f.join(", ") + " and " + r + " more" : f.length > 1 ? f.slice(0, -1).join(", ") + " and " + f[f.length - 1] : f[0]) + (G.fallen > 1 ? " are down" : " is down"); }
+  /* behind the first screens: the two of the duel, or everyone who joined, in their circle */
+  function street(a) { tagged(); if (G && G.phase === "lobby" && ring()) { stand("lobby"); film.lobby(a); } else film.idle(a); }
+  /* who stands in the circle. how: which health counts, before or after the shots */
+  function stand(how) { film.circle((how === "lobby" ? G.players : game()).map(function (p) { var hp = how === "lobby" ? G.full : p[how]; return { id: p.id, up: hp > 0, hurt: 1 - hp / G.full }; }), G.me).catch(function () { /* fewer of them then */ }); }
+  /* names above the heads, and what a hit cost */
+  var tagBox = null;
+  function tagged(on) {
+    if (tagBox) tagBox.remove(); tagBox = null; if (!film) return; film.names(null); if (!on) return; var by = {};
+    tagBox = document.createElement("div"); tagBox.className = "tags"; game().forEach(function (p) { var b = document.createElement("b"); b.innerHTML = "<span>" + esc(p.name) + "</span>"; b.hidden = true; by[p.id] = b; tagBox.append(b); }); tagBox.by = by; scene.append(tagBox);
+    film.names(function (at) {
+      if (!tagBox) return; var w = innerWidth, h = innerHeight, used = [];
+      Object.keys(by).sort(function (x, y) { return by[y].classList.contains("hit") - by[x].classList.contains("hit") || (at[x] ? at[x][2] : 9) - (at[y] ? at[y][2] : 9); }).forEach(function (id) { var a = at[id], b = by[id], hide = !a || used.some(function (u) { return Math.abs(u[0] - a[0]) * w < 84 && Math.abs(u[1] - a[1]) * h < 28; }); b.hidden = hide; if (!hide) { used.push(a); b.style.transform = "translate(" + (a[0] * w).toFixed(1) + "px," + (a[1] * h).toFixed(1) + "px) translate(-50%,-100%)"; } });
+    });
+  }
+  function tagHit(p) { var b = tagBox && tagBox.by[p.id]; if (!b || p.hp === p.hpWas || $("em", b)) return; b.classList.add("hit"); b.insertAdjacentHTML("beforeend", "<em>\u2212" + num(p.hpWas - p.hp) + "</em>"); }
   /* one scene for the whole game: it plays behind the question, and when the sheet of answers drops it carries on into the shot */
   var scene = $("#stage");
   function stage(on) { document.body.classList.toggle("on-scene", on); if (!on) document.body.classList.remove("acting", "cut"); }
-  function hurt() { var f = rival(); if (film) film.scars(1 - mine().hp / 100, f ? 1 - f.hp / 100 : 0); }
+  function hurt(k) { var f = rival(); if (film) film.scars(1 - lead()[k || "hp"] / G.full, f ? 1 - f[k || "hp"] / G.full : 0); }
   function open(now) { var h = innerHeight, s = $(".sheet"); if (!film) return; if (document.body.classList.contains("acting")) { var r = Math.min(1, innerWidth / h / (innerWidth > h ? 2.39 : document.body.classList.contains("cut") ? 1.34 : 1.2)); film.frame((1 - r) / 2, r, now); } else if (s) { var from = ($(".duel").getBoundingClientRect().top + scrollY) / h; film.frame(from, Math.min(1, ($(".gap").getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(root).getPropertyValue($(".shown") ? "--gap-s" : "--gap")) * h / 100) / h) - from, now); } }
   function face(chain) {
-    stage(true); if (calm) return; var go = function () { hurt(); crowd(); tagged(); open(!chain); film.face(scene, chain); };
-    if (film) go(); else loadFilm().then(function () { if (G && $(".sheet") && !document.body.classList.contains("acting")) { chain = false; go(); } }).catch(function () { /* the plain sunset stays */ });
+    stage(true); if (calm) return; var go = function () { tagged(); open(!chain); if (ring()) { stand("hp"); film.stand(scene, chain); } else { hurt(); film.face(scene, chain); } };
+    if (film) go(); else loadFilm().then(function () { if (G && $(".sheet") && !document.body.classList.contains("acting")) { chain = false; go(); } }).catch(function () { /* the plain dusk stays */ });
   }
   function acting(on) { document.body.classList.toggle("acting", on); if (!on) document.body.classList.remove("cut"); if (on) scrollTo(0, 0); open(); }
   addEventListener("resize", function () { if (document.body.classList.contains("on-scene")) open(); });
-  function movie(title) { document.body.classList.add("cut"); acting(true); fx.innerHTML = '<div class="movie fin' + (film ? "" : " plain") + '"><h2>' + esc(title) + "</h2></div>"; }
+  function movie(title, at) { document.body.classList.add("cut"); acting(true); fx.innerHTML = '<div class="movie fin' + (film ? "" : " plain") + '"><h2 style="animation-delay:' + (at || 0).toFixed(2) + 's">' + esc(title) + "</h2></div>"; }
+  function caption(t) { if (!t) return; fx.insertAdjacentHTML("beforeend", '<h2 class="call">' + esc(t) + "</h2>"); say(t); }
+  function names(list) { var f = list.slice(0, 3).map(function (p) { return p.name; }), r = list.length - f.length; return r ? f.join(", ") + " and " + r + " more" : f.length > 1 ? f.slice(0, -1).join(", ") + " and " + f[f.length - 1] : f[0]; }
+  function fell() { return G.players.filter(function (p) { return p.hpWas && !p.hp && p.id !== G.me; }); }
+  function sole() { return G.win.length === 1 ? byId(G.win[0]) : null; }
+  function quip(win, at) { after(at * 1000, function () { var h = $(".movie h2", fx); if (!h) return; h.remove(); $(".movie", fx).insertAdjacentHTML("beforeend", '<blockquote class="quip">\u201c' + esc(LINES[G.line % LINES.length]) + "\u201d<cite>" + esc(win.name) + "</cite></blockquote>"); say(win.name + ": " + LINES[G.line % LINES.length]); }); }
+  /* What a question came to, as the server says (round.kind), for two in the street */
   function shootout(done) {
-    var me = mine(), foe = rival(), took = G.shot === "took", f = film.TIMES[took ? "took" : "hit"], close = me.gain && foe.gain, down = many() ? fallen() : "";
-    crowd(true); tagged(foe); shotsFar();
-    if (close || down) { fx.innerHTML = '<h2 class="call">' + esc(down || (took ? foe.name + " was faster" : "You were faster")) + "</h2>"; say($(".call").textContent); }
-    hit("fire", { me: took, fire: f.fire, impact: f.impact }); after(f.fire * 1000, function () { flash("#ffe9c0"); }); after(f.impact * 1000, function () { shoot(); if (took) splatter(); });
-    film.shootout(scene, took ? "took" : "hit", done);
+    var k = G.round.kind, l = lead(), foe = rival(), took = k === "shot" && G.round.best.indexOf(l.id) < 0, name = k === "shot" ? (took ? "took" : "hit") : k, f = film.TIMES[name], both = took ? foe : l, close = k === "shot" && G.q.counts[G.q.a] > 1;
+    caption(k === "miss" ? "You both missed" : k === "even" ? "Dead even" : close ? (both.id === G.me ? "You were faster" : both.name + " was faster") : "");
+    if (k === "shot") hit("fire", { me: took, fire: f.fire, impact: f.impact }); else hit("volley", { shots: [f.fire, f.fire + 0.04], hits: [], whine: k === "miss" ? [f.impact - 0.2, f.impact] : [], clash: k === "even" ? f.impact : 0 });
+    after(f.fire * 1000, function () { flash("#ffe9c0"); }); after(f.impact * 1000, function () { shoot(); if (took && l.id === G.me) splatter(); });
+    film.shootout(scene, name, done);
   }
-  /* someone goes down. seen from behind me, or from behind the winner when I am only watching */
+  /* The same for a circle. o: kind, best, hurt; with win, that one puts the guns away at the end */
+  function volley(o, done) {
+    var p = film.plan(o), me = p.meHit(), win = o.win && byId(o.win), down = fell(), dead = o.hurt.some(function (h) { return h.fall && h.id === G.me; }), title = dead ? "You bit the dust" : o.kind === "miss" ? "Everyone missed" : o.kind === "even" ? "Dead even" : win ? (win.id === G.me ? "Last one standing" : win.name + " got everyone") : down.length ? names(down) + (down.length > 1 ? " are down" : " is down") : "";
+    if (win) movie(title, p.last - 0.4); else caption(title); tagged(true);
+    p.shots.forEach(function (x) { if (o.kind === "shot") after(x.land * 1000, function () { var q = byId(x.to.id); if (!q) return; drain(q); tagHit(q); if (q.id === G.me) splatter(); }); });
+    after(p.shots.length ? p.shots[0].t * 1000 : 0, function () { flash("#ffe9c0"); });
+    hit("volley", { shots: p.shots.map(function (x) { return x.t; }), hits: o.kind === "shot" ? p.shots.map(function (x) { return x.land; }) : [], me: me < 99 ? me : 0, falls: p.shots.filter(function (x) { return x.fall; }).map(function (x) { return x.land; }), whine: o.kind === "miss" ? [1, 1.3, 1.5] : [], clash: o.kind === "even" ? 0.96 : 0, show: win ? p.F : 0 });
+    if (win) { after((p.F - 0.05) * 1000, function () { tagged(); }); quip(win, p.F + 0.5); }
+    film.volley(scene, p, function () { fx.textContent = ""; done(); });
+  }
+  /* the last shot of a duel. seen from behind me, or from behind the winner when I am only watching */
   var filmed = -1;
   function finisher(win, lose, done) {
-    filmed = G.phase === "reveal" ? G.at : -1;
-    var lost = lose === mine(), title = lost ? "You bit the dust" : win === mine() ? "You got " + lose.name : win.name + " got " + lose.name, end = function () { fx.textContent = ""; done(); }; if (film) { film.scars(0, 0); if (G.phase === "reveal") crowd(true); else street(many() ? ranked().filter(function (p) { return p !== win && p !== lose; }).slice(0, 4) : [], function (p) { return p.hp ? "idle" : "dead"; }); tagged(); if (G.phase === "reveal") shotsFar(); } say(lose.name + " is down");
-    movie(title); var f = film && film.TIMES[lost ? "lost" : "won"];
-    if (!film) { $("h2", fx).style.animationDelay = "0s"; hit(lost ? "wrong" : "right"); return after(2200, end); }
-    hit("finish", { me: lost, fire: f.fire, impact: f.impact, knees: f.knees, thud: f.thud, spin: (lost ? f.sheath[1] : f.sheath[0]) - 0.42 });
-    after(f.fire * 1000, function () { flash("#ffe9c0"); }); after(f.impact * 1000, shoot); film.finish(scene, !lost, end);
+    var lost = lose === lead(), title = lose.id === G.me ? "You bit the dust" : win.id === G.me ? "You got " + lose.name : win.name + " got " + lose.name, end = function () { fx.textContent = ""; done(); }; if (film) film.scars(1 - lead().hpWas / G.full, 1 - rival().hpWas / G.full); tagged(); say(title);
+    var f = film && film.TIMES[lost ? "lost" : "won"]; movie(title, f && f.knees - 0.5);
+    if (!film) { quip(win, 1.2); hit(lost ? "wrong" : "right"); return after(4200, end); }
+    var sheath = lost ? f.sheath[1] : f.sheath[0]; hit("finish", { me: lost, fire: f.fire, impact: f.impact, knees: f.knees, thud: f.thud, blow: f.flourish + 2.42, spin: sheath - 0.75 }); quip(win, f.flourish + 0.5);
+    after(f.fire * 1000, function () { flash("#ffe9c0"); }); after(f.impact * 1000, function () { shoot(); if (lose.id === G.me) splatter(); }); film.finish(scene, !lost, end);
+  }
+  /* the end of the game in pictures: the winner takes everyone who still stands */
+  function finale(done) {
+    var win = sole(), rest = game().filter(function (p) { return p !== win && p.hp; }); if (!win || !rest.length) return done(); if (!film || !ring()) return finisher(win, rest[0], done);
+    stand("hp"); volley({ kind: "shot", best: [win.id], hurt: rest.map(function (p) { return { id: p.id, fall: true }; }), win: win.id }, done);
   }
   function quiet() { cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = []; root.style.setProperty("--heat", 0); root.classList.remove("hot"); fx.textContent = ""; tagged(); if (film) film.stop(); }
-  var money = function (n) { return "$" + n; };
   function flash(c) { if (calm) return; var i = document.createElement("i"); i.style.background = c; fx.append(i); setTimeout(function () { i.remove(); }, 700); }
   /* shot: blood across the edges of the screen, thinning out in the middle so the answer stays readable */
   function splatter() {
@@ -169,15 +228,15 @@
     var b = document.createElement("div"); b.className = "blood"; b.innerHTML = '<svg viewBox="0 0 ' + w + " " + h + '"><filter id="wet"><feTurbulence baseFrequency=".035" numOctaves="2"/><feDisplacementMap in="SourceGraphic" scale="' + (m * 0.03).toFixed(0) + '"/></filter><g filter="url(#wet)">' + s + "</g></svg>"; fx.append(b); setTimeout(function () { b.remove(); }, 3200);
   }
   function jolt() { app.classList.remove("jolt"); void app.offsetWidth; app.classList.add("jolt"); }
-  function countUp(el, from, to, ms) { if (calm || from === to) { el.textContent = money(to); return; } var t0 = performance.now(); (function f() { var x = Math.min(1, (performance.now() - t0) / ms); el.textContent = money(Math.round(from + (to - from) * (1 - Math.pow(1 - x, 3)))); if (x < 1 && el.isConnected) requestAnimationFrame(f); })(); }
+  function countUp(el, from, to, ms) { if (calm || from === to) { el.textContent = num(to); return; } var t0 = performance.now(); (function f() { var x = Math.min(1, (performance.now() - t0) / ms); el.textContent = num(from + (to - from) * (1 - Math.pow(1 - x, 3))); if (x < 1 && el.isConnected) requestAnimationFrame(f); })(); }
 
-  /* the scores before this question first; then points land and players slide past each other */
+  /* the health before this question first; then the damage lands and players slide past each other */
   function board(ol) {
-    var list = ranked().slice(0, 5), me = mine(), max = Math.max(1, ranked()[0].score); if (list.indexOf(me) < 0) list.push(me);
-    ol.innerHTML = list.slice().sort(function (a, b) { return b.was - a.was || a.name.localeCompare(b.name); }).map(function (p) { return '<li data-id="' + p.id + '" class="' + (p.id === G.me ? "me" : "") + (p.on ? "" : " off") + '" style="--w:' + p.was / max * 100 + '%"><span class="p">' + p.wasPlace + '</span><span class="n">' + esc(p.name) + '</span><span class="t"><i></i><u></u><span class="hp' + (p.hp <= 34 ? " low" : "") + '"><s style="--hp:' + p.hpWas + '%"></s></span></span><span class="s">' + money(p.was) + "</span></li>"; }).join("");
+    var all = ranked(), list = all.slice(0, 5), me = mine(); if (list.indexOf(me) < 0 && me.place) list.push(me);
+    ol.innerHTML = list.slice().sort(function (a, b) { return b.hpWas - a.hpWas || a.place - b.place; }).map(function (p) { return '<li data-id="' + p.id + '" class="' + (p.id === G.me ? "me" : "") + (p.on ? "" : " off") + (p.hpWas ? "" : " down") + '" style="--w:' + pct(p.hpWas) + '%"><span class="p"></span><span class="n">' + esc(p.name) + '</span><span class="t"><i></i><u></u></span><span class="s">' + num(p.hpWas) + "</span></li>"; }).join("");
     after(calm ? 0 : 900, function () {
       var rows = {}, y = {}; [].forEach.call(ol.children, function (li) { rows[li.dataset.id] = li; y[li.dataset.id] = li.offsetTop; });
-      list.forEach(function (p) { var li = rows[p.id]; ol.append(li); li.style.setProperty("--w", p.score / max * 100 + "%"); $(".p", li).textContent = p.place; $(".hp s", li).style.setProperty("--hp", p.hp + "%"); li.classList.toggle("down", !p.hp); $("u", li).textContent = p.gain ? "+" + money(p.gain) : ""; $(".t", li).classList.toggle("full", p.score / max > 0.9); countUp($(".s", li), p.was, p.score, 700); });
+      list.forEach(function (p) { var li = rows[p.id]; ol.append(li); li.style.setProperty("--w", pct(p.hp) + "%"); $(".p", li).textContent = p.place; li.classList.toggle("low", pct(p.hp) <= 25); li.classList.toggle("down", !p.hp); $("u", li).textContent = p.hp < p.hpWas ? "\u2212" + num(p.hpWas - p.hp) : ""; $(".t", li).classList.toggle("full", pct(p.hp) > 88); countUp($(".s", li), p.hpWas, p.hp, 700); });
       if (list.some(function (p) { return rows[p.id].offsetTop < y[p.id]; })) hit("pass");
       if (!calm) list.forEach(function (p) { var li = rows[p.id], d = y[p.id] - li.offsetTop; if (!d) return; li.style.zIndex = d > 0 ? 2 : 1; li.animate([{ transform: "translateY(" + d + "px)" }, { transform: "translateY(" + d + "px) scale(" + (d > 0 ? 1.04 : 0.97) + ")", offset: 0.2 }, { transform: "none" }], { duration: 750, easing: "cubic-bezier(.3,.9,.3,1)" }); });
     });
@@ -186,7 +245,8 @@
   function draw(was) {
     leaveBtn.hidden = false;
     if (was && was.phase !== G.phase) quiet();
-    root.dataset.phase = G.phase; if (G.phase !== "lobby") document.body.classList.remove("on-art");
+    root.dataset.phase = G.phase; root.dataset.look = ring() || hand() ? "moon" : "eclipse"; if (G.phase !== "play") away(G.phase === "lobby"); if (G.phase !== "lobby") document.body.classList.remove("on-art");
+    if (G.phase === "play") return table(was);
     if (G.phase !== "end") music(G.phase === "lobby" ? "theme" : G.phase === "ask" ? "duel" : "");
     if (G.phase === "lobby") lobby(was); else if (G.phase === "count") count(); else if (G.phase === "end") end(was); else question(was);
   }
@@ -194,20 +254,18 @@
     var hostName = (G.players.filter(function (p) { return p.host; })[0] || {}).name || "the host";
     if (sig !== "lobby") {
       sig = "lobby"; loadMath();
-      app.innerHTML = '<div class="split lob"><div class="art"><h1>Class battle</h1></div><div class="side"><div class="join"><div><b>' + G.code + "</b><small>" + esc(location.host) + '/battle</small></div><div class="qr"></div></div><p class="wait">' + esc(G.subjects.join(", ")) + " · " + G.n + " questions · " + G.secs + " s</p>" + (many() ? '<p class="wait num" id="num"></p>' : "") + '<ul class="who' + (many() ? " many" : "") + '"></ul><div class="act"></div></div></div>'; idle();
+      app.innerHTML = '<div class="split lob"><div class="art"><h1>Class battle</h1></div><div class="side"><div class="join"><div><b>' + G.code + "</b><small>" + esc(location.host) + '/battle</small></div><div class="qr"></div></div><p class="wait">' + esc(G.subjects.join(", ")) + " · " + G.n + (hand() ? " rounds" : " questions") + " · " + G.secs + " s</p>" + (many() ? '<p class="wait num" id="num"></p>' : "") + '<ul class="who' + (many() ? " many" : "") + '"></ul><div class="act"></div></div></div>'; idle();
       import("./viewers/qr.js").then(function (m) { var q = $(".qr"); if (q) q.innerHTML = m.svg(location.origin + "/battle?c=" + G.code); }).catch(function () { var q = $(".qr"); if (q) q.remove(); });
     }
     if (was && G.players.length > was.players.length) hit("join");
-    if (!was || was.players.length !== G.players.length) lobbyStreet();
-    var num = $("#num"); if (num) num.textContent = G.players.length + " of " + G.seats;
+    if (was && was.phase === "lobby" && was.players.length !== G.players.length) { if (hand()) { if (cards) cards.waiting($(".art"), G); } else if (film) street($(".art")); }
+    var here = $("#num"); if (here) here.textContent = G.players.length + " of " + G.seats;
     var ul = $(".who"), ids = {};
     G.players.forEach(function (p) { ids[p.id] = 1; var li = ul.querySelector('[data-id="' + p.id + '"]'); if (!li) { li = document.createElement("li"); li.dataset.id = p.id; li.innerHTML = "<b>" + esc(p.name) + "</b>"; ul.append(li); } li.className = (p.id === G.me ? "me" : "") + (p.on ? "" : " off"); });
     [].slice.call(ul.children).forEach(function (li) { if (!ids[li.dataset.id]) li.remove(); });
-    var a = G.players.length < 2 ? '<p class="wait">' + (many() ? "Waiting for players" : "Waiting for a rival") + "</p>" : G.host ? go("start", "Start") : '<p class="wait">Waiting for ' + esc(hostName) + "</p>";
+    var a = G.players.filter(function (p) { return p.on; }).length < G.need ? '<p class="wait">' + (many() ? "Waiting for players" : "Waiting for a rival") + "</p>" : G.host ? go("start", "Start") : '<p class="wait">Waiting for ' + esc(hostName) + "</p>";
     if ($(".act").dataset.v !== a) { $(".act").dataset.v = a; $(".act").innerHTML = a; }
   }
-  /* everyone who joined, standing in the street */
-  function lobbyStreet() { street(many() ? G.players.slice(2) : [], function () { return "idle"; }); }
   function count() {
     if (sig === "count") return; sig = "count";
     stage(false); app.innerHTML = '<div class="clash"></div>'; var box = $(".clash");
@@ -218,62 +276,63 @@
   }
   /* in a full class only the number of answers comes while they are thinking */
   function counted(t) { if (!G || G.phase !== "ask" || G.at !== t[0]) return; var more = t[1] > G.in; G.in = t[1]; G.of = t[2]; var c = $("#cnt"); if (c) c.textContent = G.in + " of " + G.of + " in"; if (more) hit("other"); }
+  function playing() { return mine().state === "in"; }
   function options() {
-    var q = G.q; return '<div class="opts" role="group" aria-label="Answers">' + q.opts.map(function (o, i) { return '<button type="button" class="opt' + (i === q.pick ? " on" : "") + '" style="--i:' + i + '" data-o="' + i + '"' + (G.phase === "reveal" || q.pick >= 0 ? " disabled" : "") + '><div class="in"><b>' + LET[i] + "</b><span>" + o + "</span><em></em></div></button>"; }).join("") + "</div>";
+    var q = G.q; return '<div class="opts" role="group" aria-label="Answers">' + q.opts.map(function (o, i) { return '<button type="button" class="opt' + (i === q.pick ? " on" : "") + '" style="--i:' + i + '" data-o="' + i + '"' + (G.phase === "reveal" || q.pick >= 0 || !playing() ? " disabled" : "") + '><div class="in"><b>' + LET[i] + "</b><span>" + o + "</span><em></em></div></button>"; }).join("") + "</div>";
   }
+  function who() { return game().map(function (p) { return p.id + p.on; }).join(); }
   function question(was) {
     var q = G.q, shown = G.phase === "reveal", key = G.phase + G.at + ":" + q.pick;
     var count = G.in + " of " + G.of + " in";
-    if (sig === key) { if (!shown) { if ($("#cnt").textContent !== count) { if (was && was.at === G.at && G.in > was.in) hit("other"); $("#cnt").textContent = count; } if (!$(".gs.r") && rival()) $(".duel").lastChild.outerHTML = fighter("r", rival(), "hpWas", "was"); } else paintHost(); return; }
+    if (sig === key) { if (!shown) { if ($("#cnt").textContent !== count) { if (was && was.at === G.at && G.in > was.in) hit("other"); $("#cnt").textContent = count; } if ($(".duel").dataset.who !== who()) { $(".duel").dataset.who = who(); $(".duel").lastChild.outerHTML = against("hpWas"); } } else paintHost(); return; }
     var before = sig, same = before.indexOf("ask" + G.at + ":") === 0; sig = key;
-    app.innerHTML = '<div class="ask' + (same ? " still" : "") + (q.pick >= 0 && !shown ? " picked" : "") + '"><div class="duel">' + fighter("l", mine(), "hpWas", "was") + '<div class="clock"><b></b></div>' + fighter("r", rival(), "hpWas", "was") + '</div><div class="gap"></div><div class="sheet"><div class="bar"><i></i></div><div class="meta"><span>' + (G.at + 1) + " of " + G.n + " · " + esc(q.src) + '</span><span id="cnt">' + (shown ? "" : count) + '</span></div><div class="q">' + (G.double ? '<b class="dbl">Final question ×2</b>' : "") + "<div>" + q.q + '</div></div><div id="after"></div>' + options() + "</div></div>";
+    app.innerHTML = '<div class="ask' + (same ? " still" : "") + (q.pick >= 0 && !shown ? " picked" : "") + (playing() || shown ? "" : " out") + '"><div class="duel' + (ring() ? " crowded" : "") + '" data-who="' + who() + '">' + fighter("l", lead(), "hpWas") + '<div class="clock"><b></b></div>' + against("hpWas") + '</div><div class="gap"></div><div class="sheet"><div class="bar"><i></i></div><div class="meta"><span>' + (G.at + 1) + " of " + G.n + " · " + esc(q.src) + '</span><span id="cnt">' + (shown ? "" : count) + '</span></div><div class="q">' + (playing() || shown ? "" : '<b class="dbl gone">' + (mine().state === "out" ? "You\u2019re out" : "Watching") + "</b>") + (G.times > 1 && playing() ? '<b class="dbl">\u00d7' + G.times + " damage</b>" : "") + "<div>" + q.q + '</div></div><div id="after"></div>' + options() + "</div></div>";
     typeset();
-    if (!shown) { if (!same) { drained = -1; acting(false); hit("slam"); scrollTo(0, 0); face(before !== "count" && film); } tick(); return; }
+    if (!shown) { if (!same) { drained = {}; acting(false); hit("slam"); scrollTo(0, 0); face(before !== "count" && film); } tick(); return; }
     $(".bar").style.visibility = "hidden";
     if (same && !calm) {
       var rv = rival(), next = function () {
-        fx.textContent = ""; var me = mine(), ko = me.hpWas && !me.hp, got = rv && rv.hpWas && !rv.hp;
-        if (rv && got && !ko) finisher(me, rv, reveal); else if (rv && ko && !got) finisher(rv, me, reveal); else if (film && rv && G.shot) shootout(function () { fx.textContent = ""; reveal(true); }); else reveal();
+        fx.textContent = ""; var back = function () { fx.textContent = ""; reveal(true); }, win = G.over ? sole() : null; if (win) filmed = G.at;
+        if (film && ring()) volley({ kind: G.round.kind, best: G.round.best, hurt: G.players.filter(function (p) { return p.hp < p.hpWas; }).map(function (p) { return { id: p.id, fall: !p.hp }; }), win: win && win.id }, back);
+        else if (win && rv) finisher(win, win === rv ? lead() : rv, back); else if (film && rv && G.round) shootout(back); else reveal();
       };
-      hit("drum"); if (film) { hurtWas(); crowd(); tagged(rv); acting(true); film.standoff(scene, next); } else after(900, next);
-    } else { drained = -1; reveal(); }
+      hit("drum"); if (film) { if (ring()) { stand("hpWas"); tagged(true); } else { hurt("hpWas"); tagged(); } acting(true); (ring() ? film.stare : film.standoff)(scene, next); } else after(900, next);
+    } else { drained = {}; reveal(); }
   }
-  function hurtWas() { var f = rival(); film.scars(1 - mine().hpWas / 100, f ? 1 - f.hpWas / 100 : 0); }
   function reveal(shot) {
-    var q = G.q, me = mine(), good = q.pick === q.a;
+    var q = G.q, me = mine(), good = q.pick === q.a, k = G.round ? G.round.kind : "", was = me.state !== "watch" && me.hpWas > 0, lost = me.hpWas - me.hp, top = G.round && G.round.best.indexOf(me.id) > -1;
     $(".ask").classList.add("shown");
     [].forEach.call(app.querySelectorAll(".opt"), function (b, i) { b.classList.remove("on"); if (i === q.a) b.classList.add("ok"); else if (i === q.pick) b.classList.add("bad"); $("em", b).textContent = q.counts[i] || ""; });
-    shot = shot === true; shoot(); hit(good ? "right" : "wrong", shot || filmed === G.at); if (!good && !shot) splatter(); if (!shot) jolt(); acting(false); face(shot);
-    var word = good ? "+" + money(me.gain) : q.pick >= 0 ? "Missed" : "Too slow"; say(good ? "Right, " + me.gain + " points" : word);
-    $("#after").innerHTML = '<div class="said' + (good ? "" : " no") + '"><b>' + word + (me.streak > 1 ? "<i>" + me.streak + " in a row</i>" : "") + (many() ? '<i class="pl">' + nth(me.place) + "</i>" : "") + '</b><span id="host"></span></div><ol class="board"></ol><p class="why">' + (q.why ? q.why + " " : "") + (q.href ? '<a href="' + esc(q.href) + '" target="_blank" rel="noopener">Open lesson</a>' : "") + "</p>";
+    shot = shot === true; shoot(); if (was) hit(good ? "right" : "wrong", shot); if (was && lost && !shot) splatter(); if (!shot) jolt(); acting(false); face(shot);
+    var word = !was ? (me.state === "watch" ? "Watching" : "You\u2019re out") : k === "miss" ? (game().filter(function (p) { return p.hpWas; }).length > 2 ? "Everyone missed" : "Both missed") : !me.hp ? "You\u2019re out" : k === "even" ? "Dead even" : top ? "Bullseye" : good ? "Grazed" : q.pick >= 0 ? "Missed" : "Too slow"; say(word + (lost ? ", minus " + lost : ""));
+    $("#after").innerHTML = '<div class="said' + (good && was ? "" : " no") + (word.length > 9 ? " long" : "") + '"><b>' + word + (lost ? '<i class="cost">\u2212' + num(lost) + "</i>" : "") + (me.streak > 1 ? "<i>" + me.streak + " in a row</i>" : "") + (many() && me.place ? '<i class="pl">' + nth(me.place) + "</i>" : "") + '</b><span id="host"></span></div><ol class="board"></ol><p class="why">' + (q.why ? q.why + " " : "") + (q.href ? '<a href="' + esc(q.href) + '" target="_blank" rel="noopener">Open lesson</a>' : "") + "</p>";
     paintHost(); typeset(); board($(".board")); scrollTo(0, 0);
   }
   function nth(n) { var t = n % 100; return n + (t > 10 && t < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"); }
-  function paintHost() { var h = $("#host"), t = G.at === G.n - 1 ? "Results" : "Next question"; if (h && !!h.firstChild !== G.host) h.innerHTML = G.host ? '<button type="button" class="go next" data-do="next" title="' + t + '" aria-label="' + t + '">' + ARROW + "</button>" : ""; }
+  function paintHost() { var h = $("#host"), t = G.over || G.at === G.n - 1 ? "Results" : "Next question"; if (h && !!h.firstChild !== G.host) h.innerHTML = G.host ? '<button type="button" class="go next" data-do="next" title="' + t + '" aria-label="' + t + '">' + ARROW + "</button>" : ""; }
   function end(was) {
-    var again = G.host && G.players.length > 1 ? go("start", "Play again") : "";
+    var again = G.host && G.players.filter(function (p) { return p.on; }).length >= G.need ? go("start", "Play again") : "";
     if (sig === "end") { if ($(".act").innerHTML !== again && $(".act").dataset.on) $(".act").innerHTML = again; return; }
     sig = "end";
-    var list = ranked(), top = list.filter(function (p) { return placeOf(p) === 1; }), me = mine(), live = was && was.phase === "reveal" && !calm;
-    var title = !list[0].score ? "No points" : top.indexOf(me) > -1 ? (top.length > 1 ? "You tied" : "You win") : top.map(function (p) { return p.name; }).join(" and ") + (top.length > 1 ? " win" : " wins");
-    app.innerHTML = '<div class="end"><h2></h2><ol class="board"></ol><div class="act"></div><div class="podium">' + [1, 0, 2].map(function (i) { var p = list[i]; return p ? '<div class="p' + (i + 1) + '"><section><small>' + placeOf(p) + "</small><strong>" + esc(p.name) + "</strong><b>" + money(p.score) + "</b></section></div>" : ""; }).join("") + "</div></div>";
+    var list = ranked(), win = sole(), live = was && (was.phase === "reveal" || was.phase === "play") && !calm, score = function (p) { return hand() ? "\u25cf".repeat(p.hp) + "\u25cb".repeat(G.full - p.hp) : num(p.hp); };
+    var title = win ? (win.id === G.me ? "You win" : win.name + " wins") : G.win.indexOf(G.me) > -1 ? "You tied" : names(G.win.map(byId)) + " tied";
+    app.innerHTML = '<div class="end"><h2></h2><ol class="board"></ol><div class="act"></div><div class="podium">' + [1, 0, 2].map(function (i) { var p = list[i]; return p ? '<div class="p' + (i + 1) + '"><section><small>' + p.place + "</small><strong>" + esc(p.name) + "</strong><b>" + score(p) + "</b></section></div>" : ""; }).join("") + "</div></div>";
     scrollTo(0, 0);
-    var foe = list[1] && list[0].score > list[1].score ? (list[0] === me ? list[1] : list.indexOf(me) === 1 ? me : list[1]) : null;
-    if (live && foe && filmed !== was.at) { app.firstChild.style.visibility = "hidden"; return finisher(list[0], foe, podium); }
+    if (live && win && !hand() && filmed !== was.at) { app.firstChild.style.visibility = "hidden"; return finale(podium); }
     podium();
     function podium() {
     app.firstChild.style.visibility = ""; stage(false); if (film) film.stop(); music("win");
     var t = 300;
     [3, 2, 1].forEach(function (n) { if (!list[n - 1]) return; after(live ? t : 0, function () { $(".podium .p" + n).classList.add("up"); if (live) { hit("step", n); jolt(); } }); t += n === 2 ? 1500 : 1000; });
     after(live ? t - 550 : 0, function () {
-      $(".end h2").textContent = title; say(title); if (live) hit("win"); if (list[0].score && !calm) confetti();
-      $(".board").innerHTML = list.slice(3).map(function (p) { return '<li class="' + (p.id === G.me ? "me" : "") + '" style="--w:' + p.score / Math.max(1, list[0].score) * 100 + '%"><span class="p">' + placeOf(p) + '</span><span class="n">' + esc(p.name) + '</span><span class="t"><i></i></span><span class="s">' + money(p.score) + "</span></li>"; }).join("");
-      $(".act").dataset.on = 1; $(".act").innerHTML = G.host && G.players.length > 1 ? go("start", "Play again") : "";
+      $(".end h2").textContent = title; say(title); if (live) hit("win"); if (win && !calm) confetti();
+      $(".board").innerHTML = list.slice(3).map(function (p) { return '<li class="' + (p.id === G.me ? "me" : "") + '" style="--w:' + pct(p.hp) + '%"><span class="p">' + p.place + '</span><span class="n">' + esc(p.name) + '</span><span class="t"><i></i></span><span class="s">' + score(p) + "</span></li>"; }).join("");
+      $(".act").dataset.on = 1; $(".act").innerHTML = G.host && G.players.filter(function (p) { return p.on; }).length >= G.need ? go("start", "Play again") : "";
     });
     }
   }
   function confetti() {
-    var c = document.createElement("canvas"), x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, bits = [], look = getComputedStyle(root), cols = ["--fill", "--hi", "--ink", "--ok", "--muted"].map(function (n) { return look.getPropertyValue(n).trim() || look.getPropertyValue("--ink").trim(); }), t0 = performance.now(), last = t0; fx.append(c);
+    var c = document.createElement("canvas"), x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, bits = [], look = getComputedStyle(root), cols = ["--fill", "--hi", "--ink", "--bad", "--link"].map(function (n) { return look.getPropertyValue(n).trim() || look.getPropertyValue("--ink").trim(); }), t0 = performance.now(), last = t0; fx.append(c);
     for (var i = 0; i < 190; i++) { var side = i % 2; bits.push({ x: side ? w : 0, y: h * 0.8, vx: (side ? -1 : 1) * (0.15 + Math.random() * 0.85) * w * 0.9, vy: -(0.5 + Math.random() * 0.8) * h * 1.25, r: Math.random() * 6, s: 6 + Math.random() * 8, c: cols[i % 5] }); }
     (function f(now) { if (!c.isConnected) return; var d = Math.min(0.04, (now - last) / 1000); last = now; x.clearRect(0, 0, w, h);
       bits.forEach(function (b) { b.vy += h * 1.1 * d; b.vx *= 1 - 0.9 * d; b.vy = Math.min(b.vy, h * 0.42); b.x += b.vx * d; b.y += b.vy * d; b.r += 5 * d; x.save(); x.translate(b.x, b.y); x.rotate(b.r); x.scale(1, Math.cos(b.r * 1.7)); x.fillStyle = b.c; x.fillRect(-b.s / 2, -b.s / 3, b.s, b.s / 1.5); x.restore(); });
@@ -290,7 +349,7 @@
       if (left) raf = requestAnimationFrame(step);
     })();
   }
-  function choose(i) { if (!G || G.phase !== "ask" || G.q.pick >= 0 || i >= G.q.opts.length) return; G.q.pick = i; act("answer", { at: G.at, pick: i }); hit("lock"); if (navigator.vibrate) navigator.vibrate(30); question(); }
+  function choose(i) { if (!G || G.phase !== "ask" || !playing() || G.q.pick >= 0 || i >= G.q.opts.length) return; G.q.pick = i; act("answer", { at: G.at, pick: i }); hit("lock"); if (navigator.vibrate) navigator.vibrate(30); question(); }
 
   var mj = null;
   function loadMath() {
@@ -300,14 +359,17 @@
     });
     return mj;
   }
-  function typeset() {
-    if (!/\\\(|\\\[/.test(app.innerHTML)) return;
-    loadMath().then(function () { return MathJax.typesetPromise([app]); }).catch(function () { /* the formula stays as text */ });
+  function typeset(el) {
+    el = el || app; if (!/\\\(|\\\[/.test(el.innerHTML)) return;
+    loadMath().then(function () { return MathJax.typesetPromise([el]); }).catch(function () { /* the formula stays as text */ });
   }
 
   app.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return; var d = b.dataset;
     if (d.o) return choose(+d.o);
+    if (d.f) { act("answer", { at: G.game.sid, pick: +d.f }); G.game.q.pick = +d.f; return flat(); }
+    if (d.k) return act("choose", { at: G.game.sid, pick: +d.k });
+    if (d.who) return act("target", { at: G.game.sid, who: d.who });
     if (d.m) { opts.mode = d.m; return home(); }
     if (d.s) { var L = lesson(d.s); setPick(L, chosen(L).length ? [] : L.chapters.map(function (c) { return c.id; })); return home(); }
     if (d.x) { openL = openL === d.x ? "" : d.x; return home(); }
@@ -315,9 +377,11 @@
     if (d.g) { var L3 = found().filter(function (l) { return l.project.id === d.g; }), full = L3.every(function (l) { return chosen(l).length === l.chapters.length; }); L3.forEach(function (l) { setPick(l, full ? [] : l.chapters.map(function (c) { return c.id; })); }); return home(); }
     if (d.n) { opts.n = +d.n; return home(); }
     if (d.t) { opts.secs = +d.t; return home(); }
+    if (d.r) { opts.rounds = +d.r; return home(); }
+    if (d.p) { opts.pace = +d.p; return home(); }
     if (d.tab) { tab = d.tab; err = ""; return home(); }
     if (d.do === "join") return join();
-    if (d.do === "create") { if (!needName()) enter({ do: "create", mode: opts.mode, lessons: info.lessons.filter(function (l) { return opts.pick[l.id]; }).map(function (l) { return { id: l.id, ch: chosen(l).map(function (c) { return c.id; }) }; }), n: opts.n, secs: opts.secs, name: opts.name }); return; }
+    if (d.do === "create") { if (!needName()) enter({ do: "create", mode: opts.mode, lessons: info.lessons.filter(function (l) { return opts.pick[l.id]; }).map(function (l) { return { id: l.id, ch: chosen(l).map(function (c) { return c.id; }) }; }), n: opts.mode === "cards" ? opts.rounds : opts.n, secs: opts.mode === "cards" ? opts.pace : opts.secs, name: opts.name }); return; }
     if (d.do === "start") return act("start");
     if (d.do === "next") return act("next", { at: G.at });
   });

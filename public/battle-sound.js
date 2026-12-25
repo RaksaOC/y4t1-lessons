@@ -37,16 +37,22 @@
       hiss(c, d, t + f.knees, 0.22, 0.6, 500, 120); thump(c, d, t + f.knees, 1); spur(c, d, t + f.knees, 0.4); pluck(c, d, t + f.knees, 82.4, 2, 0.6); [0.4, 0.56, 1.02, 1.18].forEach(function (x) { thump(c, d, t + f.knees + x, 0.5); });
       tremble(c, d, t + f.knees + 0.45, [[329.6, 0.5], [349.2, f.thud - f.knees - 0.95]], 0.1, 0.32);
       hiss(c, d, t + f.thud, 0.5, 0.9, 500, 90); thump(c, d, t + f.thud, 1.6); toll(c, d, t + f.thud + 0.05, 110, 4, 0.5);
-      for (var i = 0; i < 5; i++) click(c, d, t + f.spin + i * 0.075, 0.25 + i * 0.05); hiss(c, d, t + f.spin + 0.4, 0.12, 0.3, 1100, 500); [0.95, 1.4].forEach(function (x) { spur(c, d, t + f.spin + x, 0.3); });
-      [[0, 220, 0.4], [0.25, 261.6, 0.4], [0.5, 329.6, 1.3], [1.4, 293.7, 0.3], [1.65, 220, 1.4]].forEach(function (n) { sing(c, d, t + f.thud + 1 + n[0], n[1], n[2] + 0.4, 0.42); }); strum(c, d, t + f.thud + 2.65, AM, 2.4, 0.5, 0.035);
+      flourish(c, d, t, f.blow || 7.6, f.spin);
+      tune(c, d, t + f.thud + 1);
     },
     /* the shootout after a question */
     fire: function (c, d, t, f) {
       hiss(c, d, t + 0.05, 0.14, 0.35, 600, 1300); click(c, d, t + f.fire - 0.2, 0.9); shot(c, d, t + f.fire); shot(c, d, t + f.fire + 0.02); hiss(c, d, t + f.fire + 0.04, 0.16, 0.25, 2600, 700);
       struck(c, d, t + f.impact, f.me ? 1 : 0.75, f.me); strum(c, d, t + f.impact, f.me ? [82.4, 123.5, 164.8, 207.7, 246.9] : AM, 1.8, 0.46, 0.012); spur(c, d, t + f.impact + 0.45, 0.3); spur(c, d, t + f.impact + 0.95, 0.2);
     },
-    /* the others in the street, further off */
-    far: function (c, d, t, at) { var g = c.createGain(); g.gain.value = 0.3; g.connect(d); at.forEach(function (x) { shot(c, g, t + x); }); },
+    /* Many shots. A whole class firing would be a wall of noise, so only some of them are heard, softer the more there are.
+       hits and falls: when they land and drop; me: when I am hit; whine: shots flying off; clash: two that meet; show: the winner's flourish */
+    volley: function (c, d, t, f) {
+      var few = function (l, n) { return l.length <= n ? l : l.filter(function (x, i) { return Math.floor(i * n / l.length) !== Math.floor((i - 1) * n / l.length); }); }, S2 = few(f.shots.slice().sort(function (a, b) { return a - b; }), 14), g = c.createGain(); g.gain.value = S2.length > 3 ? 0.55 : 0.9; g.connect(d);
+      click(c, d, t + 0.35, 0.8); click(c, d, t + 0.47, 0.9); S2.forEach(function (x) { shot(c, g, t + x); }); few(f.hits, 9).forEach(function (x) { if (x !== f.me) struck(c, g, t + x, 0.55); }); if (f.me) struck(c, d, t + f.me, 1, true);
+      if (f.hits.length) strum(c, d, t + f.hits[0], f.me ? [82.4, 123.5, 164.8, 207.7, 246.9] : AM, 1.8, 0.46, 0.012); f.whine.forEach(function (x) { whine(c, d, t + x); }); if (f.clash) { toll(c, d, t + f.clash, 440, 2.4, 0.5); whine(c, d, t + f.clash + 0.05); thump(c, d, t + f.clash, 1); }
+      few(f.falls || [], 5).forEach(function (x) { thump(c, d, t + x + 1.42, 0.7); hiss(c, d, t + x + 2.2, 0.4, 0.6, 500, 90); thump(c, d, t + x + 2.2, 1.1); }); if (f.show) { flourish(c, d, t + f.show, 2.42, 3.5); tune(c, d, t + f.show + 0.5); }
+    },
     bang: function (c, d, t) { shot(c, d, t); shot(c, d, t + 0.02); },
     right: function (c, d, t, quiet) { if (!quiet) { shot(c, d, t); struck(c, d, t + 0.16, 0.4); } [220, 329.6, 440, 554.4].forEach(function (f, i) { pluck(c, d, t + 0.3 + i * 0.08, f, 1.4, 0.3); }); },
     wrong: function (c, d, t, quiet) { if (!quiet) { shot(c, d, t); struck(c, d, t + 0.1, 0.95, true); } [110, 103.8, 82.4].forEach(function (f, i) { sing(c, d, t + 0.6 + i * 0.22, f, 1.2, 0.4); }); },
@@ -55,6 +61,11 @@
     win: function (c, d, t) { shot(c, d, t); shot(c, d, t + 0.22); strum(c, d, t + 0.5, [82.4, 110, 164.8, 220, 277.2, 329.6], 3, 0.5, 0.03); }
   };
   var AM = [82.4, 110, 164.8, 220, 261.6, 329.6];
+  /* blowing the smoke off, the guns spinning on a finger and dropping home */
+  function flourish(c, d, t, blow, spin) { hiss(c, d, t + blow, 0.55, 0.3, 1500, 520); hiss(c, d, t + blow + 0.05, 0.4, 0.14, 4200, 1800); for (var i = 0; i < 9; i++) click(c, d, t + spin + i * 0.078, 0.2 + i * 0.03); hiss(c, d, t + spin + 0.75, 0.12, 0.3, 1100, 500); [1.2, 1.65].forEach(function (x) { spur(c, d, t + spin + x, 0.3); }); }
+  function tune(c, d, t) { [[0, 220, 0.4], [0.25, 261.6, 0.4], [0.5, 329.6, 1.3], [1.4, 293.7, 0.3], [1.65, 220, 1.4]].forEach(function (n) { sing(c, d, t + n[0], n[1], n[2] + 0.4, 0.42); }); strum(c, d, t + 1.65, AM, 2.4, 0.5, 0.035); }
+  /* a shot that hit nothing, singing off into the distance */
+  function whine(c, d, t) { tone(c, d, t, 2600, 0.5, 0.09, "sine", 620); tone(c, d, t + 0.01, 3900, 0.34, 0.04, "triangle", 900); }
   function thump(c, d, t, v) { tone(c, d, t, 78, 0.26, v, "sine", 40); hiss(c, d, t, 0.06, v * 0.35, 260, 110); }
   function click(c, d, t, v) { hiss(c, d, t, 0.018, v, 4200, 2600); hiss(c, d, t + 0.012, 0.05, v * 0.45, 2300, 1100); }
   function spur(c, d, t, v) { [4180, 5630, 7240, 9100].forEach(function (f, i) { tone(c, d, t + i * 0.011, f, 0.13 + i * 0.03, v * 0.055 / (1 + i * 0.4)); tone(c, d, t + 0.085 + i * 0.009, f * 1.03, 0.1, v * 0.035 / (1 + i * 0.4)); }); hiss(c, d, t, 0.05, v * 0.12, 7000, 5000); }
@@ -75,7 +86,8 @@
       for (var x = 0.7, k = 0; x < len - 0.3; x += 0.85, k++) { var u = Math.sin(k * 2.1 + i * 1.7); f.frequency.linearRampToValueAtTime(w[0] * (1 + 0.32 * u), t + x); g.gain.linearRampToValueAtTime(v * w[2] * (0.75 + 0.45 * u), t + x); }
       g.gain.linearRampToValueAtTime(0.0001, t + len); s.connect(f).connect(g).connect(d); s.start(t); s.stop(t + len + 0.05); });
   }
-  function shot(c, d, t) { hiss(c, d, t, 0.13, 1.5, 2400, 380); hiss(c, d, t + 0.02, 0.9, 0.42, 1000, 140); [[0.34, 0.22], [0.71, 0.13], [1.16, 0.07]].forEach(function (e) { hiss(c, d, t + e[0], 0.5, e[1], 700, 130); }); tone(c, d, t, 170, 0.32, 1, "sine", 34); }
+  /* half revolver, half ray gun */
+  function shot(c, d, t) { tone(c, d, t, 2100, 0.2, 0.16, "sawtooth", 150); tone(c, d, t, 1300, 0.26, 0.2, "sine", 90); hiss(c, d, t, 0.13, 1.5, 2400, 380); hiss(c, d, t + 0.02, 0.9, 0.42, 1000, 140); [[0.34, 0.22], [0.71, 0.13], [1.16, 0.07]].forEach(function (e) { hiss(c, d, t + e[0], 0.5, e[1], 700, 130); }); tone(c, d, t, 170, 0.32, 1, "sine", 34); }
   /* The recordings, one per note or close to it. Each is cut to the instant the string is struck, so notes land on time. */
   var guitar = [];
   var ready = fetch("battle-guitar.bin").then(function (r) { if (!r.ok) throw new Error("no guitar"); return r.arrayBuffer(); }).then(function (b) {
@@ -154,13 +166,17 @@
   function apply() { if (vol) vol.setTargetAtTime(mute ? 0 : level, ctx.currentTime, 0.02); try { localStorage.setItem(KEY, mute ? "1" : "0"); localStorage.setItem(LEVEL, String(level)); } catch (e) { /* storage blocked */ } }
   window.BattleSound = {
     ready: ready, BAR: 4 * BEAT, bar: bar, room: room,
-    music: function (m) {
+    /* pace: how much faster than usual, for the rounds of Last Hand */
+    music: function (m, pace) {
+      BEAT = 0.5 / (pace || 1);
       if (m === mode) return; mode = m; at = count = 0;
       if (ctx) { if (band) { band.gain.setTargetAtTime(0, ctx.currentTime, 0.08); } band = ctx.createGain(); band.gain.value = 0.5; band.connect(out); }
     },
     render: function (c, d, name, t, arg) { S[name](c, d, t, arg); },
     wake: function () { try { if (!ctx) { ctx = new AudioContext(); var k = ctx.createDynamicsCompressor(); var g = ctx.createGain(); vol = g.gain; vol.value = mute ? 0 : level; g.connect(k).connect(ctx.destination); out = room(ctx, g); band = ctx.createGain(); band.gain.value = 0.5; band.connect(out); } if (ctx.state === "suspended") ctx.resume(); } catch (e) { ctx = null; } },
     hit: function (name, arg) { if (ctx && !mute && ctx.state === "running" && !document.hidden) S[name](ctx, out, ctx.currentTime + 0.01, arg); },
+    /* where cards.js plays its own sounds, or nothing while the sound is off */
+    line: function () { return ctx && !mute && ctx.state === "running" && !document.hidden ? { c: ctx, to: out } : null; },
     muted: function () { return mute; },
     toggle: function () { mute = !mute; apply(); return mute; },
     level: function (v) { if (v !== undefined) { mute = !v; if (v) level = v; apply(); } return level; }
