@@ -288,10 +288,12 @@
   }
   /* in a full class only the number of answers comes while they are thinking */
   function counted(t) { if (!G || G.phase !== "ask" || G.at !== t[0]) return; var more = t[1] > G.in; G.in = t[1]; G.of = t[2]; var c = $("#cnt"); if (c) c.textContent = G.in + " of " + G.of + " in"; if (more) hit("other"); }
+  var shotAt = null; /* where on the poster the last click was */
   function playing() { return mine().state === "in"; }
   function options() {
-    var q = G.q; return '<div class="opts" role="group" aria-label="Answers">' + q.opts.map(function (o, i) { return '<button type="button" class="opt' + (i === q.pick ? " on" : "") + '" style="--i:' + i + '" data-o="' + i + '"' + (G.phase === "reveal" || q.pick >= 0 || !playing() ? " disabled" : "") + '><div class="in"><b>' + LET[i] + "</b><span>" + o + "</span><em></em></div></button>"; }).join("") + "</div>";
+    var q = G.q; return '<div class="opts ' + Outlaws.size(q.opts) + '" style="--n:' + q.opts.length + '" role="group" aria-label="Answers">' + q.opts.map(function (o, i) { return '<button type="button" class="opt' + (i === q.pick ? " on" : "") + '" style="' + Outlaws.vars(i) + '" data-o="' + i + '"' + (G.phase === "reveal" || q.pick >= 0 || !playing() ? " disabled" : "") + '><div class="in"><b>' + LET[i] + "</b>" + Outlaws.mug(i) + "<span>" + o + "</span><em></em></div></button>"; }).join("") + "</div>";
   }
+  function pierce(fresh) { var b = G.q.pick >= 0 && $('[data-o="' + G.q.pick + '"]'); if (!b) return; var small = G.phase === "reveal", at = shotAt && shotAt.at === G.at ? shotAt : { x: 50, y: 45 }, h = Outlaws.hole(small ? $(".ol-mug", b) : b, small ? 50 : at.x, small ? 48 : at.y); if (fresh) { h.classList.add("new"); Outlaws.flash(); } }
   function who() { return game().map(function (p) { return p.id + p.on; }).join(); }
   function question(was) {
     var q = G.q, shown = G.phase === "reveal", key = G.phase + G.at + ":" + q.pick;
@@ -299,7 +301,7 @@
     if (sig === key) { if (!shown) { if ($("#cnt").textContent !== count) { if (was && was.at === G.at && G.in > was.in) hit("other"); $("#cnt").textContent = count; } if ($(".duel").dataset.who !== who()) { $(".duel").dataset.who = who(); $(".duel").lastChild.outerHTML = against("hpWas"); } } else paintHost(); return; }
     var before = sig, same = before.indexOf("ask" + G.at + ":") === 0; sig = key;
     app.innerHTML = '<div class="ask' + (same ? " still" : "") + (q.pick >= 0 && !shown ? " picked" : "") + (playing() || shown ? "" : " out") + '"><div class="duel' + (ring() ? " crowded" : "") + '" data-who="' + who() + '">' + fighter("l", lead(), "hpWas") + '<div class="clock"><b></b></div>' + against("hpWas") + '</div><div class="gap"></div><div class="sheet"><div class="bar"><i></i></div><div class="meta"><span>' + (G.at + 1) + " of " + G.n + " · " + esc(q.src) + '</span><span id="cnt">' + (shown ? "" : count) + '</span></div><div class="q">' + (playing() || shown ? "" : '<b class="dbl gone">' + (mine().state === "out" ? "You\u2019re out" : "Watching") + "</b>") + (G.times > 1 && playing() ? '<b class="dbl">\u00d7' + G.times + " damage</b>" : "") + "<div>" + q.q + '</div></div><div id="after"></div>' + options() + "</div></div>";
-    typeset();
+    pierce(same && !shown); typeset(); if (!shown && document.documentElement.scrollHeight > innerHeight) $(".ask").classList.add("tight");
     if (!shown) { if (!same) { drained = {}; acting(false); hit("slam"); scrollTo(0, 0); face(before !== "count" && film); } tick(); return; }
     $(".bar").style.visibility = "hidden";
     if (same && !calm) {
@@ -314,7 +316,7 @@
   function reveal(shot) {
     var q = G.q, me = mine(), good = q.pick === q.a, k = G.round ? G.round.kind : "", was = me.state !== "watch" && me.hpWas > 0, lost = me.hpWas - me.hp, top = G.round && G.round.best.indexOf(me.id) > -1;
     $(".ask").classList.add("shown");
-    [].forEach.call(app.querySelectorAll(".opt"), function (b, i) { b.classList.remove("on"); if (i === q.a) b.classList.add("ok"); else if (i === q.pick) b.classList.add("bad"); $("em", b).textContent = q.counts[i] || ""; });
+    [].forEach.call(app.querySelectorAll(".opt"), function (b, i) { b.classList.remove("on"); if (i === q.a) { b.classList.add("ok"); Outlaws.star($(".in", b)); } else if (i === q.pick) b.classList.add("bad"); $("em", b).textContent = q.counts[i] || ""; });
     shot = shot === true; shoot(); if (was) hit(good ? "right" : "wrong", shot); if (was && lost && !shot) splatter(); if (!shot) jolt(); acting(false); face(shot);
     var word = !was ? (me.state === "watch" ? "Watching" : "You\u2019re out") : k === "miss" ? (game().filter(function (p) { return p.hpWas; }).length > 2 ? "Everyone missed" : "Both missed") : !me.hp ? "You\u2019re out" : k === "even" ? "Dead even" : top ? "Bullseye" : good ? "Grazed" : q.pick >= 0 ? "Missed" : "Too slow"; say(word + (lost ? ", minus " + lost : ""));
     $("#after").innerHTML = '<div class="said' + (good && was ? "" : " no") + (word.length > 9 ? " long" : "") + '"><b>' + word + (lost ? '<i class="cost">\u2212' + num(lost) + "</i>" : "") + (me.streak > 1 ? "<i>" + me.streak + " in a row</i>" : "") + (many() && me.place ? '<i class="pl">' + nth(me.place) + "</i>" : "") + '</b><span id="host"></span></div><ol class="board"></ol><p class="why">' + (q.why ? q.why + " " : "") + (q.href ? '<a href="' + esc(q.href) + '" target="_blank" rel="noopener">Open lesson</a>' : "") + "</p>";
@@ -361,7 +363,7 @@
       if (left) raf = requestAnimationFrame(step);
     })();
   }
-  function choose(i) { if (!G || G.phase !== "ask" || !playing() || G.q.pick >= 0 || i >= G.q.opts.length) return; G.q.pick = i; act("answer", { at: G.at, pick: i }); hit("lock"); if (navigator.vibrate) navigator.vibrate(30); question(); }
+  function choose(i) { if (!G || G.phase !== "ask" || !playing() || G.q.pick >= 0 || i >= G.q.opts.length) return; G.q.pick = i; act("answer", { at: G.at, pick: i }); hit("bang"); if (navigator.vibrate) navigator.vibrate(30); question(); }
 
   var mj = null;
   function loadMath() {
@@ -378,7 +380,7 @@
 
   app.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return; var d = b.dataset;
-    if (d.o) return choose(+d.o);
+    if (d.o) { var r = b.getBoundingClientRect(); shotAt = e.clientX ? { at: G.at, x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100 } : null; return choose(+d.o); }
     if (d.f) { act("answer", { at: G.game.sid, pick: +d.f }); G.game.q.pick = +d.f; return flat(); }
     if (d.k) return act("choose", { at: G.game.sid, pick: +d.k });
     if (d.who) return act("target", { at: G.game.sid, who: d.who });
