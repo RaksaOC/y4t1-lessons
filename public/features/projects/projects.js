@@ -226,7 +226,7 @@
     hits.classList.toggle("wings", !!W.length);     var was = {}, from = {}; [].forEach.call(hits.children, function (a) { was[a.dataset.key] = a; }); pick = Math.min(pick, out.length - 1);
     var els = out.map(function (x, i) {
       var k = x.key || x.href, a = was[k]; if (!a) {
-        a = el("a", "ht" + (x.key ? " " + x.key : "")); a.dataset.key = k; a.tabIndex = -1; a.draggable = false; a.setAttribute("role", "option"); var s = el("span"), m = el("em"); if (!x.key) { a.style.setProperty("--c", x.c); s.innerHTML = HomeOrbit.ball(x.c, i); } s.appendChild(svg(x.d)); a.appendChild(s); m.appendChild(el("b")); if (!x.key) m.appendChild(el("small")); a.appendChild(m);
+        a = el("a", "ht" + (x.key ? " " + x.key : "")); a.dataset.key = k; a.tabIndex = -1; a.draggable = false; a.setAttribute("role", "option"); var s = el("span"), m = el("em"); if (!x.key) { a.style.setProperty("--c", x.c); s.style.color = over(x.c); s.innerHTML = HomeOrbit.ball(x.c, i); } s.appendChild(svg(x.d)); a.appendChild(s); m.appendChild(el("b")); if (!x.key) m.appendChild(el("small")); a.appendChild(m);
         a.addEventListener("pointerdown", function (e) { e.preventDefault(); }); a.addEventListener("click", function (e) { if (k === "ask") { e.preventDefault(); return askAll(); } if (a.getAttribute("href")[0] === "#") { q.value = ""; q.blur(); } });
       }
       a.id = "hit" + i; a.href = x.href; marked(a.querySelector("b"), x.name, x.key ? [] : W); if (!x.key) { var sm = a.querySelector("small"); marked(sm, x.side, W); if (x.at) sm.prepend(el("i", "", x.at)); } from[a.id] = x.from; return a;
@@ -246,8 +246,10 @@
     var v = q.value.replace(/\s+/g, " ").trim(); if (!v) return q.focus(); mood("busy");
     need(AI).then(function () { q.value = ""; bar.classList.remove("long"); ans = ans || AskAll.mount($("ans"), { closed: function () { q.focus(); }, pic: source, state: function (s) { mood(MOOD[s] || ""); q.placeholder = s ? "Ask more" : "Search or ask AI"; } }); ans.ask(v); find(); if (matchMedia("(pointer:coarse)").matches) q.blur(); else q.focus(); }).catch(function () { mood("lost"); toast("No connection."); });
   }
+  /* white or navy, whichever reads better on a planet of this colour */
+  function over(c) { var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c); if (!m) return ""; var l = [.2126, .7152, .0722].reduce(function (t, k, i) { return t + k * Math.pow(parseInt(m[i + 1], 16) / 255, 2.2); }, 0); return 1.05 / (l + .05) > (l + .05) / .058 ? "#fff" : ""; }
   /* where an answer comes from: the planet of its project, or a book for a lesson */
-  function source(s, k) { var e = el("i", "hm-src"), p = all().filter(function (p) { return p.notes.some(function (n) { return n.id === s.id; }); })[0], c = p ? p.c : "#ffc24a"; e.style.setProperty("--c", c); e.innerHTML = HomeOrbit.ball(c, "s" + (source.n = (source.n || 0) + 1)); e.appendChild(k ? el("b", "", k) : svg(s.kind === "note" ? PAGE : BOOK)); return e; }
+  function source(s, k) { var e = el("i", "hm-src"), p = all().filter(function (p) { return p.notes.some(function (n) { return n.id === s.id; }); })[0], c = p ? p.c : "#ffc24a"; e.style.setProperty("--c", c); e.style.color = over(c); e.innerHTML = HomeOrbit.ball(c, "s" + (source.n = (source.n || 0) + 1)); e.appendChild(k ? el("b", "", k) : svg(s.kind === "note" ? PAGE : BOOK)); return e; }
   var BOOK = "M12 6.5C10 5 7.5 4.5 4.5 4.5v13c3 0 5.5.5 7.5 2 2-1.5 4.5-2 7.5-2v-13c-3 0-5.5.5-7.5 2zM12 6.5v13";
   bar.addEventListener("pointerdown", function (e) { if (e.target !== q) { e.preventDefault(); tap(); q.focus(); } });
   helm.addEventListener("mousedown", function (e) { e.preventDefault(); }); helm.addEventListener("click", function () { tap(); if (!$("sky").classList.contains("open")) return q.focus(); q.value = ""; if (!$("ans").hidden) ans.close(); q.blur(); }); /* once to search, once more to go back. On the click: on a phone the helmet makes way, and the tap would land on what comes in its place */
