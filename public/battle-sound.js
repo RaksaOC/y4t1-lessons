@@ -166,13 +166,17 @@
   function apply() { if (vol) vol.setTargetAtTime(mute ? 0 : level, ctx.currentTime, 0.02); try { localStorage.setItem(KEY, mute ? "1" : "0"); localStorage.setItem(LEVEL, String(level)); } catch (e) { /* storage blocked */ } }
   window.BattleSound = {
     ready: ready, BAR: 4 * BEAT, bar: bar, room: room,
-    music: function (m) {
+    /* pace: how much faster than usual, for the rounds of Last Hand */
+    music: function (m, pace) {
+      BEAT = 0.5 / (pace || 1);
       if (m === mode) return; mode = m; at = count = 0;
       if (ctx) { if (band) { band.gain.setTargetAtTime(0, ctx.currentTime, 0.08); } band = ctx.createGain(); band.gain.value = 0.5; band.connect(out); }
     },
     render: function (c, d, name, t, arg) { S[name](c, d, t, arg); },
     wake: function () { try { if (!ctx) { ctx = new AudioContext(); var k = ctx.createDynamicsCompressor(); var g = ctx.createGain(); vol = g.gain; vol.value = mute ? 0 : level; g.connect(k).connect(ctx.destination); out = room(ctx, g); band = ctx.createGain(); band.gain.value = 0.5; band.connect(out); } if (ctx.state === "suspended") ctx.resume(); } catch (e) { ctx = null; } },
     hit: function (name, arg) { if (ctx && !mute && ctx.state === "running" && !document.hidden) S[name](ctx, out, ctx.currentTime + 0.01, arg); },
+    /* where cards.js plays its own sounds, or nothing while the sound is off */
+    line: function () { return ctx && !mute && ctx.state === "running" && !document.hidden ? { c: ctx, to: out } : null; },
     muted: function () { return mute; },
     toggle: function () { mute = !mute; apply(); return mute; },
     level: function (v) { if (v !== undefined) { mute = !v; if (v) level = v; apply(); } return level; }

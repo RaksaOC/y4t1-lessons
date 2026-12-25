@@ -1,19 +1,19 @@
 /* A frontier town on another planet, the crater behind it, and the lens it is filmed through. */
-import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DepthTexture, LatheGeometry, TorusGeometry, DirectionalLight, Float32BufferAttribute, Fog, FloatType, Group, HalfFloatType, HemisphereLight, InstancedMesh, IcosahedronGeometry, InstancedBufferAttribute, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, PlaneGeometry, Points, RingGeometry, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderTarget } from "three";
+import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DepthTexture, LatheGeometry, TorusGeometry, DirectionalLight, Float32BufferAttribute, Fog, FloatType, Group, HalfFloatType, HemisphereLight, InstancedMesh, IcosahedronGeometry, InstancedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, PlaneGeometry, Points, RingGeometry, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderTarget } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 
 /* Two skies. Each has one light, and the haze, the hills and the ground take their colour from it: a duel is fought under an eclipse,
    three or more meet by a big moon. top, mid and low: the sky from above down to the hills; hero: what hangs in it, in the sky's own shader;
-   neon: what the four kinds of lights in the town turn into */
+   wood: how much the houses show in the shade; neon: what the four kinds of lights in the town turn into */
 const LOOKS = {
   eclipse: {
-    top: [.004,.007,.022], mid: [.03,.035,.075], low: [.42,.17,.06], glow: [1.,.42,.12], stars: 1.0, sun: ["#ffb878", 5.2], fill: ["#5f7fc0", 0.7], sky: ["#4a5e92", "#4a3424", 1.0], ground: "#8a705c", stone: [1, 1, 1], rim: [1.7,.8,.32], neon: ["#3cd8c8", "#ff7a3c", "#ffb03c", "#ffb03c"],
+    top: [.004,.007,.022], mid: [.03,.035,.075], low: [.42,.17,.06], glow: [1.,.42,.12], stars: 1.0, sun: ["#ffb878", 5.2], fill: ["#5f7fc0", 0.7], sky: ["#4a5e92", "#4a3424", 1.0], ground: "#8a705c", stone: [1, 1, 1], wood: [.075, .036, .03], rim: [1.7,.8,.32], neon: ["#3cd8c8", "#ff7a3c", "#ffb03c", "#ffb03c"],
     hero: `vec3 e = normalize(vec3(sun.x + .02, .235, sun.z)); float q = acos(clamp(dot(v, e), -1., 1.)), r = .125, k = q / r; float low = .55 + .45 * smoothstep(.1, -.9, (v.y - e.y) / r);
       float ray = .7 + .6 * fb(vec2(atan(v.y - e.y, v.x - e.x) * 2.2, 3.)); c += G * (exp(-max(0., q - r) * 13.) * 1.1 * ray + exp(-max(0., q - r) * 60.) * 2.6) * low; c = mix(c, vec3(.006,.007,.016) + H * .05, smoothstep(1.006, .994, k)); c += vec3(1.6,.9,.45) * 3.4 * smoothstep(.018, 0., abs(k - 1.)) * low;`,
   },
   moon: {
-    top: [.004,.012,.03], mid: [.012,.05,.085], low: [.075,.2,.24], glow: [.16,.34,.4], stars: 1.25, sun: ["#cfe6ff", 3.6], fill: ["#ffb070", 0.85], sky: ["#5a88a8", "#23343c", 2.1], ground: "#6d7f88", stone: [0.74, 1.06, 1.3], rim: [.6,1.05,1.35], neon: ["#ffb648", "#ff8a4a", "#ffb03c", "#ff8a4a"],
+    top: [.004,.012,.03], mid: [.012,.05,.085], low: [.075,.2,.24], glow: [.16,.34,.4], stars: 1.25, sun: ["#cfe6ff", 3.6], fill: ["#ffb070", 0.85], sky: ["#5a88a8", "#23343c", 2.1], ground: "#6d7f88", stone: [0.74, 1.06, 1.3], wood: [0, 0, 0], rim: [.6,1.05,1.35], neon: ["#ffb648", "#ff8a4a", "#ffb03c", "#ff8a4a"],
     hero: `vec3 e = normalize(vec3(-.13, .3, 1.)), rx = normalize(cross(vec3(0., 1., 0.), e)), uy = cross(e, rx); vec2 q = vec2(dot(v, rx), dot(v, uy)) / max(.01, dot(v, e)) / .23; float l = length(q); c += G * exp(-max(0., l - 1.) * 2.6) * .55;
       if (dot(v, e) > 0. && l < 1.01) { float s = sqrt(max(0., 1. - l * l)), sea = smoothstep(.42, .6, fb(q * 1.7 + 4.)), cr = 0.; for (int i = 0; i < 22; i++) { vec2 p = vec2(hh(vec2(float(i), 2.)), hh(vec2(float(i), 5.))) * 1.9 - .95; float w = .025 + .1 * pow(hh(vec2(float(i), 9.)), 4.), z = length(q - p) / w; cr += smoothstep(1.3, 1., z) * smoothstep(.82, 1., z) * .09 - smoothstep(1., .75, z) * .07; }
       vec3 k = mix(vec3(.86,.93,.92), vec3(.44,.58,.64), sea) * (.82 + .36 * fb(q * 9.)) * (1. + cr) * (.42 + .62 * s) * 1.05; k = mix(k, H * 1.25, .75 * smoothstep(.3, .02, h)); c = mix(c, k, smoothstep(1.005, .992, l)); }`,
@@ -74,8 +74,9 @@ function town(scene) {
     for (let k = 0; k < 4; k++) { const f = new BoxGeometry(0.12, 3.6, 1.5); const q = f.attributes.position; for (let i = 0; i < q.count; i++) if (q.getY(i) > 0 && q.getZ(i) > 0) q.setZ(i, -0.6); f.computeVertexNormals(); f.translate(0, 1.8, 1.9).rotateY(k * Math.PI / 2 + 0.5); dark(f, 0.2); }
     for (const [y, r] of [[4.2, 1.47], [8.3, 1.4]]) glow(new TorusGeometry(r, 0.05, 6, 40).rotateX(Math.PI / 2).translate(X, y, Z), "#ff5a8a"); glow(new SphereGeometry(0.4, 16, 12).translate(X + 0.2, 9.1, Z - 1.05), "#ffb03c"); for (const g of G) { g.translate(X, 0, Z); parts.push(g); } }
   for (const c of hues) scene.add(new Mesh(mergeGeometries(neon[c].map((g) => { const o = g.index ? g.toNonIndexed() : g; return o; })), neonLight(c, 2.1, { fog: false })));
-  const m = new Mesh(mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g))), new MeshStandardMaterial({ vertexColors: true, map: wood, bumpMap: wood, bumpScale: 1.6, roughness: 0.9 })); m.castShadow = m.receiveShadow = true; scene.add(m);
+  const m = new Mesh(mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g))), new MeshStandardMaterial({ vertexColors: true, map: wood, emissiveMap: wood, roughness: 0.95 })); m.castShadow = m.receiveShadow = true; scene.add(m);
   scene.add(new Mesh(mergeGeometries(lit), new MeshBasicMaterial({ color: new Color("#ffb45a").multiplyScalar(1.5) })));
+  return m.material;
 }
 
 /* everything out on the plain, so the town is not alone: spires, domes, dishes, crystals, landed ships, masts, and ships passing overhead */
@@ -128,11 +129,11 @@ export function build(small) {
   ground.material.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 wp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nwp = position;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 wp; ${NOISE}`).replace("#include <color_fragment>", "#include <color_fragment>\nfloat rut = smoothstep(.28, 0., abs(abs(wp.x + .5 * sin(wp.z * .16)) - 1.15 - .1 * nn(wp.xz * vec2(1., .4)))); diffuseColor.rgb *= (.55 + .75 * fb(wp.xz * 1.1)) * (.75 + .5 * nn(wp.xz * 17.)) * (1. - .32 * rut);"); };
   scene.add(ground);
   const stones = new InstancedMesh(new IcosahedronGeometry(1, 0), new MeshStandardMaterial({ color: "#8a5a3c", roughness: 1 }), 420), M = new Matrix4(); for (let i = 0; i < 420; i++) { const r = 0.008 + Math.pow(rnd(), 4) * 0.06; M.makeRotationFromEuler({ isEuler: true, x: rnd() * 6, y: rnd() * 6, z: rnd() * 6, order: "XYZ" }); M.scale(new Vector3(r, r * 0.7, r)); M.setPosition((rnd() - 0.5) * (i % 3 ? 11 : 30), r * 0.3, i % 3 ? rnd() * 26 - 5 : RING.z + (rnd() - 0.5) * 30); stones.setMatrixAt(i, M); } stones.castShadow = stones.receiveShadow = true; stones.frustumCulled = false; scene.add(stones);
-  town(scene); const { rock, fly } = outskirts(scene);
+  const walls = town(scene), { rock, fly } = outskirts(scene);
   /* the far side of the crater: a rim for the back row, so that nobody there is hidden */
   const lip = new Mesh(new LatheGeometry([], 3), ground.material.clone()); lip.material.side = 2; lip.position.copy(RING); lip.receiveShadow = lip.castShadow = true; lip.visible = false; scene.add(lip); let wide = 0;
   const ring = (r) => { lip.visible = r > 0; if (!r || wide === r) return; wide = r; lip.geometry.dispose(); lip.geometry = new LatheGeometry([[-0.15, -0.05], [0.1, 0.4], [0.32, 0.96], [0.6, 1], [2.7, 1], [4, 0.5], [6, -0.1]].map(([a, b]) => new Vector2(r + a, b)), 96); const q = lip.geometry.attributes.position; for (let i = 0; i < q.count; i++) q.setY(i, q.getY(i) * rise(q.getZ(i) / r) - 0.03); lip.geometry.computeVertexNormals(); };
-  const look = (n) => { if (scene.look === n) return; scene.look = n; const L = LOOKS[n]; sky.material = skies[n]; scene.fog.color.setRGB(...L.low).multiplyScalar(0.62); sun.color.set(L.sun[0]); sun.intensity = L.sun[1]; fill.color.set(L.fill[0]); fill.intensity = L.fill[1]; sky2.color.set(L.sky[0]); sky2.groundColor.set(L.sky[1]); sky2.intensity = L.sky[2]; ground.material.color.set(L.ground); lip.material.color.set(L.ground); rock.color.setRGB(...L.stone); RIM.setRGB(...L.rim); for (const { m, k, i } of NEON) m.color.set(L.neon[i]).multiplyScalar(k); }; look("moon");
+  const look = (n) => { if (scene.look === n) return; scene.look = n; const L = LOOKS[n]; sky.material = skies[n]; scene.fog.color.setRGB(...L.low).multiplyScalar(0.62); sun.color.set(L.sun[0]); sun.intensity = L.sun[1]; fill.color.set(L.fill[0]); fill.intensity = L.fill[1]; sky2.color.set(L.sky[0]); sky2.groundColor.set(L.sky[1]); sky2.intensity = L.sky[2]; ground.material.color.set(L.ground); lip.material.color.set(L.ground); rock.color.setRGB(...L.stone); walls.emissive.setRGB(...L.wood); RIM.setRGB(...L.rim); for (const { m, k, i } of NEON) m.color.set(L.neon[i]).multiplyScalar(k); }; look("moon");
   return { scene, ring, fly, look, sun, sky, light(x, z, r) { const c = sun.shadow.camera; sun.target.position.set(x, 0.8, z); sun.position.set(x, 0.8, z).addScaledVector(SUN, 30); if (c.right !== r) { c.left = -r; c.right = r; c.top = r; c.bottom = -r; c.updateProjectionMatrix(); } } };
 }
 
@@ -193,7 +194,7 @@ export class Blood {
 export class Lens {
   constructor(r) {
     this.r = r; const T = (o) => new WebGLRenderTarget(4, 4, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false, ...o });
-    this.a = T({ depthBuffer: true, samples: 4 }); this.a.depthTexture = new DepthTexture(4, 4, FloatType); this.b = T(); this.c = T(); this.d = T(); this.e = T();
+    this.a = T({ depthBuffer: true, samples: 4, generateMipmaps: true, minFilter: LinearMipmapLinearFilter }); this.a.depthTexture = new DepthTexture(4, 4, FloatType); this.b = T(); this.c = T(); this.d = T(); this.e = T();
     const V = "varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }", Q = (f, un) => new FullScreenQuad(new ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: un, vertexShader: V, fragmentShader: f })), v = (x) => ({ value: x });
     this.pick = Q("varying vec2 u; uniform sampler2D s; uniform vec2 px; void main(){ vec3 c = vec3(0.); for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) c += min(texture2D(s, u + vec2(x, y) * px * 1.4).rgb, vec3(9.)); c /= 9.; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(.85, 2.2, l), 1.); }", { s: v(null), px: v(new Vector2()) });
     this.blur = Q("varying vec2 u; uniform sampler2D s; uniform vec2 px; void main(){ vec3 c = vec3(0.); float w = 0.; for (int i = -10; i <= 10; i++) { float g = exp(-float(i * i) / 40.); c += texture2D(s, u + px * float(i)).rgb * g; w += g; } gl_FragColor = vec4(c / w, 1.); }", { s: v(null), px: v(new Vector2()) });
@@ -201,8 +202,8 @@ export class Lens {
       float D(vec2 p){ float z = texture2D(dz, p).x * 2. - 1.; return 2. * near * far / (far + near - z * (far - near)); }
       float C(float d){ return clamp(abs(d - focus) / d * blurry, 0., 1.); }
       vec3 film(vec3 x){ x *= .92; return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
-      void main(){ float d0 = D(u), c0 = C(d0); vec3 col = texture2D(s, u).rgb; float w = 1.; float r0 = hh(u * 900. + time) * 6.283; float R = 10.;
-        for (int i = 1; i <= 34; i++) { float f = sqrt(float(i) / 34.), a = float(i) * 2.39996 + r0 * .16; vec2 o = vec2(cos(a), sin(a)) * f * R * px; float d = D(u + o), c = C(d); float k = d > d0 ? min(c, c0 * 1.6) : c; float q = smoothstep(f - .12, f + .04, k); col += min(texture2D(s, u + o).rgb, vec3(7.)) * q; w += q; }
+      void main(){ float d0 = D(u), c0 = C(d0); vec3 col = texture2D(s, u).rgb; float w = 1., R = 10., soft = clamp(log2(R * px.y * float(textureSize(s, 0).y) / 3.) + 1., 0., 3.);
+        for (int i = 1; i <= 34; i++) { float f = sqrt(float(i) / 34.), a = float(i) * 2.39996; vec2 o = vec2(cos(a), sin(a)) * f * R * px; float d = D(u + o), c = C(d); float k = d > d0 ? min(c, c0 * 1.6) : c; float q = smoothstep(f - .12, f + .04, k); col += min(textureLod(s, u + o, soft * (.4 + .6 * f)).rgb, vec3(7.)) * q; w += q; }
         col /= w; col += texture2D(g1, u).rgb * .34 + texture2D(g2, u).rgb * vec3(.44, .28, .22);
         vec2 e = (u - .5) * vec2(min(asp, 1.7) / 1.7, 1.); col *= 1. - .85 * smoothstep(.28, .92, length(e) * 1.25); col = film(col);
         float l = dot(col, vec3(.3, .59, .11)); col = mix(col, col * vec3(1.05, .99, .9), l); col += vec3(-.004, .004, .012) * (1. - l); col = mix(vec3(l), col, 1.06 - hurt * .75); col = mix(col, col * vec3(1.25, .55, .5), hurt * .7);
