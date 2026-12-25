@@ -18,6 +18,8 @@
     var moons = (b.moons || []).slice(0, 3).map(function (c, j) { return '<circle cx="' + [2, 50, 98][j] + '" cy="' + [26, -4, 26][j] + '" r="13" fill="' + c.replace(/[^#\w]/g, "") + '" stroke="var(--bg)" stroke-width="5"/>'; }).join("");
     return '<svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="ob' + i + '"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#ob' + i + ')"><rect width="100" height="100" fill="var(--c)"/><g fill="' + SHADE + '" opacity=".45">' + FACES[(parseInt(i, 10) || +String(i).slice(1) || 0) % 3] + '</g><path d="M100 0v100H0q14 0 30-3 52-12 56-60 2-22-6-37z" fill="#04162b" opacity=".2"/></g>' + moons + "</svg>";
   }
+  /* a theme: its colour, its ground as the bands, and its ink as a moon */
+  function look(c, i) { return '<svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="lk' + i + '"><circle cx="50" cy="50" r="46"/></clipPath><g clip-path="url(#lk' + i + ')"><rect width="100" height="100" fill="' + c[1] + '"/><g fill="' + c[0] + '">' + FACES[i % 3] + '</g><path d="M100 0v100H0q14 0 30-3 52-12 56-60 2-22-6-37z" fill="#04162b" opacity=".14"/></g><circle cx="50" cy="50" r="46" fill="none" stroke="var(--ink)" stroke-opacity=".34" stroke-width="3"/><circle cx="86" cy="18" r="12" fill="' + c[2] + '" stroke="var(--bg)" stroke-width="5"/></svg>'; }
   var TURN = Math.PI * 2, STEPS = 240;
   /* a ring is walked at an even pace: by its angle alone, planets would crowd together at its flat ends. [0..1) of the way round gives x and y */
   function path(rx, ry) {
@@ -140,7 +142,10 @@
   document.addEventListener("pointerdown", function (e) { if (open && !open.box && !e.target.closest(".ob,.ob-card,.pop")) close(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && open && !open.box && !document.querySelector(".pop.menu")) close(); });
   new ResizeObserver(function () { if (sky.clientWidth && (sky.clientWidth !== W || (!flat && sky.clientHeight !== H))) size(); }).observe(sky); addEventListener("resize", size);
+  /* another theme or its fonts: the names have another width */
+  function again() { if (!sky.clientWidth || !list.length) return; list.forEach(function (b) { b.wide = 0; }); size(); }
+  new MutationObserver(again).observe(document.documentElement, { attributes: true, attributeFilter: ["data-look"] }); if (document.fonts) document.fonts.addEventListener("loadingdone", again);
   requestAnimationFrame(tick);
 
-  window.HomeOrbit = { draw: draw, fan: fan, room: room, ball: function (c, i) { return ball({ c: c }, "h" + i); } };
+  window.HomeOrbit = { draw: draw, fan: fan, room: room, ball: function (c, i) { return ball({ c: c }, "h" + i); }, look: look };
 })();
