@@ -8,6 +8,7 @@
     "start": "next start -p ${PORT:-3100}",
     "typecheck": "tsc --noEmit",
     "lab3d": "rm -rf public/lab3d && esbuild lab3d/scenes/*.js --bundle --splitting --format=esm --minify --target=es2020 --outdir=public/lab3d/scenes --chunk-names=chunks/[name]-[hash] && esbuild lab3d/boot.js --minify --target=es2017 --outfile=public/lab3d/boot.js",
+    "battle3d": "esbuild battle3d/film.js --bundle --format=esm --minify --target=es2022 --outfile=public/battle3d/film.js",
     "viewers": "rm -rf public/viewers && esbuild viewers/*.js --bundle --splitting --format=esm --minify --target=es2022 --outdir=public/viewers --chunk-names=chunks/[name]-[hash] && mkdir -p public/viewers/katex/fonts && cp node_modules/katex/dist/katex.min.css public/viewers/katex/ && cp node_modules/katex/dist/fonts/*.woff2 public/viewers/katex/fonts/ && mkdir -p public/viewers/pdf && cp node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs public/viewers/pdf.worker.js && cp -R node_modules/pdfjs-dist/cmaps public/viewers/pdf/cmaps && cp -R node_modules/pdfjs-dist/standard_fonts public/viewers/pdf/fonts && cp -R node_modules/pdfjs-dist/wasm public/viewers/pdf/wasm && rm public/viewers/pdf/wasm/quickjs*"
   },
   "dependencies": {

@@ -236,67 +236,7 @@
   }
   dlg.addEventListener("input", function (e) { if (e.target.matches(".rq-vs input")) showN(e.target.value); });
 
-  /* ---------- every question as multiple choice ---------- */
-  var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
-  var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
-  var plain = function (h) { var d = document.createElement("div"); d.innerHTML = h; return d.textContent.replace(/\s+/g, " ").trim(); };
-  /* up to 3 wrong answers that differ from the right one (compared as text) */
-  function wrong(right, cands) {
-    var seen = {}, out = []; seen[plain(right).toLowerCase()] = 1;
-    shuffle(cands).forEach(function (c) { var k = plain(c).toLowerCase(); if (!seen[k] && out.length < 3) { seen[k] = 1; out.push(c); } });
-    return out;
-  }
-  function mcq(q, right, cands, why) {
-    var w = wrong(right, cands);
-    if (!w.length) return null;
-    var opts = shuffle([right].concat(w));
-    return { q: q, opts: opts, a: opts.indexOf(right), why: why };
-  }
-  /* believable wrong numbers: same number of decimals, near the right one, never equal to it */
-  function numbers(x) {
-    var dec = (String(x).split(".")[1] || "").length, f = function (v) { return Number(v.toFixed(dec)); }, out = [];
-    [0.5, 0.75, 1.25, 1.5, 2, 0.9, 1.1, 10, 0.1].forEach(function (k) { var v = f(x * k); if (v !== x && out.indexOf(v) < 0) out.push(v); });
-    if (x === 0) out = [1, -1, 0.5];
-    if (Number.isInteger(x) && Math.abs(x) < 10) out = [x + 1, x - 1, x + 2, x * 2].filter(function (v) { return v !== x; });
-    return out.map(function (v) { return v.toLocaleString("en-US", { maximumFractionDigits: dec }); });
-  }
-  var fmtNum = function (x) { var dec = (String(x).split(".")[1] || "").length; return Number(x).toLocaleString("en-US", { maximumFractionDigits: dec }); };
-  function asMCQ(q) {
-    var why = q.why || "", out = [];
-    switch (q.t) {
-      case "mc": out.push({ q: q.q, opts: q.o.slice(), a: q.a, why: why }); break;
-      case "ms": {
-        var bad = q.o.filter(function (o, i) { return q.a.indexOf(i) < 0; });
-        q.a.forEach(function (i) { out.push(mcq(q.q, q.o[i], bad, why)); });
-        break;
-      }
-      case "tf": q.s.forEach(function (x) { out.push({ q: x[0], opts: ["True", "False"], a: x[1] ? 0 : 1, why: why }); }); break;
-      case "fill": {
-        var vals = q.blanks.map(function (b) { return b.opts ? b.opts[b.a] : b.num !== undefined ? fmtNum(b.num) : (b.ans || [""])[0]; });
-        q.blanks.forEach(function (b, k) {
-          var text = q.text.replace(/\{(\d+)\}/g, function (m, n) { return +n === k ? '<span class="rq-blank">?</span>' : "<b>" + esc(vals[+n]) + "</b>"; });
-          var cands = b.opts ? b.opts.filter(function (o, i) { return i !== b.a; }) : b.num !== undefined ? numbers(b.num) : vals.filter(function (v, i) { return i !== k; });
-          out.push(mcq(q.q + '<span class="rq-fill">' + text + "</span>", esc(vals[k]), cands.map(function (c) { return esc(String(c)); }), why));
-        });
-        break;
-      }
-      case "match": {
-        var rights = q.pairs.map(function (p) { return p[1]; });
-        q.pairs.forEach(function (p) { out.push(mcq(p[0], p[1], rights, why)); });
-        break;
-      }
-      case "bucket": q.items.forEach(function (it) { out.push(mcq(it[0], q.buckets[it[1]], q.buckets, why)); }); break;
-      case "order": {
-        var it = q.items, k = Math.floor(Math.random() * it.length);
-        var topic = plain(q.q).replace(/^(put|arrange|order|sort)\s+/i, "").replace(/\s+in (the right |the correct |historical )?order.*$/i, "").replace(/[.:]\s*$/, "");
-        var lead = k === 0 ? "What comes first" : k === it.length - 1 ? "What comes last" : "What comes right after “" + plain(it[k - 1]) + "”";
-        var ask = /\.\s/.test(topic) || topic === plain(q.q).replace(/[.:]\s*$/, "") ? plain(q.q) + " " + lead + "?" : lead + " in " + topic.charAt(0).toLowerCase() + topic.slice(1) + "?";
-        out.push(mcq(esc(ask), it[k], it, why));
-        break;
-      }
-    }
-    return out.filter(Boolean);
-  }
+  var pick = QuizMCQ.pick, asMCQ = QuizMCQ.from;
 
   var R = null; /* the run: { qs, at, picked: [chosen index per question] } */
   function start() {

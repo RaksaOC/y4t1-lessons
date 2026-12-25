@@ -1,10 +1,10 @@
 /* Makes public/offline.json before each build: every file the site needs to work without internet, with a hash, so a device
-   only downloads what changed. core = pages, scripts, quizzes, 3D labs. extra = the lessons' pictures. Course PDFs are left out (117 MB). */
+   only downloads what changed. core = pages, scripts, quizzes, 3D labs. extra = the lessons' pictures. Course PDFs are left out (117 MB), and Class battle, which needs the server. */
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 const root = path.join(import.meta.dirname, "..", "public"), core = [], extra = [];
-const SKIP = /^(materials\/|assets\/og\/|offline\.json$|sw\.js$|share|phone\.|admin|connect\.|login\.|carry\.|viewers\/pdf\/(cmaps|wasm)\/|viewers\/harper\/|landing|assets\/landing\/|robots\.txt|sitemap\.xml|.*\.DS_Store$)/;
+const SKIP = /^(materials\/|assets\/og\/|offline\.json$|sw\.js$|share|phone\.|admin|connect\.|login\.|carry\.|viewers\/pdf\/(cmaps|wasm)\/|viewers\/harper\/|landing|assets\/landing\/|battle|robots\.txt|sitemap\.xml|.*\.DS_Store$)/;
 (function walk(dir) {
   for (const f of readdirSync(dir).sort()) {
     const p = path.join(dir, f), rel = path.relative(root, p).split(path.sep).join("/");
