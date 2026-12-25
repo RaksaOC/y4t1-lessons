@@ -342,6 +342,41 @@
 
     var r = rng(4), w = ""; for (var i = 0; i < 46; i++) w += '<i style="--h:' + Math.round(18 + r() * 80) + ";--n:" + i + '"></i>'; $("#wave").innerHTML = w;
 
+    /* a small lesson. A throw at an angle goes sin(2a) far and sin(a)^2 / 2 high */
+    (function () {
+      var cv = $("#ls-c"), box = $("#ls"), sl = $("#ls-r"), out = $("#ls-o"), say = $("#ls-w"), B = all("#ls-q button"), old = [], t = 1, raf = 0, rad = function (a) { return a * Math.PI / 180; };
+      var WHY = { 25: "It comes down too soon to get far.", 45: "Up for long enough, and still quick enough sideways.", 70: "Most of the throw goes up, not along." };
+      function draw() {
+        var w = cv.clientWidth, h = cv.clientHeight, D = Math.min(2, devicePixelRatio || 1); if (!w || !h) return; if (cv.width !== Math.round(w * D) || cv.height !== Math.round(h * D)) { cv.width = Math.round(w * D); cv.height = Math.round(h * D); }
+        var c = cv.getContext("2d"), R = Math.max(40, Math.min(w - 90, (h - 62) * 2)), x0 = (w - R) / 2, y0 = h - 30, a = +sl.value; c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, w, h); c.lineCap = "round";
+        function at(a, k) { return [x0 + R * Math.sin(2 * rad(a)) * k, y0 - 2 * R * Math.pow(Math.sin(rad(a)), 2) * k * (1 - k)]; }
+        function arc(a, to) { c.beginPath(); for (var i = 0; i <= 60; i++) { var p = at(a, i / 60 * to); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.stroke(); }
+        c.strokeStyle = "#59636b"; c.lineWidth = 2; c.beginPath(); c.moveTo(14, y0); c.lineTo(w - 14, y0); c.stroke();
+        c.lineWidth = 2; c.strokeStyle = "#2f4a4d"; old.forEach(function (o) { arc(o, 1); });
+        c.strokeStyle = "#7ccfd0"; c.lineWidth = 4; c.setLineDash([1, 11]); arc(a, t); c.setLineDash([]);
+        c.strokeStyle = "#f1cd75"; c.lineWidth = 6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + 38 * Math.cos(rad(a)), y0 - 38 * Math.sin(rad(a))); c.stroke();
+        var p = at(a, t); c.fillStyle = "#fff"; c.beginPath(); c.arc(p[0], p[1] - 7, 9, 0, TAU); c.fill();
+        if (t === 1) { c.fillStyle = "#f1cd75"; c.font = "600 15px JetBrains Mono,monospace"; c.textAlign = "center"; c.fillText(Math.round(40 * Math.sin(2 * rad(a))) + " m", p[0], y0 + 21); }
+      }
+      function toss(done) { cancelAnimationFrame(raf); out.textContent = sl.value + "\u00b0"; if (calm.matches) { t = 1; draw(); if (done) done(); return; } var t0 = performance.now(); (function s(n) { t = clamp((n - t0) / 900, 0, 1); draw(); if (t < 1) raf = requestAnimationFrame(s); else if (done) done(); })(t0); }
+      function keep(a) { old = old.filter(function (x) { return x !== a; }).concat(a).slice(-4); }
+      sl.addEventListener("input", function () { cancelAnimationFrame(raf); t = 1; out.textContent = sl.value + "\u00b0"; draw(); }); sl.addEventListener("change", function () { toss(); });
+      B.forEach(function (b) { var a = +b.textContent; b.textContent = a + "\u00b0"; b.addEventListener("click", function () { B.forEach(function (x) { x.className = ""; }); say.textContent = ""; keep(+sl.value); sl.value = a; toss(function () { b.className = a === 45 ? "yes" : "no"; say.textContent = WHY[a]; }); }); });
+      new ResizeObserver(draw).observe(cv); new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { o.disconnect(); setTimeout(toss, calm.matches ? 0 : 600); } }, { threshold: 0.6 }).observe(box);
+    })();
+
+    /* the duel: right and you are quicker, wrong and Lin is */
+    (function () {
+      var card = $("#duel"), q = $("#du-q"), A = $("#du-a"), hp = all(".du-hp i"), left = [3, 3], n = 0, busy = false;
+      var Q = [["Which planet spins on its side?", ["Mars", "Uranus", "Venus"], 1], ["How many bones does a shark have?", ["None", "About 90", "206"], 0], ["What does honey do after 100 years in a jar?", ["Turns to vinegar", "Grows mould", "Stays good to eat"], 2], ["Which is closest to the North Pole?", ["Oslo", "Reykjavik", "Helsinki"], 1], ["What is a group of crows called?", ["A murder", "A parade", "A choir"], 0]];
+      function keys(l) { A.innerHTML = l.map(function (x, i) { return '<button type="button" data-i="' + i + '">' + esc(x) + "</button>"; }).join(""); }
+      function ask() { hp.forEach(function (h, i) { h.style.setProperty("--h", left[i] / 3); }); if (left[0] && left[1]) { q.textContent = Q[n % Q.length][0]; keys(Q[n % Q.length][1]); } else { q.textContent = left[1] ? "You bit the dust." : "You got Lin."; keys(["Go again"]); } }
+      function film(v) { return new Promise(function (ok) { if (calm.matches || !v.src || v.readyState < 3) return ok(); var end = function () { clearTimeout(t); v.onended = null; card.classList.remove("film"); v.classList.remove("on"); ok(); }, t = setTimeout(end, 3000); v.currentTime = 0; v.onended = end; v.play().then(function () { v.classList.add("on"); card.classList.add("film"); }, end); }); }
+      near(card, function () { ["hit", "took"].forEach(function (k) { var v = $("#du-" + k); v.preload = "auto"; v.src = "/assets/landing/duel-" + k + ".mp4"; }); }, "300px 0px");
+      A.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b || busy) return; if (!left[0] || !left[1]) { left = [3, 3]; return ask(); } var right = +b.dataset.i === Q[n % Q.length][2]; busy = true; film($(right ? "#du-hit" : "#du-took")).then(function () { left[right ? 1 : 0]--; n++; busy = false; ask(); }); });
+      ask();
+    })();
+
     /* the answer the Python above gives */
     var co = $("#co-o"), run = $("#co-go"), OUT = [3, 5, 2, 7, 4].map(function (n, d) { return d + 1 + " " + "▮".repeat(n); }).concat("Tea this week: 21"), turn = 0;
     async function go() { var me = ++turn; co.innerHTML = ""; for (var i = 0; i < OUT.length; i++) { if (!calm.matches) await wait(i ? 110 : 260); if (me !== turn) return; var d = document.createElement("div"); d.textContent = OUT[i]; co.appendChild(d); } }

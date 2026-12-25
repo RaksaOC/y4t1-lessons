@@ -73,7 +73,7 @@
   <div class="wrap">
     <h2 class="lock" data-fx="keys"><span class="ln">Write it.</span> <span class="ln sub">Type it, say it or snap it.</span></h2>
   </div>
-  <div class="cards" id="cards" data-stop="Tools" data-at="0,.25,.5,.75,1">
+  <div class="cards" id="cards" data-stop="Tools" data-at="0,.167,.333,.5,.667,.833,1">
     <article class="card lay full" style="--c:#93b0f0;--n:0">
       <div class="cd-l"><h3>Mess in, sense out.</h3><p>One tap fixes the spelling, makes it shorter or puts it in French. You see every change before you keep it.</p></div>
       <div class="cd-r rw"><div class="wr">
@@ -129,11 +129,29 @@
       </div>
     </article>
     </div>
-    <article class="card lay full tidy" id="tidy" style="--c:#1d2925;--n:5">
+    <article class="card lay full" style="--c:#7ccfd0;--n:5">
+      <div class="cd-l"><h3>PDF in. Lesson out.</h3><p>Chapters, things to try, and questions that tell you why.</p></div>
+      <div class="cd-r ls" id="ls">
+        <div class="ls-h"><b>Throwing things</b><span aria-hidden="true"><i></i><i class="on"></i><i></i><i></i></span></div>
+        <canvas id="ls-c" aria-hidden="true"></canvas>
+        <label class="ls-a"><span>Angle</span><input type="range" id="ls-r" min="10" max="80" value="30"><output id="ls-o" for="ls-r">30°</output></label>
+        <div class="ls-q" id="ls-q"><p>Which throw lands furthest?</p><div role="group" aria-label="Your answer"><button type="button">25</button><button type="button">45</button><button type="button">70</button></div><p class="ls-w" id="ls-w" aria-live="polite"></p></div>
+      </div>
+    </article>
+    <article class="card lay full duel" id="duel" style="--c:#2b120c;--n:6">
+      <picture><source media="(max-width:720px)" srcset="/assets/landing/duel-m.webp"><img src="/assets/landing/duel.webp" width="1920" height="1080" alt="Two gunslingers face each other in a dusty street at sunset" loading="lazy" decoding="async"></picture>
+      <video id="du-hit" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video><video id="du-took" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+      <div class="cd-l"><h3>Quiz at high noon.</h3><p>Class battle turns any lesson into a duel, or a shoot-out for up to 40.</p></div>
+      <div class="du" id="du">
+        <div class="du-hp"><span><b>You</b><i style="--h:1"></i></span><span><b>Lin</b><i style="--h:1"></i></span></div>
+        <p id="du-q" aria-live="polite"></p><div class="du-a" id="du-a" role="group" aria-label="Your answer"></div>
+      </div>
+    </article>
+    <article class="card lay full tidy" id="tidy" style="--c:#1d2925;--n:7">
       <div class="cd-l"><h3>Dump it all.</h3><p>Tidy reads your loose notes and puts them into folders, right on your device.</p></div>
       <div class="pile" id="pile"><button type="button" class="tidy-go" id="tidy-go">Tidy</button><div class="bins" id="bins"></div></div>
     </article>
-    <article class="card lay full mood" id="mood" style="--c:#0b0f26;--n:6">
+    <article class="card lay full mood" id="mood" style="--c:#0b0f26;--n:8">
       <canvas id="scene" aria-hidden="true"></canvas>
       <div class="mood-in"><h3>Sit anywhere.</h3><p>A view, a soft sound and a small friend.</p>
       <div class="mood-t"><button type="button" class="clock" id="clock" aria-label="Start the focus timer"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="54" id="ring" pathLength="1"/></svg><b id="time">25:00</b><span id="time-s">Start</span></button><button type="button" class="snd" id="snd" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="wv" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></svg><span>Sound</span></button></div></div>

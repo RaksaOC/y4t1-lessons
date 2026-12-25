@@ -3540,21 +3540,23 @@
   $("#ai-btn").addEventListener("click", function () { captureAiRange(); togglePane("ai"); });
 
   /* ================================================================ version history */
+  function versions(id) { var h; try { h = JSON.parse(StudyHubSync.whole(LS.getItem(HPFX + id))); } catch (e) {} return Array.isArray(h) ? h : []; }
   function snapshot(n, force, label) {
-    var h = jget(HPFX + n.id, []); if (!Array.isArray(h)) h = [];
+    if (StudyHubSync.missed(HPFX + n.id)) return; /* its versions are in the account only: writing here would replace them */
+    var h = versions(n.id), s;
     var last = h[0], now = Date.now();
     if (!n.html && !n.title) return;
     if (last && last.html === n.html && last.title === n.title) return;
     if (!force && last && now - last.t < 10 * 60e3) return;
     h.unshift({ t: now, title: n.title, html: n.html, ai: label ? 1 : 0 });
     h = h.slice(0, 20);
-    while (h.length > 1 && JSON.stringify(h).length > 1.5e6) h.pop();
-    jset(HPFX + n.id, h);
+    while ((s = StudyHubSync.slim(JSON.stringify(h))).length > 1.5e6 && h.length > 1) h.pop();
+    try { LS.setItem(HPFX + n.id, s); } catch (e) {}
   }
   function showHistory() {
     if (!cur) return; if (isLesson()) return LessonStudio.history(cur); save();
     /* newest first; the note as it is now comes on top */
-    var h = jget(HPFX + cur.id, []), me = cur; if (!Array.isArray(h)) h = []; if (!h.length || h[0].html !== cur.html || h[0].title !== cur.title) h = [{ t: Math.max(cur.updated, h.length ? h[0].t + 1000 : 0), title: cur.title, html: cur.html }].concat(h); h[0] = Object.assign({ now: 1 }, h[0]); h = h.filter(function (v, i) { return !i || textOf(v.html) || /<(img|table|div)/.test(v.html); });
+    var h = versions(cur.id), me = cur; if (!h.length || h[0].html !== cur.html || h[0].title !== cur.title) h = [{ t: Math.max(cur.updated, h.length ? h[0].t + 1000 : 0), title: cur.title, html: cur.html }].concat(h); h[0] = Object.assign({ now: 1 }, h[0]); h = h.filter(function (v, i) { return !i || textOf(v.html) || /<(img|table|div)/.test(v.html); });
     var d = el("dialog", "dlg hist-dlg"), n = h.length, any = textOf(h[0].html) || h.length > 1;
     d.innerHTML = '<div class="dlg-h"><h3>Version history</h3><button class="ib" type="button" data-x aria-label="Close">' + ic("x") + '</button></div><div class="dlg-b">' + (any ? '<div class="hist"><ul>' + h.map(function (v, i) { return '<li><button type="button" data-v="' + i + '"><b>' + (v.now ? "Now" : esc(ago(v.t))) + "</b><small>" + esc(fullDate(v.t)) + " \u00b7 " + plural(words(textOf(v.html)), "word") + (v.ai ? " \u00b7 before AI" : "") + "</small></button></li>"; }).join("") + '</ul><div class="hist-r"><div class="pv" id="hv"></div><div class="hist-t"></div><div class="hist-f"><button type="button" class="btn primary" data-restore>Restore this version</button></div></div></div>' : "<p>Nothing to look back on yet. Versions are kept as you write.</p>") + "</div>";
     document.body.appendChild(d); d.showModal(); var pick = 0, tm = null, rb = $("[data-restore]", d);

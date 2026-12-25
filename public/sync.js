@@ -8,18 +8,32 @@
      (StudyHubSync.hook), and a note changed in two places at once is put together from both.
    - The first sync after signing in merges: what's only here goes up, what's only in the account comes down.
    - Signing out removes this device's copy (it stays in the account), so the next person here starts clean.
+   - A browser gives a site about 5 million characters. A note's old versions repeat its pictures, so each picture is kept once in them
+     (slim). When it is full all the same, old versions make way for notes, and what didn't fit is remembered (sync:missed) and asked for again.
    - Never synced: read-aloud's own Gemini key, the running focus timer, and this file's bookkeeping (sync:*). */
 (function () {
   var LS; try { LS = window.localStorage; LS.getItem("x"); } catch (e) { return; }
   var P = Storage.prototype, raw = { get: P.getItem, set: P.setItem, rem: P.removeItem, clear: P.clear, key: P.key };
-  var META = "sync:meta", DIRTY = "sync:dirty", USER = "sync:user", SINCE = "sync:since", WHEN = "sync:when";
+  var META = "sync:meta", DIRTY = "sync:dirty", USER = "sync:user", SINCE = "sync:since", WHEN = "sync:when", MISS = "sync:missed", SLIM = "sync:slim";
   var SKIP = /^sync:|^hub-focus-run|^hub-web-|gemini-key|token|secret|password/i;
-  var API = "/api/", api = window.StudyHubSync = { push: function (k) { return push(k); }, pull: function () { return pull(); }, user: function () { return user; }, hook: null };
+  var API = "/api/", api = window.StudyHubSync = { push: function (k) { return push(k); }, pull: function () { return pull(); }, user: function () { return user; }, hook: null,
+    slim: function (s) { return slim(s); }, whole: function (s) { return whole(s); }, missed: function (k) { return !!jget(MISS, {})[k]; } };
 
   function rd(k) { return raw.get.call(LS, k); }
   function jget(k, d) { try { var v = rd(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function jset(k, v) { try { raw.set.call(LS, k, JSON.stringify(v)); } catch (e) {} }
   var user = jget(USER, null);
+  /* a note's old versions (text of a JSON list, newest first): every picture stays where it comes first, and is a short name after that */
+  var OLD = /^hub-notehist-/, PIC = /data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=]{200,}/g;
+  function nameOf(s) { var a = 0xdeadbeef, b = 0x41c6ce57, i, c; for (i = 0; i < s.length; i++) { c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return "data:,=" + (a >>> 0).toString(36) + "." + (b >>> 0).toString(36) + "." + s.length.toString(36) + ";"; }
+  function whole(s) { if (!s || s.indexOf("data:,=") < 0) return s; var by = {}; (s.match(PIC) || []).forEach(function (p) { by[nameOf(p)] = p; }); return s.replace(/data:,=[a-z0-9]+\.[a-z0-9]+\.[a-z0-9]+;/g, function (n) { return by[n] || n; }); }
+  function slim(s) { if (!s) return s; var had = {}; return whole(s).replace(PIC, function (p) { var n = nameOf(p); if (had[n]) return n; had[n] = 1; return p; }); }
+  var all = false, told = false; /* all: ask for everything once, not only what is new */
+  if (rd(SLIM) !== "1") {
+    keys().forEach(function (k) { if (!OLD.test(k)) return; var v = rd(k), s = slim(v); if (s !== v) try { raw.set.call(LS, k, s); } catch (e) {} });
+    try { raw.set.call(LS, SLIM, "1"); all = true; } catch (e) {}
+  }
+  (function () { var m = jget(MISS, {}), n = Object.keys(m); if (n.some(function (k) { return !OLD.test(k); }) || (n.length && !(Date.now() - m[n[0]] < 864e5))) all = true; })();
   /* the first visit after the site's address changed: bring over what this browser saved at the old one (carry.js) */
   if ((location.hostname === "app.spacebar.chanraksa.com" || window.HUB_CARRY) && window.top === window.self && rd("sync:carried") !== "1") addEventListener("load", function () { var c = document.createElement("script"); c.src = "/carry.js"; document.head.appendChild(c); });
 
@@ -63,19 +77,24 @@
   function take(items) {
     var names = Object.keys(items || {}).filter(function (k) { return !SKIP.test(k); }), hook = api.hook, changed = [];
     if (hook && names.length) hook.before(names); /* what is being typed right now is saved first, so it counts */
-    var meta = jget(META, {}), dirty = jget(DIRTY, {});
-    names.forEach(function (k) {
+    var meta = jget(META, {}), dirty = jget(DIRTY, {}), miss = jget(MISS, {}), had = JSON.stringify(miss);
+    /* old versions that are safe in the account make way, the biggest first */
+    function room() { var k = keys().filter(function (x) { return OLD.test(x) && !dirty[x] && meta[x] && user; }).sort(function (a, b) { return rd(b).length - rd(a).length; })[0]; if (!k) return false; raw.rem.call(LS, k); delete meta[k]; miss[k] = Date.now(); return true; }
+    function fit(k, v) { for (;;) try { raw.set.call(LS, k, v); return true; } catch (e) { if (OLD.test(k) || !room()) return false; } }
+    names.sort(function (a, b) { return OLD.test(a) - OLD.test(b); }).forEach(function (k) {
       var it = items[k], b = base[k], mine = rd(k);
       if (it.t !== meta[k] && b && dirty[k] && it.v !== null && mine !== null && window.NoteMerge) {
         if (it.t === b.t) return; var both = NoteMerge.note(b.v, mine, it.v); base[k] = { v: it.v, t: it.t }; meta[k] = Math.max(Date.now(), it.t + 1);
-        if (both !== mine) { try { raw.set.call(LS, k, both); changed.push(k); } catch (e) {} } return;
+        if (both !== mine) { if (fit(k, both)) changed.push(k); } return;
       }
-      if (!(it.t > (meta[k] || 0))) return; delete base[k];
+      if (!(it.t > (meta[k] || 0))) { delete miss[k]; return; } delete base[k]; var v = OLD.test(k) ? slim(it.v) : it.v;
       if (it.v === null) { if (rd(k) !== null) { raw.rem.call(LS, k); changed.push(k); } }
-      else if (rd(k) !== it.v) { try { raw.set.call(LS, k, it.v); changed.push(k); } catch (e) { return; } }
-      meta[k] = it.t;
+      else if (rd(k) !== v) { if (!fit(k, v)) { miss[k] = Date.now(); return; } changed.push(k); }
+      meta[k] = it.t; delete miss[k];
     });
-    jset(META, meta);
+    jset(META, meta); take.ok = true; if (JSON.stringify(miss) !== had) try { raw.set.call(LS, MISS, JSON.stringify(miss)); } catch (e) { take.ok = false; }
+    var out = Object.keys(miss).filter(function (k) { return NOTE.test(k); }).length;
+    if (out && !told && document.body && window.top === window.self) { told = true; toast("This browser is out of room. " + (out > 1 ? out + " notes are" : "One note is") + " only in your account for now."); }
     return changed;
   }
   /* show what changed: Spacebar does it in place, the other pages reload once */
@@ -119,7 +138,8 @@
   /* get what changed elsewhere; the first time (since 0) every key, then send everything newer here */
   function pull() {
     var since = +(rd(SINCE) || 0), first = !since;
-    return req("GET", "sync?since=" + since).then(function (r) {
+    var ask = all ? 0 : since; all = false;
+    return req("GET", "sync?since=" + ask).then(function (r) {
       if (r.status === 401) { signedOut(); throw 0; }
       if (!r.ok) throw 0;
       return r.json();
@@ -132,7 +152,7 @@
         Object.keys(meta).forEach(function (k) { if (rd(k) === null && !(res.items[k] && res.items[k].t >= meta[k])) d[k] = 1; });
         jset(DIRTY, d);
       }
-      raw.set.call(LS, SINCE, String(res.now));
+      if (take.ok) raw.set.call(LS, SINCE, String(res.now));
       raw.set.call(LS, WHEN, String(Date.now()));
       if (api.hook) { show(changed); changed = []; } /* before anything else is typed */
       return push().then(function () { show(changed); paint(); });
@@ -144,7 +164,7 @@
     var go = function () { var a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) || (a && a.isContentEditable)) return setTimeout(go, 3000); location.reload(); };
     if (document.readyState === "loading") addEventListener("DOMContentLoaded", go); else go();
   }
-  function signedOut() { user = null; [USER, SINCE, DIRTY, WHEN].forEach(function (k) { raw.rem.call(LS, k); }); paint(); }
+  function signedOut() { user = null; [USER, SINCE, DIRTY, WHEN, MISS].forEach(function (k) { raw.rem.call(LS, k); }); paint(); }
   /* <html data-signed-in>, for pages that show something else to guests */
   var onWs = document.documentElement.getAttribute("data-app") === "notes";
   function mark() { document.documentElement.toggleAttribute("data-signed-in", !!user); if (window.HubGuest) HubGuest.paint(); }
@@ -162,7 +182,7 @@
     enabled = !!me.enabled;
     if (me.user) {
       /* someone else signed in here: the last one's copy goes (it stays in their account), so two people's notes never mix */
-      if (user && user.email !== me.user.email) { forget(); keys().forEach(function (k) { raw.rem.call(LS, k); }); [META, SINCE, DIRTY, WHEN].forEach(function (k) { raw.rem.call(LS, k); }); jset(USER, me.user); location.reload(); return; }
+      if (user && user.email !== me.user.email) { forget(); keys().forEach(function (k) { raw.rem.call(LS, k); }); [META, SINCE, DIRTY, WHEN, MISS].forEach(function (k) { raw.rem.call(LS, k); }); jset(USER, me.user); location.reload(); return; }
       var fresh = !user;
       user = me.user; jset(USER, user);
       if (fresh) { raw.rem.call(LS, SINCE); flash = "Signed in. Your progress is saved to your account."; }
@@ -178,7 +198,7 @@
   function signOut(del) {
     (del ? req("POST", "auth/delete") : push().then(function () { return req("POST", "auth/logout"); })).catch(function () {}).then(function () {
       forget(); keys().forEach(function (k) { raw.rem.call(LS, k); });
-      [META, USER, SINCE, DIRTY, WHEN].forEach(function (k) { raw.rem.call(LS, k); });
+      [META, USER, SINCE, DIRTY, WHEN, MISS].forEach(function (k) { raw.rem.call(LS, k); });
       location.reload();
     });
   }
