@@ -5,7 +5,7 @@
    A player is only ever sent their own cards until the hands are shown. */
 export type Question = { q: string; opts: string[]; a: number; why: string; src: string; href: string };
 export type Card = [string, string];
-type Stage = "deal" | "ask" | "act" | "flip" | "aim" | "dodge" | "shot" | "hush" | "draw" | "tense" | "drawn" | "won";
+type Stage = "deal" | "ask" | "act" | "flip" | "aim" | "dodge" | "shot" | "cut" | "hush" | "draw" | "tense" | "drawn" | "won";
 type Act = "blind" | "take" | "leave" | "drop";
 type Seat = { id: string; lives: number; alive: boolean; table: number; hand: Card[]; pick: number; fast: boolean; quick: number; offer: Card[] | null; drop: boolean; act: Act | null; gone: number; missed: Question[]; dq: Question | null; dpick: number; fate: "hit" | "dodge" | null; fell: number };
 type Table = { ids: string[]; deck: Card[]; gun: string; hits: string[]; aim: boolean };
@@ -14,14 +14,14 @@ export type Io = { pull: () => Question; here: (id: string) => boolean; tell: (i
 
 export const LIVES = 3, SIZE = 6, TURNS = 3, MIN = 3;
 const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"], SUITS = ["star", "moon", "planet", "rocket"];
-const DEAL = 3000, CHOOSE = 10_500, BLIND = 5600, AIM = 8500, STARE = 1700, HUSH = 2600, TRIES = 6;
+const DEAL = 3000, CHOOSE = 10_500, BLIND = 5600, AIM = 8500, STARE = 1700, HUSH = 2600, TELL = 3200, CUT = 6000, TRIES = 3;
 export function total(hand: Card[]): number {
   let t = 0, aces = 0; for (const [n] of hand) { t += n === "A" ? 11 : "JQK".includes(n) ? 10 : Number(n); if (n === "A") aces++; }
   while (t > 21 && aces--) t -= 10; return t;
 }
 
 export class Cards {
-  stage: Stage = "deal"; sid = 0; round = 0; turn = 0; tables: Table[] = []; seats = new Map<string, Seat>(); q: Question | null = null; over = false; began = 0; ends = 0; length = 0; private tries = 0; private falls = 0;
+  stage: Stage = "deal"; sid = 0; round = 0; turn = 0; tables: Table[] = []; seats = new Map<string, Seat>(); q: Question | null = null; over = false; began = 0; ends = 0; length = 0; private tries = 0; private falls = 0; private pair: string[] = [];
   constructor(private io: Io, ids: string[], private secs: number, readonly rounds: number) {
     for (const id of ids) this.seats.set(id, { id, lives: LIVES, alive: true, table: 0, hand: [], pick: -1, fast: false, quick: 0, offer: null, drop: false, act: null, gone: -1, missed: [], dq: null, dpick: -1, fate: null, fell: 0 });
   }
@@ -50,7 +50,10 @@ export class Cards {
   private clear(s: Seat): void { s.pick = -1; s.fast = false; s.offer = null; s.drop = false; s.act = null; s.gone = -1; }
   /** Each round is faster than the one before, down to three fifths of the time. */
   time(): number { return Math.round(this.secs * 1000 * Math.max(0.6, 1 - 0.2 * (this.round - 1))); }
-  private ask(n: number): void { this.turn = n; this.q = this.io.pull(); for (const s of this.up()) this.clear(s); this.go("ask", this.time(), () => this.act()); }
+  private best(a: Seat, b: Seat): number { return b.lives - a.lives || Number(total(a.hand) > 21) - Number(total(b.hand) > 21) || total(b.hand) - total(a.hand) || b.quick - a.quick; }
+  /** With at most one page still open there is nobody left to play against, and that one wins. */
+  private alone(): boolean { const up = this.up(), here = up.filter((s) => this.io.here(s.id)); if (here.length > 1) return false; const w = here[0] ?? up.sort(this.best)[0]; for (const s of up) if (s !== w) this.fall(s); this.won(); return true; }
+  private ask(n: number): void { if (this.alone()) return; this.turn = n; this.q = this.io.pull(); for (const s of this.up()) this.clear(s); this.go("ask", this.time(), () => this.act()); }
   private act(): void {
     const q = this.q!, up = this.up();
     for (const s of up) {
@@ -82,17 +85,22 @@ export class Cards {
   private shot(): void {
     let most = 1; for (const t of this.tables) most = Math.max(most, t.hits.length);
     for (const s of this.hit()) { if (s.dpick === s.dq!.a) s.fate = "dodge"; else { s.fate = "hit"; s.missed.unshift(s.dq!); if (!--s.lives) this.fall(s); } }
-    this.go("shot", 1500 + 2900 * most, () => this.again());
+    this.go("shot", 1500 + 2900 * most + TELL, () => this.again());
   }
-  private fall(s: Seat): void { s.alive = false; s.fell = ++this.falls; }
+  private fall(s: Seat): void { s.alive = false; s.lives = 0; s.fell = ++this.falls; }
   private again(): void {
-    const up = this.up(); if (up.length < 2) return this.won(); if (up.length > 2 && this.round < this.rounds) return this.deal();
+    /* whoever closed the page during the round is out */
+    if (this.alone()) return; for (const s of this.up()) if (!this.io.here(s.id)) this.fall(s);
+    const up = this.up(); if (up.length > 2 && this.round < this.rounds) return this.deal();
     /* the rounds are over: the two with the most lives left draw */
-    const line = up.sort((a, b) => b.lives - a.lives || Number(total(a.hand) > 21) - Number(total(b.hand) > 21) || total(b.hand) - total(a.hand) || b.quick - a.quick); for (const s of line.slice(2).reverse()) this.fall(s);
-    for (const s of this.seats.values()) { s.table = 0; s.hand = []; } this.tables = [{ ids: line.slice(0, 2).map((s) => s.id), deck: [], gun: "", hits: [], aim: false }]; this.tries = 0; this.hush();
+    const line = up.sort(this.best), two = line.slice(0, 2).map((s) => s.id); for (const s of line.slice(2).reverse()) this.fall(s);
+    this.pair = two; if (line.length > 2) this.go("cut", CUT, () => this.last(two)); else this.last(two);
   }
 
   /* ---- the last two */
+  private last(two: string[]): void {
+    for (const s of this.seats.values()) { s.table = 0; s.hand = []; } this.tables = [{ ids: two, deck: [], gun: "", hits: [], aim: false }]; this.tries = 0; this.hush();
+  }
   private hush(): void { this.q = null; for (const s of this.up()) { this.clear(s); s.fate = null; } this.go("hush", HUSH, () => { this.q = this.io.pull(); this.go("draw", this.secs * 1000, () => this.tense()); }); }
   private tense(): void { if (++this.tries >= TRIES) { const [a, b] = this.up().sort((x, y) => y.lives - x.lives || y.quick - x.quick); return a && b ? this.drew(a, b) : this.finish(); } this.go("tense", 4200, () => this.hush()); }
   private drew(gun: Seat, out: Seat): void { const t = this.tables[0]; t.gun = gun.id; t.hits = [out.id]; out.fate = "hit"; out.lives = 0; this.fall(out); this.go("drawn", 5200, () => this.won()); }
@@ -129,7 +137,7 @@ export class Cards {
   leave(id: string): void {
     const s = this.seats.get(id); if (!s) return; const was = s.alive, t = this.tables[s.table]; if (was) this.fall(s); this.seats.delete(id); if (!was || !t) return;
     t.ids = t.ids.filter((x) => x !== id); t.hits = t.gun === id ? [] : t.hits.filter((x) => x !== id); if (t.gun === id) { t.gun = ""; t.aim = false; }
-    if (this.up().length < 2 && this.stage !== "drawn" && this.stage !== "won") this.finish(); else { this.io.tell(); this.check(); }
+    if (this.up().length < 2 && this.stage !== "drawn" && this.stage !== "won") this.won(); else { this.io.tell(); this.check(); }
   }
   /** From first to last. */
   order(a: string, b: string): number { const x = this.seats.get(a), y = this.seats.get(b); if (!x || !y) return Number(!x) - Number(!y); return Number(y.alive) - Number(x.alive) || (x.alive ? y.lives - x.lives : y.fell - x.fell); }
@@ -139,7 +147,7 @@ export class Cards {
     const me = this.seats.get(id), i = me ? me.table : 0, t = this.tables[i], open = ["flip", "aim", "dodge", "shot"].includes(this.stage), solved = this.stage === "act" || this.stage === "tense" || this.stage === "drawn";
     const show = (q: Question, pick: number, done: boolean) => ({ q: q.q, opts: q.opts, src: q.src, pick, ...(done ? { a: q.a, why: q.why } : {}) }), mark = !!me && !!t?.hits.includes(id);
     return {
-      stage: this.stage, sid: this.sid, left: Math.max(0, this.ends - Date.now()), total: this.length, past: Date.now() - this.began, round: this.round, rounds: this.rounds, turn: this.turn, table: i + 1, tables: this.tables.length, stare: STARE,
+      stage: this.stage, sid: this.sid, left: Math.max(0, this.ends - Date.now()), total: this.length, past: Date.now() - this.began, round: this.round, rounds: this.rounds, turn: this.turn, table: i + 1, tables: this.tables.length, stare: STARE, tell: TELL, pair: this.stage === "cut" ? this.pair : [],
       gun: open || this.stage === "drawn" || this.stage === "won" ? t?.gun ?? "" : "", hits: open || this.stage === "drawn" ? t?.hits ?? [] : [], aim: this.stage === "aim" && !!t?.aim,
       seats: (t?.ids ?? []).map((x) => this.seats.get(x)!).filter(Boolean).map((s) => ({ id: s.id, lives: s.lives, alive: s.alive, n: s.hand.length, set: this.stage === "dodge" ? s.dpick >= 0 : s.pick >= 0, act: this.stage === "act" ? s.act : null, fate: this.stage === "shot" || this.stage === "drawn" ? s.fate : null, ...(open || s.id === id ? { hand: s.hand } : {}) })),
       me: me && me.alive ? { offer: me.offer, drop: me.drop, right: this.stage === "act" ? me.act !== "blind" : null } : null,

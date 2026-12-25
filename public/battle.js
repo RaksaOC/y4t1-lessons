@@ -147,11 +147,11 @@
   }
   var SUIT = { star: "\u2605", moon: "\u263e", planet: "\u25c9", rocket: "\u25b2" };
   function flat() {
-    var g = G.game, me = g.me, pic = function (c) { return '<i class="fc ' + (c ? c[1] : "back") + '">' + (c ? c[0] + SUIT[c[1]] : "") + "</i>"; }, q = g.q, aim = g.aim && g.gun === G.me, dodge = g.stage === "dodge";
+    var g = G.game, me = g.me, inRound = g.stage === "ask" || g.stage === "act", pic = function (c) { return '<i class="fc ' + (c ? c[1] : "back") + '">' + (c ? c[0] + SUIT[c[1]] : "") + "</i>"; }, q = g.q, aim = g.aim && g.gun === G.me, dodge = g.stage === "dodge";
     music(g.stage === "ask" ? "duel" : "");
-    app.innerHTML = '<div class="flat"><ul>' + g.seats.map(function (s) { var p = byId(s.id) || { name: "" }, cs = s.hand || Array(s.n).fill(null); return '<li class="' + (s.id === G.me ? "me" : "") + (g.hits.indexOf(s.id) > -1 ? " hit" : "") + (g.gun === s.id ? " gun" : "") + (s.alive ? "" : " gone") + '"><b>' + esc(p.name) + "</b><span>" + "\u25cf".repeat(s.lives) + "</span><p>" + cs.map(pic).join("") + "</p>" + (aim && s.id !== G.me && s.alive && g.hits.indexOf(s.id) < 0 ? '<button type="button" class="ib" data-who="' + esc(s.id) + '" title="Shoot" aria-label="Shoot">\u271b</button>' : s.fate ? "<em>" + (s.fate === "hit" ? "Hit" : "Dodged") + "</em>" : "") + "</li>"; }).join("") + "</ul>"
+    app.innerHTML = '<div class="flat"><p><b>' + (g.stage === "cut" || ["hush", "draw", "tense", "drawn", "won"].indexOf(g.stage) > -1 ? "Final draw" : "Round " + g.round + " of " + g.rounds + (inRound ? " \u00b7 Question " + (g.turn + 1) + " of 3" : g.stage === "deal" ? "" : " \u00b7 Showdown")) + "</b></p><ul>" + g.seats.map(function (s) { var p = byId(s.id) || { name: "" }, cs = s.hand || Array(s.n).fill(null); return '<li class="' + (s.id === G.me ? "me" : "") + (g.hits.indexOf(s.id) > -1 ? " hit" : "") + (g.gun === s.id ? " gun" : "") + (s.alive ? "" : " gone") + '"><b>' + esc(p.name) + "</b><span>" + (s.alive ? "\u25cf".repeat(s.lives) : "Out") + "</span><p>" + cs.map(pic).join("") + "</p>" + (aim && s.id !== G.me && s.alive && g.hits.indexOf(s.id) < 0 ? '<button type="button" class="ib" data-who="' + esc(s.id) + '" title="Shoot" aria-label="Shoot">\u271b</button>' : s.fate ? "<em>" + (s.fate === "hit" ? "Hit" : "Dodged") + "</em>" : "") + "</li>"; }).join("") + "</ul>"
       + (me && (me.offer || me.drop) ? '<div class="deal"><b>' + (me.drop ? "Throw one back" : "Take one") + "</b>" + (me.offer || g.seats.filter(function (s) { return s.id === G.me; })[0].hand).map(function (c, i) { return '<button type="button" data-k="' + i + '">' + pic(c) + "</button>"; }).join("") + (me.offer ? '<button type="button" class="ib" data-k="-1" title="Leave" aria-label="Leave">\u2715</button>' : "") + "</div>" : "")
-      + (q ? "<h3>" + (dodge ? "Dodge! " : "") + q.q + '</h3><div class="lh-an">' + q.opts.map(function (o, i) { return '<button type="button" data-f="' + i + '"' + (me && q.pick < 0 && q.a === undefined ? "" : " disabled") + ' class="' + (q.a === i ? "ok" : q.pick === i ? (q.a === undefined ? "mine" : "no") : "") + '"><s>' + LET[i] + "</s><span>" + o + "</span></button>"; }).join("") + "</div>" : "") + (g.stage === "won" ? "<h2>" + esc(LINES[G.line % LINES.length]) + "</h2>" : "") + "</div>"; typeset();
+      + (q ? "<h3>" + (dodge ? "Dodge! " : "") + q.q + '</h3><div class="lh-an">' + q.opts.map(function (o, i) { return '<button type="button" data-f="' + i + '"' + (me && q.pick < 0 && q.a === undefined ? "" : " disabled") + ' class="' + (q.a === i ? "ok" : q.pick === i ? (q.a === undefined ? "mine" : "no") : "") + '"><s>' + LET[i] + "</s><span>" + o + "</span></button>"; }).join("") + "</div>" : "") + (g.stage === "cut" ? "<h2>Final draw: " + esc(names(g.pair.map(byId))) + "</h2>" : "") + (!me && mine().state !== "watch" ? "<h2>You\u2019re out</h2>" : "") + (g.stage === "won" ? "<h2>" + esc(g.gun === G.me ? "You win" : (byId(g.gun) || { name: "" }).name + " wins") + "</h2><h2>" + esc(LINES[G.line % LINES.length]) + "</h2>" : "") + "</div>"; typeset();
   }
   /* behind the first screens: the two of the duel, or everyone who joined, in their circle */
   function street(a) { tagged(); if (G && G.phase === "lobby" && ring()) { stand("lobby"); film.lobby(a); } else film.idle(a); }
@@ -241,10 +241,21 @@
       if (!calm) list.forEach(function (p) { var li = rows[p.id], d = y[p.id] - li.offsetTop; if (!d) return; li.style.zIndex = d > 0 ? 2 : 1; li.animate([{ transform: "translateY(" + d + "px)" }, { transform: "translateY(" + d + "px) scale(" + (d > 0 ? 1.04 : 0.97) + ")", offset: 0.2 }, { transform: "none" }], { duration: 750, easing: "cubic-bezier(.3,.9,.3,1)" }); });
     });
   }
+  /* the rules of each game: behind the button in the bar, and once by themselves for whoever has not played it yet */
+  var RULES = {
+    cards: [["Aim", "Closest to 21 without going over. J, Q and K are 10, an ace is 1 or 11."], ["Round", "Two cards, then three questions, one card each. Then the showdown: everyone shows their cards."], ["Right", "See your next card: take it or leave it. Answer fast and you see two."], ["Wrong", "You get a blind card you can\u2019t refuse."], ["Over 21", "Your next right answer throws one card back."], ["Gun", "Closest to 21 shoots everyone over 21, or the lowest hand. Exactly 21 picks one more."], ["Shot at", "Answer right to dodge."], ["Lives", "Three. First the hat, then the helmet, then you\u2019re out."], ["The end", "Last one alive wins. After the last round the two with the most lives draw: first right answer wins."]],
+    duel: [["Right", "1,000 to 2,000 points. Faster is more."], ["Damage", "Whoever scores less loses the difference in health."], ["Both wrong", "Nobody is hurt."], ["Later", "From the fourth question the damage grows."], ["The end", "No health left, or no questions left: most health wins."]],
+    multi: [["Right", "1,000 to 2,000 points. Faster is more."], ["Damage", "Everyone loses what they scored less than the best."], ["All wrong", "Nobody is hurt."], ["Later", "From the fourth question the damage grows."], ["The end", "Last one standing wins, or the most health after the last question."]]
+  }, TITLE = { cards: "Last Hand", duel: "Duel", multi: "Standoff" }, guide = null;
+  function rules() {
+    var m = G ? G.mode : opts.mode; if (!guide) { guide = document.createElement("dialog"); guide.className = "rules"; document.body.append(guide); guide.addEventListener("click", function (e) { if (e.target === guide || e.target.closest("button")) guide.close(); }); }
+    guide.innerHTML = "<header><h2>" + TITLE[m] + '</h2><button type="button" class="ib" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><dl>' + RULES[m].map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("") + "</dl>"; if (!guide.open) guide.showModal(); (opts.read = opts.read || {})[m] = 1; set(localStorage, KEEP, opts);
+  }
+  $("#rules").addEventListener("click", rules);
   function music(m) { BattleSound.music(m); }
   function draw(was) {
     leaveBtn.hidden = false;
-    if (was && was.phase !== G.phase) quiet();
+    if (was && was.phase !== G.phase) { quiet(); if (guide && guide.open && was.phase === "lobby") guide.close(); }
     root.dataset.phase = G.phase; root.dataset.look = ring() || hand() ? "moon" : "eclipse"; if (G.phase !== "play") away(G.phase === "lobby"); if (G.phase !== "lobby") document.body.classList.remove("on-art");
     if (G.phase === "play") return table(was);
     if (G.phase !== "end") music(G.phase === "lobby" ? "theme" : G.phase === "ask" ? "duel" : "");
@@ -253,7 +264,7 @@
   function lobby(was) {
     var hostName = (G.players.filter(function (p) { return p.host; })[0] || {}).name || "the host";
     if (sig !== "lobby") {
-      sig = "lobby"; loadMath();
+      sig = "lobby"; loadMath(); if (!(opts.read || {})[G.mode]) after(600, function () { if (G && G.phase === "lobby") rules(); });
       app.innerHTML = '<div class="split lob"><div class="art"><h1>Class battle</h1></div><div class="side"><div class="join"><div><b>' + G.code + "</b><small>" + esc(location.host) + '/battle</small></div><div class="qr"></div></div><p class="wait">' + esc(G.subjects.join(", ")) + " · " + G.n + (hand() ? " rounds" : " questions") + " · " + G.secs + " s</p>" + (many() ? '<p class="wait num" id="num"></p>' : "") + '<ul class="who' + (many() ? " many" : "") + '"></ul><div class="act"></div></div></div>'; idle();
       import("./viewers/qr.js").then(function (m) { var q = $(".qr"); if (q) q.innerHTML = m.svg(location.origin + "/battle?c=" + G.code); }).catch(function () { var q = $(".qr"); if (q) q.remove(); });
     }
