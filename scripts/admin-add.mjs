@@ -5,7 +5,7 @@
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import readline from "node:readline";
-import { hashPassword } from "../lib/password.mjs";
+import { hashPassword } from "../src/server/auth/password.mjs";
 
 const lines = [], tty = process.stdin.isTTY;
 const rl = readline.createInterface({ input: process.stdin, output: tty ? process.stdout : undefined, terminal: tty });

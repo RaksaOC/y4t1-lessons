@@ -3,9 +3,9 @@
 <title>Lesson · Spacebar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="lesson.css"><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="keys.css"><link rel="stylesheet" href="quiz.css"><link rel="stylesheet" href="lesson-frame.css">
+<link rel="stylesheet" href="/features/lessons/frame/lesson.css"><link rel="stylesheet" href="/shared/styles/themes.css"><link rel="stylesheet" href="/shared/styles/keys.css"><link rel="stylesheet" href="/features/quiz/quiz.css"><link rel="stylesheet" href="/features/lessons/frame/lesson-frame.css">
 <!-- A lesson runs in here, whoever wrote it. next.config.ts sends this page as a sandbox: no origin, so nothing in it can read the app. -->
-<script src="lesson-format.js" crossorigin></script><script src="lesson-kit.js" crossorigin></script>
+<script src="/features/lessons/lesson-format.js" crossorigin></script><script src="/features/lessons/frame/lesson-kit.js" crossorigin></script>
 </head><body>
 <button class="progress-pill" id="pp" type="button" tabindex="-1" aria-hidden="true" aria-controls="toc-nav" aria-expanded="false"><b id="pp-pct">0%</b><span id="pp-sec"></span><em class="pp-menu" aria-hidden="true">Menu</em><i><s id="pp-bar"></s></i></button>
 <div class="toc-scrim" id="toc-scrim"></div>
@@ -19,5 +19,5 @@
 </nav>
 <main></main>
 </div>
-<script src="lesson-boot.js"></script>
+<script src="/features/lessons/frame/lesson-boot.js"></script>
 </body></html>

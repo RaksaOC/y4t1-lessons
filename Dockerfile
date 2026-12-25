@@ -22,7 +22,7 @@ COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
 # to add an admin: docker exec -it <container> node scripts/admin-add.mjs
 COPY --from=build --chown=node:node /app/scripts/admin-add.mjs ./scripts/admin-add.mjs
-COPY --from=build --chown=node:node /app/lib/password.mjs ./lib/password.mjs
+COPY --from=build --chown=node:node /app/src/server/auth/password.mjs ./src/server/auth/password.mjs
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
