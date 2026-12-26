@@ -3,6 +3,7 @@ import { saved as tell } from "@/server/core/bus";
 import { getDb } from "@/server/core/db";
 import { json, limit, originAllowed } from "@/server/core/guard";
 import { dropLesson } from "@/server/lessons/lesson";
+import { ownerSaved } from "@/server/notes/project";
 
 /* The signed-in user's saved data: everything the pages keep in localStorage (progress, notes, highlights, quiz
    answers, exam runs, quiz results, settings...), one row per key. public/shared/core/sync.js keeps it in step.
@@ -63,6 +64,6 @@ export async function POST(req: Request): Promise<Response> {
     db.exec("ROLLBACK");
     throw e;
   }
-  tell(user.id, done, String(body.c ?? ""));
+  tell(user.id, done, String(body.c ?? "")); ownerSaved(user, done);
   return json({ saved, refused, now });
 }

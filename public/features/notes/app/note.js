@@ -207,7 +207,7 @@ NotesApp.part(function (App) {
       App.boardsDirty = false;
       if (App.firstEdit) { App.snapshot(App.cur, true); App.firstEdit = false; }
       App.cur.html = html; App.cur.title = title; App.cur.updated = Date.now();
-      persist(App.cur); App.snapshot(App.cur, false); if (App.SHARED && App.SHARED[App.cur.id]) App.shareSoon();
+      persist(App.cur); if (window.HubLive) HubLive.wrote(); App.snapshot(App.cur, false); if (App.SHARED && App.SHARED[App.cur.id]) App.shareSoon();
     }
     App.dirty = false; paintStatus();
     renderSide(); App.paintMeta();

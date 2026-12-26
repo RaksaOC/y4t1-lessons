@@ -3,8 +3,10 @@
    users    an account: from Google (id = Google's "sub", which never changes) or from an email address (id = e_…)
    passwords, email_codes   the passwords of people who sign in by email, and the codes and links sent to them (src/server/auth/accounts.ts)
    sessions who is signed in where: only a hash of the cookie's token is kept
-   shares   notes someone made a link for. Only which note it is, and if the link lets people edit (edit = 1): the page always
-            shows the note as last synced
+   shares   notes and projects someone shared (kind; note_id is the note, or the project's folder, "home" for the first one). open = 1: anyone
+            with the link gets in, and edit = 1 lets them change things. The page always shows a note as last synced
+   share_people, share_rules, share_asks, share_log   who was invited by email, what of a project they get to see, who asked to be let in, and
+            what people did in a shared project (src/server/notes/share.ts, src/server/notes/project.ts)
    share_files  small copies of the pictures in those notes that live on the owner's device only
    kv       everything the pages keep in localStorage, per user: key, value (null = deleted), when it changed on the
             device (t, decides which copy wins) and when the server got it (st, what "changed since" asks about,
@@ -55,6 +57,19 @@ export function getDb(): DatabaseSync {
     CREATE TABLE IF NOT EXISTS shares (
       id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, note_id TEXT NOT NULL,
       created INTEGER NOT NULL, UNIQUE (user_id, note_id));
+    CREATE TABLE IF NOT EXISTS share_people (
+      share_id TEXT NOT NULL REFERENCES shares(id) ON DELETE CASCADE, email TEXT NOT NULL, edit INTEGER NOT NULL, added INTEGER NOT NULL,
+      PRIMARY KEY (share_id, email)) WITHOUT ROWID;
+    CREATE INDEX IF NOT EXISTS share_people_email ON share_people(email);
+    CREATE TABLE IF NOT EXISTS share_rules (
+      share_id TEXT NOT NULL REFERENCES shares(id) ON DELETE CASCADE, item TEXT NOT NULL, can INTEGER NOT NULL, PRIMARY KEY (share_id, item)) WITHOUT ROWID;
+    CREATE TABLE IF NOT EXISTS share_asks (
+      id TEXT PRIMARY KEY, share_id TEXT NOT NULL REFERENCES shares(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created INTEGER NOT NULL, no INTEGER NOT NULL DEFAULT 0, UNIQUE (share_id, user_id));
+    CREATE TABLE IF NOT EXISTS share_log (
+      id INTEGER PRIMARY KEY, share_id TEXT NOT NULL REFERENCES shares(id) ON DELETE CASCADE, t INTEGER NOT NULL, user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+      name TEXT NOT NULL, what TEXT NOT NULL, item TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS share_log_share ON share_log(share_id, t);
     CREATE TABLE IF NOT EXISTS share_files (
       share_id TEXT NOT NULL REFERENCES shares(id) ON DELETE CASCADE, file_id TEXT NOT NULL, type TEXT NOT NULL, data BLOB NOT NULL,
       PRIMARY KEY (share_id, file_id));
@@ -101,6 +116,7 @@ export function getDb(): DatabaseSync {
   `);
   /* added later: older databases get the column here */
   if (!(db.prepare("PRAGMA table_info(shares)").all() as { name: string }[]).some((c) => c.name === "edit")) db.exec("ALTER TABLE shares ADD COLUMN edit INTEGER NOT NULL DEFAULT 0");
+  if (!(db.prepare("PRAGMA table_info(shares)").all() as { name: string }[]).some((c) => c.name === "open")) db.exec("ALTER TABLE shares ADD COLUMN open INTEGER NOT NULL DEFAULT 1; ALTER TABLE shares ADD COLUMN kind TEXT NOT NULL DEFAULT 'note'");
   if (!(db.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "named")) db.exec("ALTER TABLE users ADD COLUMN named INTEGER NOT NULL DEFAULT 0");
   if (!(db.prepare("PRAGMA table_info(user_files)").all() as { name: string }[]).some((c) => c.name === "agent")) db.exec("ALTER TABLE user_files ADD COLUMN agent TEXT NOT NULL DEFAULT ''");
   return db;

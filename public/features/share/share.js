@@ -6,7 +6,7 @@
    The admin panel opens the same page (/admin/note?user=&id=) to show a user's note. */
 (function () {
   "use strict";
-  var $ = function (s, r) { return (r || document).querySelector(s); }, all = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); }, id = location.pathname.split("/").pop(), adm = location.pathname === "/admin/note", root = document.documentElement;
+  var $ = function (s, r) { return (r || document).querySelector(s); }, all = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); }, id = location.pathname.split("/").pop(), inner = window.top !== window.self && id.indexOf(".") > 0, adm = location.pathname === "/admin/note", root = document.documentElement;
   var ed = $("#ed"), note = null, code = null, cols = null, insts = [], editor = null, reader = null, wide = null;
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   function get(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -23,7 +23,7 @@
   function svg(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[k] + "</svg>"; }
   function toast(t, stay) { all(".toast").forEach(function (x) { x.remove(); }); var d = document.createElement("div"); d.className = "toast"; d.setAttribute("role", "status"); d.innerHTML = (stay ? '<i class="spin"></i>' : "") + "<span></span>"; d.lastChild.textContent = t; document.body.appendChild(d); if (!stay) setTimeout(function () { d.remove(); }, 2600); return { set: function (x) { d.lastChild.textContent = x; }, done: function (x) { d.remove(); if (x) toast(x); } }; }
   /* again: what to do when trying once more can help */
-  function gone(t, p, again) { $("#title").hidden = true; $("#when").textContent = ""; $(".tools").hidden = true; ed.removeAttribute("aria-busy"); ed.replaceChildren(HubStates.error({ icon: again ? "offline" : "empty", title: t, text: p, go: again ? ["Try again", again] : adm ? null : ["Go to Spacebar", "/"] })); }
+  function gone(t, p, again) { $("#title").hidden = true; $("#when").textContent = ""; $(".tools").hidden = true; ed.removeAttribute("aria-busy"); ed.replaceChildren(HubStates.error({ icon: again ? "offline" : "empty", title: t, text: p, go: again ? ["Try again", again] : adm ? null : ["Go to Spacebar", function () { window.top.location.href = "/"; }] })); }
 
   /* ================================================================ how the page looks to this reader */
   var L = Object.assign({ f: "inter", s: 17, h: 1.7, w: 800, t: "" }, get("share-look", {}));
@@ -110,23 +110,32 @@
     if (note) return; note = n; heads(n); var s = document.createElement("script"); s.src = "/features/share/share-wide.js"; s.onerror = function () { note = null; gone("It couldn\u2019t be opened", "Check your connection.", start); };
     s.onload = function () {
       if (!n.edit && !adm) $(".ro").textContent = "Read only"; if (!adm) { $(".tools").hidden = false; ShareTools.wake(); }
-      ShareWide.show(n, { id: id, toast: toast, fetchNote: fetchNote, slot: $(".ro"), name: function (t) { heads(note = Object.assign({}, note, { title: t })); } }).then(function (w) { wide = w; if (!adm) HubLive.open({ share: id, on: function (m) { if (m.t === "link") return location.reload(); if (m.t === "lesson" || (m.t === "note" && m.by !== HubLive.id) || (m.t === "hello" && hello++)) wide.pull ? wide.pull() : later(); } }); }).catch(s.onerror);
+      ShareWide.show(n, { id: id, toast: toast, fetchNote: fetchNote, slot: $(".ro"), name: function (t) { heads(note = Object.assign({}, note, { title: t })); } }).then(function (w) { wide = w; if (!adm) HubLive.open({ share: id, on: function (m) { if (m.t === "link") return recheck(); if (m.t === "lesson" || (m.t === "note" && m.by !== HubLive.id) || (m.t === "hello" && hello++)) wide.pull ? wide.pull() : later(); } }); }).catch(s.onerror);
     }; document.head.appendChild(s);
   }
+  function part(src, then) { var s = document.createElement("script"); s.src = src; s.onload = then; s.onerror = function () { gone("It couldn\u2019t be opened", "Check your connection.", start); }; document.head.appendChild(s); }
+  /* the owner changed who may do what: only when that is about me does the page start again */
+  function recheck() { fetchNote().then(function (r) { if (!r.ok) return r.status === 429 ? null : location.reload(); return r.json().then(function (n) { if (note && !!n.edit !== !!note.edit) location.reload(); }); }).catch(function () {}); }
   function fetchNote() { return fetch(adm ? "/api/admin/note" + location.search : "/api/share?id=" + encodeURIComponent(id), { cache: "no-store" }); }
   function load(quiet) {
-    if (adm) root.classList.add("adm"); else if (!/^[\w-]{16,40}$/.test(id)) return gone("This link isn\u2019t complete", "Check that you copied all of it.");
+    if (adm) root.classList.add("adm"); else if (!/^[\w-]{16,40}(\.[a-z0-9]{4,40})?$/i.test(id)) return gone("This link isn\u2019t complete", "Check that you copied all of it.");
+    /* one thing out of a shared project is shown inside that project (share-project.js), which has this page in a frame */
+    if (!inner && id.indexOf(".") > 0) return location.replace("/s/" + id.split(".")[0] + "#" + id.split(".")[1]);
+    if (!adm && !inner && /[?&]ask=/.test(location.search) && !quiet) return part("/features/share/share-ask.js", function () { ShareAsk.answer(new URLSearchParams(location.search).get("ask")); });
     fetchNote().then(function (r) {
+      if (r.status === 403 && !adm) { if (quiet || inner) return (inner ? window.top : window).location.reload(); return r.json().then(function (j) { part("/features/share/share-ask.js", function () { ShareAsk.show(id, j); }); }); }
       if (adm && !r.ok) return gone(r.status === 401 ? "Sign in again" : r.status === 404 ? "This note is gone" : r.status === 429 ? "Too many requests" : "The note couldn\u2019t be opened", "", r.status === 401 || r.status === 404 ? null : start);
       if (r.status === 404) return gone("This note isn\u2019t shared any more", "The person who shared it turned the link off or deleted the note.");
       if (r.status === 429 && !quiet) return gone("Too many people at once", "Wait a minute, then try again.", start);
       if (!r.ok) throw 0;
       return r.json().then(function (n) {
-        if (wide) return wide.take(n); if (note && quiet && n.rev === note.rev && n.updated === note.updated) return; if (editor) return editor.take(n); if (n.kind === "lesson" || n.kind === "canvas") return big(n);
+        if (wide) return wide.take(n); if (note && quiet && n.rev === note.rev && n.updated === note.updated) return; if (editor) return editor.take(n); if (n.kind === "project") return part("/features/share/share-project.js", function () { ShareProject.open(id); });
+        if (n.kind === "file" || n.kind === "deck") return part("/features/share/share-file.js", function () { note = n; heads(n); ed.removeAttribute("aria-busy"); if (!adm) { $(".tools").hidden = false; $('[data-tool="find"]').hidden = true; wide = { take: function () {} }; } ShareFile.show(n, ed, id); HubLive.open({ share: id, on: function (m) { if (m.t === "link") recheck(); if (n.kind === "deck" && m.t === "note") location.reload(); } }); });
+        if (n.kind === "lesson" || n.kind === "canvas") return big(n);
         show(n); if (quiet) return; if (adm) return; $(".tools").hidden = false; ShareTools.note = slides; ShareTools.wake();
         if (n.edit) editor = ShareEdit.start({ id: id, ed: ed, title: $("#title"), note: function () { return note; }, set: function (x) { note = Object.assign({}, note, x); heads(note); }, show: show, whole: whole, dress: dress, toast: toast, svg: svg, esc: esc, fetchNote: fetchNote, close: shut, url: shareUrl, look: function () { return L; }, setLook: setLook, name: $(".ro") });
         else { $(".ro").textContent = "Read only"; reader = ShareRead.start({ id: id, ed: ed, toast: toast, clip: clip, pop: pop, close: shut, look: function () { return L; }, setLook: setLook, openLook: openLook, strip: strip, span: span, after: function () { if (code) code.refresh(); if (!fb.hidden) run(true); } }); }
-        HubLive.open({ share: id, on: function (m) { if (m.t === "link") return location.reload(); if (m.t === "note" && m.by !== HubLive.id) later(); if (m.t === "who" && editor) editor.who(m.list); if (m.t === "hello" && hello++) later(); } });
+        HubLive.open({ share: id, on: function (m) { if (m.t === "link") return recheck(); if (m.t === "note" && m.by !== HubLive.id) later(); if (m.t === "who" && editor) editor.who(m.list); if (m.t === "hello" && hello++) later(); } });
       });
     }).catch(function () { if (!quiet) gone("The note couldn\u2019t be opened", "Check your connection.", start); });
   }
@@ -169,7 +178,7 @@
   }
   function clip(t, ok) { navigator.clipboard ? navigator.clipboard.writeText(t).then(function () { toast(ok); }, function () { toast("Couldn\u2019t copy"); }) : toast("Couldn\u2019t copy"); }
   function keep() {
-    var b = toast("Saving a copy\u2026", true); fetch("/api/share?copy=" + encodeURIComponent(id), { method: "POST" }).then(function (r) { if (r.status === 401) { b.done(); location.href = "/login?next=" + encodeURIComponent(location.pathname); return; } if (!r.ok) throw 0; b.done("Saved to your Spacebar"); }).catch(function () { b.done("That didn\u2019t work. Try again in a moment."); });
+    var b = toast("Saving a copy\u2026", true); fetch("/api/share?copy=" + encodeURIComponent(id), { method: "POST" }).then(function (r) { if (r.status === 401) { b.done(); (inner ? window.top : window).location.href = "/login?next=" + encodeURIComponent(inner ? "/s/" + id.replace(".", "#") : location.pathname); return; } if (!r.ok) throw 0; b.done("Saved to your Spacebar"); }).catch(function () { b.done("That didn\u2019t work. Try again in a moment."); });
   }
   function pdf() {
     var b = toast("Making the PDF\u2026", true), t = $("#title").textContent.trim() || "Untitled", f = NoteFonts.of(L.f), fr = document.createElement("iframe"), c = ed.cloneNode(true), live = all(".emb", ed), base = location.origin; fr.setAttribute("aria-hidden", "true"); fr.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1100px;border:0";
@@ -201,6 +210,6 @@
   document.head.appendChild(Object.assign(document.createElement("style"), { textContent: NoteFonts.css() }));
 
   window.NotesFonts = { list: NoteFonts.list, of: NoteFonts.of, load: NoteFonts.load, lazy: function (box) { all("[data-fv]", box).forEach(function (x) { NoteFonts.load(NoteFonts.of(x.getAttribute("data-fv"))); }); } }; /* a canvas uses the same fonts */
-  look(); start();
+  if (inner) root.classList.add("inner"); look(); start();
   document.addEventListener("visibilitychange", function () { if (!adm && !document.hidden && note && !$(".emb.full,.cr-out")) { if (wide && wide.pull) wide.pull(); else if (editor) editor.pull(); else load(true); } }); /* back on the page: show the newest version */
 })();

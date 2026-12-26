@@ -45,15 +45,19 @@ NotesApp.part(function (App) {
   /* who is in the note: only for notes with an edit link */
   var liveEl = el("span", "live"), agentT = 0, faces = "", agent = ""; $(".top-r").prepend(liveEl);
   function liveShow() { liveEl.innerHTML = (agent ? '<span class="live-a">' + ic("spark") + "<span>" + esc(agent) + "</span></span>" : "") + faces; }
+  /* the project that is open, when it is shared: the others see where I am, and I see them above the account */
+  var HERE = {}, hereEl = el("div", "hh"); hereEl.hidden = true; $(".side-foot").prepend(hereEl);
+  function space() { if (App.PANE || !App.SHARED) return; var s = App.SPACES[App.root() || "home"]; HubLive.project(s ? { share: s.id, item: App.cur && !App.cur.trashed && App.spaceOf(App.cur) === s ? App.cur.id : "" } : null); var L = s && HERE[s.id] || []; if (!L.length && hereEl.hidden) return; App.shareParts().then(function () { HubHere.paint(hereEl, L, { title: function (i) { var x = App.N[i] || App.FILES[i]; return x ? (x.title || x.name || "").trim() || "Untitled" : ""; }, open: function (i) { if (App.N[i]) openNote(i); else if (App.FILES[i]) App.openFile(i); } }); }).catch(function () {}); }
+  App.space = space;
   function liveRoom() {
-    if (!window.HubLive) return; var on = App.cur && !App.cur.trashed && App.SHARED && App.SHARED[App.cur.id] && SHEDIT[App.cur.id];
+    if (!window.HubLive) return; space(); var sp = App.cur && App.spaceOf(App.cur), on = App.cur && !App.cur.trashed && App.SHARED && ((App.SHARED[App.cur.id] && SHEDIT[App.cur.id]) || (sp && sp.edit));
     if (on) { HubLive.join({ note: App.cur.id }); HubLive.carets(function () { return App.ed; }, paper); sharedPics(); } else { HubLive.leave(); HubLive.who([]); faces = ""; liveShow(); if (window.StudyHubSync) StudyHubSync.quick(false); }
   }
   document.addEventListener("selectionchange", function () { if (HubLive.here() && App.ed.contains(document.activeElement)) HubLive.at(NoteMerge.spot(App.ed)); });
   /* pictures other people put in a shared note, and files an agent added: this device keeps its own copy */
   var fetching = {};
   function bring(url, name, extra) { if (fetching[extra.id] || App.FILES[extra.id]) return Promise.resolve(); fetching[extra.id] = 1; return fetch(url, { credentials: "same-origin" }).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return saveBlob(new File([b], name, { type: extra.type || b.type }), extra); }).then(function () { $$('.emb[data-file="' + extra.id + '"]', App.ed).forEach(function (x) { unhydrate(x); x.innerHTML = ""; hydrate(x); }); renderSide(); }).catch(function () {}).then(function () { delete fetching[extra.id]; }); }
-  function sharedPics() { if (!App.filesReady || !App.cur || !App.SHARED || !App.SHARED[App.cur.id]) return; var id = App.SHARED[App.cur.id]; $$('.emb[data-kind="file"]', App.ed).forEach(function (x) { var f = x.getAttribute("data-file"); if (!App.FILES[f]) bring("/api/share?id=" + id + "&file=" + f, "Picture", { id: f, att: true }); }); }
+  function sharedPics() { if (!App.filesReady || !App.cur || !App.SHARED) return; var sp = App.spaceOf(App.cur), id = App.SHARED[App.cur.id] || (sp && sp.id + "." + App.cur.id); if (!id) return; $$('.emb[data-kind="file"]', App.ed).forEach(function (x) { var f = x.getAttribute("data-file"); if (!App.FILES[f]) bring("/api/share?id=" + id + "&file=" + f, "Picture", { id: f, att: true }); }); }
   function agentFiles() {
     if (!App.filesReady) return; fetch("/api/files", { credentials: "same-origin", cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
       var have = {}; j.files.forEach(function (f) { have[f.id] = 1; }); Object.keys(App.FILES).forEach(function (k) { if (App.FILES[k].agent && !have[k]) { delete App.FILES[k]; fileDel(k); renderSide(); } });
@@ -67,6 +71,9 @@ NotesApp.part(function (App) {
     if (m.t === "files") { if (m.agent || !m.by) agentFiles(); if (m.by !== HubLive.id) filesSoon(); }
     if (m.t === "lesson" && m.by !== HubLive.id) LessonStore.sync(m.id);
     if (m.t === "who" && App.cur && m.note === App.cur.id) { var L = HubLive.who(m.list); faces = HubLive.faces(L); StudyHubSync.quick(L.length > 0); liveShow(); }
+    if (m.t === "here") { HERE[m.share] = m.list; space(); }
+    if (m.t === "shared") { App.SHARED = null; loadShared().then(liveRoom, function () {}); }
+    if (m.t === "ask") toast(m.name + " asks to open \u201c" + m.title.slice(0, 40) + "\u201d", "Answer", function () { if (m.kind === "project") App.shareProject(m.item); else if (App.N[m.item]) { openNote(m.item); App.shareNote(); } });
     if (m.t === "agent") { agent = m.name + (m.does ? " " + m.does : ""); liveShow(); clearTimeout(agentT); agentT = setTimeout(function () { agent = ""; liveShow(); }, 7000); if (m.made && (!App.cur || App.cur.id !== m.made)) setTimeout(function () { if (App.N[m.made]) toast(m.name + " made \u201c" + (App.N[m.made].title.trim() || "Untitled").slice(0, 40) + "\u201d", "Open", function () { openNote(m.made); }); }, 900); }
   }
   setTimeout(function () { if (!window.StudyHubSync || !StudyHubSync.user()) return; HubLive.open({ on: liveMsg }); loadShared().then(liveRoom, function () {}); }, 0);

@@ -14,7 +14,7 @@
   function jset(k, v) { try { LS.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast("Your browser is out of room."); return false; } }
   function el(t, c, txt) { var e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; }
   function svg(d) { var s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "2"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round"); s.setAttribute("aria-hidden", "true"); var p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); s.appendChild(p); return s; }
-  var DOTS = "M5 12h.01M12 12h.01M19 12h.01", PLUS = "M12 5v14M5 12h14", SORT = "M7 5v14M3.5 15.5L7 19l3.5-3.5M17 19V5M13.5 8.5L17 5l3.5 3.5", TICK = "M5 12.5l4.5 4.5L19 7.5", PEN = "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", OUT = "M12 19V6M6 11l6-6 6 6", FOLD = "M3 7.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-7L10 4.5H5a2 2 0 0 0-2 2z", FPLUS = FOLD + "M12 11v5M9.5 13.5h5", BIN = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13";
+  var DOTS = "M5 12h.01M12 12h.01M19 12h.01", PLUS = "M12 5v14M5 12h14", SORT = "M7 5v14M3.5 15.5L7 19l3.5-3.5M17 19V5M13.5 8.5L17 5l3.5 3.5", TICK = "M5 12.5l4.5 4.5L19 7.5", PEN = "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", OUT = "M12 19V6M6 11l6-6 6 6", FOLD = "M3 7.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-7L10 4.5H5a2 2 0 0 0-2 2z", FPLUS = FOLD + "M12 11v5M9.5 13.5h5", SHARE = "M12 15V4M8 7.5L12 3.5l4 4M6 11.5H5A1.5 1.5 0 0 0 3.5 13v6A1.5 1.5 0 0 0 5 20.5h14a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5h-1", BIN = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13";
   function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
   function ago(t) { var m = Math.round((Date.now() - t) / 6e4); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : m < 43200 ? plural(Math.round(m / 1440), "day") + " ago" : new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -44,7 +44,7 @@
   function about(p) { return [p.notes.length || !p.files ? plural(p.notes.length, "note") : "", p.files ? plural(p.files, "file") : "", p.notes.length ? ago(p.t) : ""].filter(Boolean).join(" \u00b7 "); }
   function front(name, sub) { var fr = el("div", "pj-fr"); fr.appendChild(typeof name === "string" ? el("b", "", name) : name.box); fr.appendChild(el("small", "", sub)); return fr; }
   /* what can be done with a project (b: the button a second menu hangs from), and with a folder of them */
-  function forProject(p, b) { return [[PEN, "Rename", function () { rename(p, b); }], { now: p.c, name: "Colour", f: function (c) { recolor(p, c); } }, [FOLD, "Move to folder\u2026", function () { where(b, p); }]].concat(p.id ? [[BIN, "Delete", function () { ask(p); }]] : []); }
+  function forProject(p, b) { return [[PEN, "Rename", function () { rename(p, b); }], { now: p.c, name: "Colour", f: function (c) { recolor(p, c); } }, [SHARE, "Share", function () { share(p); }], [FOLD, "Move to folder\u2026", function () { where(b, p); }]].concat(p.id ? [[BIN, "Delete", function () { ask(p); }]] : []); }
   function forGroup(g, b) { return [[PEN, "Rename", function () { nameGroup(g, null, b); }], { now: g.c || "", none: 1, name: "Colour", f: function (c) { var G = groups(); G.forEach(function (x) { if (x.id === g.id) { if (c) x.c = c; else delete x.c; } }); if (jset(GK, G)) paint(); } }, [BIN, "Delete folder", function () { dropGroup(g); }]]; }
   function card(p) {
     var d = el("div", "pj"), a = el("a"), b = el("button", "ib"), items = function () { return forProject(p, b); };
@@ -314,6 +314,18 @@
   function slide(pv, n) { var D = jget(DPFX + n.id, null); if (!D) return; need(["/features/notes/note-fonts.js", "/features/canvas/canvas.js", "/features/focus/ambience.js", "/features/slides/present-looks.js", "/features/slides/present.js", "/features/slides/deck.js"]).then(function () { return HubDeck.pages(D); }).then(function (p) { if (!p[0]) return; var c = p[0].paint(520); c.className = "sl"; pv.appendChild(c); }).catch(function () {}); }
   function drawing(pv, b) { var h = el("span", "bd"); pv.appendChild(h); need(["/features/notes/note-fonts.js", "/features/canvas/canvas.js"]).then(function () { if (h.isConnected) boards.push(NoteCanvas.mount(h, JSON.parse(JSON.stringify(b)), { embedded: true, preview: true, readOnly: true })); }).catch(function () {}); }
 
+  /* ---------- sharing a project, and what others shared with me ---------- */
+  function share(p) {
+    if (!StudyHubSync.user()) return StudyHubSync.signIn();
+    need(["/features/share/share-here.js", "/features/share/share-dialog.js"]).then(function () { HubShare.open({ kind: "project", item: p.id || "home", title: p.n, ready: function () { return StudyHubSync.push(); } }); }, function () { toast("That couldn\u2019t be opened. Check your connection."); });
+  }
+  function shared() {
+    if (!StudyHubSync.user()) return; fetch("/api/share/people?mine", { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j) return; $("shared").hidden = !j.shared.length; $("sh").replaceChildren.apply($("sh"), j.shared.map(function (s) {
+        var a = el("a", "sm"), i = el("i"), t = el("span"); a.href = "/s/" + s.id; if (s.color) a.style.setProperty("--c", s.color); i.innerHTML = s.kind === "project" ? sign(FOLD) : pic(KIND[s.kind] ? s.kind : s.kind === "canvas" ? "board" : "note"); t.appendChild(el("b", "", s.title)); t.appendChild(el("small", "", s.from + (s.can === 2 ? "" : " \u00b7 read only"))); a.appendChild(i); a.appendChild(t); return a; }));
+    }).catch(function () {});
+  }
+
   function shut() { if (!menu) return; menu.m.remove(); menu.b.removeAttribute("aria-expanded"); menu = null; }
   function place() { if (!menu) return; var m = menu.m, r = menu.b.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return shut(); m.style.left = Math.max(8, r.right - m.offsetWidth) + "px"; m.style.top = Math.max(8, r.bottom + 6 + m.offsetHeight > innerHeight ? r.top - m.offsetHeight - 6 : r.bottom + 6) + "px"; }
   /* the one right above or below */
@@ -382,5 +394,6 @@
   if (window.StudyHubSync) StudyHubSync.hook = { before: function () {}, after: function (keys) { if (keys.some(mine)) soon(); return []; } };
   addEventListener("pageshow", function (e) { if (e.persisted) { paint(); loadFiles(); } });
   setInterval(function () { if (!document.hidden && !menu && !drag && !naming && !document.querySelector("dialog[open]")) paint(); }, 60e3);
+  setTimeout(shared, 0); addEventListener("hub-first", shared); document.addEventListener("visibilitychange", function () { if (!document.hidden) shared(); });
   route(); loadFiles().then(function () { setTimeout(HubFiles.sync, 1500); });
 })();

@@ -11,7 +11,8 @@
     var t = 0, busy = false, dirty = false, told = false;
     function go() { clearTimeout(t); if (busy || !dirty) return; busy = true; dirty = false; put().then(function () { told = false; }, function (e) { dirty = true; if (!told) toast(e && e.status === 413 ? "There is no room left to save this" : "Not saved yet. Trying again\u2026"); told = true; }).then(function () { busy = false; if (dirty) t = setTimeout(go, told ? 5000 : 800); }); }
     addEventListener("beforeunload", function (e) { if (dirty || busy) { go(); e.preventDefault(); } });
-    return { touch: function () { dirty = true; clearTimeout(t); t = setTimeout(go, 800); }, on: function () { return dirty || busy; } };
+    window.hubSave = function () { go(); return dirty || busy; }; /* share-project.js, before it lets this page go */
+    return { touch: function () { dirty = true; dispatchEvent(new Event("hub-wrote")); clearTimeout(t); t = setTimeout(go, 800); }, on: function () { return dirty || busy; } };
   }
   function fail(r) { return Object.assign(new Error("not saved"), { status: r.status }); }
 

@@ -160,7 +160,7 @@ NotesApp.part(function (App) {
     th.innerHTML = '<span class="th-l">' + (qEl.value.trim() ? "Results" : '<b class="th-p">' + esc(projName(root())) + "</b>") + '</span>' +
       '<button type="button" class="ib" data-th="new" aria-haspopup="menu" aria-label="New note" data-tip="New note" data-hint="Blank or from a template, inside the folder you have open. Drag files from your computer onto the list to add them">' + ic("fileplus") + "</button>" +
       '<button type="button" class="ib" data-th="folder" aria-label="New folder" data-tip="New folder" data-hint="Inside the folder you have open">' + ic("folderPlus") + "</button>" +
-      '<span id="sort"></span>';
+      '<span id="sort"></span><button type="button" class="ib" data-th="share" aria-label="Share project" data-tip="Share project" data-hint="Invite people to this project, or make a link to it">' + ic("share") + "</button>";
     mountSort();
   }
   function trashCount() { return Object.keys(App.N).filter(function (k) { return App.N[k].trashed; }).length + Object.keys(App.FILES).filter(function (k) { return App.FILES[k].trashed && !App.FILES[k].att; }).length; }
@@ -196,7 +196,7 @@ NotesApp.part(function (App) {
     if (first) return treeEl.replaceChildren(HubStates.problem(null, StudyHubSync.again, { small: true }));
     treeEl.innerHTML = h || '<div class="tr-empty">Nothing here yet.<br><button type="button" data-th="newnote">Write a note</button>, make a <button type="button" data-th="folder">folder</button> or drop files here.</div>';
   }
-  function renderSide() { if (App.PANE) return; HubGuest.paint(); renderTree(); renderRecent(); App.paneNames(); }
+  function renderSide() { if (App.PANE) return; HubGuest.paint(); renderTree(); renderRecent(); App.paneNames(); if (App.space) App.space(); }
   function finishFolderEdit(inp, keep) {
     var id = inp.getAttribute("data-fname"), parent = spot(inp.getAttribute("data-parent")), name = inp.value.replace(/\s+/g, " ").trim().slice(0, id === "newfile" ? 120 : 60);
     fEdit = null;
@@ -372,6 +372,7 @@ NotesApp.part(function (App) {
   });
   function headAct(a) {
     if (a === "folder") newFolder();
+    if (a === "share") App.shareProject(root());
     if (a === "newnote") App.newNote("blank");
     if (a === "upload") App.pickFiles(U.cwd);
     if (a === "collapse") { U.open = {}; saveU(); renderSide(); }

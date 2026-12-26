@@ -13,7 +13,7 @@
     var name = function () { return title.textContent.replace(/\s+/g, " ").trim(); };
     var sv = document.createElement("span"), off = false; sv.className = "sv"; sv.setAttribute("role", "status"); o.name.before(sv);
     function state(s) { off = s === "off"; sv.textContent = s === "off" ? "Not saved. Trying again\u2026" : ""; }
-    function changed() { dirty = true; clearTimeout(timer); timer = setTimeout(send, people.length ? 260 : 700); }
+    function changed() { dirty = true; dispatchEvent(new Event("hub-wrote")); clearTimeout(timer); timer = setTimeout(send, people.length ? 260 : 700); }
     function send() {
       if (busy) { again = true; return; } if (!dirty) return; busy = true; dirty = false; var html = o.whole(), t = name(), B = drawn, some = Object.keys(B).length; drawn = {}; var back = function () { drawn = Object.assign({}, B, drawn); };
       fetch("/api/share?id=" + encodeURIComponent(o.id), { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ rev: base.rev, title: t, html: html, boards: some ? B : undefined, c: HubLive.id }) }).then(function (r) {
@@ -31,6 +31,7 @@
     }
     var wantPull = false, pt = 0;
     function pull() { if (busy) { wantPull = true; return; } clearTimeout(pt); pt = setTimeout(function () { if (busy) { wantPull = true; return; } busy = true; o.fetchNote().then(function (r) { if (r.status === 404) return location.reload(); if (!r.ok) throw 0; return r.json().then(join); }).catch(function () {}).then(function () { busy = false; again = false; if (dirty) changed(); if (wantPull) { wantPull = false; pull(); } }); }, 60); }
+    window.hubSave = function () { send(); return dirty || busy; }; /* share-project.js, before it lets this page go */
     addEventListener("beforeunload", function (e) { if (dirty || busy) { send(); e.preventDefault(); } });
 
     /* ================================================================ writing */

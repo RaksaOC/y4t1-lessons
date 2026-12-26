@@ -5,6 +5,7 @@
      .patch(ed, html, o)         shows a version in the editor: only blocks that differ are replaced, and your caret stays where it was
      .spot(ed) / .range(ed, at)  a caret as [block, characters into it], and back
    HubLive is the line to the server (/api/live): what changed, who is here, where their carets are.
+     .project({ share, item }) and .wrote()   which note of a shared project this page has open, and that something is being written in it
      .open({ share?, on(message) })   .join({ note | s, name })   .at([block, offset])   .leave()   .carets(ed, box)   .faces(list) */
 (function () {
   "use strict";
@@ -103,15 +104,20 @@
   function open(o) {
     if (!window.EventSource) return; if (es) es.close();
     es = new EventSource("/api/live?c=" + id + (o.share ? "&s=" + encodeURIComponent(o.share) : ""));
-    es.onmessage = function (e) { var m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.t === "hello" && room) { last = ""; tell(); } o.on(m); };
+    es.onmessage = function (e) { var m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.t === "hello" && room) { last = ""; tell(); } if (m.t === "hello" && inP) told(); o.on(m); };
     es.onerror = function () { if (es && es.readyState === 2) { var was = es; es = null; setTimeout(function () { if (!es && was) open(o); }, 15000); } };
   }
   function tell() { if (!room) return; var k = JSON.stringify(room.pos); clearTimeout(timer); if (k === last && Date.now() - sent < 20000) return; var wait = Math.max(0, 160 - (Date.now() - sent)); timer = setTimeout(function () { if (!room) return; last = JSON.stringify(room.pos); sent = Date.now(); post({ note: room.note, s: room.s, name: room.name, at: room.pos }); }, wait); }
-  function join(r) { if (room && room.note === r.note && room.s === r.s && room.name === r.name) return; if (room && (room.note !== r.note || room.s !== r.s)) post({ leave: true }); room = { note: r.note, s: r.s, name: r.name, pos: null }; last = ""; tell(); }
-  function leave() { if (!room) return; room = null; clearTimeout(timer); post({ leave: true }); }
+  function join(r) { if (room && room.note === r.note && room.s === r.s && room.name === r.name) return; if (room && (room.note !== r.note || room.s !== r.s)) post({ leave: true }).then(function () { if (inP) told(); }); room = { note: r.note, s: r.s, name: r.name, pos: null }; last = ""; tell(); }
+  function leave() { if (!room) return; room = null; clearTimeout(timer); post({ leave: true }).then(function () { if (inP) told(); }); }
+  /* the shared project that is open, if there is one */
+  var inP = null, writing = 0, pt = 0; function told() { clearTimeout(pt); pt = setTimeout(function () { if (inP) post({ p: inP.share, item: inP.item || "", does: writing ? "write" : "" }); }, 60); }
+  function project(p) { if (!p && !inP) return; if (p && inP && p.share === inP.share && p.item === inP.item) return; clearTimeout(writing); writing = 0; if (inP && (!p || p.share !== inP.share)) { post({ leave: true }); if (room) { last = ""; tell(); } } inP = p || null; if (inP) told(); }
+  function wrote() { if (!inP) return; var was = writing; clearTimeout(writing); writing = setTimeout(function () { writing = 0; told(); }, 5000); if (!was) told(); }
+  setInterval(function () { if (inP && !document.hidden) told(); }, 21000);
   setInterval(function () { if (room && !document.hidden) tell(); }, 21000);
-  addEventListener("pagehide", function () { if (room) post({ leave: true }); });
-  addEventListener("pageshow", function (e) { if (e.persisted && room) { last = ""; tell(); } });
+  addEventListener("pagehide", function () { if (room || inP) post({ leave: true }); });
+  addEventListener("pageshow", function (e) { if (e.persisted && room) { last = ""; tell(); } if (e.persisted && inP) told(); });
 
   /* ---------- other people's carets, and their faces ---------- */
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -138,7 +144,7 @@
   var raf = 0; function soon() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; paint(); }); }
   addEventListener("resize", soon);
   window.HubLive = {
-    id: id, open: open, join: join, leave: leave, here: function () { return !!room; },
+    id: id, open: open, join: join, leave: leave, project: project, wrote: wrote, here: function () { return !!room; },
     at: function (p) { if (room) { room.pos = p; tell(); } },
     /* ed() is the editor now; box is an element it scrolls with */
     carets: function (ed, box) { L.ed = ed; L.box = box; soon(); }, redraw: soon,

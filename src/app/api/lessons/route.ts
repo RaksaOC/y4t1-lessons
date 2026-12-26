@@ -1,9 +1,10 @@
 import { currentUser } from "@/server/auth/auth";
-import { getDb } from "@/server/core/db";
 import { json, limit, originAllowed } from "@/server/core/guard";
 import { openFile, rowOf } from "@/server/files/user-files";
 import { getLesson, type Lesson, linked, MAX_LESSON, MAX_PIC, pic, pics, putLesson, relink, savePic, version, versions } from "@/server/lessons/lesson";
-import { getNote, NOTE_ID } from "@/server/notes/notes";
+import { did } from "@/server/notes/project";
+import { NOTE_ID } from "@/server/notes/notes";
+import { type Reach, reach, readNote } from "@/server/notes/share";
 
 /* Lessons: notes of the kind "lesson" keep what is in them here (src/server/lessons/lesson.ts).
    Which one: ?id=<note>, one of my own, or ?share=<link>, someone's lesson with a link (to change it, the link has to allow that).
@@ -13,14 +14,12 @@ import { getNote, NOTE_ID } from "@/server/notes/notes";
    PUT  { lesson, rev, c }   save it. rev: the version it was made from; if there is a newer one, the answer is 409 with that one
    PUT &file=1        body = a picture; the answer has its name */
 export const dynamic = "force-dynamic";
-const LINK = /^[A-Za-z0-9_-]{16,40}$/;
 
-type At = { user: string; id: string; edit: boolean; own: boolean };
+type At = { user: string; id: string; edit: boolean; own: boolean; from?: Reach };
 function which(req: Request, q: URLSearchParams): At | null {
   const share = q.get("share"), id = q.get("id") ?? "";
   if (share !== null) {
-    if (!LINK.test(share)) return null; const s = getDb().prepare("SELECT user_id, note_id, edit FROM shares WHERE id = ?").get(share) as { user_id: string; note_id: string; edit: number } | undefined, n = s && getNote(s.user_id, s.note_id);
-    return s && n && !n.note.trashed ? { user: s.user_id, id: s.note_id, edit: !!s.edit, own: false } : null;
+    const r = reach(req, share); return r?.can && r.note_id && readNote(r.user_id, r.note_id) ? { user: r.user_id, id: r.note_id, edit: r.can === 2, own: false, from: r } : null;
   }
   const user = currentUser(req); return user && NOTE_ID.test(id) ? { user: user.id, id, edit: true, own: true } : null;
 }
@@ -69,5 +68,6 @@ export async function PUT(req: Request): Promise<Response> {
   if (!at.own) { const had = now ? linked(now.lesson) : new Set<string>(), has = linked(b.lesson); if ([...has].some((f) => !had.has(f))) b.lesson = relink(b.lesson, new Map([...had].map((f) => [f, f]))); }
   /* pictures may still be on their way: the page sends the lesson first */
   const r = putLesson(at.user, at.id, b.lesson, { by: at.own ? String(b.c ?? "page").slice(0, 40) : "", loose: true });
+  if ("rev" in r && at.from?.s.kind === "project") did(at.from.s.id, at.from.me?.id ?? null, at.from.me?.name || "Guest", "edited", at.id);
   return "rev" in r ? json({ rev: r.rev, files: pics(at.user, at.id) }) : "full" in r ? json({ error: "storage full" }, 413) : json({ error: "bad lesson", errors: r.errors }, 422);
 }
