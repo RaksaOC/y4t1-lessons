@@ -26,7 +26,7 @@ export function treeOf(r: Pick<Reach, "s" | "can">): { title: string; color: str
   const own = s.note_id === "home" ? nameOf(s.user_id) : F.find((f) => f.id === root) as { n: string; c?: string } | undefined;
   return { title: own?.n ?? "Project", color: own?.c ?? "", items };
 }
-export const projectShares = (user: string): Row[] => getDb().prepare("SELECT id, user_id, note_id, edit, open, kind FROM shares WHERE user_id = ? AND kind = 'project'").all(user) as Row[];
+export const projectShares = (user: string): Row[] => getDb().prepare("SELECT id, user_id, note_id, edit, open, kind, agents FROM shares WHERE user_id = ? AND kind = 'project'").all(user) as Row[];
 
 /* ---------- who is here ---------- */
 /** The others in the project, as someone gets to see them: on a link that is open to anyone, strangers aren't told about each other. sees: the items they can open. */

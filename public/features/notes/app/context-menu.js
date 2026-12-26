@@ -56,7 +56,7 @@ NotesApp.part(function (App) {
       ["copy", "Duplicate", on(duplicate)],
       into.length ? ["folder", "Move to\u2026", next(["Move to"].concat(into))] : 0,
       null,
-      n.kind === "canvas" || n.kind === "lesson" ? ["share", "Share", on(shareNote)] : ["present", "Present", on(presentNote)], n.kind === "lesson" ? ["history", "Version history", on(showHistory)] : 0, n.kind === "lesson" ? ["download", "Export lesson file", function () { LessonStudio.save(n); }] : 0,
+      n.kind === "canvas" || n.kind === "lesson" || n.kind === "tasks" ? ["share", "Share", on(shareNote)] : ["present", "Present", on(presentNote)], n.kind === "lesson" ? ["history", "Version history", on(showHistory)] : 0, n.kind === "lesson" ? ["download", "Export lesson file", function () { LessonStudio.save(n); }] : 0,
       n.kind === "deck" ? ["download", "PDF (.pdf)", on(function () { exportAs("pdf"); })] : 0].concat(n.kind ? [] : [
       ["share", "Share", on(shareNote)],
       ["history", "Version history", on(showHistory)],

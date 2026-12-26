@@ -7,11 +7,10 @@ h2{margin:0 48px 20px 0;font:400 30px/1.15 var(--f-display,Anton,sans-serif);tex
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 section{display:flex;flex-direction:column;padding:20px;border:1px solid var(--l);border-radius:16px}section>svg{width:120px;height:90px}
 .a{fill:color-mix(in srgb,var(--ink) 6%,var(--bg));stroke:var(--ink);stroke-width:2.5}.l{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.f{fill:var(--l)}
-/* the same keys as everywhere (shared/styles/keys.css) */
-.k{display:grid;place-items:center;width:100%;min-height:52px;margin-top:18px;padding:0 14px;border:solid #1c66b3;border-width:3px 3px 7px;border-radius:12px;background:#54a9ff;background-clip:padding-box;box-shadow:0 0 0 2px var(--ink);color:#04162b;font:700 15.5px/1.2 var(--f-body,Inter,system-ui,sans-serif);text-align:center;text-decoration:none;cursor:pointer;transition:border-width .1s,filter .15s}
-.k:hover{filter:brightness(1.07)}.k:active:not(:disabled){border-width:7px 3px 3px;transition-duration:.02s}.k2{border-color:var(--side);background:var(--bg);background-clip:padding-box;color:var(--ink)}.k:disabled{opacity:.55;cursor:default}
+/* the same keys as everywhere (shared/styles/keycap.css) */
+.keycap{display:grid;place-items:center;width:100%;min-height:52px;margin-top:18px;padding:0 14px;--cap:#54a9ff;border-radius:12px;color:#04162b;font:700 15.5px/1.2 var(--f-body,Inter,system-ui,sans-serif);text-align:center;text-decoration:none;cursor:pointer}
+.keycap:hover{filter:brightness(1.07)}.k2{--cap:var(--kc);--case:var(--ks);--gap:var(--kd);color:var(--ink)}.keycap:disabled{opacity:.55;cursor:default}
 .o{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:12px;font-size:14px}.o a{padding:4px 0;color:var(--mut);text-underline-offset:3px}.o a:hover{color:var(--ink)}
 .n{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--side);color:var(--ink);font-size:14px}
 :focus-visible{outline:2px solid #54a9ff;outline-offset:4px}
 @media (max-width:620px){dialog{padding:20px 16px}.two{grid-template-columns:minmax(0,1fr)}section{padding:16px}section>svg{width:84px;height:63px}h2{font-size:26px}}
-@media (prefers-reduced-motion:reduce){.k{transition:none}}

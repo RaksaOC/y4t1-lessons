@@ -8,6 +8,7 @@ import { cleanBoard } from "@/server/notes/note-board";
 import { MAX_FILES } from "@/server/files/files";
 import { openFile } from "@/server/files/user-files";
 import { copyLesson } from "@/server/lessons/lesson";
+import { asHtml, getBoard, keyOf, saveBoard } from "@/server/tasks/tasks";
 import { history, MAX_NOTE, newId, put, putNote, type Note } from "@/server/notes/notes";
 import { did, titleOf } from "@/server/notes/project";
 import { askFirst, type File, NOTE, PIC_TYPES, asText, keepPic, mine, notePics, onlyShown, reach, readNote, shareOf, shown } from "@/server/notes/share";
@@ -72,7 +73,7 @@ export async function PUT(req: Request): Promise<Response> {
   const slow = limit(req, "share-put", 240, 60_000, { room: 5 }); if (slow) return slow;
   const s = reach(req, new URL(req.url).searchParams.get("id")), got = s && readNote(s.user_id, s.note_id);
   if (!s || !got) return json({ error: "gone" }, 404);
-  if (s.can !== 2 || got.note.kind === "lesson" || got.note.kind === "deck") return json({ error: "read only" }, 403); // a lesson is changed through /api/lessons
+  if (s.can !== 2 || got.note.kind === "lesson" || got.note.kind === "deck" || got.note.kind === "tasks") return json({ error: "read only" }, 403); // a lesson is changed through /api/lessons
   if (Number(req.headers.get("content-length")) > MAX_NOTE) return json({ error: "too large" }, 413);
   let b: { rev?: number; title?: string; html?: string; c?: string; boards?: Record<string, unknown> };
   try { b = await req.json(); } catch { return json({ error: "bad request" }, 400); }
@@ -103,6 +104,11 @@ export async function POST(req: Request): Promise<Response> {
     const s = reach(req, to.get("copy")), got = s?.can ? readNote(s.user_id, s.note_id) : null; if (!s || !got) return json({ error: "gone" }, 404);
     const db = getDb(), now = Date.now();
     if (got.note.kind === "lesson") { const id = newId(), r = await copyLesson(s.user_id, s.note_id, user.id, id); return !r ? json({ error: "gone" }, 404) : "rev" in r ? json({ note: id }) : json({ error: "storage full" }, 413); }
+    if (got.note.kind === "tasks") { // the columns, labels, tasks and subtasks, without their people, files and messages
+      const id = newId(), recs = Object.fromEntries(Object.entries(getBoard(s.user_id, s.note_id).recs).filter(([, r]) => !r.f.x && r.k !== "file").map(([k, r]) => [k, r.k === "task" ? { ...r, f: { ...r.f, who: [], by: "" } } : r]));
+      if (!putNote(user.id, { id, title: got.note.title, html: asHtml(recs), subject: "", folder: "", tags: [], pinned: false, created: now, updated: now, trashed: 0, kind: "tasks" })) return json({ error: "storage full" }, 413);
+      saveBoard(user.id, id, recs, { user: user.id, key: keyOf(user.id, user.email), name: user.name || "Owner" }, { own: true }); return json({ note: id });
+    }
     let html = cleanHtml(got.note.html);
     const pics = [...(db.prepare("SELECT file_id AS id, type, data FROM share_files WHERE share_id = ?").all(s.s.id) as (File & { id: string })[]), ...(await Promise.all(notePics(s.user_id, html).map(async (id) => ({ id, ...(await picture(s.user_id, id))! })))).filter((p) => p.data)].filter((p, i, a) => html.includes(`data-file="${p.id}"`) && a.findIndex((x) => x.id === p.id) === i);
     const used = (db.prepare("SELECT COALESCE(SUM(size), 0) AS n FROM files WHERE user_id = ?").get(user.id) as { n: number }).n;

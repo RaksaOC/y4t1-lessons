@@ -51,7 +51,7 @@
     addEventListener("hashchange", function () { var h = location.hash.slice(1); if (h !== at && find(h)) go(h, true); });
     need("/features/share/share-here.js").then(function () { return need("/features/share/share-dialog.js"); }).then(load).then(function () {
       if (!P) return; account(); var h = location.hash.slice(1), i = find(h) && find(h).kind !== "folder" ? h : first(); if (i) go(i); else none(); var hello = 0;
-      HubLive.open({ share: id, on: function (m) { if (m.t === "here") { here = m.list; people(); } if (m.t === "tree" || m.t === "link" || (m.t === "hello" && hello++)) again(); } });
+      HubLive.open({ share: id, on: function (m) { if (m.t === "here") { here = m.list; people(); } if (m.t === "task") { var to = String(m.url || "").split("#")[1] || ""; if (to !== at) say(m.name + (m.what === "who" ? " gave you \u201c" : m.what === "at" ? " named you in \u201c" : " wrote in \u201c") + (String(m.title).slice(0, 40) || "Untitled") + "\u201d"); } if (m.t === "tree" || m.t === "link" || (m.t === "hello" && hello++)) again(); } });
     }).catch(function () { f.replaceChildren(HubStates.error({ icon: "offline", title: "It couldn\u2019t be opened", text: "Check your connection.", go: ["Try again", function () { location.reload(); }] })); });
   }
   window.ShareProject = { open: open };

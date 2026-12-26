@@ -9,9 +9,9 @@
   function all() { var out = []; for (var i = 0; i < LS.length; i++) { var k = LS.key(i); if (k.indexOf(PFX) !== 0) continue; var n = get(k, null); if (n && typeof n.id === "string") out.push(n); } return out; }
   function save(say) {
     if (window.StudyHubNotes) StudyHubNotes.flush(); var N = all(), L = {}, missed = 0;
-    N.filter(function (n) { return n.kind === "lesson"; }).reduce(function (p, n) { return p.then(function () { return LessonStore.pack(n.id, true); }).then(function (s) { L[n.id] = JSON.parse(s); }, function () { missed++; }); }, Promise.resolve()).then(function () {
+    var K = {}; Promise.all(N.filter(function (n) { return n.kind === "tasks"; }).map(function (n) { return TaskStore.recs(n.id).then(function (r) { K[n.id] = r; }, function () {}); })).then(function () { return N.filter(function (n) { return n.kind === "lesson"; }).reduce(function (p, n) { return p.then(function () { return LessonStore.pack(n.id, true); }).then(function (s) { L[n.id] = JSON.parse(s); }, function () { missed++; }); }, Promise.resolve()); }).then(function () {
       var a = document.createElement("a"), decks = {}; N.forEach(function (n) { var d = get(DPFX + n.id, null); if (d) decks[n.id] = d; });
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "spacebar-notes", v: 1, saved: Date.now(), notes: N, folders: get(FK, []), home: get(HOMEK, undefined), groups: get(GROUPK, undefined), decks: decks, lessons: L }, null, 1)], { type: "application/json" }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "spacebar-notes", v: 1, saved: Date.now(), notes: N, folders: get(FK, []), home: get(HOMEK, undefined), groups: get(GROUPK, undefined), decks: decks, lessons: L, tasks: K }, null, 1)], { type: "application/json" }));
       a.download = "spacebar-notes-" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 3e4);
       say(missed ? plural(missed, "lesson") + " couldn\u2019t be read, so the backup is without " + (missed > 1 ? "them" : "it") : "Backup downloaded: " + plural(N.length, "note"));
     });
@@ -27,6 +27,7 @@
       n.html = NoteClean.clean(String(n.html || ""), true); n.title = String(n.title || "").slice(0, 300); n.tags = Array.isArray(n.tags) ? n.tags.map(String).slice(0, 12) : [];
       var was = get(PFX + n.id, null); if (was && was.updated >= (+n.updated || 0)) { kept++; return; }
       if (n.kind === "lesson") { if (!j.lessons || !j.lessons[n.id]) return; pend.push(LessonStore.unpack(n.id, JSON.stringify(j.lessons[n.id]), true).then(function () { if (put(PFX + n.id, n)) added++; }, function () { say("A lesson in this backup is damaged: " + n.title); })); return; }
+      if (n.kind === "tasks") { if (!j.tasks || !j.tasks[n.id]) return; pend.push(TaskStore.put(n.id, j.tasks[n.id]).then(function () { if (put(PFX + n.id, n)) added++; }, function () { say("Some tasks in this backup are damaged: " + n.title); })); return; }
       if (!put(PFX + n.id, n)) return; added++; if (j.decks && j.decks[n.id] && Array.isArray(j.decks[n.id].pages)) put(DPFX + n.id, j.decks[n.id]);
     });
     if (Array.isArray(j.folders)) { var F = get(FK, []); if (!Array.isArray(F)) F = []; j.folders.forEach(function (f) { if (f && ID.test(f.id) && typeof f.n === "string" && !F.some(function (x) { return x.id === f.id; })) F.push({ id: f.id, n: f.n.slice(0, 80), parent: String(f.parent || ""), c: /^#[0-9a-f]{6}$/i.test(f.c || "") ? f.c : COL[F.length % COL.length], p: f.p ? 1 : undefined, g: f.p && f.g ? String(f.g) : undefined }); }); put(FK, F); }

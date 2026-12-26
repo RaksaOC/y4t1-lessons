@@ -10,12 +10,13 @@ import { changed, did, titleOf } from "@/server/notes/project";
 import { NOTE, reach, readNote, roleOf, type Row, shareOf } from "@/server/notes/share";
 
 /* Who a note or a project is shared with (public/features/share/share-dialog.js), and asking to be let in (share-ask.js).
-   GET  ?item=<note or project>&kind=   how something of mine is shared: { id, open, edit, people, asks, rules }; id is null while nobody else has it
+   GET  ?item=<note or project>&kind=   how something of mine is shared: { id, open, edit, agents, people, asks, rules }; id is null while nobody else has it
    GET  ?ask=<id>       one request that is waiting for my answer        GET ?mine   what others shared with me by email
    POST { item, kind, do, … }   all but the last are for the owner, and answer with the same as the first GET
         link { open, edit }     anyone with the link gets in, or only the people who were invited
         invite { emails, edit } they get an email with the link           role { email, edit | null }   null takes them off
         see { of, can | null }  what everyone can do with a folder or a note of the project: 0 nothing, 1 read, 2 their own role; null: as the folder it is in
+        agents { agents }       may the agents of these people use it too (src/server/agents/kit.ts)
         answer { ask, edit | null }   let someone in who asked, or not
    POST { do: "ask", id }       ask the owner of a link to be let in: they get an email and a word in Spacebar */
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ const plain = (s: string, n: number): string => s.replace(/[\u0000-\u001f\u007f<
 const titled = (s: Row) => `“${plain(titleOf(s), 80) || "Untitled"}”`, called = (u: User) => plain(u.name, 60) || u.email;
 const urlOf = (req: Request, s: Row): string => `${appUrl(req)}/s/${s.id}`;
 
-const find = (user: string, item: string): Row | undefined => getDb().prepare("SELECT id, user_id, note_id, edit, open, kind FROM shares WHERE user_id = ? AND note_id = ?").get(user, item) as Row | undefined;
+const find = (user: string, item: string): Row | undefined => getDb().prepare("SELECT id, user_id, note_id, edit, open, kind, agents FROM shares WHERE user_id = ? AND note_id = ?").get(user, item) as Row | undefined;
 /** The share of something of mine; it starts with nobody in it. */
 function make(user: string, item: string, kind: string): Row {
   getDb().prepare("INSERT INTO shares (id, user_id, note_id, created, open, kind) VALUES (?, ?, ?, ?, 0, ?) ON CONFLICT(user_id, note_id) DO NOTHING").run(randomBytes(16).toString("base64url"), user, item, Date.now(), kind);
@@ -33,12 +34,12 @@ function make(user: string, item: string, kind: string): Row {
 }
 type Person = { email: string; edit: number; name: string | null; picture: string | null };
 function state(me: User, s: Row | undefined) {
-  const own = { name: me.name, email: me.email, picture: me.picture }; if (!s) return { id: null, open: 0, edit: 0, people: [], asks: [], rules: {}, me: own };
+  const own = { name: me.name, email: me.email, picture: me.picture }; if (!s) return { id: null, open: 0, edit: 0, agents: 0, people: [], asks: [], rules: {}, me: own };
   const db = getDb(), account = db.prepare("SELECT name, picture FROM users WHERE lower(email) = ? ORDER BY created LIMIT 1");
   /* whether an address has an account is only told once that person has come in */
   const came = db.prepare("SELECT 1 FROM share_log l JOIN users u ON u.id = l.user_id WHERE l.share_id = ? AND lower(u.email) = ? LIMIT 1");
   const people = (db.prepare("SELECT email, edit FROM share_people WHERE share_id = ? ORDER BY added").all(s.id) as Person[]).map((p) => ({ ...p, ...(came.get(s.id, p.email) ? (account.get(p.email) as object) : {}) }));
-  return { id: s.id, open: s.open, edit: s.edit, people, asks: asksOf(s.id), rules: Object.fromEntries((db.prepare("SELECT item, can FROM share_rules WHERE share_id = ?").all(s.id) as { item: string; can: number }[]).map((r) => [r.item, r.can])), me: own };
+  return { id: s.id, open: s.open, edit: s.edit, agents: s.agents, people, asks: asksOf(s.id), rules: Object.fromEntries((db.prepare("SELECT item, can FROM share_rules WHERE share_id = ?").all(s.id) as { item: string; can: number }[]).map((r) => [r.item, r.can])), me: own };
 }
 const asksOf = (share: string) => getDb().prepare("SELECT a.id, u.name, u.email, u.picture FROM share_asks a JOIN users u ON u.id = a.user_id WHERE a.share_id = ? AND a.no = 0 ORDER BY a.created").all(share);
 type Ask = { id: string; share_id: string; user_id: string; name: string; email: string; picture: string };
@@ -63,7 +64,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!originAllowed(req)) return json({ error: "forbidden" }, 403);
   const me = currentUser(req); if (!me) return json({ error: "signed out" }, 401);
   const slow = limit(req, "share-set", 120); if (slow) return slow;
-  let b: { do?: string; id?: string; item?: string; kind?: string; open?: boolean; edit?: boolean | null; emails?: unknown[]; email?: string; of?: string; can?: number | null; ask?: string };
+  let b: { do?: string; id?: string; item?: string; kind?: string; open?: boolean; agents?: boolean; edit?: boolean | null; emails?: unknown[]; email?: string; of?: string; can?: number | null; ask?: string };
   try { b = await req.json(); } catch { return json({ error: "bad request" }, 400); }
   const db = getDb(), now = Date.now();
 
@@ -83,6 +84,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!(kind === "project" ? item === "home" || folders(me.id).some((f) => f.id === item && f.p) : NOTE.test(item) && readNote(me.id, item))) return json({ error: "not synced" }, 409); // it hasn't reached the account yet
   let s = find(me.id, item) ?? make(me.id, item, kind), unsent = 0;
   if (b.do === "link") db.prepare("UPDATE shares SET open = ?, edit = ? WHERE id = ?").run(Number(!!b.open), Number(!!b.edit), s.id);
+  else if (b.do === "agents") db.prepare("UPDATE shares SET agents = ? WHERE id = ?").run(Number(b.agents === true), s.id);
   else if (b.do === "invite") {
     const L = [...new Set((Array.isArray(b.emails) ? b.emails : []).slice(0, 30).map(cleanEmail))]; if (!L.length || L.includes(null)) return json({ error: "Check the email address." }, 400);
     if ((db.prepare("SELECT COUNT(*) AS n FROM share_people WHERE share_id = ?").get(s.id) as { n: number }).n + L.length > MOST) return json({ error: `Up to ${MOST} people can be invited.` }, 400);

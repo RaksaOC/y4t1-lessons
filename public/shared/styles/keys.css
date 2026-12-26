@@ -1,38 +1,32 @@
-/* Every regular button is a key off a keyboard, the one on the last slide of the front page: a cap that sits in a case, with a line around the two.
-   The border is the case (thicker under the cap), the padding box is the cap, and the shadow is the line, so a key needs nothing in the page but itself.
-   Pressed, the cap goes down in its case: the thick side moves from the bottom to the top and the key stays where it is. Colours come from the look.
-   This file only shapes them: what a button does and how big it is stays where it was. Loaded after the page's own styles win or not, hence :root four times. */
-:root{--kc:var(--bg);--ks:color-mix(in srgb,var(--ink) 10%,var(--bg));--kl:var(--ink);--ke:color-mix(in srgb,var(--ink) 16%,transparent);--kf:var(--fill,var(--ink));--kfs:color-mix(in srgb,var(--kf) 62%,var(--bg));--kon:var(--on-fill,var(--bg));--ka:var(--hi,var(--ink));--kr:9px;
-  --ksh:0 0 0 1.5px var(--kl),inset 0 0 0 1px var(--ke);--br-key:var(--hi,#54a9ff);--br-side:color-mix(in srgb,var(--br-key) 60%,#000);--br-ink:var(--on-hi,#04162b)}
-:root[data-theme="dark"]{--ks:color-mix(in srgb,var(--ink) 20%,var(--bg))}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ks:color-mix(in srgb,var(--ink) 20%,var(--bg))}}
+/* Every regular button of the app is a key. How a key looks is keycap.css, loaded before this; here is which colour each one has.
+   What a button does and how big it is stays where it was. Loaded after the page's own styles or not, hence :root four times. */
+:root{--ke:color-mix(in srgb,var(--ink) 16%,transparent);--kf:var(--fill,var(--ink));--kfs:color-mix(in srgb,var(--kf) 62%,var(--bg));--kon:var(--on-fill,var(--bg));--ka:var(--hi,var(--ink));--kr:9px;
+  --br-key:var(--hi,#54a9ff);--br-side:color-mix(in srgb,var(--br-key) 60%,#000);--br-ink:var(--on-hi,#04162b)}
 
 /* buttons with words on them. The icons in the toolbars stay flat: many keys side by side is too much */
-:root:root:root:root :is(.btn,.dd:not(:where(.dd-ft,.dd-tidy)),.hd-btn,.fvc-b,.ai-rb,.ai-a,.dck-b,.qd-end,.tpl,.gst-p,.wh-b){border:solid var(--ks);border-width:2px 2px 4px;border-radius:var(--kr);background:var(--kc);background-clip:padding-box;color:var(--ink);box-shadow:var(--ksh);transform:none;transition:border-width .1s,background .12s,filter .12s}
-:root:root:root:root :is(.btn,.dd:not(:where(.dd-ft,.dd-tidy)),.hd-btn,.fvc-b,.ai-rb,.ai-a,.dck-b,.qd-end,.tpl,.gst-p,.wh-b):hover{background:color-mix(in srgb,var(--ink) 9%,var(--kc));background-clip:padding-box;transform:none;box-shadow:var(--ksh)}
-:root:root:root:root :is(.btn.primary,.btn.on,.hd-btn.pri,.fvc-b.pri,.ai-rb.pri,.dck-go,.ai-send){background:var(--kf);background-clip:padding-box;color:var(--kon);border-color:var(--kfs)}
-:root:root:root:root :is(.btn.primary,.btn.on,.hd-btn.pri,.fvc-b.pri,.ai-rb.pri,.dck-go,.ai-send):hover{background:var(--kf);background-clip:padding-box;filter:brightness(1.08)}
-/* answers keep the colours that say right and wrong: there it is the line and the case that change */
-:root:root:root:root :is(.xq-opt,.q button.opt){--c:var(--kl);border:solid var(--ks);border-width:3px 3px 6px;border-radius:10px;background-clip:padding-box;box-shadow:0 0 0 1.5px var(--c),inset 0 0 0 1px var(--ke);transition:border-width .1s,background .12s}:root:root:root:root .xq-opt.on{--c:var(--x-hi);border-color:color-mix(in srgb,var(--x-hi) 45%,var(--bg))}:root:root:root:root :is(.xq-opt,.q button.opt).right{--c:var(--x-ok,var(--ok,var(--ink)));border-color:color-mix(in srgb,var(--c) 45%,var(--bg))}:root:root:root:root :is(.xq-opt,.q button.opt).wrong{--c:var(--x-bad,var(--bad,var(--muted)));border-color:color-mix(in srgb,var(--c) 45%,var(--bg))}
-:root:root:root:root :is(.xq-opt,.q button.opt):active:not(:disabled){border-width:6px 3px 3px}
-:root:root:root:root .ai-send{border:solid var(--kfs);border-width:2px 2px 4px;border-radius:var(--kr);box-shadow:0 0 0 1.5px var(--kl);transition:border-width .1s}
-/* down */
-:root:root:root:root :is(.btn,.dd:not(:where(.dd-ft,.dd-tidy)),.hd-btn,.fvc-b,.ai-rb,.ai-a,.dck-b,.qd-end,.tpl,.gst-p,.wh-b,.ai-send):active:not(:disabled){border-width:4px 2px 2px;transition-duration:.02s}
-:root:root:root:root .dd-tidy{border:solid #131c18;border-width:2px 2px 4px;border-radius:var(--kr);background-clip:padding-box;box-shadow:0 0 0 1.5px var(--kl);transition:border-width .1s}:root:root:root:root .dd-tidy:active{border-width:4px 2px 2px}
+:root:root:root:root :is(.btn,.dd:not(:where(.dd-ft,.dd-tidy,.dd-icon)),.hd-btn,.fvc-b,.ai-rb,.ai-a,.dck-b,.qd-end,.tpl,.gst-p,.wh-b){--cap:var(--kc);--case:var(--ks);--gap:var(--kd);border-radius:var(--kr);color:var(--ink);transform:none}
+:root:root:root:root :is(.btn,.dd:not(:where(.dd-ft,.dd-tidy,.dd-icon)),.hd-btn,.fvc-b,.ai-rb,.ai-a,.dck-b,.qd-end,.tpl,.gst-p,.wh-b):hover{--cap:color-mix(in srgb,var(--ink) 9%,var(--kc))}
+:root:root:root:root :is(.btn.primary,.btn.on,.hd-btn.pri,.fvc-b.pri,.ai-rb.pri,.dck-go,.ai-send){--cap:var(--kf);--case:var(--kfs);--gap:initial;border-radius:var(--kr);color:var(--kon)}
+:root:root:root:root :is(.btn.primary,.btn.on,.hd-btn.pri,.fvc-b.pri,.ai-rb.pri,.dck-go,.ai-send):hover{--cap:var(--kf);filter:brightness(1.08)}
+:root:root .dd-icon{border-color:transparent;background:none;box-shadow:none}:root:root .dd-icon:is(:hover,[aria-expanded="true"]){background:color-mix(in srgb,var(--ink) 8%,transparent)}
+/* answers keep the colours that say right and wrong: there it is the line and the walls that change */
+:root:root:root:root :is(.xq-opt,.q button.opt){--cap:var(--x-card,var(--card,var(--bg)));--case:var(--ks);--gap:var(--kd);border-radius:10px}:root:root:root:root :is(.xq-opt,.q button.opt):hover:not(:disabled){--cap:var(--surface-2)}
+:root:root:root:root .xq-opt.on{--rim:var(--x-hi);--case:color-mix(in srgb,var(--x-hi) 45%,var(--bg))}
+:root:root:root:root :is(.xq-opt,.q button.opt).right{--rim:var(--x-ok,var(--ok,var(--ink)));--case:color-mix(in srgb,var(--x-ok,var(--ok,var(--ink))) 45%,var(--bg));--cap:var(--x-okt,color-mix(in srgb,var(--ok,var(--ink)) 20%,var(--card,var(--bg))));color:var(--ink)}
+:root:root:root:root :is(.xq-opt,.q button.opt).wrong{--rim:var(--x-bad,var(--bad,var(--muted)));--case:color-mix(in srgb,var(--x-bad,var(--bad,var(--muted))) 45%,var(--bg));--cap:var(--x-badt,var(--card,var(--bg)))}
+:root:root:root:root .dd-tidy{--cap:#25332e;--case:#3b5148;--gap:#0b110e;border-radius:var(--kr)}:root:root:root:root .dd-tidy:is(:hover,.act){--cap:#3a4e46}
 
 /* the note, file or folder you are on */
-:root:root:root:root :is(.tr-row.on,.rc-it.on,.fold.on){border:solid color-mix(in srgb,var(--ka) 60%,var(--bg));border-width:2px 2px 4px;border-radius:var(--kr);background:var(--ka);background-clip:padding-box;color:var(--on-hi,var(--bg));box-shadow:inset 0 0 0 1px var(--ke);font-weight:700}
+:root:root:root:root :is(.tr-row.on,.rc-it.on,.fold.on){--cap:var(--ka);--case:color-mix(in srgb,var(--ka) 70%,var(--bg));border-radius:var(--kr);color:var(--on-hi,var(--bg));font-weight:700}
 :root:root:root:root :is(.tr-row.on,.rc-it.on,.fold.on) :is(svg,.t,.s,.m,.ct,.nm,button){color:inherit}
 :root:root:root:root .tr-row.on .ni .ni-pg{fill:currentColor}:root:root:root:root .tr-row.on .ni [stroke="#fff"]{stroke:var(--ka)}:root:root:root:root .tr-row.on .ni [fill="#fff"]{fill:var(--ka)}:root:root:root:root .tr-row.on .ni-ring{stroke:currentColor}
 :root:root:root:root :is(.tr-row,.rc-it,.fold){transition:translate .1s}:root:root:root:root :is(.tr-row,.rc-it,.fold):active{translate:0 2px}
 :root:root:root:root .tr-row.on .acts button:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
 
-:root:root:root:root .rc-it.on{background:var(--kc);background-clip:padding-box;border-color:var(--ks);color:var(--ink)}
-
+:root:root:root:root .rc-it.on{--cap:var(--kc);--case:var(--ks);--gap:var(--kd);color:var(--ink)}
 /* one of a few: the chosen one is a key */
-:root:root:root:root .seg button[aria-checked="true"]{border:solid var(--ks);border-width:1px 1px 3px;background:var(--bg);background-clip:padding-box;box-shadow:0 0 0 1.5px var(--kl)}
-:root:root:root:root .seg button[aria-checked="true"]:active{border-width:3px 1px 1px}
-@media (prefers-reduced-motion:reduce){:root:root:root:root :is(.btn,.dd,.hd-btn,.fvc-b,.ai-rb,.tpl,.dck-b,.ai-a,.xq-opt,.tr-row,.rc-it,.fold){transition:none}}
+:root:root:root:root .seg button[aria-checked="true"]{--cap:var(--kc);--case:var(--ks);--gap:var(--kd)}
+@media (prefers-reduced-motion:reduce){:root:root:root:root :is(.tr-row,.fold){transition:none}}
 
 /* the guest's count, and the window that offers an account (guest.js) */
 .gst-p{position:relative;overflow:hidden;width:100%;min-height:34px;font:600 13px/1 var(--f-body,system-ui);cursor:pointer}.gst-p::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:var(--p,0%);background:var(--ka)}
@@ -41,4 +35,4 @@ dialog.gst-dlg{width:min(400px,92vw);padding:28px;border-radius:20px;text-align:
 .gst-b{display:grid;gap:9px}.gst-b .btn{min-height:46px;font-size:15px}
 
 /* the way on from a link that has ended */
-:root:root:root .gone a{border:solid color-mix(in srgb,var(--acc) 60%,#000);border-width:3px 3px 6px;border-radius:10px;background-clip:padding-box;box-shadow:0 0 0 1.5px var(--ink);transition:border-width .1s}:root:root:root .gone a:active{border-width:6px 3px 3px}
+:root:root:root .gone a{--cap:var(--acc);border-radius:10px}

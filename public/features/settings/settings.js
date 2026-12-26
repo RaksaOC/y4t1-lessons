@@ -20,7 +20,7 @@
 
   /* ---------- the controls ---------- */
   function row(name, sub, c) { var r = el("div", "r"), t = el("span", "", "<b>" + esc(name) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "")); r.appendChild(t); if (c) { r.appendChild(c); if (/^(select|button)$/i.test(c.tagName) && !c.textContent.trim() || c.tagName === "SELECT") c.setAttribute("aria-label", name); } main.appendChild(r); return r; }
-  function btn(t, f, cls) { var b = el("button", "b" + (cls ? " " + cls : ""), esc(t)); b.addEventListener("click", function () { f(b); }); return b; }
+  function btn(t, f, cls) { var b = el("button", "keycap" + (cls ? " " + cls : ""), esc(t)); b.addEventListener("click", function () { f(b); }); return b; }
   function toggle(on, f) { var b = el("button", "sw"); b.setAttribute("role", "switch"); b.setAttribute("aria-checked", !!on); b.addEventListener("click", function () { on = !on; b.setAttribute("aria-checked", on); var r = f(on); if (r && r.then) r.then(function (v) { on = !!v; b.setAttribute("aria-checked", on); }); }); return b; }
   function pick(list, v, f) { var s = el("select"); list.forEach(function (o) { var x = el("option"); x.value = o[0]; x.textContent = o[1]; x.selected = String(o[0]) === String(v); s.appendChild(x); }); s.addEventListener("change", function () { f(s.value); }); return s; }
   /* one of a few; arrow keys move between them */
@@ -115,7 +115,7 @@
 
   /* ---------- the dialog ---------- */
   /* its styles, fetched with this file, so the dialog doesn't wait for them when it opens */
-  var SHEET = null, HREF = "/features/settings/settings.css"; if (window.CSSStyleSheet && "replaceSync" in CSSStyleSheet.prototype) fetch(HREF).then(function (r) { if (!r.ok) throw r; return r.text(); }).then(function (t) { var s = new CSSStyleSheet(); s.replaceSync(t); SHEET = s; }).catch(function () { /* the link does it */ });
+  var SHEET = null, HREF = "/features/settings/settings.css", KEYS = "/shared/styles/keycap.css"; if (window.CSSStyleSheet && "replaceSync" in CSSStyleSheet.prototype) Promise.all([KEYS, HREF].map(function (u) { return fetch(u).then(function (r) { if (!r.ok) throw r; return r.text(); }); })).then(function (t) { var s = new CSSStyleSheet(); s.replaceSync(t.join("\n")); SHEET = s; }).catch(function () { /* the link does it */ });
   function ink() { var h = root.host, d = window.HubLooks ? HubLooks.dark() : document.documentElement.getAttribute("data-theme") === "dark"; h.toggleAttribute("data-dark", d); h.toggleAttribute("data-ink", d && !getComputedStyle(document.documentElement).getPropertyValue("--hi").trim()); }
   function show(k, o) {
     var s = S.filter(function (x) { return x[0] === k && (!x[3] || x[3]()); })[0] || S[1]; now = s[0]; turn++; if (window.HubApp) HubApp.changed = null;
@@ -125,7 +125,7 @@
   function close() { if (D) D.close(); }
   function open(k, o) {
     if (D) return show(k || now, o);
-    var host = el("div"), css = el("link"); root = host.attachShadow({ mode: "open" }); css.rel = "stylesheet"; css.href = HREF;
+    var host = el("div"), css = el("link"); root = host.attachShadow({ mode: "open" }); css.rel = "stylesheet"; css.href = HREF; if (!SHEET) { var kc = el("link"); kc.rel = "stylesheet"; kc.href = KEYS; root.append(kc); }
     D = el("dialog", "", '<nav aria-label="Settings"><h1>Settings</h1>' + S.filter(function (s) { return !s[3] || s[3](); }).map(function (s) { return '<button type="button" data-s="' + s[0] + '">' + ic(s[0]) + s[1] + "</button>"; }).join("") + '</nav><main tabindex="-1"></main><button type="button" class="x" aria-label="Close" title="Close">' + ic("x") + "</button>");
     D.setAttribute("aria-label", "Settings"); main = D.querySelector("main"); HubStates.dress(root); if (SHEET) { root.adoptedStyleSheets = [SHEET]; root.append(D); } else root.append(css, D); document.body.appendChild(host); var d = D;
     d.addEventListener("click", function (e) { var b = e.target.closest("[data-s]"); if (b) return show(b.dataset.s); if (e.target === d || e.target.closest(".x")) d.close(); });

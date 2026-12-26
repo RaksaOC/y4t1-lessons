@@ -83,8 +83,9 @@ NotesApp.part(function (App) {
     var start = Math.max(0, at - 50), part = (start ? "…" : "") + t.slice(start, start + 170);
     return esc(part).replace(new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>");
   }
-  function iconOf(n) { return noteIcon(n.kind === "deck" || n.kind === "lesson" ? n.kind : /class="emb" data-kind="board"/.test(n.html)); }
+  function iconOf(n) { return noteIcon(n.kind === "deck" || n.kind === "lesson" || n.kind === "tasks" ? n.kind : /class="emb" data-kind="board"/.test(n.html)); }
   function noteIcon(board) {
+    if (board === "tasks") return '<svg class="ni ni-tk" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" class="ni-pg"/><path d="M6.500 8.300l1.600 1.600 2.900-3.200M6.500 15.300l1.600 1.600 2.900-3.200M14 8.500h3.500M14 15.500h3.500" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     if (board === "deck") return '<svg class="ni ni-dk" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3.5" width="20" height="13.5" rx="3" class="ni-pg"/><path d="M6.500 8h7M6.500 11.500h4.500" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/><path d="M12 17v2M8 21.200l4-2.600 4 2.600" fill="none" class="ni-ring" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     if (board === "lesson") return '<svg class="ni ni-ls" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 5.500A3 3 0 0 1 7.500 2.500H20v15H7.500a3 3 0 0 0-3 2.600z" class="ni-pg"/><path d="M4.500 20A2.500 2.500 0 0 0 7 21.500h13v-4H7A2.500 2.500 0 0 0 4.500 20z" fill="#fff" stroke="none" class="ni-pp"/><path d="M9.500 7h6.500M9.500 10.500h4.500" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/></svg>';
     return board

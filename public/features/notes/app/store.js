@@ -36,7 +36,7 @@ NotesApp.part(function (App) {
     if (!jset(PFX + n.id, n)) { toast("Your browser is out of room. Delete some images or old notes, or download a backup."); return false; }
     return true;
   }
-  function dropNote(id) { LS.removeItem(PFX + id); LS.removeItem(HPFX + id); LS.removeItem(DPFX + id); if (App.N[id] && App.N[id].kind === "lesson") LessonStore.drop(id); delete App.N[id]; delete txtCache[id]; }
+  function dropNote(id) { LS.removeItem(PFX + id); LS.removeItem(HPFX + id); LS.removeItem(DPFX + id); if (App.N[id] && App.N[id].kind === "lesson") LessonStore.drop(id); if (App.N[id] && App.N[id].kind === "tasks") TaskStore.drop(id); delete App.N[id]; delete txtCache[id]; }
   var txtCache = {};
   function noteText(n) { var c = txtCache[n.id]; if (c && c.u === n.updated && c.h === n.html.length) return c.t; var t = n.kind === "canvas" && n.boards && n.boards[boardId(n)] ? NoteCanvas.textOf(n.boards[boardId(n)]) : textOf(n.html); txtCache[n.id] = { u: n.updated, h: n.html.length, t: t }; return t; }
   function isBlank(n) { if (n && n.kind === "canvas") { var b = (n.boards || {})[boardId(n)]; return !n.title.trim() && !(b && b.items && b.items.length); } return n && n.kind !== "lesson" && !n.title.trim() && !noteText(n) && !/<(img|table|hr)\b|class="emb"/i.test(n.html); }

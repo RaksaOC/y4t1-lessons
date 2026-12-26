@@ -204,7 +204,7 @@
 
   function signIn() { location.href = "/login?next=" + encodeURIComponent(location.pathname + location.search); }
   /* lessons are kept in a database of their own (lesson-store.js) */
-  function forget() { try { indexedDB.deleteDatabase("hub-lessons"); } catch (e) {} }
+  function forget() { try { indexedDB.deleteDatabase("hub-lessons"); indexedDB.deleteDatabase("hub-tasks"); } catch (e) {} }
   /* files too (file-store.js): what the account has goes from here */
   function files(all) { return new Promise(function (ok) { var go = function () { HubFiles.leave(all === true).then(ok, ok); }; if (window.HubFiles) return go(); var s = document.createElement("script"); s.src = "/shared/core/file-store.js"; s.onload = go; s.onerror = ok; document.head.appendChild(s); }); }
   function signOut(del) {

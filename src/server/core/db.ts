@@ -7,6 +7,7 @@
             with the link gets in, and edit = 1 lets them change things. The page always shows a note as last synced
    share_people, share_rules, share_asks, share_log   who was invited by email, what of a project they get to see, who asked to be let in, and
             what people did in a shared project (src/server/notes/share.ts, src/server/notes/project.ts)
+   task_boards, task_talk   the tasks of a page of the kind "tasks", and what was said and done on each (src/server/tasks/tasks.ts)
    share_files  small copies of the pictures in those notes that live on the owner's device only
    kv       everything the pages keep in localStorage, per user: key, value (null = deleted), when it changed on the
             device (t, decides which copy wins) and when the server got it (st, what "changed since" asks about,
@@ -70,6 +71,13 @@ export function getDb(): DatabaseSync {
       id INTEGER PRIMARY KEY, share_id TEXT NOT NULL REFERENCES shares(id) ON DELETE CASCADE, t INTEGER NOT NULL, user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
       name TEXT NOT NULL, what TEXT NOT NULL, item TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS share_log_share ON share_log(share_id, t);
+    CREATE TABLE IF NOT EXISTS task_boards (
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, note_id TEXT NOT NULL, doc TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL,
+      PRIMARY KEY (user_id, note_id)) WITHOUT ROWID;
+    CREATE TABLE IF NOT EXISTS task_talk (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, note_id TEXT NOT NULL, task TEXT NOT NULL,
+      author TEXT REFERENCES users(id) ON DELETE SET NULL, name TEXT NOT NULL, what TEXT NOT NULL, arg TEXT NOT NULL, t INTEGER NOT NULL, edited INTEGER NOT NULL DEFAULT 0, via TEXT NOT NULL DEFAULT '');
+    CREATE INDEX IF NOT EXISTS task_talk_task ON task_talk(user_id, note_id, task, t);
     CREATE TABLE IF NOT EXISTS share_files (
       share_id TEXT NOT NULL REFERENCES shares(id) ON DELETE CASCADE, file_id TEXT NOT NULL, type TEXT NOT NULL, data BLOB NOT NULL,
       PRIMARY KEY (share_id, file_id));
@@ -117,6 +125,8 @@ export function getDb(): DatabaseSync {
   /* added later: older databases get the column here */
   if (!(db.prepare("PRAGMA table_info(shares)").all() as { name: string }[]).some((c) => c.name === "edit")) db.exec("ALTER TABLE shares ADD COLUMN edit INTEGER NOT NULL DEFAULT 0");
   if (!(db.prepare("PRAGMA table_info(shares)").all() as { name: string }[]).some((c) => c.name === "open")) db.exec("ALTER TABLE shares ADD COLUMN open INTEGER NOT NULL DEFAULT 1; ALTER TABLE shares ADD COLUMN kind TEXT NOT NULL DEFAULT 'note'");
+  if (!(db.prepare("PRAGMA table_info(shares)").all() as { name: string }[]).some((c) => c.name === "agents")) db.exec("ALTER TABLE shares ADD COLUMN agents INTEGER NOT NULL DEFAULT 0");
+  if (!(db.prepare("PRAGMA table_info(task_talk)").all() as { name: string }[]).some((c) => c.name === "via")) db.exec("ALTER TABLE task_talk ADD COLUMN via TEXT NOT NULL DEFAULT ''");
   if (!(db.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "named")) db.exec("ALTER TABLE users ADD COLUMN named INTEGER NOT NULL DEFAULT 0");
   if (!(db.prepare("PRAGMA table_info(user_files)").all() as { name: string }[]).some((c) => c.name === "agent")) db.exec("ALTER TABLE user_files ADD COLUMN agent TEXT NOT NULL DEFAULT ''");
   return db;

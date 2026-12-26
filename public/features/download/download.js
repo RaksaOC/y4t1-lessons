@@ -33,12 +33,12 @@
 
   function open() {
     if (D) return;
-    var host = el("div"), root = host.attachShadow({ mode: "open" }), css = el("link"), d = D = el("dialog"), x = el("button", "x"), two = el("div", "two"); css.rel = "stylesheet"; css.href = HREF;
+    var host = el("div"), root = host.attachShadow({ mode: "open" }), css = el("link"), d = D = el("dialog"), x = el("button", "x"), two = el("div", "two"); css.rel = "stylesheet"; css.href = HREF; var kc = el("link"); kc.rel = "stylesheet"; kc.href = "/shared/styles/keycap.css"; root.appendChild(kc);
     x.type = "button"; x.title = "Close"; x.setAttribute("aria-label", "Close"); x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     var a = card("d", DESK, "Desktop app", "Its own window, and a shortcut to start a note from anywhere."), rest = el("p", "o");
-    if (mine) a.append(get(mine, "k", "Download for " + (mine === "intel" ? "Mac" : FILES[mine][0])));
+    if (mine) a.append(get(mine, "keycap m", "Download for " + (mine === "intel" ? "Mac" : FILES[mine][0])));
     Object.keys(FILES).forEach(function (k) { if (k !== mine) rest.append(get(k, "", FILES[k][0])); }); a.append(rest, a._n);
-    var w = card("w", WEB, "Web app", "Installs from your browser in a second. Works on phones too."), app = window.HubApp, b = el("button", "k k2", app && app.installed() ? "Installed" : "Install"); b.type = "button"; b.disabled = !!(app && app.installed());
+    var w = card("w", WEB, "Web app", "Installs from your browser in a second. Works on phones too."), app = window.HubApp, b = el("button", "keycap m k2", app && app.installed() ? "Installed" : "Install"); b.type = "button"; b.disabled = !!(app && app.installed());
     b.addEventListener("click", function () { if (!app) { location.href = "/projects?install=1"; return; } if (!app.install()) note(".w", how()); });
     w.append(b, w._n); two.append.apply(two, phone ? [w, a] : [a, w]);
     var h = el("h2", "", "Download Spacebar"); h.id = "h"; d.setAttribute("aria-labelledby", "h"); d.append(h, x, two); root.append(css, d); document.body.appendChild(host);

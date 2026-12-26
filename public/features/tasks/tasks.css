@@ -1,0 +1,311 @@
+/* A page of tasks (tasks.js): the bar, the board, the list, the calendar, one task, and the small windows. Works in the app and on the share page. */
+.tk{--l:var(--nb);--c2:color-mix(in srgb,var(--ink) 5%,var(--bg));--lift:color-mix(in srgb,var(--ink) 3%,var(--bg));--late:light-dark(#d13438,#ff7b7b);--soon:light-dark(#b45f00,#ffc24a);position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.4;overflow:hidden}
+.tk *,.tk-pop *{box-sizing:border-box}
+.tk svg,.tk-pop svg,.tk-look svg{width:16px;height:16px;flex:none}
+.tk :is(button,input,textarea),.tk-pop :is(button,input){font:inherit;color:inherit;margin:0}
+.tk button,.tk-pop button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+.tk button:disabled{cursor:default}
+.tk [hidden],.tk-pop [hidden]{display:none!important}
+.tk em{font-style:normal;color:var(--muted)}
+.tk :focus-visible,.tk-pop :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.tk h4,.tk-pop h4{margin:0;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0;text-transform:none;font-family:inherit}
+
+/* the bar */
+.tk-top{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 20px 12px}
+.tk .tk-title{flex:1 1 100%;min-width:0;border:0;background:none;padding:0;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.25;outline:0}
+.tk .tk-title::placeholder{color:color-mix(in srgb,var(--ink) 35%,transparent)}
+.tk-tabs{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--c2)}
+.tk .tk-tabs button{display:flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:7px;color:var(--muted);font-weight:500}
+.tk .tk-tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px #0002}
+.tk-tools{display:flex;align-items:center;gap:6px;margin-left:auto}
+.tk .tk-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 11px;border-radius:9px;font-weight:500;white-space:nowrap}
+.tk .tk-b:hover{background:var(--c2)}
+.tk .tk-b.tk-go{--cap:var(--acc);--case:color-mix(in srgb,var(--acc) 62%,var(--bg));height:36px;color:var(--on-acc)}
+.tk .tk-b.tk-go:hover{filter:brightness(1.07)}
+.tk-b i{display:grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--acc);color:var(--on-acc);font:600 11px/1 var(--f-body)}
+.tk-find{display:flex;align-items:center;gap:7px;height:34px;padding:0 10px;border-radius:9px;background:var(--c2);color:var(--muted)}
+.tk .tk-find input{width:130px;border:0;background:none;outline:0;padding:0;color:var(--ink);-webkit-appearance:none;appearance:none}
+.tk-find:focus-within{box-shadow:0 0 0 2px var(--acc)}
+.tk-main{flex:1;min-height:0;display:flex;position:relative}
+.tk-body{flex:1;min-width:0;overflow:auto;overscroll-behavior:contain}
+
+/* the board */
+.tk[data-v=board] .tk-body{overflow:hidden}
+.tk-cols{display:flex;align-items:flex-start;gap:12px;height:100%;padding:2px 20px 18px;overflow-x:auto;overscroll-behavior-x:contain}
+.tk-col{flex:1 0 250px;max-width:320px;display:flex;flex-direction:column;max-height:100%;border-radius:14px;background:var(--c2);padding:8px;transition:box-shadow .15s}
+.tk-col.over{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 70%,transparent)}
+.tk-col header{flex:none;display:flex;align-items:center;gap:8px;height:30px;padding:0 2px 0 6px;margin-bottom:6px}
+.tk-col header i,.tk-gh i,.tk-st i,.tk-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.tk-col header b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.tk-col header small{color:var(--muted);font-size:13px;margin-right:auto}
+.tk-col header button{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;color:var(--muted)}
+.tk .tk-col header button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+.tk-list{flex:0 1 auto;min-height:8px;overflow-y:auto;overscroll-behavior-y:contain;display:flex;flex-direction:column;gap:8px;margin:0 -4px;padding:2px 4px}
+.tk-card{flex:none;display:flex;flex-direction:column;gap:8px;padding:11px 12px;border-radius:11px;background:var(--bg);border:1px solid var(--l);cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;outline-offset:0}
+.tk-card:hover{border-color:color-mix(in srgb,var(--ink) 28%,var(--l))}
+.tk-card.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.tk-card.slot{opacity:.35;border-style:dashed}
+.tk-card.slot *{visibility:hidden}
+.tk.tk-fly{position:fixed;inset:0 auto auto 0;z-index:60;display:block;background:none;overflow:visible;pointer-events:none;container:none}
+.tk-ghost{box-shadow:0 14px 34px #0004;border-color:var(--acc);will-change:transform}
+.tk.dragging,.tk.dragging *{cursor:grabbing!important}
+.tk-n{display:flex;align-items:flex-start;gap:8px}
+.tk-n b{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.done>.tk-n b,.tk-row.done .tk-rn b,.tk-side.done .tk-tt{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
+.tk .tk-tick{flex:none;display:grid;place-items:center;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ink) 38%,transparent);color:transparent;position:relative}
+.tk .tk-tick::after{content:"";position:absolute;inset:-9px}
+.tk-tick svg{width:12px;height:12px;stroke-width:3}
+.tk .tk-tick:not(:disabled):hover{border-color:var(--acc);color:var(--acc)}
+.tk .tk-tick[aria-checked=true]{background:#2fa36b;border-color:#2fa36b;color:#fff}
+.tk .tk-tick.big{width:22px;height:22px;margin:0}
+.tk-m{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;color:var(--muted);font-size:12.5px}
+.tk-m>span{display:inline-flex;align-items:center;gap:4px}
+.tk-m svg{width:14px;height:14px}
+.tk-m .new{color:var(--acc);font-weight:600}
+.tk-num{font-variant-numeric:tabular-nums}
+.tk-m .tk-faces{margin-left:auto}
+.tk-tags{display:flex;flex-wrap:wrap;gap:4px}
+.tk-tag{display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 8px;border-radius:20px;font-size:12px;font-weight:500;background:color-mix(in srgb,var(--c) 22%,var(--bg));color:color-mix(in srgb,var(--c) 35%,var(--ink))}
+.tk-due{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.tk .tk-due.late{color:var(--late)}
+.tk .tk-due.now{color:var(--soon)}
+.tk-face{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--acc) 24%,var(--bg));color:color-mix(in srgb,var(--acc) 45%,var(--ink));font-size:11px;font-weight:700}
+.tk-face img{width:100%;height:100%;object-fit:cover}
+.tk-face.wait{background:none;border:1.5px dashed color-mix(in srgb,var(--ink) 35%,transparent);color:var(--muted)}
+.tk-faces{display:inline-flex}
+.tk-m>.tk-faces{gap:0}
+.tk-faces .tk-face{box-shadow:0 0 0 2px var(--bg)}
+.tk-faces .tk-face+.tk-face{margin-left:-5px}
+.tk-pr{width:14px;height:14px;fill:var(--muted)}
+.tk .tk-pr.p3,.tk-pop .tk-pr.p3{fill:var(--soon)}
+.tk .tk-pr.p4,.tk-pop .tk-pr.p4{fill:var(--late)}
+.tk svg.tk-ty,.tk-pop svg.tk-ty{width:16px;height:16px;border-radius:4px}
+.tk .tk-add{flex:none;display:flex;align-items:center;gap:7px;height:34px;padding:0 8px;margin-top:6px;border-radius:9px;color:var(--muted);text-align:left}
+.tk .tk-add:hover,.tk .tk-addcol:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+.tk .tk-addcol{flex:0 0 auto;display:flex;align-items:center;gap:7px;height:46px;padding:0 16px;border-radius:14px;color:var(--muted);white-space:nowrap}
+.tk-new{flex:none;margin-top:8px}
+.tk .tk-new textarea{display:block;width:100%;resize:none;padding:9px 11px;border-radius:11px;border:1px solid var(--acc);background:var(--bg);outline:0}
+
+/* the list */
+.tk-table{min-width:0;padding:0 20px 40px}
+.tk-hd,.tk-row{display:grid;grid-template-columns:28px minmax(180px,1fr) 128px 84px 116px 100px 190px;align-items:center;gap:0 6px}
+.tk-hd{position:sticky;top:0;z-index:2;height:32px;background:var(--bg);color:var(--muted);font-size:12.5px;border-bottom:1px solid var(--l)}
+.tk-hd span:nth-child(n+3){padding-left:8px}
+.tk .tk-gh{display:flex;align-items:center;gap:8px;width:100%;height:40px;margin-top:6px;text-align:left}
+.tk-gh b{font-weight:600}
+.tk-gh small{color:var(--muted);font-size:13px}
+.tk-gh>svg:first-child{width:14px;color:var(--muted);transition:transform .15s}
+.tk-gh[aria-expanded=true]>svg:first-child{transform:rotate(90deg)}
+.tk-row{min-height:42px;border-bottom:1px solid color-mix(in srgb,var(--l) 65%,transparent);cursor:pointer;outline-offset:-2px}
+.tk-row:hover{background:var(--lift)}
+.tk-row.on{background:color-mix(in srgb,var(--acc) 10%,var(--bg))}
+.tk-row>.tk-tick{margin:0 0 0 4px}
+.tk-rn{min-width:0;display:flex;align-items:center;gap:8px}
+.tk-rn b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-rn .tk-m{flex:none;flex-wrap:nowrap}
+.tk .tk-cell{display:flex;align-items:center;gap:6px;min-width:0;height:32px;padding:0 8px;border-radius:8px;overflow:hidden;white-space:nowrap;text-align:left;font-size:13px}
+.tk .tk-cell:not(:disabled):hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.tk-cell em{opacity:0;display:flex}
+.tk-row:hover em,.tk-cell:focus-visible em{opacity:.7}
+.tk-st{display:inline-flex;align-items:center;gap:7px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+/* the calendar */
+.tk-cal{padding:0 20px 24px;min-height:100%;display:flex;flex-direction:column}
+.tk-ch{display:flex;align-items:center;gap:4px;height:40px}
+.tk-ch b{font-size:16px;font-weight:600;margin-right:8px;min-width:150px}
+.tk .tk-ch button:not(.tk-b){display:grid;place-items:center;width:32px;height:32px;border-radius:8px}
+.tk .tk-ch button:hover{background:var(--c2)}
+.tk-wk,.tk-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.tk-wk span{padding:6px 8px;color:var(--muted);font-size:12.5px}
+.tk-grid{flex:1;grid-auto-rows:minmax(104px,1fr);border:1px solid var(--l);border-radius:12px;overflow:hidden;gap:1px;background:var(--l)}
+.tk-day{position:relative;min-width:0;padding:6px;background:var(--bg);display:flex;flex-direction:column;gap:3px}
+.tk-day.out{background:var(--lift)}
+.tk-day.out .tk-dn{opacity:.45}
+.tk-dn{font-size:12.5px;color:var(--muted);min-width:22px;height:22px;line-height:22px;align-self:flex-start;text-align:center;border-radius:11px}
+.tk-dn small{display:none}
+.tk-day.now .tk-dn{background:var(--acc);color:var(--on-acc);font-weight:600}
+.tk .tk-day>[data-a=dadd]{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;color:var(--muted);opacity:0}
+.tk .tk-day:hover>[data-a=dadd],.tk .tk-day>[data-a=dadd]:focus-visible{opacity:1}
+.tk .tk-day>[data-a=dadd]:hover{background:var(--c2)}
+.tk .tk-chip{flex:none;width:100%;padding:3px 7px;border-radius:6px;text-align:left;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:color-mix(in srgb,var(--c) 20%,var(--bg))}
+.tk .tk-chip:hover{background:color-mix(in srgb,var(--c) 32%,var(--bg))}
+.tk .tk-chip.done{text-decoration:line-through;color:var(--muted)}
+.tk .tk-chip.late{box-shadow:inset 2.5px 0 var(--late)}
+
+/* one task */
+.tk-veil{position:absolute;inset:0;z-index:20;background:color-mix(in srgb,#000 42%,transparent)}
+.tk-side{position:absolute;inset:0 0 0 auto;z-index:21;width:min(820px,calc(100% - 68px));display:flex;flex-direction:column;background:var(--bg);border-left:1px solid var(--l);box-shadow:-18px 0 50px #0003;outline:0}
+.tk-side.tk-over::after{content:"";position:absolute;inset:8px;border:2px dashed var(--acc);border-radius:14px;background:color-mix(in srgb,var(--acc) 10%,transparent);pointer-events:none;z-index:3}
+.tk-side>header{flex:none;display:flex;align-items:center;gap:4px;height:54px;padding:0 12px 0 24px;border-bottom:1px solid var(--l)}
+.tk .tk-x{position:absolute;left:-54px;top:8px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:light-dark(var(--bg),color-mix(in srgb,var(--ink) 20%,var(--bg)));color:var(--ink);box-shadow:0 2px 10px #0004}
+.tk .tk-x:hover{background:light-dark(color-mix(in srgb,var(--ink) 12%,var(--bg)),color-mix(in srgb,var(--ink) 32%,var(--bg)))}
+.tk-x svg{width:18px;height:18px}
+.tk-pair{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.tk-chat{display:flex;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--l);background:var(--lift)}
+.tk-box{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:18px 18px 14px}
+.tk-talk{margin-top:auto}
+.tk .tk-tabs.tk-two{display:none}
+.tk-two i{margin-left:-1px;color:var(--muted);font:500 12px/1 var(--f-body)}
+.tk-hn{color:var(--muted);margin-left:8px;font-variant-numeric:tabular-nums}
+.tk-sp{flex:1}
+.tk .tk-side>header>button:not(.tk-tick){display:grid;place-items:center;width:34px;height:34px;border-radius:9px;color:var(--muted)}
+.tk .tk-side>header>button:not(.tk-tick):hover{background:var(--c2);color:var(--ink)}
+.tk-in{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 24px 28px}
+.tk .tk-tt{display:block;width:100%;resize:none;border:0;background:none;outline:0;padding:0;overflow:hidden;font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.tk-props{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:start;gap:2px 0;margin:14px 0 0}
+.tk-props dt{display:flex;align-items:center;gap:8px;min-height:32px;color:var(--muted)}
+.tk-props dd{margin:0}
+.tk .tk-props button{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;min-height:32px;padding:4px 8px;border-radius:8px;text-align:left}
+.tk .tk-props button:not(:disabled):hover,.tk .tk-props button[aria-expanded]{background:var(--c2)}
+.tk-pp{display:inline-flex;align-items:center;gap:6px;margin-right:6px;overflow-wrap:anywhere}
+.tk-in>h4{margin:22px 0 8px}
+.tk-in>h4 small{font-size:12px;font-weight:400;margin-left:4px}
+.tk-dv{overflow-wrap:anywhere;border-radius:9px;margin:0 -8px;padding:6px 8px;line-height:1.55}
+.tk:not(.tk-ro) .tk-dv{cursor:text}
+.tk:not(.tk-ro) .tk-dv:hover{background:var(--lift)}
+.tk-dv a,.tk-w a{color:var(--acc);text-decoration:underline;text-underline-offset:2px}
+.tk .tk-de{display:block;width:calc(100% + 16px);margin:0 -8px;min-height:96px;resize:none;padding:6px 8px;border-radius:9px;border:0;background:var(--c2);line-height:1.55;outline:0;box-shadow:0 0 0 1.5px var(--acc)}
+.tk-subs>div,.tk-suba{display:flex;align-items:center;gap:9px;min-height:34px}
+.tk-subs .tk-tick{margin:0}
+.tk :is(.tk-subs,.tk-suba) input{flex:1;min-width:0;border:0;background:none;outline:0;padding:5px 0}
+.tk .tk-subs .done input{color:var(--muted);text-decoration:line-through}
+.tk-suba{color:var(--muted);cursor:text}
+.tk-suba svg{width:18px}
+.tk .tk-suba input{color:var(--ink)}
+.tk .tk-subs [data-a=subx]{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;color:var(--muted);opacity:0}
+.tk .tk-subs>div:hover [data-a=subx],.tk .tk-subs [data-a=subx]:focus-visible{opacity:1}
+.tk-files{display:flex;flex-direction:column;gap:6px}
+.tk-file{display:flex;align-items:center;border:1px solid var(--l);border-radius:11px;padding:5px;min-width:0}
+.tk .tk-file [data-a=open]{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left}
+.tk-file [data-a=open]>span:last-child{min-width:0}
+.tk-file b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-file small{color:var(--muted);font-size:12px}
+.tk-th{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:7px;overflow:hidden;background:var(--c2);color:var(--muted)}
+.tk-th img{width:100%;height:100%;object-fit:cover}
+.tk .tk-file [data-a=filex]{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--muted)}
+.tk .tk-file [data-a=filex]:hover{background:var(--c2);color:var(--ink)}
+.tk .tk-drop{display:flex;align-items:center;justify-content:center;gap:8px;height:42px;border:1.5px dashed var(--l);border-radius:11px;color:var(--muted)}
+.tk .tk-drop:hover{border-color:var(--acc);color:var(--ink)}
+.tk-talk{display:flex;flex-direction:column;gap:12px}
+.tk-l{display:flex;gap:10px}
+.tk-l>div{flex:1;min-width:0}
+.tk-l .tk-face{width:28px;height:28px;font-size:12px}
+.tk-l p{display:flex;align-items:center;gap:8px;margin:0;min-height:22px}
+.tk-l p b{font-weight:600}
+.tk-l small,.tk-e small{color:var(--muted);font-size:12px}
+.tk .tk-l p button{display:grid;place-items:center;width:24px;height:22px;border-radius:6px;color:var(--muted);opacity:0}
+.tk-l p small{margin-right:auto}
+.tk .tk-l:hover p button,.tk .tk-l p button:focus-visible{opacity:1}
+.tk .tk-l p button:hover{color:var(--ink);background:var(--c2)}
+.tk-l p svg{width:14px;height:14px}
+.tk-w{overflow-wrap:anywhere;line-height:1.5}
+.tk .tk-w textarea{display:block;width:100%;resize:none;border:0;outline:0;border-radius:9px;padding:6px 8px;background:var(--c2);box-shadow:0 0 0 1.5px var(--acc)}
+.tk-at{color:var(--acc);font-weight:600}
+.tk-e{display:flex;gap:10px;color:var(--muted);font-size:13px}
+.tk-e i{flex:none;width:28px;display:grid;place-items:center;height:19px}
+.tk-e i::after{content:"";width:6px;height:6px;border-radius:50%;background:color-mix(in srgb,var(--ink) 28%,transparent)}
+.tk-e b{font-weight:500;color:var(--ink)}
+.tk .tk-e button{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.tk .tk-e button:hover{color:var(--ink)}
+.tk-e span{overflow-wrap:anywhere;min-width:0}
+.tk-e small{margin-left:8px;white-space:nowrap}
+.tk-chat>footer{flex:none;padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--l)}
+.tk-chat>footer>.tk-b{width:100%;background:var(--c2)}
+.tk-say{display:flex;align-items:flex-end;gap:2px;padding:4px;border-radius:13px;background:var(--bg);box-shadow:0 0 0 1px var(--l)}
+.tk-say:focus-within{box-shadow:0 0 0 1.5px var(--acc)}
+.tk .tk-say textarea{flex:1;min-width:0;resize:none;border:0;background:none;outline:0;padding:6px;max-height:160px}
+.tk .tk-say button{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;color:var(--muted)}
+.tk .tk-say button:hover{color:var(--ink)}
+.tk .tk-say [data-a=send]{color:var(--acc)}
+
+.tk-snack{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:14px;max-width:calc(100% - 32px);padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--bg);box-shadow:0 8px 26px #0003}
+.tk .tk-snack button{font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+/* the small windows */
+.tk-pop{position:fixed;z-index:400;width:max-content;min-width:200px;max-width:min(320px,calc(100vw - 16px));max-height:min(420px,calc(100dvh - 16px));overflow-y:auto;padding:6px;border-radius:13px;border:1px solid var(--nb);background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.35;box-shadow:0 12px 36px #0003;--c2:color-mix(in srgb,var(--ink) 6%,var(--bg));--late:light-dark(#d13438,#ff7b7b);--soon:light-dark(#b45f00,#ffc24a)}
+.tk-ops{display:flex;flex-direction:column}
+.tk-ops>button{display:flex;align-items:center;gap:10px;min-height:34px;padding:5px 10px!important;border-radius:8px;text-align:left}
+.tk-ops>button:hover,.tk-ops>button:focus-visible{background:var(--c2)}
+.tk-ops>button>span:not(.tk-face){flex:1;min-width:0;overflow-wrap:anywhere}
+.tk-ops small{color:var(--muted);font-size:12.5px}
+.tk-ops span small{display:block}
+.tk-ops [role=checkbox][aria-checked=false]>svg{opacity:0}
+.tk-pop hr{border:0;border-top:1px solid var(--nb);margin:6px 0}
+.tk-pop .tk-q{width:100%;height:36px;border:0;border-radius:9px;padding:0 10px;margin-bottom:6px;background:var(--c2);outline:0}
+.tk-sw{display:flex;gap:6px;padding:4px 8px 10px}
+.tk-sw button{width:22px;height:22px;border-radius:50%;background:var(--c)!important}
+.tk-sw [aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--c)}
+.tk-date label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 10px;color:var(--muted)}
+.tk-date input{height:32px;border:1px solid var(--nb);border-radius:8px;background:none;padding:0 8px}
+.tk-labs>div{display:flex;align-items:center;gap:4px;padding:2px 4px}
+.tk-labs .tk-dot{width:18px;height:18px;margin:0 6px;background:var(--c)}
+.tk-labs input{flex:1;min-width:0;height:32px;border:0;border-radius:8px;background:none;padding:0 8px}
+.tk-labs input:focus{background:var(--c2);outline:0}
+.tk-labs [data-del]{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--muted)}
+.tk-pop.tk-filt{width:320px;padding:12px;max-height:min(600px,calc(100dvh - 16px))}
+.tk-filt h4{margin:12px 0 6px}
+.tk-filt h4:first-child{margin-top:0}
+.tk-filt>div{display:flex;flex-wrap:wrap;gap:6px}
+.tk-filt [data-f]{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 10px!important;border-radius:20px;background:var(--c2)}
+.tk-filt [aria-pressed=true]{background:color-mix(in srgb,var(--acc) 20%,var(--bg));box-shadow:inset 0 0 0 1.5px var(--acc)}
+.tk-filt .tk-face{width:18px;height:18px;font-size:10px}
+.tk-filt .tk-clear{margin-top:14px;color:var(--acc);font-weight:600}
+.tk-look{margin:auto;padding:0;border:0;background:none;max-width:94vw;max-height:92vh}
+.tk-look::backdrop{background:#000b}
+.tk-look img{display:block;max-width:94vw;max-height:90vh;border-radius:10px}
+.tk-look button{position:fixed;top:14px;right:14px;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:#000a;color:#fff;cursor:pointer}
+
+/* narrower, by the width of the page itself: the split view is narrow too */
+.tk:not(.tk-fly){container:tk/size}
+@container tk (max-width:760px){
+  .tk-side{width:100%;border:0}
+  .tk-side>header{padding:0 52px 0 14px}
+  .tk .tk-x{left:auto;right:12px;top:10px;width:34px;height:34px;box-shadow:none;background:none;color:var(--muted)}
+  .tk-side>header{border:0}
+  .tk .tk-tabs.tk-two{flex:none;display:flex;margin:0 14px 10px}
+  .tk .tk-two button{flex:1;justify-content:center;height:36px}
+  .tk-pair{grid-template-columns:minmax(0,1fr)}
+  .tk-in{padding:8px 16px 24px}
+  .tk-chat{border:0;background:none}
+  [data-tab=in]>.tk-pair>.tk-chat,[data-tab=chat]>.tk-pair>.tk-in{display:none}
+}
+@container tk (max-width:760px){
+  .tk-top{padding:10px 14px;gap:8px}
+  .tk .tk-title{font-size:20px}
+  .tk-tools .tk-b span,.tk-tabs button span{display:none}
+  .tk-tools .tk-b{padding:0 9px}
+  .tk-find{flex:1;min-width:0;width:36px;padding:0 9px}
+  .tk .tk-find input{width:100%;min-width:0}
+  .tk-tools{flex:1;min-width:0}
+  .tk-cols{padding:2px 14px 14px;scroll-snap-type:x proximity;scroll-padding:14px}
+  .tk-col{flex:0 0 min(300px,82cqw);scroll-snap-align:start}
+  .dragging .tk-cols{scroll-snap-type:none}
+  .tk-table{padding:0 14px 30px}
+  .tk-hd{display:none}
+  .tk .tk-table .tk-row{display:flex;flex-wrap:wrap;gap:0 4px;padding:8px 0}
+  .tk-row .tk-rn{flex:1 1 calc(100% - 60px)}
+  .tk-row .tk-rn b{white-space:normal}
+  .tk .tk-row .tk-cell{height:28px;font-size:12.5px;flex:none;display:flex}
+  .tk .tk-row .tk-cell:nth-child(3){margin-left:24px}
+  .tk .tk-row .tk-cell:has(>em){display:none}
+  .tk-cal{padding:0 14px 20px}
+  .tk-wk{display:none}
+  .tk-grid{display:flex;flex-direction:column;flex:none}
+  .tk-day{flex-direction:row;flex-wrap:wrap;align-items:center;min-height:46px;padding:6px 40px 6px 6px}
+  .tk-day.out,.tk-day.free:not(.now):not(:has(.tk-new)){display:none}
+  .tk-dn{min-width:62px;text-align:left;padding:0 8px;align-self:center}
+  .tk-dn small{display:inline;font-size:inherit;margin-right:5px}
+  .tk .tk-day .tk-chip{width:auto;flex:1 1 calc(100% - 80px);padding:6px 9px;font-size:13.5px}
+  .tk .tk-day>[data-a=dadd]{opacity:1;top:11px;right:8px}
+  .tk-day .tk-new{flex:1 1 100%}
+}
+@media (pointer:coarse){
+  .tk .tk-tick{width:22px;height:22px}
+  .tk :is(input,textarea),.tk-pop input{font-size:16px}
+  .tk .tk-title{font-size:20px}
+  .tk .tk-tt{font-size:20px}
+  .tk .tk-l p button,.tk .tk-subs [data-a=subx]{opacity:1}
+  .tk-ops>button{min-height:42px}
+  .tk-cell em{opacity:.6}
+}
+@media (prefers-reduced-motion:no-preference){.tk-pop{animation:tk-in .12s ease-out}.tk-side{animation:tk-side .2s cubic-bezier(.2,.8,.3,1)}.tk-veil{animation:tk-veil .2s}@keyframes tk-in{from{opacity:0;transform:translateY(-4px)}}@keyframes tk-side{from{opacity:0;transform:translateX(40px)}}@keyframes tk-veil{from{opacity:0}}}

@@ -9,12 +9,11 @@ form{display:grid;gap:14px}label{display:grid;gap:6px;font-size:14px;font-weight
 input{width:100%;height:50px;padding:0 15px;border:1.5px solid var(--line);border-radius:12px;background:var(--fld);color:var(--ink);font:500 16px Inter,system-ui,sans-serif;outline:none}input:focus{border-color:var(--key);box-shadow:0 0 0 3px color-mix(in srgb,var(--key) 30%,transparent)}input[aria-invalid=true]{border-color:var(--bad)}
 .pw{position:relative}.pw input{padding-right:70px}.pw button{position:absolute;right:6px;top:50%;translate:0 -50%;height:38px;padding:0 11px;border:0;border-radius:9px;background:none;color:var(--mut);font:600 14px Inter,sans-serif;cursor:pointer}.pw button:hover{color:var(--ink)}
 .code{height:66px;font:600 30px/1 ui-monospace,"JetBrains Mono",Menlo,monospace;letter-spacing:.36em;text-align:center;padding:0 0 0 .36em}
-/* every button is a key: a cap in a case with a line around them, and the cap goes down when you press it */
-.k{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:57px;border:solid var(--side);border-width:4px 4px 8px;border-radius:13px;box-shadow:0 0 0 2px var(--ink),inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent);background:var(--key);background-clip:padding-box;color:var(--on);font:700 16px/1 Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:border-width .1s,filter .15s}
-.k:hover{filter:brightness(1.05)}.k:active{border-width:8px 4px 4px;transition-duration:.03s}.k:disabled{opacity:.6;cursor:default}.k2{background:var(--k2);background-clip:padding-box;color:var(--ink);border-color:var(--k2s)}.k svg{width:19px;height:19px;flex:none}
+/* every button is a key (keycap.css) */
+.keycap{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:57px;--cap:var(--key);border-radius:14px;color:var(--on);font:700 16px/1 Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.keycap:hover{filter:brightness(1.05)}.keycap:disabled{opacity:.6;cursor:default}.k2{--cap:var(--k2);--case:var(--ks);--gap:var(--kd);color:var(--ink)}.keycap svg{width:19px;height:19px;flex:none}
 .or{display:flex;align-items:center;gap:14px;margin:20px 0 16px;color:var(--mut);font-size:14px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .err{margin:0;color:var(--bad);font-size:14.5px;font-weight:500;text-align:left}.err:empty{display:none}
 .ln{display:flex;justify-content:center;flex-wrap:wrap;gap:2px 20px;margin-top:20px}.ln button{border:0;background:none;padding:8px 4px;color:var(--mut);font:600 15px Inter,sans-serif;cursor:pointer}.ln button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}.ln button:disabled{opacity:.6;cursor:default;text-decoration:none}
-:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:8px}input:focus-visible{outline:0;border-radius:12px}.k:focus-visible{border-radius:13px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:8px}input:focus-visible{outline:0;border-radius:12px}.keycap:focus-visible{border-radius:14px}
 .legal{margin:26px 0 0;font-size:13.5px}.legal a{color:inherit}
-@media (prefers-reduced-motion:reduce){.k{transition:none}}

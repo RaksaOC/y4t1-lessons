@@ -1,0 +1,37 @@
+/* The keycap style: how every key in Spacebar looks, all of it here. A cap sits in a case with sloped walls and a line around the two; the light comes from above.
+   Give an element the class keycap (or add it to the lists below) and its colour, --cap. Everything else has a default:
+     --case the walls, --gap the groove round the cap, --rim the line; --k1 --k2 --k3 how thick the walls are at the top, the sides and the foot, --kg the groove, --kw the line.
+   The border is the walls and the padding box is the cap, with a faint shadow where it rolls into the groove, so a key needs nothing in the page but itself. None of these pass on to what is inside, so a key can sit in a key.
+   Pressed, the cap goes down in its case: the thick wall moves from the foot to the top, and the key stays where it is. Loaded in shadow roots too, hence no :root in the lists. */
+@property --cap{syntax:"*";inherits:false}@property --case{syntax:"*";inherits:false}@property --gap{syntax:"*";inherits:false}@property --rim{syntax:"*";inherits:false}
+@property --k1{syntax:"*";inherits:false}@property --k2{syntax:"*";inherits:false}@property --k3{syntax:"*";inherits:false}@property --kg{syntax:"*";inherits:false}@property --kw{syntax:"*";inherits:false}
+
+/* a key without a colour of its own takes the page's: --kc its cap, --ks its walls, --kd its groove */
+:root{--kc:var(--bg);--ks:color-mix(in srgb,var(--ink) 20%,var(--bg));--kd:color-mix(in srgb,var(--ink) 46%,var(--bg));--kl:var(--ink)}
+:root[data-theme="dark"]{--ks:color-mix(in srgb,var(--ink) 24%,var(--bg));--kd:#000}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ks:color-mix(in srgb,var(--ink) 24%,var(--bg));--kd:#000}}
+
+:is(.keycap,.btn,.dd:not(:where(.dd-ft,.dd-icon)),.hd-btn,.fvc-b,.ai-rb,.ai-a,.ai-send,.dck-b,.qd-end,.tpl,.gst-p,.wh-b,.xq-opt,.q button.opt,.seg button[aria-checked="true"],.gone a,.tr-row.on,.rc-it.on,.fold.on,.dd-tidy,.hm-tidy,.tk-go,.hm-find,.hm-hits>:is(.ask,.new),.wings>.ht:not(.ask,.new),.ob-card :is(.ib,.ob-row),.hm-k,.hm-big,.gt-k,.rw-b span,.fx-c button,#co-go,.ls-o,.ls-key,.tidy-go,.lp-go>span,.lp-btn.big,.lp-foot a,.cards .card,.bento>.bx2,.hero-key,.fin-key):not(#_#_){
+  border:solid;border-width:var(--k1,2px) var(--k2,3px) var(--k3,6px);border-color:rgba(255,255,255,.36) rgba(0,0,0,.15) rgba(0,0,0,.34) transparent;
+  background:linear-gradient(rgba(0,0,0,.08),transparent 46%,rgba(255,255,255,.13)) padding-box,linear-gradient(var(--cap,var(--kc)) 0 0) padding-box,
+    linear-gradient(0deg,rgba(0,0,0,.42),transparent calc(var(--k3,6px) - 2px),rgba(255,255,255,.24) var(--k3,6px),transparent var(--k3,6px)) border-box,linear-gradient(90deg,rgba(0,0,0,.2),transparent var(--k2,3px) calc(100% - var(--k2,3px)),rgba(0,0,0,.2)) border-box,
+    linear-gradient(var(--case,color-mix(in srgb,var(--cap,var(--kc)) 74%,#000)) 0 0) border-box;
+  box-shadow:0 0 0 var(--kw,1.5px) var(--rim,var(--kl)),inset 0 0 0 var(--kg,1px) var(--gap,color-mix(in srgb,var(--cap,var(--kc)) 28%,#000)),inset 0 calc(var(--kg,1px)*-2) 0 var(--gap,color-mix(in srgb,var(--cap,var(--kc)) 28%,#000)),inset 0 calc(var(--kg,1px)*2) 0 rgba(255,255,255,.42),inset 0 0 calc(var(--kg,1px)*5) var(--kg,1px) rgba(0,0,0,.24);
+  transition:border-width .1s,filter .12s}
+/* down */
+:is(.keycap,.btn,.dd:not(:where(.dd-ft,.dd-icon)),.hd-btn,.fvc-b,.ai-rb,.ai-a,.ai-send,.dck-b,.qd-end,.tpl,.gst-p,.wh-b,.xq-opt,.q button.opt,.seg button[aria-checked="true"],.gone a,.dd-tidy,.hm-tidy,.tk-go,.hm-hits>:is(.ask,.new),.wings>.ht:not(.ask,.new),.ob-card :is(.ib,.ob-row),.hm-k,.hm-big,.gt-k,.rw-b span,.fx-c button,#co-go,.ls-o,.ls-key,.tidy-go,.lp-go>span,.lp-btn.big,.lp-foot a,.hero-key,.fin-key):active:not(:disabled,#_#_),:is(.keycap.hit,.hm-find.tap,.rw-b .hit,#co-go.hit,.ls-key.hit,.key.hit):not(#_#_){
+  border-width:var(--k3,6px) var(--k2,3px) var(--k1,2px);border-top-color:rgba(0,0,0,.36);border-bottom-color:rgba(0,0,0,.2);transition-duration:.02s}
+
+/* how thick: small ones as they are above, then the ones you answer or start something with, then the big ones, then the cards of the front page */
+.keycap.m,.xq-opt,.q button.opt,.gone a,.hm-find,.hm-hits>:is(.ask,.new),.wings>.ht:not(.ask,.new),.hm-k,.hm-big,.gt-k,.ls-o,.tidy-go,#co-go{--k1:3px;--k2:5px;--k3:9px;--kg:2px;--kw:2px}.xq-opt,.q button.opt{--kw:1.5px}
+.keycap.l,.lp-btn.big{--k1:3px;--k2:7px;--k3:12px;--kg:2.5px;--kw:2px}
+.lp-go>span{--k1:3px;--k2:6px;--k3:10px;--kg:2px;--kw:2px}.bento>.bx2,.lp-foot a{--k1:6px;--k2:10px;--k3:18px;--kg:3px;--kw:2.5px}
+.cards .card{--k1:7px;--k2:12px;--k3:22px;--kg:4px;--kw:2.5px}
+/* the giant ones on the front page grow with their letters */
+:is(.hero-key,.fin-key){--k1:.026em;--k2:.046em;--k3:.084em;--kg:max(2px,.011em);--kw:max(2.5px,.014em)}
+/* a row you are on, and the chosen one of a few, stay slim */
+.tr-row.on,.rc-it.on,.fold.on{--k2:2px;--k3:4px;--kw:0px}.qd-end{--k2:2px;--k3:4px}.seg button[aria-checked="true"]{--k1:1px;--k2:2px;--k3:3px}
+@media (max-width:860px){.cards .card,.bento>.bx2,.lp-foot a{--k1:5px;--k2:8px;--k3:15px;--kg:2.5px}.hm-k,.hm-big{--k2:3px;--k3:8px;--kg:1.5px}}
+@media (prefers-reduced-motion:reduce){:is(.keycap,.btn,.dd,.hd-btn,.fvc-b,.ai-rb,.tpl,.dck-b,.ai-a,.xq-opt,.hm-k,.hm-big,.hm-find):not(#_#_){transition:none}}
+/* a letter of a word that bends with the cap (shared/ui/keycap.js) */
+.kw{white-space:nowrap}.kl{display:inline-block;transform-origin:50% 60%}

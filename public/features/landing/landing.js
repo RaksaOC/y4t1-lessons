@@ -2,7 +2,8 @@
    The idea is the logo: a note-taker's helmet with a ring, over a space bar. What's on your mind goes round it, and the space bar moves the page.
    Three chapters, each with its own way of scrolling: Write (cards that stack, a wall of small ones, a line that runs), Draw (a camera over one
    big board, landing on the real canvas), Show (a flight through the title, then down becomes sideways through the pages of a talk).
-   What is real here: the canvas is the app's own (canvas.js), the changes are marked by note-diff.js, the pile is sorted by tidy-sort.js, sums are
+   What is real here: the canvas is the app's own (canvas.js), the changes are marked by note-diff.js, the pile is sorted by tidy-sort.js, the tasks are the app's own page of them
+   (tasks.js, on a board that is only here), the rows of who may do what wear the share dialog's styles, sums are
    read by math-read.js and calculator.js, the backgrounds are drawn by ambience.js and the pets by pet-art.js. They load only when you get near them.
    The cards play by themselves while they can be seen (film). The app pictures are screenshots and the battle is filmed from the game; the rewrites, the voice note and the first answers of the code are saved ones.
    Code that someone changed really runs (coderun.js).
@@ -16,6 +17,7 @@
   var isLight = function () { return root.getAttribute("data-theme") === "light"; };
   function rng(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   var loaded = {}; function load(src) { return loaded[src] || (loaded[src] = new Promise(function (ok, no) { var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); })); }
+  function sheet(href) { if ($('link[href="' + href + '"]')) return; var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); }
   /* run f once when el is close, and tell on(true/false) when it comes and goes */
   function near(el, f, margin) { var o = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { o.disconnect(); f(); } }, { rootMargin: margin || "700px 0px" }); o.observe(el); }
   function seen(el, on, t) { new IntersectionObserver(function (e) { on(e[e.length - 1].isIntersecting); }, { threshold: t || 0 }).observe(el); }
@@ -46,6 +48,9 @@
   function fit() { locks.forEach(function (h) { var w = h.clientWidth; all(".ln", h).forEach(function (l) { l.style.fontSize = "100px"; var k = l.offsetWidth; l.style.fontSize = (w / k * 100).toFixed(2) + "px"; }); }); }
   fit(); if (document.fonts) document.fonts.ready.then(fit); var fitW = 0; addEventListener("resize", function () { if (fitW !== innerWidth + innerHeight) { fitW = innerWidth + innerHeight; fit(); } });
   all(".card h3,.st h3").forEach(function (h) { var i = 0; h.setAttribute("aria-label", h.textContent); h.innerHTML = h.textContent.split(" ").map(function (w) { return '<span class="w" aria-hidden="true"><span style="--i:' + i++ + '">' + esc(w) + "</span></span>"; }).join(" "); });
+  /* the big words bend with the cap they are on */
+  all(".card h3,.bx2 h3,.lp-foot a").concat([$("#tidy-go"), $(".fin-key em"), $(".lp-go b")]).forEach(KeyBend);
+  all(".duel,.mood").forEach(function (c) { var g = document.createElement("i"); g.className = "gv"; c.appendChild(g); });
 
   /* ------------------------------------------------------------------ light and dark */
   var paints = [];
@@ -163,10 +168,11 @@
 
   /* things go down like keys and stay down for as long as you hold the bar */
   var held = [];
+  /* a keycap goes down inside its case, which stays where it is */
   /* the pieces of the board (.st) are already moved by half their size, so a press adds to that */
-  function sunk(el, n) { return el.matches(".st") ? "-50% calc(-50% + " + n + "px)" : (el.matches(".card,.bx2") ? n * .75 : 0) + "px " + n + "px"; }
-  function push(el, deep, wait) { if (!el || calm.matches || !el.animate) return; deep = deep || 10; var lo = { translate: sunk(el, deep), scale: String(1 - Math.min(0.03, deep / 400)) }; if (el.matches(".card,.bx2")) lo.borderColor = "transparent"; held.push({ el: el, lo: lo, deep: deep, a: el.animate([{}, lo], { duration: 80, delay: wait || 0, easing: "ease-out", fill: "forwards" }), end: performance.now() + (wait || 0) + 130 }); }
-  function lift() { held.splice(0).forEach(function (h) { setTimeout(function () { var up = { translate: sunk(h.el, -h.deep * 0.45), scale: "1.004", offset: 0.42 }; h.el.animate([h.lo, up, {}], { duration: 420, easing: "ease-out" }); h.a.cancel(); }, Math.max(0, h.end - performance.now())); }); }
+  function sunk(el, n) { return el.matches(".st") ? "-50% calc(-50% + " + n + "px)" : "0 " + n + "px"; }
+  function push(el, deep, wait) { if (!el || calm.matches || !el.animate) return; deep = deep || 10; var cap = el.matches(".card,.bx2"), w = cap && getComputedStyle(el), lo = cap ? { borderTopWidth: w.borderBottomWidth, borderBottomWidth: w.borderTopWidth, borderTopColor: "rgba(0,0,0,.36)", borderBottomColor: "rgba(0,0,0,.2)" } : { translate: sunk(el, deep), scale: String(1 - Math.min(0.03, deep / 400)) }; held.push({ el: el, lo: lo, deep: deep, cap: cap, a: el.animate([{}, lo], { duration: 80, delay: wait || 0, easing: "ease-out", fill: "forwards" }), end: performance.now() + (wait || 0) + 130 }); }
+  function lift() { held.splice(0).forEach(function (h) { setTimeout(function () { if (h.cap) { h.el.animate([h.lo, {}], { duration: 140, easing: "ease-out" }); return h.a.cancel(); } var up = { translate: sunk(h.el, -h.deep * 0.45), scale: "1.004", offset: 0.42 }; h.el.animate([h.lo, up, {}], { duration: 420, easing: "ease-out" }); h.a.cancel(); }, Math.max(0, h.end - performance.now())); }); }
   function wave(l, deep, gap) { l.forEach(function (el, i) { push(el, deep, i * gap); }); }
   /* a card that drops into place shakes a little */
   function thud(el) { if (el && el.animate && !calm.matches) el.animate([{}, { translate: "0 9px", scale: ".988", offset: 0.3 }, { translate: "0 -3px", offset: 0.65 }, {}], { duration: 340, easing: "ease-out" }); }
@@ -345,7 +351,6 @@
     /* the wall: each one plays while you can see it */
     all(".bx2").forEach(function (b, i) { b.style.setProperty("--d", small.matches ? 0 : i % 3); new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { o.disconnect(); b.classList.add("go"); } }, { threshold: 0.15 }).observe(small.matches ? b.parentNode : b); });
     function plays(el, f, ms) { var t = 0; seen(el, function (v) { clearInterval(t); if (v && !calm.matches) t = setInterval(f, ms); }, 0.4); }
-    (function () { var el = $("#tg"), A = "Bring the big umbrella", B = ", and someone book day 5.", n = 0; function put() { var a = A.slice(0, Math.min(A.length, n)), b = B.slice(0, clamp(n - 10, 0, B.length)); el.innerHTML = esc(a) + '<i data-n="Lin" style="--k:#7048e8"></i>' + esc(b) + (n > 10 ? '<i data-n="Dara" style="--k:#e8590c"></i>' : ""); } n = 60; put(); n = calm.matches ? 60 : 0; plays(el, function () { n = (n + 1) % 95; put(); }, 45); })();
     (function () { var el = $("#hi"), H = ["Good morning", "Bonjour", "おはよう", "អរុណសួស្តី", "좋은 아침", "Buenos días", "早上好", "Chào buổi sáng"], i = 0; plays(el, function () { el.textContent = H[++i % H.length]; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); }, 850); })();
     (function () { var l = all("#off li"), i = 0, put = function () { l.forEach(function (x, n) { x.classList.toggle("on", calm.matches || n <= i); }); }; put(); plays($("#off"), function () { i = (i + 1) % 4; if (i === 3) i = 2; else if (i === 0) i = 0; put(); if (i === 2 && ++put.n > 3) { i = -1; put.n = 0; } }, 1000); put.n = 0; })();
     (function () { var T = "The lamp in the hall was never for us. It was for whoever came home last.", p = $("#wb-p"), v = $("#wb"), n = 0, mine = false, put = function () { p.textContent = T.slice(0, Math.round(T.length * v.value / 100)); }; put(); v.addEventListener("input", function () { mine = true; put(); }); plays(v, function () { if (mine) return; n = (n + 1) % 240; v.value = n < 100 ? 100 - n : Math.min(100, n - 100); put(); }, 45); })();
@@ -357,22 +362,21 @@
     var idle = false; seen($("#band"), function (v) { idle = v; if (v && !calm.matches) (function f() { if (!idle) return; at += 0.7; band.style.transform = "translateX(" + -(at % (band.scrollWidth / 2)) + "px)"; requestAnimationFrame(f); })(); });
   })();
 
-  /* ------------------------------------------------------------------ 6. tidy: eighteen loose notes and the app's own sorter. They go by themselves once, then the button is yours */
+  /* ------------------------------------------------------------------ 6. tidy: a dozen loose notes and the app's own sorter. They go by themselves once, then the button is yours */
   (function () {
     var bars = function (list, f) { return list.map(f).join(""); }, line = function (y, w) { return '<rect x="5" y="' + y + '" width="' + w + '" height="2.4" rx="1.2" opacity=".5"/>'; }, pen = 'fill="none" stroke="currentColor" stroke-width="2.6"';
     var KIND = { text: ["#93b0f0", bars([18, 18, 14, 18, 9], function (w, i) { return line(7 + i * 5, w); })], page: ["#f08f78", '<rect x="5" y="6" width="13" height="4" rx="1.4"/>' + line(14, 18) + line(19, 18) + line(24, 12)], image: ["#7cc6e2", '<circle cx="20" cy="10" r="3.2" opacity=".7"/><path d="M0 27l9-11 7 8 4-4 8 8v6H0z" opacity=".85"/>'],
       table: ["#8fcf8b", bars([0, 1, 2, 3, 4, 5, 6, 7], function (i) { return '<rect x="' + (5 + i % 2 * 9.5) + '" y="' + (6 + (i >> 1) * 6) + '" width="8.5" height="5" rx="1" opacity="' + (i > 1 ? 0.4 : 0.9) + '"/>'; })], slides: ["#f2ab62", line(6, 11) + bars([8, 15, 11], function (h, i) { return '<rect x="' + (5 + i * 6.5) + '" y="' + (27 - h) + '" width="5" height="' + h + '" rx="1.2" opacity="' + (0.5 + i * 0.2) + '"/>'; })],
       audio: ["#72d0bb", bars([6, 14, 20, 11, 5], function (h, i) { return '<rect x="' + (4.5 + i * 4) + '" y="' + (17 - h / 2) + '" width="2.6" height="' + h + '" rx="1.3" opacity=".85"/>'; })], board: ["#e592b8", '<circle cx="11" cy="13" r="6" opacity=".5"/><rect x="12" y="15" width="11" height="11" rx="2" opacity=".85"/>'], todo: ["#bda6e6", bars([8, 16, 24], function (y, i) { return '<path d="M5 ' + y + 'l2 2 3.6-4" ' + pen + '/><rect x="14" y="' + (y - 1) + '" width="' + [9, 7, 9][i] + '" height="2.4" rx="1.2" opacity=".5"/>'; })] };
     var NOTES = [["Kyoto trains", "image", "trip trip kyoto train tickets hotel rail"], ["Mum’s curry", "text", "recipe recipe curry coconut simmer pot"], ["Oven quotes", "table", "bakery bakery oven price shop delivery"], ["Chorus, take 2", "audio", "song song chorus guitar melody lyrics"], ["Talk about bees", "slides", "bees bees hive swarm dance"], ["Packing list", "todo", "trip trip suitcase hotel train umbrella"],
-      ["Lemongrass soup", "page", "recipe recipe soup lemongrass lime simmer pot"], ["Opening day", "board", "bakery bakery shop opening bun customers"], ["Second verse", "page", "song song lyrics chorus verse"], ["Hive photos", "image", "bees bees hive swarm garden"], ["River hotel", "page", "trip trip kyoto hotel booking"], ["Menu board", "image", "bakery bakery shop menu price bun"],
-      ["Market list", "todo", "recipe recipe lime coconut pot market"], ["Guitar tuning", "text", "song song guitar tuning strings"], ["The waggle dance", "page", "bees bees dance swarm hive"], ["Rainy day ideas", "text", "trip trip kyoto museum train"], ["Shop names", "text", "bakery bakery shop sign name"], ["Pickles", "text", "recipe recipe pot jar lime"]];
+      ["Lemongrass soup", "page", "recipe recipe soup lemongrass lime simmer pot"], ["Opening day", "board", "bakery bakery shop opening bun customers"], ["Second verse", "page", "song song lyrics chorus verse"], ["Hive photos", "image", "bees bees hive swarm garden"], ["River hotel", "page", "trip trip kyoto hotel booking"], ["Menu board", "image", "bakery bakery shop menu price bun"]];
     var pile = $("#pile"), go = $("#tidy-go"), bins = $("#bins"), C = ["#93b0f0", "#f1cd75", "#8fcf8b", "#e592b8", "#f2ab62", "#7cc6e2"], el = [], rest = [], sorted = null, W = 0, H = 0, P = 0, list = [], sec = $("#tidy"), run = 0;
-    NOTES.forEach(function (n) { var k = KIND[n[1]], d = document.createElement("div"); d.className = "sheet"; d.style.setProperty("--c", k[0]); d.innerHTML = '<svg viewBox="0 0 28 34" fill="currentColor" aria-hidden="true">' + k[1] + "</svg><span>" + esc(n[0]) + "</span>"; pile.insertBefore(d, go); el.push(d); });
+    NOTES.forEach(function (n) { var k = KIND[n[1]], d = document.createElement("div"); d.className = "sheet"; d.style.setProperty("--c", k[0]); d.innerHTML = '<svg viewBox="0 0 28 34" fill="currentColor" aria-hidden="true">' + k[1] + "</svg><span>" + esc(n[0]) + "</span>"; pile.insertBefore(d, bins); el.push(d); });
     var at = function (p, s) { return "translate(" + p.x.toFixed(1) + "px," + p.y.toFixed(1) + "px) rotate(" + p.a.toFixed(1) + "deg) scale(" + (s == null ? 1 : s) + ")"; };
     /* loosely in rows, so every title can be read, then knocked about */
     function lay() {
-      W = pile.clientWidth; H = pile.clientHeight; var sw = el[0].offsetWidth, sh = el[0].offsetHeight, cols = W > 720 ? 6 : 3, many = W > 720 ? 18 : 12, rows = Math.ceil(many / cols), r = rng(21), top = 14, room = H - sh * 1.24 - top;
-      rest = el.map(function (d, i) { d.hidden = i >= many; var c = i % cols, q = Math.floor(i / cols); return { x: (c + 0.5) * W / cols - sw / 2 + (r() - 0.5) * W / cols * 0.5 + (q % 2 ? 1 : -1) * W / cols * 0.13, y: top + (rows > 1 ? q * room / (rows - 1) : 0) + (q === 1 || !q ? r() : r() - 1) * sh * 0.22, a: (r() - 0.5) * 38 }; });
+      W = pile.clientWidth; H = pile.clientHeight; var sw = el[0].offsetWidth, sh = el[0].offsetHeight, cols = W > 520 ? 6 : 4, many = cols * 2, rows = Math.ceil(many / cols), r = rng(21), top = 8, room = H - sh * 1.12 - top;
+      rest = el.map(function (d, i) { d.hidden = i >= many; var c = i % cols, q = Math.floor(i / cols); return { x: (c + 0.5) * W / cols - sw / 2 + (r() - 0.5) * W / cols * 0.5 + (q % 2 ? 1 : -1) * W / cols * 0.13, y: top + (rows > 1 ? q * room / (rows - 1) : 0) + (q === 1 || !q ? r() : r() - 1) * sh * 0.22, a: (r() - 0.5) * 26 }; });
       sort(); put(P);
     }
     function sort() {
@@ -382,15 +386,15 @@
     function bounce(b) { if (!calm.matches) b.lastElementChild.animate([{ transform: "none" }, { transform: "scale(1.05,.93) translateY(5px)" }, { transform: "none" }], { duration: 240, easing: "ease-out" }); }
     var S1 = function (t) { return t * t * (3 - 2 * t); };
     function put(p) {
-      P = p; bins.classList.toggle("up", p > 0.05); go.textContent = p > 0.5 ? "Put back" : "Tidy"; if (!sorted) { el.forEach(function (d, i) { d.style.transform = at(rest[i]); d.style.zIndex = i; }); return; }
+      P = p; bins.classList.toggle("up", p > 0.05); var says = p > 0.5 ? "Put back" : "Tidy"; if (go.textContent !== says) { go.textContent = says; KeyBend(go); } if (!sorted) { el.forEach(function (d, i) { d.style.transform = at(rest[i]); d.style.zIndex = i; }); return; }
       var into = sorted.map(function () { return []; }), n = list.length, bh = bins.offsetHeight, sw = el[0].offsetWidth, sh = el[0].offsetHeight;
       list.forEach(function (q, k) {
-        var d = el[q[0]], a = rest[q[0]], t = part(p, 0.09 + 0.6 * k / n, 0.35 + 0.6 * k / n), b = bins.children[q[1]], m = { x: bins.offsetLeft + b.offsetLeft + b.offsetWidth / 2 - sw / 2, y: H - bh + 50 }; if (calm.matches) t = p > 0.4 ? 1 : 0;
+        var d = el[q[0]], a = rest[q[0]], t = part(p, 0.09 + 0.6 * k / n, 0.35 + 0.6 * k / n), b = bins.children[q[1]], m = { x: bins.offsetLeft + b.offsetLeft + b.offsetWidth / 2 - sw / 2, y: H - bh + 20 }; if (calm.matches) t = p > 0.4 ? 1 : 0;
         if (t >= 1) { d.style.opacity = 0; into[q[1]].push(q[0]); return; } d.style.opacity = 1; d.style.zIndex = t > 0 ? 15 : k % 10;
         /* up and over first, then straight down into the folder */
-        var h = S1(clamp(t / 0.68, 0, 1)), v = clamp((t - 0.62) / 0.38, 0, 1), peak = Math.max(6, Math.min(a.y, H - bh - sh * 1.15) - 40), y = t < 0.62 ? mix(a.y, peak, S1(t / 0.62)) : mix(peak, m.y, v * v); d.style.transform = at({ x: mix(a.x, m.x, h), y: y, a: a.a * (1 - h) }, t < 0.62 ? mix(1, 1.12, Math.sin(t / 0.62 * Math.PI)) : mix(1, 0.78, v));
+        var h = S1(clamp(t / 0.68, 0, 1)), v = clamp((t - 0.62) / 0.38, 0, 1), peak = Math.max(-10, Math.min(a.y, H - bh - sh * 1.1) - 20), y = t < 0.62 ? mix(a.y, peak, S1(t / 0.62)) : mix(peak, m.y, v * v); d.style.transform = at({ x: mix(a.x, m.x, h), y: y, a: a.a * (1 - h) }, t < 0.62 ? mix(1, 1.12, Math.sin(t / 0.62 * Math.PI)) : mix(1, 0.78, v));
       });
-      into.forEach(function (l, i) { var b = bins.children[i], num = $("b", b); if (+num.textContent === l.length) return; if (l.length > +num.textContent) bounce(b); num.textContent = l.length; all(".pk", b).forEach(function (x) { x.remove(); }); l.forEach(function (q, k) { var s = document.createElement("i"); s.className = "pk"; s.style.cssText = "--c:" + KIND[NOTES[q][1]][0] + ";left:" + [8, 46, 26, 60, 16][k & 7] + "%;--a:" + [-9, 7, 3, 13, -4][k & 7] + "deg;--h:" + [62, 58, 80, 44, 70][k & 7] + "px"; b.insertBefore(s, b.firstChild); }); });
+      into.forEach(function (l, i) { var b = bins.children[i], num = $("b", b); if (+num.textContent === l.length) return; if (l.length > +num.textContent) bounce(b); num.textContent = l.length; all(".pk", b).forEach(function (x) { x.remove(); }); l.forEach(function (q, k) { var s = document.createElement("i"); s.className = "pk"; s.style.cssText = "--c:" + KIND[NOTES[q][1]][0] + ";left:" + [8, 46, 26, 60, 16][k & 7] + "%;--a:" + [-9, 7, 3, 13, -4][k & 7] + "deg;--h:" + [30, 26, 38, 20, 34][k & 7] + "px"; b.insertBefore(s, b.firstChild); }); });
     }
     function to(v) { cancelAnimationFrame(run); if (calm.matches) { put(v); return; } var a = P, t0 = performance.now(); (function f(n) { var k = clamp((n - t0) / (v ? 3600 : 2200), 0, 1); put(a + (v - a) * k); if (k < 1) run = requestAnimationFrame(f); })(t0); }
     near(sec, function () { load("/features/tidy/tidy-sort.js").then(function () { sort(); put(P); new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { o.disconnect(); setTimeout(function () { if (!P) to(1); }, calm.matches ? 0 : 900); } }, { threshold: 0.75 }).observe(sec); }).catch(function () {}); });
@@ -398,6 +402,76 @@
     new ResizeObserver(function () { if (pile.clientWidth !== W || pile.clientHeight !== H) lay(); }).observe(pile); lay();
   })();
 
+
+  /* ------------------------------------------------------------------ together: three people in one note. Who may only read stops writing */
+  (function () {
+    var box = $("#tw"), note = $("#tw-n"), rows = $("#tw-p"), TITLE = "A week in Kyoto";
+    var P = [["Lin", "#7048e8", 1, 2], ["Dara", "#e8590c", 1, 3], ["Sam", "#0c8599", 1, 2]].map(function (p) { return { n: p[0], c: p[1], edit: true, slow: p[3], at: 0, k: 0 }; }), agents = true;
+    /* [line, whose, words]: the first line is written by two at once */
+    var L = [["p", [0, "The train leaves at 8:12, "], [1, "so we meet at the bakery by half past seven."]], ["li", [0, "Bring the big umbrella"]], ["li", [1, "Book the hotel for day 5"]], ["li", [2, "Ask Grandma which garden she liked"]]], ticked = false, all_ = [];
+    L.forEach(function (l, i) { l.slice(1).forEach(function (j) { all_.push({ line: i, who: j[0], t: j[1], n: 0 }); }); });
+    var job = function (i) { return all_.filter(function (j) { return j.who === i && j.n < j.t.length; })[0]; }, last = function (i) { return all_.filter(function (j) { return j.who === i && j.n; }).pop() || all_.filter(function (j) { return j.who === i; })[0]; };
+    function put() {
+      var at = P.map(function (p, i) { return p.edit ? job(i) || last(i) : null; }); note.innerHTML = '<b class="tw-h">' + TITLE + "</b>" + L.map(function (l, i) {
+        return "<p" + (l[0] === "li" ? ' class="tw-k' + (i === 2 && ticked ? " done" : "") + '"' : "") + ">" + all_.filter(function (j) { return j.line === i; }).map(function (j) { return esc(j.t.slice(0, j.n)) + (at[j.who] === j ? '<i' + (job(j.who) ? "" : ' class="off"') + ' data-n="' + P[j.who].n + '" style="--k:' + P[j.who].c + '"></i>' : ""); }).join("") + "</p>"; }).join("");
+      P.forEach(function (p, i) { var s = p.edit && job(i) ? "writing" : p.edit ? "looking" : "reading", e = rows.children[i].querySelector("small"); if (e.dataset.s !== s) { e.dataset.s = s; e.innerHTML = s === "writing" ? '<em class="hh-w" aria-hidden="true"><i></i><i></i><i></i></em>writing in ' + TITLE : "on " + TITLE; } });
+    }
+    var down = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>';
+    rows.innerHTML = P.map(function (p, i) { return '<div class="shd-r"><i class="hh-f" style="--pc:' + p.c + '" aria-hidden="true">' + p.n[0] + "</i><span><b>" + p.n + '</b><small></small></span><button type="button" class="shd-p" data-i="' + i + '"></button></div>'; }).join("") + '<div class="shd-r tw-a"><i class="hh-f" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 8V4.500M9 13h.01M15 13h.01M2.500 12.500v3M21.500 12.500v3"/></svg></i><button type="button" class="shd-p wide" data-i="a"></button></div>';
+    function names() { all("button", rows).forEach(function (b) { var p = P[b.dataset.i], t = p ? p.edit ? "Can edit" : "Can read" : agents ? "Their AI agents can use it too" : "Their AI agents can\u2019t use it"; b.innerHTML = "<span>" + t + "</span>" + down; if (p) b.setAttribute("aria-label", p.n + ": " + t); }); }
+    rows.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.dataset.i === "a") agents = !agents; else P[b.dataset.i].edit = !P[b.dataset.i].edit; names(); put(); });
+    near(box, function () { sheet("/features/share/share-dialog.css"); }); names(); all_.forEach(function (j) { j.n = j.t.length; }); ticked = true; put(); if (calm.matches) return;
+    film(box, async function (say) {
+      all_.forEach(function (j) { j.n = 0; }); ticked = false; put(); await say(500); var n = 0;
+      while (P.some(function (p, i) { return p.edit && job(i); })) { n++; P.forEach(function (p, i) { var j = job(i); if (p.edit && j && n > i * 7 && n % p.slow === 0) j.n++; }); put(); await say(34); }
+      await say(600); if (P[2].edit && !job(1)) { ticked = true; put(); } await say(2600);
+    }, 0.4);
+  })();
+
+  /* ------------------------------------------------------------------ tasks: the app's own page of tasks, on a board that is only here. It moves by itself until you touch it */
+  (function () {
+    var host = $("#plan"), R, SAID, n = 0, page = null, N = 5;
+    var B = { id: "landing", people: [{ key: "me", name: "Me", picture: "", owner: true }, { key: "lin", name: "Lin", picture: "" }, { key: "dara", name: "Dara", picture: "" }, { key: "sam", name: "Sam", picture: "" }], me: "me", own: true, edit: true, online: true, state: "", talk: {}, on: null };
+    var rec = function (k, f) { return { k: k, f: Object.assign({ x: 0 }, f) }; }, soon = function (d) { var x = new Date(); x.setDate(x.getDate() + d); return TaskStore.today(x); }, line = function (name, what, arg, ago) { return { id: "l" + ++n, name: name, what: what, arg: arg, t: Date.now() - (ago || 0) * 6e4, edited: 0, picture: "", mine: name === "Me" }; };
+    function fresh() {
+      R = {}; N = 5; [["todo", "To do", "#8a94a6"], ["doing", "In progress", "#54a9ff"], ["look", "In review", "#ffc24a"], ["done", "Done", "#63d39b"]].forEach(function (c, i) { R[c[0]] = rec("col", { n: c[1], c: c[2], pos: i + 1, end: i === 3 ? 1 : 0 }); });
+      [["shop", "Shop", "#ff93c1"], ["food", "Baking", "#ffc24a"], ["town", "Outside", "#54d1d6"]].forEach(function (l) { R[l[0]] = rec("label", { n: l[1], c: l[2] }); });
+      [["sign", "Paint the window sign", "doing", ["dara", "me"], 3, 2, "shop", "art"], ["flour", "Order the flour", "todo", ["lin"], 4, 0, "food", "task"], ["bake", "Test bake for thirty", "look", ["sam", "lin"], 2, 1, "food", "task"], ["cafe", "Ask three caf\u00e9s what they charge", "todo", ["me"], 0, 5, "town", "read"], ["door", "The oven door sticks", "doing", ["sam"], 3, 0, "shop", "bug"], ["day", "Pick the opening day", "done", ["me"], 0, null, "", "task"]]
+        .forEach(function (t, i) { R[t[0]] = rec("task", { t: t[1], d: t[0] === "sign" ? "Big, blue, and readable from the bus." : "", col: t[2], pos: i + 1, who: t[3], pri: t[4], due: t[5] == null ? "" : soon(t[5]), lab: t[6] ? [t[6]] : [], type: t[7], start: "", rep: "", num: i + 1, made: Date.now(), done: t[2] === "done" ? 1 : 0, by: "me" }); }); N = 7;
+      [["sign", "Measure the window", 1], ["sign", "Pick the blue", 1], ["sign", "Paint the letters", 0], ["bake", "Buns", 1], ["bake", "Bread", 0]].forEach(function (s, i) { R["s" + i] = rec("sub", { task: s[0], t: s[1], done: s[2], pos: i }); });
+      R.pic = rec("file", { task: "sign", n: "Opening month.webp", type: "image/webp", size: 214000, made: Date.now(), by: "dara" });
+      SAID = { sign: [line("Me", "made", "", 190), line("Dara", "who", ["dara"], 96), line("Dara", "say", "Is this blue too dark?", 42), line("Me", "say", "I like it. Can you read it from the bus stop?", 31)], bake: [line("Sam", "say", "Second tray was better.", 80)] }; tell();
+    }
+    function tell() { B.talk = {}; Object.keys(SAID).forEach(function (k) { B.talk[k] = SAID[k].filter(function (l) { return l.what === "say"; }).length; }); }
+    var ring = function (w, x) { if (B.on) B.on(w, x); };
+    B.set = function (id, f, k) { var r = R[id] = R[id] || rec(k, {}), was = r.f.col; Object.assign(r.f, f); if (r.k === "task" && !r.f.num) r.f.num = N++; if (r.k === "task" && was && f.col && f.col !== was) (SAID[id] = SAID[id] || []).push(line(B.by || "Me", "col", R[f.col].f.n)); ring("recs"); };
+    B.add = function (k, f) { var id = k + ++n; B.set(id, Object.assign({ x: 0 }, f), k); return id; };
+    B.get = function (id) { return R[id] && !R[id].f.x ? Object.assign({ id: id }, R[id].f) : null; };
+    B.list = function (k) { return Object.keys(R).filter(function (id) { return R[id].k === k && !R[id].f.x; }).map(function (id) { return Object.assign({ id: id }, R[id].f); }).sort(function (a, b) { return (a.pos || 0) - (b.pos || 0); }); };
+    B.html = function () { return ""; }; B.close = B.flush = B.pull = function () {}; B.lines = function (id) { return Promise.resolve((SAID[id] || []).slice()); };
+    B.say = function (id, words) { (SAID[id] = SAID[id] || []).push(line(B.by || "Me", "say", words)); tell(); ring("people"); return Promise.resolve(); };
+    B.resay = function (id, l, words) { SAID[id] = SAID[id].filter(function (x) { if (x.id === l && words !== null) { x.arg = words; x.edited = 1; } return x.id !== l || words !== null; }); tell(); ring("people"); return Promise.resolve(); };
+    var blobs = {}; B.attach = function (id, f) { var k = B.add("file", { task: id, n: f.name, type: f.type, size: f.size, made: Date.now(), by: "me" }); blobs[k] = f; return Promise.resolve(k); };
+    B.file = function (id) { return blobs[id] ? Promise.resolve(blobs[id]) : fetch("/assets/landing/canvas-" + (isLight() ? "light" : "dark") + ".webp").then(function (r) { return r.blob(); }); };
+    /* someone else moves a card: it is lifted over, the way it is when you drag it */
+    function carry(id, col, by) {
+      var find = function () { return $('.tk-body [data-id="' + id + '"]', host); }, a = find(), from = a && a.getBoundingClientRect(), g = a && a.cloneNode(true); B.by = by; B.set(id, { col: col, pos: 0, done: col === "done" ? Date.now() : 0 }); B.by = ""; var b = find(); if (!a || !b) return;
+      var h = host.getBoundingClientRect(), to = b.getBoundingClientRect(), fly = document.createElement("div"), pos = function (r) { return "translate(" + (r.left - h.left) + "px," + (r.top - h.top) + "px)"; }; fly.className = "tk tk-fly"; fly.style.cssText = "position:absolute;z-index:19"; g.classList.add("tk-ghost"); g.style.width = from.width + "px"; fly.appendChild(g); host.appendChild(fly); b.style.opacity = 0;
+      g.animate([{ transform: pos(from) }, { transform: pos(to) }], { duration: 620, easing: "cubic-bezier(.5,0,.2,1)", fill: "both" }).finished.then(function () { fly.remove(); var c = find(); if (c) c.style.opacity = ""; }, function () { fly.remove(); });
+    }
+    near(host, function () {
+      sheet("/features/tasks/tasks.css"); load("/features/tasks/task-store.js").then(function () { return load("/features/tasks/tasks.js"); }).then(function () {
+        fresh(); page = TaskPage.mount(host, { board: B, title: "Opening the bakery", keep: false }); if (calm.matches) return; var first = true;
+        var f = film(host, async function (say) {
+          if (!first) { if (page.open()) page.show(""); fresh(); ring("recs"); } first = false; await say(1300);
+          carry("flour", "doing", "Lin"); await say(1300); B.set("s4", { done: 1 }); await say(700); carry("bake", "done", "Sam"); await say(1400);
+          B.add("task", { t: "Thank-you cards for the neighbours", d: "", col: "todo", pos: 9, who: ["lin"], pri: 1, due: soon(7), lab: ["town"], type: "task", start: "", rep: "", made: Date.now(), done: 0, by: "lin" }); await say(1500);
+          if (host.clientWidth > 760 && (document.activeElement === document.body || host.contains(document.activeElement))) { page.show("sign"); document.activeElement.blur(); await say(1700); B.by = "Dara"; B.say("sign", "From the second bench, easily."); B.by = ""; ring("talk", "sign"); await say(2600); page.show(""); if (host.contains(document.activeElement)) document.activeElement.blur(); await say(900); }
+        }, 0.5);
+        ["pointerdown", "keydown"].forEach(function (k) { host.addEventListener(k, function () { f.stop(); }, true); });
+      }).catch(function (e) { console.error(e); });
+    });
+  })();
 
   /* ------------------------------------------------------------------ draw: a camera over one big board. [x, y, zoom, tilt], held at each stop */
   var landed = false;

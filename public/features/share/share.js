@@ -110,7 +110,7 @@
     if (note) return; note = n; heads(n); var s = document.createElement("script"); s.src = "/features/share/share-wide.js"; s.onerror = function () { note = null; gone("It couldn\u2019t be opened", "Check your connection.", start); };
     s.onload = function () {
       if (!n.edit && !adm) $(".ro").textContent = "Read only"; if (!adm) { $(".tools").hidden = false; ShareTools.wake(); }
-      ShareWide.show(n, { id: id, toast: toast, fetchNote: fetchNote, slot: $(".ro"), name: function (t) { heads(note = Object.assign({}, note, { title: t })); } }).then(function (w) { wide = w; if (!adm) HubLive.open({ share: id, on: function (m) { if (m.t === "link") return recheck(); if (m.t === "lesson" || (m.t === "note" && m.by !== HubLive.id) || (m.t === "hello" && hello++)) wide.pull ? wide.pull() : later(); } }); }).catch(s.onerror);
+      ShareWide.show(n, { id: id, toast: toast, fetchNote: fetchNote, slot: $(".ro"), name: function (t) { heads(note = Object.assign({}, note, { title: t })); } }).then(function (w) { wide = w; if (!adm) HubLive.open({ share: id, on: function (m) { if (m.t === "link") return recheck(); if (wide.heard) return wide.heard(m, hello); if (m.t === "lesson" || (m.t === "note" && m.by !== HubLive.id) || (m.t === "hello" && hello++)) wide.pull ? wide.pull() : later(); } }); }).catch(s.onerror);
     }; document.head.appendChild(s);
   }
   function part(src, then) { var s = document.createElement("script"); s.src = src; s.onload = then; s.onerror = function () { gone("It couldn\u2019t be opened", "Check your connection.", start); }; document.head.appendChild(s); }
@@ -131,7 +131,7 @@
       return r.json().then(function (n) {
         if (wide) return wide.take(n); if (note && quiet && n.rev === note.rev && n.updated === note.updated) return; if (editor) return editor.take(n); if (n.kind === "project") return part("/features/share/share-project.js", function () { ShareProject.open(id); });
         if (n.kind === "file" || n.kind === "deck") return part("/features/share/share-file.js", function () { note = n; heads(n); ed.removeAttribute("aria-busy"); if (!adm) { $(".tools").hidden = false; $('[data-tool="find"]').hidden = true; wide = { take: function () {} }; } ShareFile.show(n, ed, id); HubLive.open({ share: id, on: function (m) { if (m.t === "link") recheck(); if (n.kind === "deck" && m.t === "note") location.reload(); } }); });
-        if (n.kind === "lesson" || n.kind === "canvas") return big(n);
+        if (n.kind === "lesson" || n.kind === "canvas" || n.kind === "tasks") return big(n);
         show(n); if (quiet) return; if (adm) return; $(".tools").hidden = false; ShareTools.note = slides; ShareTools.wake();
         if (n.edit) editor = ShareEdit.start({ id: id, ed: ed, title: $("#title"), note: function () { return note; }, set: function (x) { note = Object.assign({}, note, x); heads(note); }, show: show, whole: whole, dress: dress, toast: toast, svg: svg, esc: esc, fetchNote: fetchNote, close: shut, url: shareUrl, look: function () { return L; }, setLook: setLook, name: $(".ro") });
         else { $(".ro").textContent = "Read only"; reader = ShareRead.start({ id: id, ed: ed, toast: toast, clip: clip, pop: pop, close: shut, look: function () { return L; }, setLook: setLook, openLook: openLook, strip: strip, span: span, after: function () { if (code) code.refresh(); if (!fb.hidden) run(true); } }); }

@@ -1,4 +1,4 @@
-/* A shared lesson or canvas on the share page (share.js brings this in for them): it fills the page under the bar. To read, or to change together when the
+/* A shared lesson, canvas or page of tasks on the share page (share.js brings this in for them): it fills the page under the bar. To read, or to change together when the
    link allows it. ShareWide.show(note, ctx) -> { take(note), pull() }. A lesson runs in its sealed frame (lesson-host.js); who reads it keeps their own highlights and
    quiz answers on this device. */
 (function () {
@@ -58,9 +58,25 @@
     return fetch(api, { cache: "no-store" }).then(function (r) { if (!r.ok) throw fail(r); return r.json(); }).then(function (j) { got(j); draw(); return { take: pull, pull: pull }; });
   }
 
+  /* ================================================================ tasks */
+  function tasks(n, c, box) {
+    var task = new URLSearchParams(location.search).get("task") || "", said = 0;
+    return TaskStore.open({ share: c.id }).then(function (B) {
+      box.replaceChildren(); var P = TaskPage.mount(box, { board: B, title: n.title, task: task, onHtml: null, gone: function () { location.reload(); }, signIn: function () { (inner() ? window.top : window).location.href = "/login?next=" + encodeURIComponent((inner() ? window.top : window).location.pathname); }, link: function (t) { return location.origin + "/s/" + encodeURIComponent(c.id) + "?task=" + t; } });
+      window.hubSave = function () { B.flush(); return B.dirty(); }; addEventListener("beforeunload", function (e) { if (B.dirty()) { B.flush(); e.preventDefault(); } });
+      return { take: function (x) { P.name(x.title); c.name(x.title); }, heard: function (m) {
+        if (m.t === "tasks" && m.by !== HubLive.id) { B.soon(); if (m.talk && B.on) B.on("talk", m.talk); } if (m.t === "hello" && said++) { B.soon(); c.fetchNote().then(function (r) { return r.ok ? r.json() : null; }).then(function (x) { if (x) { P.name(x.title); c.name(x.title); } }).catch(function () {}); }
+        if (m.t === "note" && m.by !== HubLive.id) c.fetchNote().then(function (r) { return r.ok ? r.json() : null; }).then(function (x) { if (x) { P.name(x.title); c.name(x.title); } }).catch(function () {});
+        if (m.t === "task" && P.open() !== m.task) c.toast(m.name + (m.what === "who" ? " gave you \u201c" : m.what === "at" ? " named you in \u201c" : " wrote in \u201c") + (String(m.title).slice(0, 40) || "Untitled") + "\u201d");
+      } };
+    });
+  }
+  function inner() { try { return window.top !== window && !!window.top.location.href; } catch (e) { return false; } }
+  function css(h) { return new Promise(function (ok, no) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = h; l.onload = ok; l.onerror = no; document.head.appendChild(l); }); }
+
   window.ShareWide = { show: function (n, c) {
     var box = document.createElement("div"); box.className = "wide"; document.body.appendChild(box); document.documentElement.classList.add("is-wide"); var wait = HubStates.skeleton("page"); wait.classList.add("pad"); box.appendChild(wait);
-    return need(n.kind === "lesson" ? ["features/lessons/lesson-format", "features/lessons/lesson-store", "features/lessons/lesson-host"] : ["features/lessons/lesson-store"]).then(function () { return (n.kind === "lesson" ? lesson : canvas)(n, c, box); })
+    return (n.kind === "tasks" ? css("/features/tasks/tasks.css").then(function () { return need(["features/tasks/task-store", "features/tasks/tasks"]); }) : need(n.kind === "lesson" ? ["features/lessons/lesson-format", "features/lessons/lesson-store", "features/lessons/lesson-host"] : ["features/lessons/lesson-store"])).then(function () { return (n.kind === "lesson" ? lesson : n.kind === "tasks" ? tasks : canvas)(n, c, box); })
       .catch(function (e) { box.remove(); document.documentElement.classList.remove("is-wide"); throw e; }); /* the page behind says so */
   } };
 })();

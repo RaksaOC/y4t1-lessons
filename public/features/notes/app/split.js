@@ -48,7 +48,7 @@ NotesApp.part(function (App) {
     U.sideTab = "split"; if (U.split) { saveLayout(); renderPanes(); syncTabs(); } else setSplit(true); var c = $('#split .sp-card[data-k="' + it.k + '"]'); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   var freshPane = "";
-  function kindIcon(n) { return n.kind === "deck" ? "present" : n.kind === "canvas" ? "canvas" : n.kind === "lesson" ? "book" : "notes"; }
+  function kindIcon(n) { return n.kind === "deck" ? "present" : n.kind === "canvas" ? "canvas" : n.kind === "lesson" ? "book" : n.kind === "tasks" ? "check" : "notes"; }
   function paneNames() { $$("#split .spt-note").forEach(function (c) { var it = panes().filter(function (x) { return x.k === c.getAttribute("data-k"); })[0], n = it && App.N[it.id], b = $(".sp-tn", c), t = n ? n.title.trim() || "Untitled" : "Not here any more"; if (b.textContent !== t) b.textContent = t; }); }
   function paneLook(f) { try { var r = f.contentDocument.documentElement, a = document.documentElement; ["data-theme", "data-look"].forEach(function (k) { var v = a.getAttribute(k); if (v == null) r.removeAttribute(k); else r.setAttribute(k, v); }); } catch (x) {} }
   function paneGone() { var b = $("#blank"); App.cur = null; closeDeck(); b.hidden = false; app.classList.add("no-note"); b.innerHTML = '<div class="blank-in"><h2>This note isn\u2019t here any more</h2></div>'; }

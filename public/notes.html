@@ -532,6 +532,7 @@ body.resizing iframe{pointer-events:none}
 .ni-pg{fill:var(--acc)}
 .ni-ring{stroke:var(--ink)}
 .ni-cv .ni-pg{fill:#d6336c}
+.ni-tk .ni-pg{fill:#2f9e67}
 .tr-note.on .ni-ring{stroke:var(--ink)}
 /* recent, like VS Code's open editors */
 .recent{padding:0 0 6px;margin:0 0 4px;border-bottom:1px solid var(--nb)}
@@ -789,7 +790,7 @@ html,body{overscroll-behavior-x:none}
 @media print{.split,.fz,.hm,.hm-p,.ni-b,.ni-c,.nt-l{display:none!important}}
 .menu.has-tools{min-width:288px;max-height:min(78vh,620px)}.hub-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:4px 4px 2px}.hub-tools button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:62px;padding:7px 2px;border:0;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);font:600 11px/1.15 var(--f-body,system-ui);cursor:pointer;text-align:center}.hub-tools button:hover,.hub-tools button:focus-visible{background:color-mix(in srgb,var(--acc) 20%,transparent)}.hub-tools svg{width:20px;height:20px;color:var(--acc)}
 /* Tidy keeps its own colours (pine and butter yellow) in every theme */
-.dd-find{position:relative;margin-top:11px}.dd-find .dd-ck{display:none}.dd-tidy{justify-content:center;margin-top:5px;background:#25332e!important;color:#f1cd75!important;font-weight:700}.dd-tidy.act,.dd-tidy:hover{background:#3a4e46!important}.dd-tidy img{width:20px;height:20px;margin:-2px 0;flex:none}.dd-tidy .dd-ol{flex:none}.dd-tidy .dd-ck{display:none}.dd-find::before{content:"";position:absolute;left:0;right:0;top:-6px;height:1px;background:color-mix(in srgb,var(--ink) 14%,transparent);pointer-events:none}
+.dd-find{position:relative;margin-top:11px}.dd-find .dd-ck{display:none}.dd-tidy{justify-content:center;margin-top:5px;color:#f1cd75!important;font-weight:700}.dd-tidy img{width:20px;height:20px;margin:-2px 0;flex:none}.dd-tidy .dd-ol{flex:none}.dd-tidy .dd-ck{display:none}.dd-find::before{content:"";position:absolute;left:0;right:0;top:-6px;height:1px;background:color-mix(in srgb,var(--ink) 14%,transparent);pointer-events:none}
 .hist-dlg{width:min(1060px,95vw)!important}.hist-r{min-width:0;display:flex;flex-direction:column}.hist-r .pv{flex:none;height:min(52vh,620px);max-height:none!important;box-sizing:border-box}.hist-f{display:flex;justify-content:flex-end;margin-top:10px}.hist-f .btn:disabled{opacity:.45;cursor:default}.hist ul{max-height:min(68vh,760px)!important}
 .hub-tools button.on{background:color-mix(in srgb,var(--acc) 24%,transparent)}
 /* split view: the pinned panel, tabs with the AI, the browser */
@@ -810,7 +811,7 @@ html,body{overscroll-behavior-x:none}
 @media (pointer:coarse){.ib,.sp-ch .ib,.tree-head .ib,.tb-b{min-width:38px;min-height:38px}.mi{min-height:44px}.mi .k{display:none}.tr-row{min-height:42px}.tr-note{padding-top:9px;padding-bottom:9px}.tr-note .acts{top:3px}.tr-note .t{padding-right:40px}.tr-note .acts button,.tr-tools button{width:36px;height:36px}.tr-tools{display:flex}.tr-row .ct{display:none}.rc-head{min-height:40px}.ft-size,.toolbar .dd{min-height:38px}.sp-tabs button,.sp-zoom button{height:36px;min-width:36px}.rz-pin,.rz-card{height:20px}.cr-run{min-height:36px!important}}
 </style>
 <link rel="stylesheet" href="/shared/styles/themes.css">
-<link rel="stylesheet" href="/shared/styles/keys.css">
+<link rel="stylesheet" href="/shared/styles/keycap.css"><link rel="stylesheet" href="/shared/styles/keys.css">
 <link rel="stylesheet" href="/features/notes/note-extra.css">
 <link rel="stylesheet" href="/shared/styles/states.css">
 <script src="/shared/ui/states.js"></script>
@@ -867,6 +868,7 @@ html,body{overscroll-behavior-x:none}
 <script src="/features/lessons/lesson-bar.js" defer></script>
 <script src="/features/lessons/lesson-studio.js" defer></script>
 <script src="/shared/core/file-store.js" defer></script>
+<script src="/features/tasks/task-store.js" defer></script>
 <script src="/features/notes/app/app.js" defer></script>
 <script src="/features/notes/app/core.js" defer></script>
 <script src="/features/notes/app/markdown.js" defer></script>

@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Spacebar: notes, canvases and slides in one place</title>
-<meta name="description" content="Write it, draw it, present it. Spacebar keeps your notes, drawings and slides in one calm place, right in your browser.">
+<meta name="description" content="Write it, draw it, present it. Spacebar keeps your notes, drawings, slides and tasks in one calm place, right in your browser, to work on alone or together.">
 <link rel="canonical" href="https://spacebar.chanraksa.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Spacebar">
 <meta property="og:title" content="Spacebar: notes, canvases and slides in one place">
-<meta property="og:description" content="Write it, draw it, present it. Your notes, drawings and slides in one calm place, right in your browser.">
+<meta property="og:description" content="Write it, draw it, present it. Your notes, drawings, slides and tasks in one calm place, right in your browser, to work on alone or together.">
 <meta property="og:url" content="https://spacebar.chanraksa.com/">
 <meta property="og:image" content="https://spacebar.chanraksa.com/assets/og/spacebar.png">
 <meta property="og:image:width" content="1200">
@@ -24,9 +24,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="/shared/styles/brand.css">
+<link rel="stylesheet" href="/shared/styles/keycap.css">
 <link rel="stylesheet" href="/features/landing/landing.css">
 <script src="/shared/ui/brand.js" defer></script>
 <script src="/shared/ui/helmet.js" defer></script>
+<script src="/shared/ui/keycap.js" defer></script>
 <script src="/features/landing/landing.js" defer></script>
 <script src="/features/info/info.js" defer></script>
 <script src="/shared/ui/tips.js" defer></script>
@@ -76,7 +78,7 @@
   <div class="wrap">
     <h2 class="lock" data-fx="keys"><span class="ln">Write it.</span> <span class="ln sub">Type it, say it or snap it.</span></h2>
   </div>
-  <div class="cards" id="cards" data-stop="Tools" data-at="0,.167,.333,.5,.667,.833,1">
+  <div class="cards" id="cards" data-stop="Tools" data-at="0,.143,.286,.429,.571,.714,.857,1">
     <article class="card lay full" style="--c:#93b0f0;--n:0">
       <div class="cd-l"><h3>Mess in, sense out.</h3><p>Spelling, equations, tables, diagrams, code, other languages. You see every change before you keep it.</p></div>
       <div class="cd-r rw" id="rw" role="img" aria-label="Messy notes, tidied by the AI one after another: spelling fixed, equations set, a list made into a table, scribbles into study notes, steps into a diagram and into code, and a line in three languages">
@@ -142,11 +144,18 @@
       <video id="bt-v" muted loop playsinline preload="none" poster="/assets/landing/duel.webp" aria-label="Class battle being played: a question, a quick draw at noon, and a round of Last Hand"></video>
       <div class="cd-l"><h3>Battle</h3><p>Any lesson becomes a game. Duel one friend, or play Last Hand with up to 40, where whoever is closest to 21 shoots.</p></div>
     </article>
-    <article class="card lay full tidy" id="tidy" style="--c:#1d2925;--n:7">
-      <div class="cd-l"><h3>Dump it all.</h3><p>Tidy reads your loose notes and puts them into folders, right on your device.</p></div>
-      <div class="pile" id="pile"><button type="button" class="tidy-go" id="tidy-go">Tidy</button><div class="bins" id="bins"></div></div>
+    <article class="card lay full" style="--c:#e592b8;--n:7">
+      <div class="cd-l"><h3>Everyone, same page.</h3><p>Share a note or a whole project. You choose who reads, who edits, and if their AI agents can help.</p></div>
+      <div class="cd-r tw" id="tw">
+        <div class="tw-n" id="tw-n" role="img" aria-label="A trip plan that Lin, Dara and Sam are writing in at the same time"></div>
+        <div class="tw-p" id="tw-p" role="group" aria-label="Who can do what"></div>
+      </div>
     </article>
-    <article class="card lay full mood" id="mood" style="--c:#0b0f26;--n:8">
+    <article class="card lay full plan" style="--c:#c6db7e;--n:8">
+      <div class="cd-l"><h3>Who does what.</h3><p>A board, a list and a calendar. Every task has its people, its date, its files and its own chat.</p></div>
+      <div class="cd-r pl-b" id="plan"></div>
+    </article>
+    <article class="card lay full mood" id="mood" style="--c:#0b0f26;--n:9">
       <canvas id="scene" aria-hidden="true"></canvas>
       <div class="mood-in"><h3>Sit anywhere.</h3><p>A view, a soft sound and a small friend.</p>
       <div class="mood-t"><button type="button" class="snd" id="snd" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="wv" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></svg><span>Sound</span></button><button type="button" class="clock" id="clock" aria-label="Start the focus timer"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="54" id="ring" pathLength="1"/></svg><b id="time">25:00</b><span id="time-s">Start</span></button></div></div>
@@ -155,7 +164,7 @@
     </article>
   </div>
   <div class="bento wrap" id="bento" data-stop="More" data-mid>
-    <article class="bx2 b-w"><h3>Write together.</h3><p class="tg" id="tg"></p></article>
+    <article class="bx2 b-w tidy" id="tidy"><h3>Dump it all.</h3><button type="button" class="tidy-go" id="tidy-go">Tidy</button><div class="pile" id="pile"><div class="bins" id="bins"></div></div></article>
     <article class="bx2 b-l"><h3>Eight languages.</h3><div class="hi" id="hi" aria-hidden="true">Good morning</div></article>
     <article class="bx2 b-o"><h3>Works offline.</h3><ul class="off" id="off"><li>Over the sea</li><li>Saved here</li><li>Caught up</li></ul></article>
     <article class="bx2 b-h"><h3>Wind it back.</h3><div class="wb"><p id="wb-p"></p><input id="wb" type="range" min="0" max="100" value="100" aria-label="Go back in time"></div></article>

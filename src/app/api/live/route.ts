@@ -52,6 +52,7 @@ export function GET(req: Request): Response {
       } else if (!at && user) for (const p of projectShares(user.id)) follow(p.id);
       /* my own shared projects: who is in them. One that is shared later is followed from then on */
       function follow(id: string) { const tell = () => { const p = shareOf(id); if (p && user) say({ t: "here", share: id, list: others(p, user.id, c, null) }); }; offs.push(subscribe(`s:${id}`, (m) => { if (m.t === "here") tell(); })); setTimeout(tell, 0); }
+      if (at && user) offs.push(subscribe(`u:${user.id}`, (m) => { if (m.t === "task") say(m); })); // a task for me, while I am on a shared page
       if (!at && user) offs.push(subscribe(`u:${user.id}`, (m) => { if (m.t === "shared") follow(String(m.share)); }));
       const off = () => offs.forEach((f) => f()), beat = setInterval(() => send(": hi\n\n"), 25_000);
       end = () => {
