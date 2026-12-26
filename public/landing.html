@@ -37,7 +37,7 @@
 <header class="lp-top" id="nav">
   <a class="lp-br" href="#top" aria-label="Spacebar, back to the top"><img src="/logo.svg" alt="" width="292" height="198"><b aria-hidden="true"><span>Space</span><i></i>Bar</b></a>
   <button class="lp-ib" id="theme" type="button" aria-label="Light or dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></svg></button>
-  <a class="lp-go" id="enter" href="/projects"><canvas aria-hidden="true"></canvas><span class="pl" aria-hidden="true"><i></i></span><span class="tx">Open<b class="mo"> Spacebar</b></span><canvas class="fr" aria-hidden="true"></canvas></a>
+  <a class="lp-go" id="enter" href="/projects" aria-label="Open Spacebar"><svg class="rg" aria-hidden="true"><ellipse pathLength="1"/></svg><span aria-hidden="true"><img src="/logo.svg" alt="" width="292" height="198"><b>Spacebar</b></span><svg class="rg fr" aria-hidden="true"><ellipse pathLength="1"/></svg></a>
 </header>
 
 <main>
@@ -77,20 +77,11 @@
   </div>
   <div class="cards" id="cards" data-stop="Tools" data-at="0,.167,.333,.5,.667,.833,1">
     <article class="card lay full" style="--c:#93b0f0;--n:0">
-      <div class="cd-l"><h3>Mess in, sense out.</h3><p>One tap fixes the spelling, makes it shorter or puts it in French. You see every change before you keep it.</p></div>
-      <div class="cd-r rw"><div class="wr">
-      <div class="wr-t" id="wr-t" aria-live="polite"></div>
-      <div class="wr-b" id="wr-b">
-        <div class="wr-ask" role="group" aria-label="Change the text">
-          <button type="button" data-a="fix"><svg viewBox="0 0 24 24"><path d="M12 3l1.900 5.600 5.600 1.900-5.600 1.900L12 18l-1.900-5.600L4.500 10.500l5.600-1.900z" fill="currentColor"/></svg>Fix it</button>
-          <button type="button" data-a="short">Shorter</button>
-          <button type="button" data-a="list">Make it a list</button>
-          <button type="button" data-a="fr">French</button>
-          <button type="button" data-a="ja">Japanese</button>
-        </div>
-        <div class="wr-keep" hidden><button type="button" class="pri" data-k="yes">Replace</button><button type="button" data-k="no">Discard</button></div>
+      <div class="cd-l"><h3>Mess in, sense out.</h3><p>Spelling, equations, tables, diagrams, code, other languages. You see every change before you keep it.</p></div>
+      <div class="cd-r rw" id="rw" role="img" aria-label="Messy notes, tidied by the AI one after another: spelling fixed, equations set, a list made into a table, scribbles into study notes, steps into a diagram and into code, and a line in three languages">
+        <div class="rw-t" id="rw-t"></div>
+        <div class="rw-b" id="rw-b"></div>
       </div>
-    </div></div>
     </article>
     <div class="lay pair" style="--n:1">
     <article class="card" style="--c:#8fcf8b;--n:1">
@@ -103,14 +94,13 @@
       </div>
     </article>
     <article class="card" style="--c:#bda6e6;--n:2">
-      <div class="cd-l"><h3>Code that runs.</h3><p>Python or JavaScript, with the answer right under it.</p></div>
-      <div class="cd-r co">
-        <pre><i>cups</i> = [3, 5, 2, 7, 4]
-<b>for</b> day, n <b>in</b> enumerate(cups, 1):
-    print(day, <u>"▮"</u> * n)
-<b>print</b>(<u>"Tea this week:"</u>, sum(cups))</pre>
+      <div class="cd-l"><h3>Code that runs.</h3><p>Python or JavaScript, with the answer right under it. Change it and run it yourself.</p></div>
+      <div class="cd-r co" id="co">
+        <div class="co-t" role="group" aria-label="Language"><button type="button" data-c="py" aria-pressed="true">Python</button><button type="button" data-c="js" aria-pressed="false">JavaScript</button></div>
+        <div class="co-e"><pre id="co-p" aria-hidden="true"></pre><textarea id="co-x" aria-label="Code you can change" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div>
         <div class="co-o" id="co-o" aria-live="polite"></div>
         <button type="button" id="co-go"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/></svg>Run</button>
+        <svg class="co-m" id="co-m" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.600L9.500 19z"/></svg>
       </div>
     </article>
     </div>
@@ -126,25 +116,29 @@
     <article class="card" style="--c:#f08f78;--n:4">
       <div class="cd-l"><h3>Your phone is the camera.</h3><p>Scan a code, take a photo, and it lands in the note on your computer. Nothing to sign into.</p></div>
       <div class="cd-r cam" id="cam">
-        <div class="cam-n"><b>Neighbour’s cat</b><p>Comes by at four. Likes the blue bowl.</p><div class="cam-s" id="cam-s"></div></div>
-        <div class="cam-p"><div class="cam-v" id="cam-v" aria-hidden="true"></div><button type="button" id="cam-b" aria-label="Take the photo"></button></div>
+        <div class="cam-n"><b>Pets of our street</b><div class="cam-s" id="cam-s"></div></div>
+        <div class="cam-p" id="cam-p"><div class="cam-v" id="cam-v" aria-hidden="true"></div><button type="button" id="cam-b" aria-label="Take the photo"></button></div>
       </div>
     </article>
     </div>
     <article class="card lay full" style="--c:#7ccfd0;--n:5">
-      <div class="cd-l"><h3>PDF in. Lesson out.</h3><p>Chapters, things to try, and questions that tell you why.</p></div>
+      <div class="cd-l"><h3>PDF in. Lesson out.</h3><p>A whole lesson: chapters to read, things to try, questions that tell you why, and an exam that says what to read again.</p></div>
       <div class="cd-r ls" id="ls">
-        <div class="ls-h"><b>Throwing things</b><span aria-hidden="true"><i></i><i class="on"></i><i></i><i></i></span></div>
-        <canvas id="ls-c" aria-hidden="true"></canvas>
-        <label class="ls-a"><span>Angle</span><input type="range" id="ls-r" min="10" max="80" value="30"><output id="ls-o" for="ls-r">30°</output></label>
-        <div class="ls-q" id="ls-q"><p>Which throw lands furthest?</p><div role="group" aria-label="Your answer"><button type="button">25</button><button type="button">45</button><button type="button">70</button></div><p class="ls-w" id="ls-w" aria-live="polite"></p></div>
+        <nav class="ls-m" aria-label="Parts of the lesson"><div class="ls-f"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h4"/></svg><span><b>throwing.pdf</b>24 pages</span></div>
+          <button type="button">Start</button><button type="button"><i>1</i>Up and along</button><button type="button"><i>2</i>The best angle</button><button type="button"><i>3</i>Air gets in the way</button><button type="button"><i>4</i>Final exam</button></nav>
+        <div class="ls-p" id="ls-p">
+          <section><small>Physics · Week 3</small><h4>Throwing things</h4><p>Why does one throw go twice as far as another? By the end you can tell before the ball leaves your hand.</p><ul class="ls-k"><li><b>3</b>chapters</li><li><b>4</b>things to try</li><li><b>12</b>questions</li><li><b>1</b>exam</li></ul></section>
+          <section><small>Chapter 1</small><h4>Up and along</h4><p>A throw is two movements at once. One goes <b>along</b> and never changes. The other goes <b>up</b>, slows down, and comes back.</p><div class="ls-e"><span class="math" data-tex="x = v\cos\theta\; t \qquad y = v\sin\theta\; t - \tfrac{1}{2} g t^2"></span></div><p class="ls-x"><b>Remember</b>Gravity only pulls down. It never slows the ball sideways.</p></section>
+          <section class="ls-d"><small>Chapter 2 · Try it</small><h4>The best angle</h4><canvas id="ls-c" aria-hidden="true"></canvas><label class="ls-a"><span>Angle</span><input type="range" id="ls-r" min="10" max="80" value="30"><output id="ls-o" for="ls-r">30°</output></label></section>
+          <section class="ls-q" id="ls-q"><small>Chapter 2 · Check yourself</small><h4>Which throw lands furthest?</h4><div role="group" aria-label="Your answer"><button type="button">25</button><button type="button">45</button><button type="button">70</button></div><p class="ls-w" id="ls-w" aria-live="polite"></p></section>
+          <section><small>Chapter 3</small><h4>Air gets in the way</h4><p>Real throws fall short of the curve, and light things fall short the most.</p><table><tr><th>Thrown at 45°</th><th>Air</th><th>What you see</th></tr><tr><td>Steel ball</td><td>Barely matters</td><td>An even curve</td></tr><tr><td>Shuttlecock</td><td>Matters most</td><td>Quick out, then drops</td></tr></table><p class="ls-x"><b>In real life</b>That is why a shuttlecock can be hit so hard and still land inside the court.</p></section>
+          <section class="ls-z"><small>Final exam · 20 questions</small><h4>You know this.</h4><div class="ls-s"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="52" pathLength="1"/></svg><b>17<small>/ 20</small></b></div><ul class="ls-g"><li style="--v:100%"><span>Up and along</span><i></i></li><li style="--v:88%"><span>The best angle</span><i></i></li><li style="--v:60%"><span>Air gets in the way</span><i></i></li></ul><p class="ls-x"><b>Read again</b>Chapter 3. Two of your three slips were there.</p></section>
+        </div>
       </div>
     </article>
     <article class="card lay full duel" id="battle" style="--c:#2b120c;--n:6">
-      <picture><source media="(max-width:720px)" srcset="/assets/landing/duel-m.webp"><img src="/assets/landing/duel.webp" width="1920" height="1080" alt="Two space cowboys face each other in a neon street under an eclipse" loading="lazy" decoding="async"></picture>
-      <iframe id="bt-f" title="Class battle, to try" tabindex="-1"></iframe>
+      <video id="bt-v" muted loop playsinline preload="none" poster="/assets/landing/duel.webp" aria-label="Class battle being played: a question, a quick draw at noon, and a round of Last Hand"></video>
       <div class="cd-l"><h3>Quiz at high noon.</h3><p>Class battle turns any lesson into a game. Duel one friend, or play Last Hand with up to 40, where whoever is closest to 21 shoots.</p></div>
-      <div class="bt-go"><p id="bt-no" role="alert" hidden>That didn’t load. Try again.</p><div role="group" aria-label="Play one here"><button type="button" data-play="duel">Duel</button><button type="button" data-play="cards">Last Hand</button></div></div>
     </article>
     <article class="card lay full tidy" id="tidy" style="--c:#1d2925;--n:7">
       <div class="cd-l"><h3>Dump it all.</h3><p>Tidy reads your loose notes and puts them into folders, right on your device.</p></div>
@@ -153,7 +147,7 @@
     <article class="card lay full mood" id="mood" style="--c:#0b0f26;--n:8">
       <canvas id="scene" aria-hidden="true"></canvas>
       <div class="mood-in"><h3>Sit anywhere.</h3><p>A view, a soft sound and a small friend.</p>
-      <div class="mood-t"><button type="button" class="clock" id="clock" aria-label="Start the focus timer"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="54" id="ring" pathLength="1"/></svg><b id="time">25:00</b><span id="time-s">Start</span></button><button type="button" class="snd" id="snd" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="wv" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></svg><span>Sound</span></button></div></div>
+      <div class="mood-t"><button type="button" class="snd" id="snd" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="wv" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></svg><span>Sound</span></button><button type="button" class="clock" id="clock" aria-label="Start the focus timer"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="54" id="ring" pathLength="1"/></svg><b id="time">25:00</b><span id="time-s">Start</span></button></div></div>
       <div class="pets" id="pets" aria-hidden="true"></div>
       <div class="scenes" id="scenes" role="group" aria-label="Backgrounds"></div>
     </article>
@@ -197,7 +191,7 @@
     <div class="run" id="run" data-stop="Pages" data-at="0,.2,.4,.6,.8,1">
       <div class="run-pin" id="run-pin"><div class="run-v" id="run-v"><div class="track" id="track"></div></div>
       <div class="phone" role="group" aria-label="Phone remote">
-        <div class="ph-h"><img src="/logo.svg" alt="" width="38" height="26"><span><small>Presenting</small><b>How a hive makes up its mind</b></span></div>
+        <div class="ph-h"><img src="/logo.svg" alt="" width="38" height="26"><span><small>Presenting</small><b>What makes Spacebar so amazing</b></span></div>
         <div class="ph-c" id="ph-c">1 / 6</div>
         <p id="ph-n" aria-live="polite"></p>
         <div class="ph-nav"><button type="button" data-n="-1" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="nx" data-n="1" aria-label="Next slide"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -215,7 +209,7 @@
       <h2 class="lock" data-fx="rise"><span class="ln">Same notes,</span> <span class="ln">new room.</span></h2>
       <div class="lk" id="lk" role="group" aria-label="Looks"></div>
     </div>
-    <div class="lk-w" id="lk-w"><img src="/assets/landing/l-studio.webp" width="2880" height="1800" alt="The trip plan in the chosen look" loading="lazy" decoding="async"></div>
+    <div class="lk-w" id="lk-w"><canvas role="img" aria-label="The same trip plan in the chosen look"></canvas></div>
   </div>
 </section>
 
@@ -225,7 +219,7 @@
   <div class="grab" id="grab2" aria-hidden="true"></div>
   <div class="fin-in">
     <h2 class="lock" data-fx="keys"><span class="ln">Press space.</span> <span class="ln sub">Sign in once. Your notes follow you, online or off.</span></h2>
-    <a class="key fin-key" id="go" href="/projects"><span class="cap"><em>Open Spacebar</em></span></a>
+    <a class="key fin-key" id="go" href="/projects"><span class="cap"><em>OPEN SPACEBAR</em></span></a>
   </div>
 </section>
 </main>

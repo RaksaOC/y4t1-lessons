@@ -147,5 +147,5 @@
     }, true);
     return { refresh: refresh, clear: function () { S.forEach(function (s) { if (s.job) stop(s.job); s.bar.remove(); if (s.out) s.out.remove(); }); S.clear(); refresh(); } };
   }
-  window.HubCode = { names: NAMES, attach: attach, codeOf: codeOf, langOf: langOf };
+  window.HubCode = { names: NAMES, attach: attach, codeOf: codeOf, langOf: langOf, run: run, stop: stop };
 })();

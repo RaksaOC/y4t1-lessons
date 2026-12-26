@@ -60,7 +60,7 @@ NotesApp.part(function (App) {
     var html = (opt.html != null ? opt.html : t.html).replace(/data-board="NEW"/g, function () { return 'data-board="' + uid() + '"'; });
     var n = { id: uid(), title: opt.title != null ? opt.title : (t.title || ""), html: html, subject: sj, folder: fid, tags: [], pinned: false, created: now, updated: now, trashed: 0 };
     if (t.id === "canvas") n.kind = "canvas";
-    if (t.id === "deck") { var lk = jget("hub-present", {}) || {}; n.kind = "deck"; jset(DPFX + n.id, HubDeck.fresh(lk.tpl, lk.dark)); }
+    if (t.id === "deck") { var lk = jget("hub-present", {}) || {}; n.kind = "deck"; if (!jset(DPFX + n.id, opt.deck || HubDeck.fresh(lk.tpl, lk.dark))) { toast("Your browser is out of room. Use fewer or smaller pictures."); return null; } }
     if (fid) U.open[fid] = true;
     U.folder = "all"; U.pinOnly = false; qEl.value = "";
     App.N[n.id] = n; persist(n); if (opt.side) { App.addPane(n.id, opt.side, true); renderSide(); return n; }
@@ -124,10 +124,19 @@ NotesApp.part(function (App) {
   function stage(mode) { var box = $("#deck"); closeAsides(); app.classList.add("deck-mode", mode); box.hidden = false; return box; }
   function openCanvas() {
     var n = App.cur, b = boardId(n), host = el("div", "cv-host"); stage("cv-mode").appendChild(host); n.boards = n.boards || {};
-    cvInst = NoteCanvas.mount(host, n.boards[b] || null, { title: n.title, toast: toast, ai: App.askDiagram, askAi: App.boxAsk, onPick: App.boxPick, spell: SPELL && SPELL.box,
+    cvInst = NoteCanvas.mount(host, n.boards[b] || null, { title: n.title, toast: toast, onDeck: deckOf, ai: App.askDiagram, askAi: App.boxAsk, onPick: App.boxPick, spell: SPELL && SPELL.box,
       onTitle: function (v) { titleEl.value = v; titleEl.dispatchEvent(new Event("input")); }, onChange: function (d) { if (App.cur !== App.N[n.id]) return; App.cur.boards = App.cur.boards || {}; App.cur.boards[b] = d; App.boardsDirty = true; onEdit(); } });
     cvInst.focus();
   }
+  /* a canvas as slides: a presentation of its own beside it, the canvas stays */
+  function deckOf(doc, name) {
+    var n = App.cur, J; if (!n || !HubGuest.room("notes")) return; if (!doc || !(doc.items || []).some(function (it) { return !it.hidden; })) return toast("Draw something on the canvas first."); J = App.busy("Making the slides"); save();
+    HubDeck.fromBoard(doc, { title: String(name || "").trim(), tpl: (jget("hub-present", {}) || {}).tpl }).then(function (d) {
+      if (!d) return J.fail("Draw something on the canvas first."); if (App.cur !== n && (!App.cur || App.cur.id !== n.id)) return J.done(); var m = newNote("deck", { deck: d, html: clean(HubDeck.text(d), true), title: String(name || n.title || "").trim(), folder: n.folder }); if (!m) return J.done();
+      J.done("Made " + d.pages.length + (d.pages.length === 1 ? " slide" : " slides"), "Back to the canvas", function () { if (App.N[n.id]) openNote(n.id); });
+    }).catch(function (e) { console.error(e); J.fail("The slides couldn\u2019t be made."); });
+  }
+  App.deckOf = deckOf; App.deckHere = function () { if (cvInst) deckOf(cvInst.doc(), App.cur.title); };
   function openLesson(o) { LessonStudio.open(App.cur, stage("ls-mode"), o); }
   /* the lesson changed: its note keeps the title and the words, for the list and for search */
   function keepLesson(id, x) { var n = App.N[id]; if (!n || (n.title === x.title && n.html === x.html)) return; n.title = x.title; n.html = x.html; n.updated = Date.now(); persist(n); if (App.cur && App.cur.id === id) { titleEl.value = n.title; App.ed.innerHTML = clean(n.html, true) || "<p><br></p>"; App.paintCrumb(); } sideSoon(); }

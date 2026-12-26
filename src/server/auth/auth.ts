@@ -2,6 +2,7 @@
    The cookie holds a random token; the database keeps only its SHA-256, so a copy of the database can't sign anyone in. */
 import { createHash, randomBytes } from "node:crypto";
 import { getDb } from "@/server/core/db";
+import { firstProject } from "@/server/notes/first-project";
 
 const OLD_COOKIE = "hub_session", SHARED_COOKIE = "hub_sid";
 export const STATE_COOKIE = "hub_oauth";
@@ -44,10 +45,11 @@ export function readCookie(req: Request, name: string): string | null {
 }
 
 export function upsertUser(u: User): void {
-  const now = Date.now();
+  const now = Date.now(), fresh = !getDb().prepare("SELECT 1 FROM users WHERE id = ?").get(u.id);
   getDb().prepare(`INSERT INTO users (id, email, name, picture, created, seen) VALUES (?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET email = excluded.email, name = CASE WHEN users.named THEN users.name ELSE excluded.name END, picture = excluded.picture, seen = excluded.seen`)
     .run(u.id, u.email, u.name, u.picture, now, now);
+  if (fresh) firstProject(u.id, u.name.split("@")[0]);
 }
 
 /** A name someone chose themselves: signing in with Google doesn't change it back. */

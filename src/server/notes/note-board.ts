@@ -4,7 +4,7 @@
 type Bag = Record<string, unknown>;
 const MAX_ITEMS = 10_000, MAX_POINTS = 20_000;
 const TYPES = new Set("rect ellipse tri diamond star hex text sticky image chart table callout code math diagram line arrow pen".split(" "));
-const NUM = "x y w h rot op sw size rad r cx cy ls lh".split(" "), BOOL = "bold italic auto lock hidden hl cover head".split(" ");
+const NUM = "x y w h rot op sw size rad r cx cy ls lh".split(" "), BOOL = "bold italic auto lock hidden hl cover head under strike".split(" ");
 const PLAIN = "stroke fill color mark font align list dash cap route start end kind lang".split(" ");
 const ID = /^[a-z0-9]{1,40}$/i, WORD = /^[\w #.,()%+-]{0,80}$/, PIC = /^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml);base64,[a-z0-9+/=]+$/i;
 const bag = (v: unknown): v is Bag => !!v && typeof v === "object" && !Array.isArray(v);
@@ -27,7 +27,7 @@ function item(v: unknown): Bag | null {
     const pts = v.pts.slice(0, MAX_POINTS).filter((p): p is number[] => Array.isArray(p) && num(p[0]) && num(p[1])).map((p) => (num(p[2]) ? [p[0], p[1], p[2]] : [p[0], p[1]]));
     if (pts.length < (v.type === "pen" ? 1 : 2)) return null;
     o.pts = pts;
-    for (const k of ["a", "b"]) { const e = v[k]; if (bag(e) && typeof e.id === "string" && ID.test(e.id) && typeof e.side === "string" && /^[nesw]$/.test(e.side)) o[k] = { id: e.id, side: e.side }; }
+    for (const k of ["a", "b"]) { const e = v[k]; if (bag(e) && typeof e.id === "string" && ID.test(e.id) && typeof e.side === "string" && /^[nesw]$/.test(e.side)) o[k] = { id: e.id, side: e.side, ...(num(e.u) && num(e.v) ? { u: e.u, v: e.v } : {}) }; }
   } else if (![v.x, v.y, v.w, v.h].every(num)) return null;
   if (pic(v.src)) o.src = v.src;
   if (v.type === "chart") {

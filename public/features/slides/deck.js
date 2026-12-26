@@ -2,6 +2,7 @@
    HubDeck.make(slides, look, settle) reads the slides drawn by present.js into pages: words become text, pictures pictures, tables tables; maths and
    diagrams become pictures. HubDeck.open({ title, deck, save(deck), present(pages, at), again(), toast, busy, onClose }) edits them: pages down the
    side, or along the bottom when it is a presentation of its own (add, hide, copy, delete, drag to move, fold away), page layouts on a twelve-column grid, and the eighteen looks. HubDeck.pages(deck) gives present.js its slides.
+   HubDeck.fromBoard(doc, { title, tpl }) makes a deck out of a canvas.
    A deck: { v, tpl, dark, pages: [{ id, key, title, kind, n, l, hide, back, doc }], pics }. To stay small, a page only says which backdrop it has (back),
    and each picture is kept once in pics, with "#1" in its place. */
 (function () {
@@ -147,6 +148,111 @@
   }
   /* a new presentation: one title page */
   function fresh(tpl, dark) { var D = { v: 1, tpl: LK.all[tpl] ? tpl : "clean", dark: !!dark, pages: [] }; D.pages.push(layout(D, 0, 0)); return pack(D); }
+  /* ---------- a canvas made into pages. Long dividing lines and gaps part it; a short line of words above something is that page's heading;
+     drawings are scaled to the page and their words made as big as fits; text too small to read is laid out again, in columns, over as many pages as it needs */
+  async function fromBoard(doc, o) {
+    var P = painter(), src = JSON.parse(JSON.stringify(doc.items || [])).filter(function (it) { return !it.hidden; }), hexOf = { paper: "#f8f5ee", dark: "#1b1c20", chalk: "#20302a" }, bg = doc.board === "custom" ? doc.bg || "#ffffff" : hexOf[doc.board] || "#ffffff", dark = lum(bg) < 140;
+    var D = { v: 1, tpl: LK.all[o.tpl] ? o.tpl : "clean", dark: dark, pages: [] }, K0 = kit(D.tpl, dark, ""), p0 = K0.p, low = K0.top - 180 + (D.tpl === "term" || D.tpl === "press" || D.tpl === "swiss" ? 20 : 0);
+    var words = function (it) { return String(it.text || "").trim(); }, isT = function (it) { return it.type === "text" && !!words(it); }, line = function (it) { return it.type === "line" || it.type === "arrow"; };
+    src = src.filter(function (it) { return it.type !== "text" || words(it); });
+    await LK.load(); if (window.NotesFonts) [p0.hf, p0.bf].forEach(function (f) { NotesFonts.load(NotesFonts.of(f)); });
+    await P.warm({ items: src.concat([K0.big("Ag", 0, 0, 100, 40), K0.text("Ag", 0, 0, 100, 40)]) });
+    var box = function (it) { if (it.pts) { var a = [1 / 0, 1 / 0, -1 / 0, -1 / 0]; it.pts.forEach(function (q) { a = [Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.max(a[2], q[0]), Math.max(a[3], q[1])]; }); return { x: a[0], y: a[1], w: a[2] - a[0], h: a[3] - a[1] }; } var c = Math.abs(Math.cos(it.rot || 0)), s = Math.abs(Math.sin(it.rot || 0)), w = it.w * c + it.h * s, h = it.w * s + it.h * c; return { x: it.x + (it.w - w) / 2, y: it.y + (it.h - h) / 2, w: w, h: h }; };
+    var around = function (L) { var x = 1 / 0, y = 1 / 0, r = -1 / 0, b = -1 / 0; L.forEach(function (e) { x = Math.min(x, e.b.x); y = Math.min(y, e.b.y); r = Math.max(r, e.b.x + e.b.w); b = Math.max(b, e.b.y + e.b.h); }); return { x: x, y: y, w: r - x, h: b - y }; };
+    var E = src.map(function (it) { if (it.type === "text") P.size(it); return { it: it, b: box(it) }; }); if (!E.length) return null; var all0 = around(E);
+    /* dividing lines: nearly level, across much of the board, tied to nothing and going through nothing */
+    var cutsY = []; E = E.filter(function (e) { var it = e.it, b = e.b; if (!line(it) || it.a || it.b || b.w < all0.w * 0.45 || b.w < 200 || b.h > b.w * 0.03) return true; var m = b.y + b.h / 2; if (E.some(function (q) { return q !== e && !line(q.it) && q.b.y < m - 2 && q.b.y + q.b.h > m + 2 && q.b.x < b.x + b.w && q.b.x + q.b.w > b.x; })) return true; cutsY.push(m); return false; });
+    /* what belongs together: things that touch, or nearly do, on the same side of every dividing line */
+    var part = function (e) { var m = e.b.y + e.b.h / 2; return cutsY.filter(function (y) { return y < m; }).length; }, G = [], near = Math.max(14, Math.min(44, Math.min(all0.w, 1600) * 0.022)), up = E.map(function (e, i) { e.p = part(e); return i; }), top = function (i) { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+    E.forEach(function (a, i) { for (var j = 0; j < i; j++) { var b = E[j]; if (a.p !== b.p) continue; var tied = [a.it.a, a.it.b].some(function (l) { return l && l.id === b.it.id; }) || [b.it.a, b.it.b].some(function (l) { return l && l.id === a.it.id; }); if (tied || (a.b.x < b.b.x + b.b.w + near && b.b.x < a.b.x + a.b.w + near && a.b.y < b.b.y + b.b.h + near && b.b.y < a.b.y + a.b.h + near)) up[top(i)] = top(j); } });
+    E.forEach(function (e, i) { var t = top(i); (G[t] = G[t] || []).push(e); }); G = G.filter(Boolean).map(function (L) { return { p: L[0].p, L: L, b: around(L) }; });
+    /* reading order: down the board, things beside each other from left to right */
+    G.sort(function (a, b) { return a.p - b.p || a.b.y - b.b.y; }); for (var gi = 0; gi < G.length; gi++) { var row = [G[gi]], gj = gi + 1, end = G[gi].b.y + G[gi].b.h; while (gj < G.length && G[gj].p === G[gi].p && G[gj].b.y < Math.min(end, G[gi].b.y + G[gi].b.h) - Math.min(G[gj].b.h, G[gi].b.h) * 0.4) row.push(G[gj++]); if (row.length > 1) { row.sort(function (a, b) { return a.b.x - b.b.x; }); for (var q0 = 0; q0 < row.length; q0++) G[gi + q0] = row[q0]; gi = gj - 1; } }
+    var short = function (it) { var t = words(it); return isT(it) && !it.list && t.length <= 90 && t.split("\n").length <= 2 && !it.rot; }, flat = function (t) { return t.replace(/\s*\n\s*/g, " ").trim(); }, byY = function (a, b) { return a.b.y - b.b.y || a.b.x - b.b.x; };
+    /* the words over a drawing are its heading */
+    var steps = []; G.forEach(function (g) {
+      var L = g.L.slice().sort(byY), heads = []; while (L.length > 1 && heads.length < 2 && short(L[0].it) && L.slice(1).every(function (e) { return e.b.y >= L[0].b.y + L[0].b.h - 3; }) && (!L.slice(1).every(function (e) { return isT(e.it); }) || L[0].it.bold || L[0].it.size > L[1].it.size * 1.15)) heads.push(L.shift());
+      heads.forEach(function (h) { steps.push({ head: flat(words(h.it)), e: h }); }); if (L.length === 1 && short(L[0].it)) steps.push({ head: flat(words(L[0].it)), e: L[0] }); else steps.push({ L: L, b: around(L) });
+    });
+    /* ---------- pages ---------- */
+    var secs = 0, page = function (kind, title, items, l) { var n = kind === "div" ? secs : D.pages.length, back = { k: kind, n: n, l: l || "" }, k = kit(D.tpl, dark, kind); D.pages.push({ id: uid(), key: "page " + uid(), title: title || "Page", kind: kind, hide: false, back: back, doc: { v: 1, board: "white", grid: "none", bg: k.p.bg, bgi: backdrop(D.tpl, dark, back), items: items.map(function (it, j) { if (!it.id) it.id = uid() + j; return it; }) } }); };
+    var tall = function (it) { return P.size(Object.assign({}, it)).h; }, fits = function (it, from, to, h) { it.size = from; while (it.size > to && (tall(it) > h || it.text.split(/\s+/).some(function (w) { return P.size(Object.assign({}, it, { text: w, auto: true, w: 10 })).w > it.w; }))) it.size -= 2; it.h = tall(it); return it; };
+    var headOf = function (t) { var h = K0.head(t); fits(h, h.size, 26, h.size * 1.3); return h; };
+    var cover = function (title, sub) { var k = kit(D.tpl, dark, "first"), a = fits(k.big(title, 96, 0, 680, 88), 88, 40, 330), b = sub ? fits(k.text(sub, 96, 0, 640, 32, { color: k.p.mut }), 32, 20, 220) : null, y = Math.max(60, (720 - a.h - (b ? b.h + 28 : 0)) / 2); a.y = y; if (b) b.y = y + a.h + 28; page("first", title, b ? [a, b] : [a]); };
+    var section = function (t) { secs++; var k = kit(D.tpl, dark, "div"), a = fits(k.big(t, 96, 350, 760, 76), 76, 40, 280); page("div", t, [k.big(String(secs), 96, 200, 400, 120, { color: k.p.acc }), a], String(secs)); };
+    /* colours of the board to those of the look: its plain ink, and boxes painted like the board itself */
+    var close = function (c, d) { if (!c || c[0] !== "#" || c.length < 7) return false; var a = parseInt(c.slice(1, 7), 16), b = parseInt(d.slice(1, 7), 16); return Math.abs((a >> 16) - (b >> 16)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255)) < 40; }, plain = dark ? ["#f1f3f5", "#ffffff"] : ["#1e1e1e", "#000000"];
+    var ink = function (c) { return plain.some(function (x) { return close(c, x); }) ? p0.ink : c; };
+    var tone = function (it) { if (it.fill && it.fill !== "none" && /^(rect|ellipse|tri|diamond|star|hex)$/.test(it.type) && (close(it.fill, bg) || (dark && lum(it.fill) < 42))) it.fill = p0.box; var open = !it.fill || it.fill === "none" || it.fill === p0.box; if (it.stroke) it.stroke = ink(it.stroke); if (it.color && (it.type === "text" || it.type === "math" || it.type === "callout" || it.type === "table" || (open && it.type !== "sticky"))) it.color = ink(it.color); if (it.mark) it.mark = ink(it.mark); return it; };
+    var A = function (title) { return title ? { y: 142 + low, h: 672 - 142 - low } : { y: 56 + low, h: 616 - low }; };
+    /* a drawing: scaled into the page, its words as big as their box lets them */
+    var small = function (L, s) { var m = 1 / 0; L.forEach(function (e) { if (e.it.size && (words(e.it) || e.it.type === "table")) m = Math.min(m, e.it.size * s); }); return m; }, scaleOf = function (b, a) { return Math.min(1152 / Math.max(1, b.w), a.h / Math.max(1, b.h), 1.7); };
+    var drawing = function (title, L, b) {
+      var a = A(title), s = scaleOf(b, a), dx = 64 + (1152 - b.w * s) / 2 - b.x * s, dy = a.y + (a.h - b.h * s) / 2 - b.y * s, ids = {}; L.forEach(function (e) { ids[e.it.id] = 1; });
+      var out = L.map(function (e) {
+        var it = tone(JSON.parse(JSON.stringify(e.it))); ["a", "b"].forEach(function (k) { if (it[k] && !ids[it[k].id]) delete it[k]; }); delete it.lock;
+        if (it.pts) it.pts = it.pts.map(function (q) { return [q[0] * s + dx, q[1] * s + dy].concat(q.slice(2)); }); else { it.x = it.x * s + dx; it.y = it.y * s + dy; it.w *= s; it.h *= s; }
+        if (it.sw) it.sw = it.hl ? it.sw * s : Math.max(1.5, Math.round(it.sw * s * 10) / 10); if (it.rad) it.rad *= s; if (!it.size) return it;
+        if (it.type !== "code" && it.type !== "sticky" && it.font) it.font = p0.bf; it.size = Math.max(6, it.size * s);
+        if (it.type === "text") { var w0 = it.w, h0 = it.h, want = Math.min(it.size * 1.35, Math.max(it.size, 17)); it.size = want; P.size(it); while (!it.auto && it.h > h0 * 1.12 && it.size > 7) { it.size -= 0.5; P.size(it); } if (it.auto) { it.x += it.align === "center" ? (w0 - it.w) / 2 : it.align === "right" ? w0 - it.w : 0; } it.y += (h0 - it.h) / 2;
+          /* bigger only while it doesn't run into what is beside it */
+          if (it.auto) { var bump = function () { return L.some(function (q) { if (q === e || (q.b.x <= e.b.x && q.b.y <= e.b.y && q.b.x + q.b.w >= e.b.x + e.b.w && q.b.y + q.b.h >= e.b.y + e.b.h && !line(q.it)) || (line(q.it) && Math.min(q.b.w, q.b.h) > 4)) return false; var x = q.b.x * s + dx - 5, y = q.b.y * s + dy, x2 = x + q.b.w * s + 10, y2 = y + q.b.h * s; return x < it.x + it.w && x2 > it.x && y < it.y + it.h && y2 > it.y; }); }, lo = Math.min(want, e.it.size * s) * 0.86; while (it.size > lo && bump()) { var w1 = it.w, h1 = it.h; it.size -= 0.5; P.size(it); it.x += it.align === "center" ? (w1 - it.w) / 2 : it.align === "right" ? w1 - it.w : 0; it.y += (h1 - it.h) / 2; } } }
+        else if (words(it) && /^(rect|ellipse|tri|diamond|star|hex)$/.test(it.type)) { var ok = function (v) { var q = Object.assign({}, it, { size: v }), m = P.size(q), n = it.text.split("\n").length, tight = it.type === "rect" ? 1 : 0.68; return m.h <= (it.h - 3) * tight && m.w <= (it.w - 16) * (it.type === "rect" ? 1 : 0.8) && m.lines.length <= Math.max(n, P.size(Object.assign({}, e.it)).lines.length); }; var v = it.size; if (ok(v)) while (v < 24 && ok(v + 1)) v++; else while (v > 7 && !ok(v)) v -= 0.5; it.size = v; }
+        return it;
+      }); page("", title, (title ? [headOf(title)] : []).concat(out));
+    };
+    /* words: each part (between empty lines, or a point of a list) is a block that stays whole and can move to the next column or page */
+    var blocks = function (L) {
+      var n = 0, S = L.map(function (e) { return e.it; }), body = S.slice().sort(function (a, b) { return a.size - b.size; }), tot = S.reduce(function (t, it) { return t + it.text.length; }, 0), base = body[0].size; body.some(function (it) { n += it.text.length; base = it.size; return n >= tot / 2; }); var out = [];
+      S.forEach(function (it, k) { var ps = it.list ? it.text.split("\n").filter(function (x) { return x.trim(); }) : it.text.trim().split(/\n[ \t]*\n+/), big = !it.list && ps.length === 1 && flat(it.text).length < 70 && (it.bold || it.size > base * 1.15); ps.forEach(function (t, i) { out.push({ t: it.list === "ol" ? i + 1 + ". " + t.trim() : t.replace(/\s+$/, ""), k: k, it: it, big: big, rel: Math.max(0.9, Math.min(1.5, it.size / base)) }); }); }); return out;
+    };
+    var text = function (b, size, x, y, w) { var it = b.it, c = ink(it.color || p0.ink), o1 = { bold: !!it.bold, italic: !!it.italic, color: c, align: it.align === "right" ? "right" : "left" }; if (it.under) o1.under = true; if (it.strike) o1.strike = true; if (it.list === "ul") { o1.list = "ul"; o1.mark = p0.acc; } return b.big ? K0.big(b.t, x, y, w, Math.round(size * Math.min(1.25, b.rel * 1.1)), { color: c }) : K0.text(b.t, x, y, w, Math.round(size * b.rel), Object.assign(o1, { lh: 1.35 })); };
+    /* fill columns of width w and height H; null when it takes more than max of them */
+    var pour = function (B, size, w, H, max) {
+      var cols = [[]], y = 0, i = 0; B = B.slice();
+      while (i < B.length) {
+        var b = B[i], c = cols[cols.length - 1], h = tall(text(b, size, 0, 0, w)), gap = c.length ? (c[c.length - 1].b.k === b.k ? (b.it.list ? 0 : size * b.rel * 1.35) : size * (c[c.length - 1].b.big ? 0.45 : 0.9)) : 0, more = b.big && B[i + 1] ? size * 2.7 : 0;
+        if (c.length && y + gap + h + more > H) { cols.push([]); y = 0; if (cols.length > max) return null; continue; }
+        if (h > H) { var ls = b.t.split("\n"), cut = ls.length > 1 ? Math.ceil(ls.length / 2) : 0, W0 = b.t.split(" "); if (!cut && W0.length < 2) { c.push({ b: b, y: y, h: h }); i++; y = H; continue; } var a1 = cut ? ls.slice(0, cut).join("\n") : W0.slice(0, W0.length >> 1).join(" "), a2 = cut ? ls.slice(cut).join("\n") : W0.slice(W0.length >> 1).join(" "); B.splice(i, 1, Object.assign({}, b, { t: a1 }), Object.assign({}, b, { t: a2 })); continue; }
+        c.push({ b: b, y: y + gap, h: h }); y += gap + h; i++;
+      } return cols;
+    };
+    /* parts of one box of words that end up under each other are one text again */
+    var put = function (col, size, x, y, w) { var out = [], last = null; col.forEach(function (q) { if (last && last.k === q.b.k) { last.it.text += (q.b.it.list ? "\n" : "\n\n") + q.b.t; last.it.h = tall(last.it); return; } var it = text(q.b, size, x, y + q.y, w); it.h = q.h; last = { k: q.b.k, it: it }; out.push(it); }); return out; };
+    var reading = function (title, L) {
+      /* its own columns first: words above each other */
+      var C = []; L.slice().sort(function (a, b) { return a.b.x - b.b.x; }).forEach(function (e) { var c = C.filter(function (c) { return Math.min(c.r, e.b.x + e.b.w) - Math.max(c.x, e.b.x) > Math.min(c.r - c.x, e.b.w) * 0.35; })[0]; if (c) { c.L.push(e); c.x = Math.min(c.x, e.b.x); c.r = Math.max(c.r, e.b.x + e.b.w); } else C.push({ x: e.b.x, r: e.b.x + e.b.w, L: [e] }); });
+      C.forEach(function (c) { c.B = blocks(c.L.sort(byY)); }); var a = A(title), i = 0, LO = 20, HI = 30, wide = function (n) { return (1120 - 48 * (n - 1)) / n; };
+      while (i < C.length) {
+        var done = false; for (var n = Math.min(4, C.length - i); n >= 1 && !done; n--) { if (n === 1 && C[i].B.reduce(function (m, b) { return Math.max(m, b.t.split("\n").reduce(function (z, l) { return Math.max(z, l.length); }, 0)); }, 0) < 60 && C[i].B.length > 5) break; for (var size = n === 1 ? HI : 26; size >= LO && !done; size -= 1) { var set = C.slice(i, i + n).map(function (c) { return pour(c.B, size, wide(n), a.h, 1); }); if (set.every(Boolean)) { page("", title, (title ? [headOf(title)] : []).concat.apply(title ? [headOf(title)] : [], set.map(function (s, j) { return put(s[0], size, 80 + j * (wide(n) + 48), a.y, wide(n)); }))); done = true; i += n; } } }
+        if (done) continue;
+        /* one of them needs a page or more to itself: its first line goes over two columns */
+        var B = C[i].B, lead = B[0].big && B.length > 1 ? B[0] : null, off = lead ? 58 : 0, rest = lead ? B.slice(1) : B, cols = null, sz; for (sz = 28; sz >= LO && !cols; sz--) cols = pour(rest, sz, 536, a.h - off, 2); sz++; if (!cols) { sz = 22; cols = pour(rest, sz, 536, a.h - off, 200); }
+        for (var j = 0; j < cols.length; j += 2) { var out = title ? [headOf(title)] : []; if (lead) { var l1 = K0.big(lead.t, 80, a.y, 1120, 32, { color: p0.acc }); l1.h = tall(l1); out.push(l1); } page("", title || (lead && flat(lead.t)), out.concat(put(cols[j], sz, 80, a.y + off, 536), cols[j + 1] ? put(cols[j + 1], sz, 664, a.y + off, 536) : [])); } i++;
+      }
+    };
+    /* ---------- one after the other ---------- */
+    var i = 0, name = (o.title || "").trim(), first = steps[0], onlyText = first && (first.head || first.L.every(function (e) { return isT(e.it); })), said = function (st) { return st.head || st.L.map(function (e) { return e.it.text; }).join("\n\n"); };
+    if (onlyText && steps.length > 1 && said(first).length < 300 && (!first.head || steps[1].head || (steps[1].L && first.e.it.size >= 1.2 * Math.min(200, small(steps[1].L, 1))))) {
+      var parts = said(first).split(/\n[ \t]*\n+/), sub = parts.slice(1).join("\n"); i = 1; while (first.head && !sub && steps[i] && steps[i].head && steps[i].e.p === first.e.p && steps[i + 1] && steps[i + 1].head) { sub = steps[i].head; i++; } if (!first.head && parts.length === 1) { var ln = parts[0].split("\n"); if (ln.length > 2) { parts = [ln[0]]; sub = ln.slice(1).join("\n"); } } cover(flat(parts[0]), sub);
+    } else if (name) cover(name, "");
+    var title = "";
+    for (; i < steps.length; i++) {
+      var st = steps[i]; if (st.head) { if (title) section(title); title = st.head; continue; }
+      var L = st.L, T = L.filter(function (e) { return isT(e.it); }), rest = L.filter(function (e) { return !isT(e.it); }), a = A(title), s = scaleOf(st.b, a), pics = L.every(function (e) { return e.it.type === "image"; });
+      /* only words, or words in one plain box */
+      var panel = T.length && (!rest.length || (rest.length === 1 && rest[0].it.type === "rect" && !words(rest[0].it) && rest[0].b.w * rest[0].b.h > st.b.w * st.b.h * 0.85));
+      if (panel && (!rest.length || small(T, s) < 18)) reading(title, T);
+      else if (pics && L.length > 1 && L.length <= 8 && L.every(function (e) { return scaleOf(e.b, a) > s * 1.3; })) L.sort(function (p, q) { return Math.abs(p.b.y - q.b.y) > Math.min(p.b.h, q.b.h) / 2 ? p.b.y - q.b.y : p.b.x - q.b.x; }).forEach(function (e) { drawing(title, [e], e.b); });
+      else {
+        /* small things under the same heading share a page while they stay easy to read */
+        var U = L.slice(), ub = st.b; while (steps[i + 1] && steps[i + 1].L && steps[i + 1].L[0].p === L[0].p && !steps[i + 1].L.every(function (e) { return isT(e.it); })) { var V = U.concat(steps[i + 1].L), vb = around(V), vs = scaleOf(vb, a); if (vs < 0.75 || small(V, vs) < 16) break; U = V; ub = vb; i++; } drawing(title, U, ub);
+      }
+      var nx = steps[i + 1]; if (nx && !nx.head && nx.L[0].p === L[0].p) continue; title = "";
+    }
+    if (title) section(title); if (secs === 1) D.pages.forEach(function (p) { if (p.kind === "div") p.doc.items.shift(); }); return D.pages.length ? pack(D) : null;
+  }
+
   /* the words on the pages as a note's html, so a presentation can be searched */
   function text(J) {
     return (J.pages || []).filter(function (p) { return p && p.doc && !p.hide; }).map(function (p) {
@@ -208,5 +314,5 @@
     root.retitle = function (t) { if (nm && document.activeElement !== nm && nm.value !== t) nm.value = t; if (nm) o.title = t.trim() || "Untitled"; };
     list(); go(at, true, !!o.host); if (nm && o.fresh) nm.focus(); LK.load();
   }
-  window.HubDeck = { make: async function (s, l, t, step) { return pack(await make(s, l, t, step)); }, open: open, pages: pages, view: view, fresh: fresh, text: text, leave: function () { if (on) on.leave(); }, flush: function () { if (on) on.flush(); }, busy: function () { return !!on && on.busy(); }, at: function () { return on ? on.at() : 0; }, press: function (k) { if (on) on.press(k); }, retitle: function (t) { if (on) on.retitle(t); }, drop: function () { if (on) on.shut(); }, on: function () { return !!on; } };
+  window.HubDeck = { make: async function (s, l, t, step) { return pack(await make(s, l, t, step)); }, open: open, pages: pages, view: view, fresh: fresh, fromBoard: fromBoard, text: text, leave: function () { if (on) on.leave(); }, flush: function () { if (on) on.flush(); }, busy: function () { return !!on && on.busy(); }, at: function () { return on ? on.at() : 0; }, press: function (k) { if (on) on.press(k); }, retitle: function (t) { if (on) on.retitle(t); }, drop: function () { if (on) on.shut(); }, on: function () { return !!on; } };
 })();

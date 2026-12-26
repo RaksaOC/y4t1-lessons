@@ -60,7 +60,7 @@ NotesApp.part(function (App) {
       if (!window.NoteCanvas) { $(".emb-body", el).replaceChildren(HubStates.problem(null, function () { location.reload(); }, { title: "The canvas didn\u2019t load", small: true })); return; }
       var boards = App.cur ? (App.cur.boards = App.cur.boards || {}) : {};
       var inst = window.NoteCanvas.mount($(".emb-body", el), boards[bid] || null, {
-        embedded: true, preview: !el.classList.contains("full"), readOnly: !!(App.cur && App.cur.trashed), toast: toast, ai: App.askDiagram, askAi: App.boxAsk, onPick: App.boxPick, spell: SPELL && SPELL.box,
+        embedded: true, preview: !el.classList.contains("full"), readOnly: !!(App.cur && App.cur.trashed), toast: toast, onDeck: function (d) { App.deckOf(d, App.cur.title); }, ai: App.askDiagram, askAi: App.boxAsk, onPick: App.boxPick, spell: SPELL && SPELL.box,
         onChange: function (doc) { if (!App.cur || App.cur.id !== noteId) return; App.cur.boards = App.cur.boards || {}; App.cur.boards[bid] = doc; App.boardsDirty = true; App.onEdit(); }
       });
       el._kill = function () { inst.destroy(); };

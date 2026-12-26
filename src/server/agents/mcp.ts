@@ -80,6 +80,8 @@ type Item = Record<string, unknown> & { id: string; type: string };
 const num = (v: unknown, d: number, lo = -20_000, hi = 20_000): number => (typeof v === "number" && Number.isFinite(v) ? Math.round(Math.max(lo, Math.min(hi, v)) * 10) / 10 : d);
 const col = (v: unknown, d: string): string => (typeof v === "string" && /^(#[0-9a-f]{3}|#[0-9a-f]{6}|none)$/i.test(v) ? v.toLowerCase() : d);
 const one = (v: unknown, of: string[], d: string): string => (of.includes(String(v)) ? String(v) : d);
+/* a canvas in a colour of its own */
+const darkBg = (d: { bg?: unknown }): boolean => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(d.bg)); return !!m && (parseInt(m[1], 16) * 299 + parseInt(m[2], 16) * 587 + parseInt(m[3], 16) * 114) / 1000 < 140; };
 type Box = { id: string; x: number; y: number; w: number; h: number };
 const mid = (b: Box, s: string): [number, number] => (s === "n" ? [b.x + b.w / 2, b.y] : s === "s" ? [b.x + b.w / 2, b.y + b.h] : s === "e" ? [b.x + b.w, b.y + b.h / 2] : [b.x, b.y + b.h / 2]);
 function draw(list: unknown, dark: boolean, have: Item[], me: Agent): Item[] {
@@ -307,7 +309,7 @@ export const TOOLS: Tool[] = [
     }, ["note", "items"]),
     run: (a, me) => {
       const { note: n } = note(me, need(a, "note")), cv = str(a, "canvas") ?? (n.kind === "canvas" ? /data-board="([\w-]+)"/.exec(n.html)?.[1] : undefined), H = int(a, "height"); if (n.trashed) no("This note is in the trash."); if (n.kind === "deck" || n.kind === "lesson") no(n.kind === "deck" ? "This is a presentation: its slides can only be changed in Spacebar." : "This is a lesson. Draw in a note or a canvas instead.");
-      const doc = cv ? own(n, cv) : { v: 1, board: "white", items: [] as Item[] }, board = one(a.board, BOARDS, String(doc.board ?? "white")), have = bool(a, "clear") ? [] : (doc.items ?? []), made = draw(a.items, board === "dark" || board === "chalk", have, me);
+      const doc = cv ? own(n, cv) : { v: 1, board: "white", bg: undefined as unknown, items: [] as Item[] }, board = one(a.board, BOARDS, String(doc.board ?? "white")), have = bool(a, "clear") ? [] : (doc.items ?? []), made = draw(a.items, board === "dark" || board === "chalk" || (board === "custom" && darkBg(doc)), have, me);
       if (have.length + made.length > 2000) no("There are too many things on this canvas.");
       const id = cv ?? newId(), boards = { ...(n.boards ?? {}), [id]: { ...doc, board, items: [...have, ...made] } }, ys = made.flatMap((i) => (typeof i.y === "number" ? [i.y, i.y + (i.h as number)] : [])), tall = Math.max(260, Math.min(1200, H ?? (ys.length ? Math.max(...ys) - Math.min(...ys) + 80 : 420)));
       const html = cv ? n.html : `${n.html === "<p><br></p>" ? "" : n.html}<div class="emb" data-kind="board" data-board="${escAttr(id)}" data-h="${Math.round(tall)}"></div><p><br></p>`;
@@ -404,6 +406,6 @@ export const TOOLS: Tool[] = [
     },
   },
 ];
-function own(n: Note, id: string): { v?: number; board?: unknown; items?: Item[] } { const b = n.boards; return b && Object.prototype.hasOwnProperty.call(b, id) && b[id] && typeof b[id] === "object" ? (b[id] as { items?: Item[] }) : no(`There is no canvas ${id} in this note.`); }
+function own(n: Note, id: string): { v?: number; board?: unknown; bg?: unknown; items?: Item[] } { const b = n.boards; return b && Object.prototype.hasOwnProperty.call(b, id) && b[id] && typeof b[id] === "object" ? (b[id] as { items?: Item[] }) : no(`There is no canvas ${id} in this note.`); }
 /** The tools this connection may use. */
 export const toolsFor = (scope: string): Tool[] => (scope.includes("write") ? TOOLS : TOOLS.filter((t) => t.annotations.readOnlyHint));

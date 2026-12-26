@@ -3,8 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 /* Two addresses, one server: SITE_URL (spacebar.chanraksa.com) is the landing page and the pages about Spacebar, APP_URL
    (app.spacebar.chanraksa.com) is Spacebar itself. A page asked for at the wrong one goes to the right one. While the two are the same, or
    SITE_URL isn't set (this computer), nothing here applies: the landing page is at / and Spacebar opens at /projects, which is / on its own address.
-   /api and the files answer at both, for pages that are still open and agents that connected before the move. */
-const ABOUT = /^\/(landing|about|faq|terms|privacy|credits|offline|carry)(\.html)?$/;
+   (runner.html runs the code on the landing page.) /api and the files answer at both, for pages that are still open and agents that connected before the move. */
+const ABOUT = /^\/(landing|about|faq|terms|privacy|credits|offline|carry|runner)(\.html)?$/;
 const hostOf = (u: string | undefined): string => { try { return new URL(u ?? "").host; } catch { return ""; } };
 
 export function proxy(req: NextRequest): NextResponse {
