@@ -11,7 +11,7 @@
 .hm-h .btn{min-height:38px}.hm-h .btn svg{width:16px;height:16px}.hm-sort{width:40px;padding:0!important}
 .mi.off svg{visibility:hidden}.mi.on{font-weight:700}
 /* Tidy keeps its own colours, as in the notes' sort menu */
-.mi.hm-tidy{border-radius:7px;position:relative;justify-content:center;gap:8px;margin-top:11px;border:0 solid #131c18;border-width:0 2px 3px 0;background:#25332e;background-clip:padding-box;color:#f1cd75;font-weight:700}.mi.hm-tidy:hover,.mi.hm-tidy:focus{background:#3a4e46;background-clip:padding-box}.mi.hm-tidy::before{content:"";position:absolute;left:0;right:0;top:-6px;height:1px;background:var(--nb)}.hm-tidy img{width:20px;height:20px;margin:-2px 0}
+.mi.hm-tidy{border-radius:7px;position:relative;justify-content:center;gap:8px;margin-top:11px;border:solid #131c18;border-width:2px 2px 4px;background:#25332e;background-clip:padding-box;box-shadow:0 0 0 1.5px var(--kl);color:#f1cd75;font-weight:700}.mi.hm-tidy:hover,.mi.hm-tidy:focus{background:#3a4e46;background-clip:padding-box}.mi.hm-tidy::before{content:"";position:absolute;left:0;right:0;top:-6px;height:1px;background:var(--nb)}.hm-tidy img{width:20px;height:20px;margin:-2px 0}
 
 /* what was edited last */
 .rc-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px 18px}.rc{min-width:0;color:var(--ink);text-decoration:none;border-radius:12px;outline-offset:4px}

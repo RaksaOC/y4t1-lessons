@@ -134,7 +134,6 @@
   spin($("#grab"), sky);
 
   /* ------------------------------------------------------------------ the way in: the logo's ring opens round it (landing.css). Its shape follows the button's size */
-  (function () { var el = $("#enter"); function fit() { var w = el.offsetWidth, h = el.offsetHeight, W = w * 1.5, H = h * 2.6; all(".rg", el).forEach(function (s) { s.setAttribute("viewBox", [-W / 2, -H / 2, W, H].join(" ")); s.style.width = W + "px"; s.style.height = H + "px"; var e = s.firstElementChild; e.setAttribute("rx", w * 0.585); e.setAttribute("ry", h * 0.66); }); } fit(); new ResizeObserver(fit).observe(el); })();
 
   /* ------------------------------------------------------------------ 2. the key becomes the app */
   var open = $("#open"), win = $("#win"), figs = all("figure", win), tags = all(".open-w b"), stage = -2;
