@@ -75,7 +75,7 @@
   css.textContent =
     ".rq-sep{align-self:center;opacity:.45;font-weight:300;font-size:22px;line-height:1;margin:0 2px;user-select:none}" +
     ".hub-ctl:has(.rq-btn){display:inline-flex;align-items:stretch;gap:8px}" +
-    ".slidebar .rq-btn{flex:none;width:auto;min-width:40px;aspect-ratio:1;padding:0!important;margin:0;display:inline-grid;place-items:center;border-radius:50%!important}" +
+    ".slidebar .rq-btn{flex:none;width:auto;min-width:40px;aspect-ratio:1;padding:0!important;margin:0;display:inline-grid;place-items:center;border-radius:var(--kr,7px)!important}" +
     ".rq-btn svg{width:20px;height:20px}" +
     "dialog.rq{width:min(880px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:var(--bw2,2px) solid var(--box,var(--ink,#000));border-radius:var(--r-card,0);background:var(--card,var(--bg,#fff));color:var(--ink,#000);box-shadow:var(--pop,0 24px 70px rgba(0,0,0,.35));overflow:hidden;font-family:var(--f-body,inherit)}" +
     "dialog.rq[open]{display:flex;flex-direction:column;animation:rq-in .22s cubic-bezier(.2,.9,.3,1.12)}@keyframes rq-in{from{opacity:0;scale:.96}}" +
