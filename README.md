@@ -77,6 +77,7 @@ Open http://localhost:3100. Everything but the AI works without a key; `.env.exa
 | `src/app/api/` | The routes |
 | `src/server/` | The work behind them: notes, lessons, accounts, battle |
 | `src/bundles/` | Sources of the 3D and the file viewers |
+| `desktop/` | The desktop app: a small Electron window around the live site. A tag like `v1.0.0` builds its installers |
 
 Merging to `main` builds a Docker image and puts it live.
 

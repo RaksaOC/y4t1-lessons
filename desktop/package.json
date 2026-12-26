@@ -1,0 +1,23 @@
+{
+  "name": "spacebar-desktop",
+  "productName": "Spacebar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Notes, drawings, slides and lessons, all in one place.",
+  "author": "Spacebar",
+  "homepage": "https://spacebar.chanraksa.com",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "local": "SPACEBAR_URL=http://localhost:3100 electron .",
+    "pack": "electron-builder --dir --publish never",
+    "dist": "electron-builder --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

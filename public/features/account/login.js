@@ -1,9 +1,11 @@
 /* /login: Google, or an email address and a password (the server's side is src/app/api/auth/email). ?next=/page is where to go afterwards,
-   ?new=1 opens on making an account, #reset=… comes from the "new password" email. */
+   ?new=1 opens on making an account, #reset=… comes from the "new password" email,
+   ?desktop=… from the desktop app: signed in here, one press signs in there too (src/app/api/auth/desktop). */
 (function () {
   "use strict";
   var M = document.getElementById("m"), Q = new URLSearchParams(location.search), next = Q.get("next") || "/projects", email = "", google = true, mail = true;
   if (!/^\/(?!\/)[^\s\\]*$/.test(next)) next = "/projects";
+  var desk = (/^[\w-]{43}$/.exec(Q.get("desktop") || "") || [])[0]; if (desk) next = "/login?desktop=" + desk;
   var reset = (/^#reset=([\w-]{20,80})$/.exec(location.hash) || [])[1]; if (location.hash) history.replaceState(null, "", location.pathname + location.search); /* the link's secret doesn't stay in the address bar */
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function add(p) { [].slice.call(arguments, 1).forEach(function (c) { if (c) p.appendChild(c); }); return p; }
@@ -59,10 +61,21 @@
     }, function (e) { page("That link is old", para(e.message)); add(M, links(link("Send a new link", forgot))); });
   }
 
+  /* the desktop app asked: a code for it, which only works there */
+  function toApp(me) {
+    page("Open the app", para("Signed in as ", el("b", "", me.email))); var err = el("p", "err"), k = el("button", "k", "Open Spacebar"); k.type = "button"; err.setAttribute("role", "alert");
+    k.addEventListener("click", function () {
+      if (k.disabled) return; k.disabled = true; err.textContent = "";
+      fetch("/api/auth/desktop", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: "ticket", challenge: desk }) }).then(function (r) { if (!r.ok) throw r; return r.json(); })
+        .then(function (j) { location.href = "spacebar://signin?code=" + j.code; k.disabled = false; k.textContent = "Open it again"; }, function () { k.disabled = false; err.textContent = "That didn\u2019t work. Try again."; });
+    });
+    add(M, add(el("form"), err, k), links(link("Use another account", function (b) { b.disabled = true; fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).then(signIn, function () { b.disabled = false; }); }))); k.focus();
+  }
+
   /* what this server offers, and whether someone is signed in already */
   fetch("/api/auth/me", { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (me) {
     if (me.google === false) google = false; if (me.mail === false) mail = false;
-    if (reset) return fresh(); if (me.user) return done();
+    if (reset) return fresh(); if (me.user) return desk ? toApp(me.user) : done();
     if (Q.get("new") && mail) signUp(); else signIn();
     if (Q.get("signin") === "failed") { var e = M.querySelector(".err"); e.textContent = "Google sign-in didn\u2019t finish. Try again."; }
   });

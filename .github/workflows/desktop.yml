@@ -1,0 +1,47 @@
+# The desktop app's installers (desktop/). Push a tag like v1.0.0 (the version in desktop/package.json) and they are built on each system,
+# then put in a GitHub release, which is where the Download buttons and the app's own updates look.
+# Only needed when something in desktop/ changes: the pages come from the live site.
+name: Desktop app
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: # builds without a release, to try it
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - name: The tag must be the app's version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            desktop/dist/Spacebar-*.*
+            desktop/dist/latest*.yml
+          if-no-files-found: error
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" files/* --title "Spacebar $GITHUB_REF_NAME" --notes "Spacebar for Mac, Windows and Linux."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

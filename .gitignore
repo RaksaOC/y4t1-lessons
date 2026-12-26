@@ -17,3 +17,7 @@ public/offline.json
 
 # accounts database (local runs; on the server it lives in the DATA_DIR volume)
 .data/
+
+# the desktop app: its packages and the installers it builds
+desktop/node_modules/
+desktop/dist/

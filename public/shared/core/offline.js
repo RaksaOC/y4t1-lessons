@@ -7,8 +7,7 @@
   var KEY = "sync:offline"; /* this device only: sync.js leaves sync:* alone */
   var st = {}; try { st = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
   var keep = function () { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-  var installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, ask = null, going = "", asked = false;
-  var iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true || !!window.spacebarDesktop, ask = null, going = "", asked = false;
   function toast(t, ms) { var d = document.createElement("div"); d.className = "acct-toast"; d.setAttribute("role", "status"); d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, ms || 4200); }
   function save(all, loud) { if (!sw) return; asked = !!loud; if (loud) { going = "Saving\u2026"; paint(); } sw.ready.then(function (r) { r.active.postMessage({ t: "save", all: all }); }); }
   if (sw && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
@@ -29,15 +28,17 @@
   }
   addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); ask = e; paint(); });
   addEventListener("appinstalled", function () { ask = null; installed = true; paint(); save(true); });
-  function install() { if (ask) { ask.prompt(); ask.userChoice.then(function () { ask = null; paint(); }); } else toast("Tap the Share button, then \u201cAdd to Home Screen\u201d.", 7000); }
+  /* the browser's own question; false when it has none: then the dialog says how (features/download/download.js) */
+  function install() { if (!ask) return false; var a = ask; ask = null; a.prompt(); a.userChoice.then(paint, paint); return true; }
+  if (/[?&]install=1/.test(location.search)) { history.replaceState(null, "", location.pathname); addEventListener("load", function () { setTimeout(function () { var s = document.createElement("script"); s.src = "/features/download/download.js"; s.onload = function () { HubDownload.open(); }; document.head.appendChild(s); }, 900); }); }
   addEventListener("offline", function () { toast(document.documentElement.getAttribute("data-app") === "notes" ? "You\u2019re offline. Keep writing: it\u2019s saved here and syncs when you\u2019re back." : "You\u2019re offline. Saved pages still open."); });
   addEventListener("online", function () { toast("Back online"); });
   /* what the menus offer now: [icon, label, what it does] */
   function items() {
-    var a = []; if (!installed && (ask || iOS)) a.push(["download", "Install as an app", install]);
+    var a = [];
     if (sw) a.push([st.all ? "tick" : "download", going || (st.all ? "Lessons saved for offline" : "Save lessons for offline"), function () { if (!going) save(true, true); }]);
     return a;
   }
   function paint() { if (window.HubApp && HubApp.changed) HubApp.changed(); }
-  window.HubApp = { items: items, changed: null }; /* changed: Settings, while it shows them */
+  window.HubApp = { items: items, install: install, installed: function () { return installed; }, changed: null }; /* changed: Settings, while it shows them */
 })();

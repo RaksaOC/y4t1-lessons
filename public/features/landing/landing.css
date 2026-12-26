@@ -54,6 +54,7 @@ h2{font:400 clamp(54px,11.4vw,210px)/.94 var(--f-display);text-transform:upperca
 
 .lp-ib{display:grid;place-items:center;width:50px;height:50px;padding:0;border:0;border-radius:50%;background:none;color:var(--i);transition:color .3s}.lp-ib svg{width:24px;height:24px;transition:transform .7s var(--out)}.lp-ib:hover svg{transform:rotate(180deg)}
 /* the way in is the logo as a key: point at it and the helmet's ring opens round it, half behind, half in front */
+.lp-dl{height:50px;padding:0 14px;border:0;background:none;color:var(--i);font:400 23px/1 var(--f-display);letter-spacing:.03em;text-transform:uppercase;transition:color .3s,opacity .15s}.lp-dl:hover{opacity:.65}
 .lp-go{display:block;height:50px;color:#04162b;text-decoration:none;white-space:nowrap}
 .lp-go span{display:grid;place-items:center;height:100%;min-width:104px;padding:0 14px;overflow:hidden;border:solid #1c66b3;border-width:4px 4px 8px;border-radius:13px;background:#54a9ff;background-clip:padding-box;box-shadow:0 0 0 2px var(--ink);transition:background .2s,border-width .1s}.lp-go :is(b,img){grid-area:1/1;transition:translate .28s cubic-bezier(.3,1.4,.5,1),opacity .14s}.lp-go b{font:400 23px/1 var(--f-display);letter-spacing:.03em;text-transform:uppercase}.lp-go img{width:46px;height:31px;translate:0 130%;opacity:0}
 /* the word leaves, the astronaut comes up in its place, and the key goes down under it */
@@ -61,7 +62,7 @@ h2{font:400 clamp(54px,11.4vw,210px)/.94 var(--f-display);text-transform:upperca
 .lp-go:focus-visible span{background:#8cc6ff;background-clip:padding-box;animation:go-dn .34s .3s both}.lp-go:is(:focus-visible,:active) b{translate:0 -130%;opacity:0}.lp-go:is(:focus-visible,:active) img{translate:0;opacity:1}
 .lp-go.lp-go:active span{animation:none;border-width:8px 4px 4px;transition-duration:.03s}@keyframes go-dn{0%,100%{border-width:4px 4px 8px}35%,60%{border-width:8px 4px 4px}}
 .lp-btn{display:inline-flex;align-items:center;justify-content:center;border:0;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;white-space:nowrap;transition:transform .15s}.lp-btn.big{height:58px;padding:0 30px;font-size:18px;border-radius:8px}.lp-btn:active{transform:translateY(1px)}
-@media (max-width:720px){:root{--nav:72px}.lp-top{padding:14px;gap:2px}.lp-br{--h:36px;--g:8px;padding:0}.lp-br b{display:none}.lp-ib{width:44px;height:44px}.lp-go{height:46px}.lp-go span{min-width:88px;padding:0 10px}.lp-go img{width:40px;height:27px}.lp-go b{font-size:21px}}
+@media (max-width:720px){:root{--nav:72px}.lp-top{padding:14px;gap:2px}.lp-br{--h:36px;--g:8px;padding:0}.lp-br b{display:none}.lp-ib{width:44px;height:44px}.lp-dl{height:46px;padding:0 10px;font-size:19px}.lp-go{height:46px}.lp-go span{min-width:88px;padding:0 10px}.lp-go img{width:40px;height:27px}.lp-go b{font-size:21px}}
 
 /* ---------- a key ---------- */
 .sp-sym{display:block;width:clamp(46px,5.4vw,84px);height:auto;overflow:visible}.sp-sym path{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}

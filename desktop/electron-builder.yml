@@ -1,0 +1,30 @@
+# Builds the installers (npm run dist). .github/workflows/desktop.yml does it for all three systems when a tag like v1.0.0 is pushed.
+appId: com.chanraksa.spacebar
+productName: Spacebar
+directories: { output: dist, buildResources: icons }
+files: [main.js, preload.js, offline.html, offline.js, "icons/tray*.png", package.json]
+electronLanguages: [en, en-US]
+electronFuses: { runAsNode: false, enableNodeOptionsEnvironmentVariable: false, enableNodeCliInspectArguments: false, enableEmbeddedAsarIntegrityValidation: true, onlyLoadAppFromAsar: true }
+protocols: [{ name: Spacebar, schemes: [spacebar] }]
+publish: [{ provider: github, owner: RaksaOC, repo: Spacebar }]
+mac:
+  category: public.app-category.productivity
+  icon: icons/icon.png
+  target: [{ target: dmg, arch: [arm64, x64] }]
+  artifactName: Spacebar-mac-${arch}.${ext}
+  # No Apple Developer ID yet: signed for this computer only, so macOS asks before the first start. With one: remove identity and hardenedRuntime, add notarize.
+  identity: "-"
+  hardenedRuntime: false
+  extendInfo:
+    NSMicrophoneUsageDescription: Spacebar uses the microphone for voice notes and reading aloud.
+    NSCameraUsageDescription: Spacebar uses the camera to put a photo in a note.
+win:
+  icon: icons/icon.png
+  target: [{ target: nsis, arch: [x64] }]
+  artifactName: Spacebar-windows.${ext}
+nsis: { oneClick: true, perMachine: false }
+linux:
+  icon: icons/icon.png
+  category: Office
+  target: [{ target: AppImage, arch: [x64] }]
+  artifactName: Spacebar-linux.${ext}

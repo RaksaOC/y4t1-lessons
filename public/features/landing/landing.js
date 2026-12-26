@@ -589,5 +589,8 @@
     belt = function () { rocks.forEach(function (o) { var k = 30 / (o.s + 10); o.uy += (90 + Math.random() * 190) * k; o.ux += (Math.random() - 0.5) * 260 * k; }); };
   }, "900px 0px");
 
+  /* Download: its dialog comes with the first press */
+  $("#get").addEventListener("click", function () { if (window.HubDownload) return HubDownload.open(); var s = document.createElement("script"); s.src = "/features/download/download.js"; s.onload = function () { HubDownload.open(); }; document.head.appendChild(s); });
+
   new ResizeObserver(function () { measure(); onScroll(); }).observe(document.body); measure(); onScroll();
 })();

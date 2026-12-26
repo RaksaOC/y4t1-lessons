@@ -118,6 +118,7 @@
   }
   function paint() {
     var r = R(), s = S(), l = left(r), on = !!localStorage.getItem(RK) && !!r.on;
+    if (window.spacebarDesktop) spacebarDesktop.timer(on ? fmt(l) : ""); /* by the clock, in the desktop app */
     if (on && !pill) mkPill();
     if (pill) {
       var was = pill.hidden; pill.hidden = !on; pill.className = "fz " + (r.mode === "f" ? "f" : "b") + (r.up && !r.end ? " up" : "");
