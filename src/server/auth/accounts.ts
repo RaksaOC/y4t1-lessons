@@ -8,6 +8,7 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { getDb } from "@/server/core/db";
 import { checkPassword, hashPassword } from "@/server/auth/password.mjs";
+import { firstProject } from "@/server/notes/first-project";
 
 const CODE_MS = 15 * 60_000, LINK_MS = 30 * 60_000, TRIES = 5;
 const sha = (s: string): string => createHash("sha256").update(s).digest("hex");
@@ -62,7 +63,7 @@ export function finishSignUp(id: string, code: string): { user: string } | "wron
   if (sha(`${id}.${code}`) !== c.code) { getDb().prepare("UPDATE email_codes SET tries = tries + 1 WHERE id = ?").run(c.id); return c.tries + 1 >= TRIES ? "gone" : "wrong"; }
   drop(c.id);
   let user = byEmail(c.email)?.id; const now = Date.now();
-  if (!user) { user = `e_${randomBytes(12).toString("base64url")}`; getDb().prepare("INSERT INTO users (id, email, name, picture, created, seen) VALUES (?, ?, ?, '', ?, ?)").run(user, c.email, c.name || c.email.split("@")[0], now, now); }
+  if (!user) { user = `e_${randomBytes(12).toString("base64url")}`; getDb().prepare("INSERT INTO users (id, email, name, picture, created, seen) VALUES (?, ?, ?, '', ?, ?)").run(user, c.email, c.name || c.email.split("@")[0], now, now); firstProject(user, c.name || c.email.split("@")[0]); }
   setPassword(user, c.pass);
   return { user };
 }

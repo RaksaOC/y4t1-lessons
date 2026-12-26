@@ -51,7 +51,8 @@ jobs:
 
       - name: Image name
         if: steps.changed.outputs.build == 'true'
-        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.name }}" >> "$GITHUB_ENV"
+        # The repo's first name: the server pulls the image under it, so it stays when the repo is renamed.
+        run: echo "IMAGE=ghcr.io/raksaoc/y4t1-lessons/${{ matrix.name }}" >> "$GITHUB_ENV"
 
       - uses: docker/setup-buildx-action@v3
         if: steps.changed.outputs.build == 'true'

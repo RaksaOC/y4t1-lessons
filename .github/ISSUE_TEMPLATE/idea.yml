@@ -1,0 +1,8 @@
+name: An idea
+description: Something Spacebar should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: The idea, description: What would you use it for? }
+    validations: { required: true }

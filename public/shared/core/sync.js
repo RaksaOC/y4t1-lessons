@@ -99,7 +99,7 @@
   }
   /* show what changed: Spacebar does it in place, the other pages reload once */
   function show(keys) { if (!keys.length) return; if (api.hook) keys = api.hook.after(keys); else if (onWs && !window.StudyHubNotes) return; if (keys.length) soon(); }
-  var timer = 0, busy = false, again = false;
+  var timer = 0, busy = false, again = false, guest = false, FOLDERS = "hub-notes-folders";
   function later() { clearTimeout(timer); timer = setTimeout(push, quick ? 250 : 1200); }
   /* send what changed here, in parts of up to ~3 MB */
   function push(keep) {
@@ -149,7 +149,10 @@
       if (!r.ok) throw 0;
       return r.json();
     }).then(function (res) {
+      var mine = guest && all0 ? jget(FOLDERS, []) : []; guest = false;
       var changed = take(res.items);
+      /* what a guest made keeps its folders next to the ones the account has */
+      if (mine.length) { var theirs = jget(FOLDERS, []), more = mine.filter(function (f) { return f && f.id && !theirs.some(function (x) { return x.id === f.id; }); }); if (more.length) LS.setItem(FOLDERS, JSON.stringify(theirs.concat(more))); }
       if (all0) {
         /* merge: everything here the account doesn't have newer goes up */
         var meta = jget(META, {}), d = jget(DIRTY, {});
@@ -189,7 +192,7 @@
     if (me.user) {
       /* someone else signed in here: the last one's copy goes (it stays in their account), so two people's notes never mix */
       if (user && user.email !== me.user.email) { forget(); keys().forEach(function (k) { raw.rem.call(LS, k); }); [META, SINCE, DIRTY, WHEN, MISS].forEach(function (k) { raw.rem.call(LS, k); }); jset(USER, me.user); location.reload(); return; }
-      var fresh = !user;
+      var fresh = !user; guest = fresh && !rd("sync:was");
       user = me.user; jset(USER, user); raw.rem.call(LS, "sync:was");
       if (fresh) { raw.rem.call(LS, SINCE); flash = "Signed in. Your progress is saved to your account."; }
       if (flash && box) { toast(flash); flash = ""; }
